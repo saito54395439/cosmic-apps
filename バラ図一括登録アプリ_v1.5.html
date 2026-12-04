@@ -225,7 +225,7 @@ button.big{font-size:15px;padding:10px 20px}
 </head>
 <body>
 <header>
-  <h1>バラ図一括登録アプリ <small style="font-size:11px;font-weight:400;opacity:.75">Ver.1.4 ・ 作成時間 約43分(2026/11/20時点)</small></h1>
+  <h1>バラ図一括登録アプリ <small style="font-size:11px;font-weight:400;opacity:.75">Ver.1.5 ・ 作成時間 約48分(2026/12/04時点)</small></h1>
   <div class="steps"><span id="st1" class="on">① 図面を入れる</span><span id="st2">② 読み取って確かめる</span><span id="st3">③ PDFで保存</span></div>
 </header>
 <main>
@@ -476,7 +476,15 @@ try{ const v = localStorage.getItem('kumizu-askdest'); if (v !== null) ASK_DEST 
   if (!CAN_PICK) document.getElementById('askDestNote').textContent = '(この画面の中では使えません。パソコンに保存した版を Edge か Chrome で開くと使えます。ブラウザの設定「ダウンロード前に各ファイルの保存場所を確認する」をオンにしても選べます)';
   cb.addEventListener('change', ()=>{ ASK_DEST = cb.checked; try{ localStorage.setItem('kumizu-askdest', ASK_DEST ? '1' : '0'); }catch(e){} });
 })();
+/* 最後に保存するPDFのファイル名は「_」を半角スペースにする */
+function pdfName(name){
+  name = String(name||'');
+  if (!/\.pdf$/i.test(name)) return name;
+  const base = name.replace(/\.pdf$/i,'').replace(/_/g,' ').replace(/ {2,}/g,' ').trim();
+  return (base || '組図') + '.pdf';
+}
 async function writeToDir(dir, name, blob){
+  name = pdfName(name);
   if (dir.queryPermission && (await dir.queryPermission({ mode:'readwrite' })) !== 'granted'){
     if ((await dir.requestPermission({ mode:'readwrite' })) !== 'granted') throw new Error('フォルダへの書き込みが許可されませんでした');
   }
@@ -540,6 +548,7 @@ $('#setDrive').addEventListener('click', async ()=>{
 function gsRun(fn, ...args){ return new Promise((res,rej)=>{ google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args); }); }
 function blobToB64(blob){ return new Promise((res,rej)=>{ const r = new FileReader(); r.onload = ()=>res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); }); }
 async function writeToDest(name, blob){
+  name = pdfName(name);
   if (DEST.mode === 'folder'){
     if (DEST.dir.requestPermission && (await DEST.dir.queryPermission({ mode:'readwrite' })) !== 'granted'){
       if ((await DEST.dir.requestPermission({ mode:'readwrite' })) !== 'granted') throw new Error('フォルダへの書き込みが許可されませんでした');
@@ -555,6 +564,7 @@ async function writeToDest(name, blob){
   return null;
 }
 async function saveFile(name, blob){
+  name = pdfName(name);
   if (DEST.mode !== 'download'){
     try{ toast(await writeToDest(name, blob)); }
     catch(e){ console.error(e); toast('保存できませんでした:' + (e && e.message || e), true); }
@@ -2016,7 +2026,7 @@ $('#saveZip').addEventListener('click', async ()=>{
     for (let i=0;i<list.length;i++){
       btn.textContent = `PDFを作成中… ${i+1} / ${list.length}`;
       let n = outName(list[i]); const c = used.get(n)||0; used.set(n,c+1); if (c) n += `(${c+1})`;
-      zip.file(sjisSafe(n)+'.pdf', await buildPdf(list[i]));
+      zip.file(pdfName(sjisSafe(n)+'.pdf'), await buildPdf(list[i]));
     }
     btn.textContent = 'ZIPにまとめています…';
     const opt = { type:'blob', compression:'STORE' };
@@ -2526,7 +2536,7 @@ $('#pickAll').addEventListener('click', async ()=>{
       if (!rows.length || missing.length) n += MISS_TAG;
       if (runDir){ say('保存中'); await writeToDir(runDir, n + '.pdf', new Blob([await doc.save()], { type:'application/pdf' })); }
       else if (DEST.mode !== 'download'){ say('保存中'); await writeToDest(n + '.pdf', new Blob([await doc.save()], { type:'application/pdf' })); }
-      else zip.file(sjisSafe(n) + '.pdf', await doc.save());
+      else zip.file(pdfName(sjisSafe(n) + '.pdf'), await doc.save());
       report.push({ own: a.own||pageLabel(a), rows: rows.length, found, pages: out.length, missing });
     }
     if (useZip){
@@ -2747,7 +2757,7 @@ $('#saveDrive').addEventListener('click', async ()=>{
       btn.textContent = `ドライブに保存中… ${i+1} / ${list.length}`;
       let n = outName(list[i]); const c = used.get(n)||0; used.set(n,c+1); if (c) n += `(${c+1})`;
       const b64 = await blobToB64(await buildPdf(list[i]));
-      await gsRun('savePdf', folder.id, n+'.pdf', b64);
+      await gsRun('savePdf', folder.id, pdfName(n+'.pdf'), b64);
     }
     setStep(3);
     $('#toast').innerHTML = `ドライブのフォルダ「${esc(folder.name)}」に ${list.length} 個保存しました <a href="${esc(folder.url)}" target="_blank" style="color:#bfe9d9">開く</a>`;
