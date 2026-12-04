@@ -165,7 +165,7 @@
     <h1>PDF分割アプリ</h1>
     <p>まとまったPDFを、1ページずつ・好きな区切りで別々のPDFに分けます(ファイルは外部に送られません)</p>
   </div>
-  <div class="ver">v1.10 ・ 制作時間 約3時間</div>
+  <div class="ver">v1.11 ・ 制作時間 約3時間15分</div>
 </header>
 
 <main>
@@ -211,7 +211,7 @@
     <small>図面を見ながら入力できます。Enter で次のページへ進みます。<br>マウスのホイールで上下、Ctrl+ホイールで拡大・縮小、ドラッグで移動できます。</small>
     <div class="boxsec">
       <b>▭ 枠で囲んで読み取る</b>
-      <small>ボタンを押してから、図面の上の図番(品名)をマウスでドラッグして囲むと、その中の文字を読み取って入れます。</small>
+      <small>ボタンを押してから、図面の図番(品名)をドラッグで囲むと読み取ります。次のページを開くと、同じ大きさの枠で自動で読み取ります。位置がずれていたら、枠をつかんで動かすか、ボタンを押してクリック1回で同じ大きさの枠を置けます。</small>
       <div class="nav"><button class="bz" id="bxZ">▭ 図番を枠で囲む</button><button class="bh" id="bxH">▭ 品名を枠で囲む</button></div>
       <button id="bxAll" disabled>この枠で 全ページを読み直す</button>
       <small id="bxInfo">同じ形の図面なら、1枚で枠を決めれば全ページに使えます。</small>
@@ -1201,6 +1201,7 @@ async function showViewerPage(i, mode){
     VW.zoom = Math.max(VW.fit * 2.5, Math.min(6, (sc.clientWidth - 40) / (vp1.width * 0.45)));
   }
   await renderViewer();
+  autoBoxRead(doc, VW.i);
   if (mode === "tb"){
     const b = doc.zbox[VW.i];
     if (b){ sc.scrollLeft = Math.max(0, (b.x0 - (b.y1 - b.y0) * 11) * VW.zoom); sc.scrollTop = Math.max(0, (b.y0 - (b.y1 - b.y0) * 2.5) * VW.zoom); }
@@ -1296,43 +1297,129 @@ function drawBoxes(tmp){
     d.style.width = (r.x1 - r.x0) * VW.zoom + "px"; d.style.height = (r.y1 - r.y0) * VW.zoom + "px";
     wrap.append(d);
   };
-  if (doc.box.z && !(tmp && tmp.kind === "z")) add(doc.box.z, "z", "図番");
-  if (doc.box.h && !(tmp && tmp.kind === "h")) add(doc.box.h, "h", "品名");
+  if (doc.box.z && !(tmp && tmp.kind === "z")) add(boxFor(doc, VW.i, "z"), "z", "図番");
+  if (doc.box.h && !(tmp && tmp.kind === "h")) add(boxFor(doc, VW.i, "h"), "h", "品名");
   if (tmp) add(tmp.r, tmp.kind + " tmp", tmp.kind === "z" ? "図番" : "品名");
 }
 vwEl("bxZ").onclick = () => { setBoxMode(VW.mode === "z" ? null : "z"); if (VW.mode) toast("図面の上の図番を、ドラッグして枠で囲んでください"); };
 vwEl("bxH").onclick = () => { setBoxMode(VW.mode === "h" ? null : "h"); if (VW.mode) toast("図面の上の品名を、ドラッグして枠で囲んでください"); };
+// ページごとの枠(図番の位置がずれている図面は、自動で見つけた図番の位置に合わせて枠をずらす)
+function boxFor(doc, i, kind){
+  const r = doc.box[kind]; if (!r) return null;
+  const a = doc.boxAnchor, z = doc.zbox[i];
+  if (!a || !z) return r;
+  const dx = z.x0 - a.x0, dy = z.y0 - a.y0;
+  // 大きくずれているときは、見つけた位置が別物の可能性があるので使わない
+  if (Math.abs(dx) > (r.x1 - r.x0) * 3 || Math.abs(dy) > (r.y1 - r.y0) * 6) return r;
+  return {x0: r.x0 + dx, y0: r.y0 + dy, x1: r.x1 + dx, y1: r.y1 + dy};
+}
+// 枠で読む(図番が読めないときは、枠のまわりを少し広げて探し直す)
+async function readBoxSmart(doc, i, kind){
+  const r = boxFor(doc, i, kind); if (!r) return "";
+  let t = await readBox(doc, i, r, kind);
+  if (!t && kind === "z"){
+    const w = r.x1 - r.x0, h = r.y1 - r.y0;
+    t = await readBox(doc, i, {x0: r.x0 - w * 0.4, y0: r.y0 - h * 0.8, x1: r.x1 + w * 0.4, y1: r.y1 + h * 0.8}, kind);
+  }
+  return t;
+}
+// これまでに枠で読んだページと見比べて、読み違い・「表面板A・B」の順番をそろえる
+function agreeDone(doc){
+  const done = []; for (let k = 0; k < doc.n; k++) if (doc.boxRead && doc.boxRead.has(k) && !doc.excluded.has(k) && doc.hinmei[k]) done.push(k);
+  agreeHinmei(doc, done);
+}
+// ページを開いたとき、決めてある枠で自動で読み取る(手で入力した欄はそのまま)
+async function autoBoxRead(doc, i){
+  if (doc.excluded.has(i)) return;
+  doc.boxDone = doc.boxDone || {};
+  for (const kind of ["z", "h"]){
+    if (!doc.box[kind]) continue;
+    const c = doc.cards[i], inpCard = kind === "z" ? c._zb : c._hb;
+    if (inpCard.dataset.user === "1") continue;
+    const key = `${i}:${kind}`, sig = JSON.stringify(boxFor(doc, i, kind));
+    if (doc.boxDone[key] === sig) continue;
+    doc.boxDone[key] = sig;
+    const inp = vwEl(kind === "z" ? "vwZ" : "vwH");
+    if (VW.doc === doc && VW.i === i){ inp.placeholder = "前のページと同じ枠で読み取り中…"; }
+    try{
+      const t = await readBoxSmart(doc, i, kind);
+      if (t) setField(doc, i, kind, t);
+      if (t && kind === "h") agreeDone(doc);
+      if (VW.doc === doc && VW.i === i){
+        inp.value = (kind === "z" ? doc.zuban[i] : doc.hinmei[i]) || t || inp.value; inp.classList.toggle("none", !inp.value); inp.classList.remove("ocr");
+      }
+    }catch(e){ console.warn(e); }
+    if (VW.doc === doc && VW.i === i) inp.placeholder = kind === "z" ? "図番を入力" : "品名を入力";
+  }
+}
 (() => {
-  const wrap = vwEl("vwWrap"); let st = null, cur = null;
+  const wrap = vwEl("vwWrap"); let st = null, cur = null, mv = null;
   const pt = e => { const r = wrap.getBoundingClientRect(); return {x: (e.clientX - r.left) / VW.zoom, y: (e.clientY - r.top) / VW.zoom}; };
+  const hit = p => {
+    if (!VW.doc) return null;
+    for (const kind of ["h", "z"]){
+      const r = boxFor(VW.doc, VW.i, kind);
+      if (r && p.x >= r.x0 && p.x <= r.x1 && p.y >= r.y0 && p.y <= r.y1) return {kind, r};
+    }
+    return null;
+  };
   wrap.addEventListener("mousedown", e => {
-    if (!VW.mode) return;
-    e.preventDefault(); e.stopPropagation();
-    st = pt(e); cur = null;
+    const p = pt(e);
+    if (VW.mode){ e.preventDefault(); e.stopPropagation(); st = p; cur = null; return; }
+    // 枠の中をつかむと、同じ大きさのまま動かせる
+    const h = hit(p);
+    if (h){ e.preventDefault(); e.stopPropagation(); mv = {kind: h.kind, p0: p, r0: h.r, r: h.r}; }
+  });
+  wrap.addEventListener("mousemove", e => {
+    if (st || mv || VW.mode) return;
+    wrap.style.cursor = hit(pt(e)) ? "move" : "";
   });
   window.addEventListener("mousemove", e => {
-    if (!st) return;
     const p = pt(e);
+    if (mv){
+      const dx = p.x - mv.p0.x, dy = p.y - mv.p0.y;
+      mv.r = {x0: mv.r0.x0 + dx, y0: mv.r0.y0 + dy, x1: mv.r0.x1 + dx, y1: mv.r0.y1 + dy};
+      drawBoxes({kind: mv.kind, r: mv.r}); return;
+    }
+    if (!st) return;
     cur = {x0: Math.min(st.x, p.x), y0: Math.min(st.y, p.y), x1: Math.max(st.x, p.x), y1: Math.max(st.y, p.y)};
     drawBoxes({kind: VW.mode, r: cur});
   });
   window.addEventListener("mouseup", async () => {
-    if (!st) return;
-    st = null;
-    const kind = VW.mode, r = cur; cur = null;
-    if (!r || (r.x1 - r.x0) * VW.zoom < 8 || (r.y1 - r.y0) * VW.zoom < 6){ drawBoxes(); return; }
+    let kind, r;
+    if (mv){
+      kind = mv.kind; r = mv.r; const moved = mv.r !== mv.r0; mv = null;
+      if (!moved){ drawBoxes(); return; }
+    } else {
+      if (!st) return;
+      const p0 = st; st = null;
+      kind = VW.mode; r = cur; cur = null;
+      const small = !r || (r.x1 - r.x0) * VW.zoom < 8 || (r.y1 - r.y0) * VW.zoom < 6;
+      if (small){
+        // クリックだけのときは、前に決めた枠と同じ大きさの枠をその場所に置く
+        const old = VW.doc.box[kind];
+        if (!old){ drawBoxes(); toast("ドラッグして枠で囲んでください"); return; }
+        const w = old.x1 - old.x0, h = old.y1 - old.y0;
+        r = {x0: p0.x - w / 2, y0: p0.y - h / 2, x1: p0.x + w / 2, y1: p0.y + h / 2};
+      }
+    }
     const doc = VW.doc, i = VW.i;
-    doc.box[kind] = r; setBoxMode(null); drawBoxes(); updBoxBtns(); saveBoxes(doc);
+    // このページの位置で決めた枠を、全ページ共通の枠として覚える
+    doc.box[kind] = r;
+    doc.boxAnchor = doc.zbox[i] ? {...doc.zbox[i]} : null;
+    doc.boxDone = {};
+    setBoxMode(null); drawBoxes(); updBoxBtns(); saveBoxes(doc);
     const inp = vwEl(kind === "z" ? "vwZ" : "vwH");
     inp.value = ""; inp.placeholder = "枠の中を読み取り中…";
     try{
       const t = await readBox(doc, i, r, kind);
-      if (VW.doc !== doc || VW.i !== i) { setField(doc, i, kind, t); return; }
-      if (t){ setField(doc, i, kind, t); inp.value = t; inp.classList.remove("none"); toast(`${kind === "z" ? "図番" : "品名"}を読み取りました:${t}`); }
+      doc.boxDone[`${i}:${kind}`] = JSON.stringify(boxFor(doc, i, kind));
+      if (VW.doc !== doc || VW.i !== i) { if (t) setField(doc, i, kind, t); return; }
+      if (t){ setField(doc, i, kind, t); if (kind === "h"){ agreeDone(doc); }
+        const v = (kind === "z" ? doc.zuban[i] : doc.hinmei[i]) || t; inp.value = v; inp.classList.remove("none"); toast(`${kind === "z" ? "図番" : "品名"}を読み取りました:${v}(次のページも同じ枠で自動で読みます)`); }
       else { inp.value = ""; inp.classList.add("none"); toast("枠の中の文字を読み取れませんでした。枠を少し広げてもう一度囲むか、手で入力してください", true); }
     }catch(e){ console.warn(e); toast("読み取りに失敗しました:" + (e.message || e), true); }
     inp.placeholder = kind === "z" ? "図番を入力" : "品名を入力";
-    // 品名がまだなら、続けて品名の枠へ
     if (kind === "z" && !doc.box.h){ setBoxMode("h"); toast("続けて、品名をドラッグで囲んでください"); }
   });
 })();
@@ -1347,6 +1434,7 @@ function setField(doc, i, kind, val){
   const c = doc.cards[i];
   const box = kind === "z" ? c._zb : c._hb;
   val = hw(val); box.value = val; box.dataset.user = "box";
+  if (kind === "h"){ doc.boxRead = doc.boxRead || new Set(); doc.boxRead.add(i); }
   if (kind === "z") doc.zuban[i] = val; else doc.hinmei[i] = val;
   box.classList.toggle("none", !val); box.classList.remove("ocr");
   updateChk(doc); refreshOutputs();
@@ -1450,10 +1538,11 @@ function agreeHinmei(doc, pages){
   });
   // 「…表面板A・B」のように同じ名前が続くときは、ページ順にA・B・C…をつけ直す
   const groups = {};
-  pages.forEach(i => { const m = (doc.hinmei[i] || "").match(/^(.*面板)([A-Z]?)$/); if (m && doc.cards[i]._hb.dataset.user !== "1") (groups[m[1]] = groups[m[1]] || []).push([i, m[2]]); });
+  pages.forEach(i => { const m = (doc.hinmei[i] || "").match(/^(.*面板)([A-Z0-9]?)$/); if (m && doc.cards[i]._hb.dataset.user !== "1") (groups[m[1]] = groups[m[1]] || []).push([i, m[2]]); });
   for (const [stem, g] of Object.entries(groups)){
     if (g.length < 2) continue;
     const letters = g.map(x => x[1]).join("");
+    if (!/[A-Z]/.test(letters)) continue;   // 1・2 などの番号だけのときは、そのまま
     const want = "ABCDEFGHIJ".slice(0, g.length);
     if (letters !== want) g.forEach(([i], k) => setField(doc, i, "h", stem + want[k]));
   }
@@ -1466,8 +1555,9 @@ vwEl("bxAll").onclick = async () => {
     for (const i of pages){
       busy(true, `枠の中を読み取り中… ${++done} / ${pages.length}`);
       const c = doc.cards[i];
-      if (doc.box.z && c._zb.dataset.user !== "1"){ const t = await readBox(doc, i, doc.box.z, "z"); if (t){ setField(doc, i, "z", t); okZ++; } }
-      if (doc.box.h && c._hb.dataset.user !== "1"){ const t = await readBox(doc, i, doc.box.h, "h"); if (t){ setField(doc, i, "h", t); okH++; } }
+      doc.boxDone = doc.boxDone || {};
+      if (doc.box.z && c._zb.dataset.user !== "1"){ const t = await readBoxSmart(doc, i, "z"); doc.boxDone[`${i}:z`] = JSON.stringify(boxFor(doc, i, "z")); if (t){ setField(doc, i, "z", t); okZ++; } }
+      if (doc.box.h && c._hb.dataset.user !== "1"){ const t = await readBoxSmart(doc, i, "h"); doc.boxDone[`${i}:h`] = JSON.stringify(boxFor(doc, i, "h")); if (t){ setField(doc, i, "h", t); okH++; } }
     }
   }catch(e){ console.warn(e); toast("読み取りの途中で止まりました:" + (e.message || e), true); }
   busy(false);
