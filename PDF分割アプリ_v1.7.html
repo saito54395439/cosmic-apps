@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PDF分割アプリ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
@@ -18,7 +18,7 @@
     --red:#e5484d; --red-soft:#fdecec; --green:#16a34a;
   }
   *{box-sizing:border-box}
-  body{margin:0;font-family:"Noto Sans JP",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:15px}
+  body{margin:0;font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;background:var(--bg);color:var(--text);font-size:15px}
   header{background:linear-gradient(120deg,var(--navy),var(--navy2));color:#fff;padding:18px 24px;display:flex;align-items:center;gap:14px}
   header .logo{width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,.12);display:grid;place-items:center;font-size:22px}
   header h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.04em}
@@ -57,11 +57,18 @@
   .page .ph{aspect-ratio:1/1.414}
   .page .meta{display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:12px}
   .page .gno{font-weight:700;border-radius:20px;padding:0 7px;font-size:11.5px;color:#fff}
-  .page .x{position:absolute;top:10px;right:10px;width:24px;height:24px;padding:0;border-radius:50%;font-size:13px;line-height:22px;background:rgba(255,255,255,.92);opacity:0;}
+  .page .x{position:absolute;top:10px;right:10px;width:28px;height:28px;padding:0;border-radius:50%;font-size:14px;line-height:26px;background:rgba(255,255,255,.95);opacity:0;}
   .page:hover .x{opacity:1}
-  .page.excluded{opacity:.42;border-style:dashed}
-  .page.excluded .x{opacity:1;background:var(--red);color:#fff;border-color:var(--red)}
+  .page .selbox{position:absolute;top:12px;left:12px;width:20px;height:20px;accent-color:var(--accent);cursor:pointer;z-index:2}
+  .page.sel{outline:4px solid var(--accent);outline-offset:1px;background:var(--accent-soft)}
+  .page.excluded{display:none}
+  .grid.show-trash .page.excluded{display:block;opacity:.55;border-style:dashed;border-color:var(--red)}
+  .grid.show-trash .page.excluded .x{opacity:1;background:var(--green);color:#fff;border-color:var(--green)}
   .page.excluded canvas{filter:grayscale(1)}
+  .cut.hid{display:none}
+  .trashbtn{color:var(--red);border-color:#f3b4b6}
+  .trashbtn:hover{background:var(--red-soft);border-color:var(--red);color:var(--red)}
+  .trashbtn.on{background:var(--red);color:#fff;border-color:var(--red)}
   .cut{width:26px;flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;border:none;background:none;padding:0;border-radius:6px}
   .cut::before{content:"";position:absolute;top:8px;bottom:8px;left:50%;border-left:2px dashed transparent;transform:translateX(-50%)}
   .cut .sc{position:relative;z-index:1;font-size:13px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#aab3c5;background:var(--bg);transition:.12s}
@@ -96,7 +103,7 @@
   .page input.hb{font-weight:400;color:var(--text)}
   .panel .foot button.folder{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700;padding:11px;font-size:15px}
   .panel .foot button.folder:hover{background:var(--navy2)}
-  .page .zoom{position:absolute;top:10px;left:10px;width:26px;height:26px;padding:0;border-radius:50%;font-size:13px;line-height:24px;background:rgba(255,255,255,.95);opacity:0}
+  .page .zoom{position:absolute;top:42px;left:10px;width:26px;height:26px;padding:0;border-radius:50%;font-size:13px;line-height:24px;background:rgba(255,255,255,.95);opacity:0}
   .page:hover .zoom{opacity:1}
   .page canvas{cursor:zoom-in}
   .needchk{background:#fff4e5;border-color:#f5b94a;color:#9a5b00;font-weight:700}
@@ -109,14 +116,30 @@
   .vw-bar .zl{min-width:58px;text-align:center;font-weight:700}
   .vw-scroll{flex:1;overflow:auto;cursor:grab;background:#525a6b;display:flex}
   .vw-scroll.drag{cursor:grabbing}
-  .vw-scroll canvas{margin:auto;display:block;background:#fff;box-shadow:0 4px 30px rgba(0,0,0,.4)}
-  .vw-side{width:330px;background:#fff;padding:18px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+  #vwWrap{margin:auto;position:relative;flex:none}
+  #vwWrap canvas{display:block;background:#fff;box-shadow:0 4px 30px rgba(0,0,0,.4)}
+  .vw-scroll.boxing, .vw-scroll.boxing #vwWrap{cursor:crosshair}
+  .bx{position:absolute;border:3px solid;border-radius:4px;pointer-events:none;box-sizing:border-box}
+  .bx span{position:absolute;left:-3px;top:-26px;color:#fff;font-size:13px;font-weight:700;padding:2px 8px;border-radius:6px 6px 6px 0;white-space:nowrap}
+  .bx.z{border-color:#2f6bff;background:rgba(47,107,255,.10)} .bx.z span{background:#2f6bff}
+  .bx.h{border-color:#16a34a;background:rgba(22,163,74,.10)} .bx.h span{background:#16a34a}
+  .bx.tmp{border-style:dashed}
+  .boxsec{border:2px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:8px;background:#fafbfe}
+  .boxsec b{font-size:14.5px}
+  .boxsec .bz{border-color:#2f6bff;color:#2f6bff;font-weight:700} .boxsec .bz.on{background:#2f6bff;color:#fff}
+  .boxsec .bh{border-color:#16a34a;color:#16a34a;font-weight:700} .boxsec .bh.on{background:#16a34a;color:#fff}
+  .boxbtn{border-color:#2f6bff;color:#2f6bff;font-weight:700}
+  .vwtrash{color:var(--red);border-color:#f3b4b6}
+  .vw-side{width:360px;box-sizing:border-box;overflow-x:hidden;background:#fff;padding:18px;display:flex;flex-direction:column;gap:12px;overflow:auto}
   .vw-side h3{margin:0;font-size:17px}
   .vw-side label{font-size:13px;color:var(--muted);font-weight:700}
   .vw-side input[type=text]{width:100%;font-size:17px;padding:10px 12px;margin-top:4px}
   .vw-side input.none{border-color:#f3b4b6;background:var(--red-soft)}
   .vw-side input.ocr{border-color:#f5b94a;background:#fff8e8}
-  .vw-side .nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .vw-side .nav{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+  .vw-side button{white-space:normal;line-height:1.35;min-width:0}
+  .boxsec{min-width:0}
+  .boxsec small{display:block;overflow-wrap:anywhere}
   .vw-side .big{padding:11px;font-size:15px}
   .vw-side small{color:var(--muted);line-height:1.6}
   .panel .foot small{color:var(--muted);font-size:12px;text-align:center}
@@ -136,7 +159,7 @@
     <h1>PDF分割アプリ</h1>
     <p>まとまったPDFを、1ページずつ・好きな区切りで別々のPDFに分けます(ファイルは外部に送られません)</p>
   </div>
-  <div class="ver">v1.5 ・ 制作時間 約2時間</div>
+  <div class="ver">v1.7 ・ 制作時間 約2時間45分</div>
 </header>
 
 <main>
@@ -158,6 +181,7 @@
       <div class="foot">
         <button class="primary print" id="printAllBtn" disabled>🖨 すべて印刷</button>
         <button class="folder" id="folderBtn" disabled>📁 フォルダーを選んで すべて保存</button>
+        <small id="dirLbl" style="font-weight:700;color:var(--navy)">保存先:まだ選んでいません(保存するときに選びます)</small>
         <button id="zipBtn" disabled>📦 すべてZIPでまとめて保存</button>
         <small>図番・品名は図面から自動で読み取ります。違うときは各ページの図番欄を直してください。ファイル名もクリックして書き換えできます</small>
       </div>
@@ -172,14 +196,22 @@
       <button id="vwOut" title="縮小">－</button><span class="zl" id="vwZl">100%</span><button id="vwIn" title="拡大">＋</button>
       <button id="vwFit">全体を見る</button><button id="vwTb">図番・品名の欄を拡大</button>
     </div>
-    <div class="vw-scroll" id="vwScroll"><canvas id="vwCv"></canvas></div>
+    <div class="vw-scroll" id="vwScroll"><div id="vwWrap"><canvas id="vwCv"></canvas></div></div>
   </div>
   <div class="vw-side">
     <h3 id="vwPage">P.1</h3>
     <div><label>図番</label><input type="text" id="vwZ" placeholder="図番を入力"></div>
     <div><label>品名</label><input type="text" id="vwH" placeholder="品名を入力"></div>
     <small>図面を見ながら入力できます。Enter で次のページへ進みます。<br>マウスのホイールで上下、Ctrl+ホイールで拡大・縮小、ドラッグで移動できます。</small>
+    <div class="boxsec">
+      <b>▭ 枠で囲んで読み取る</b>
+      <small>ボタンを押してから、図面の上の図番(品名)をマウスでドラッグして囲むと、その中の文字を読み取って入れます。</small>
+      <div class="nav"><button class="bz" id="bxZ">▭ 図番を枠で囲む</button><button class="bh" id="bxH">▭ 品名を枠で囲む</button></div>
+      <button id="bxAll" disabled>この枠で 全ページを読み直す</button>
+      <small id="bxInfo">同じ形の図面なら、1枚で枠を決めれば全ページに使えます。</small>
+    </div>
     <div class="nav"><button id="vwPrev">◀ 前のページ</button><button id="vwNext">次のページ ▶</button></div>
+    <button class="vwtrash" id="vwTrash">🗑 このページを捨てる</button>
     <button class="primary big" id="vwNextNeed">次の「未入力・要確認」へ ▶</button>
     <button class="big" id="vwClose" style="margin-top:auto">閉じる (Esc)</button>
   </div>
@@ -219,6 +251,44 @@ async function saveFile(filename, blob){
   a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
   toast("保存しました:" + filename);
+}
+
+// ---------- 保存先フォルダー ----------
+let saveDir = null;
+function updDirLabel(){
+  const l = document.getElementById("dirLbl");
+  if (l) l.textContent = saveDir ? `保存先:${saveDir.name}` : "保存先:まだ選んでいません(保存するときに選びます)";
+}
+async function getDir(force){
+  if (!window.showDirectoryPicker) return null;
+  if (saveDir && !force){
+    try{ if ((await saveDir.queryPermission({mode: "readwrite"})) === "granted" || (await saveDir.requestPermission({mode: "readwrite"})) === "granted") return saveDir; }catch(e){}
+  }
+  saveDir = await window.showDirectoryPicker({id: "pdf-split", mode: "readwrite"});
+  updDirLabel();
+  return saveDir;
+}
+async function freeName(dir, name){
+  const base = name.replace(/\.pdf$/i, "");
+  for (let k = 2; ; k++){
+    const cand = `${base}(${k}).pdf`;
+    try{ await dir.getFileHandle(cand); }catch(e){ return cand; }
+  }
+}
+async function writeFile(dir, name, data){
+  const fh = await dir.getFileHandle(name, {create: true});
+  const w = await fh.createWritable(); await w.write(data); await w.close();
+}
+// 1ファイルを保存(保存先フォルダーを選んでから)
+async function saveOne(filename, bytes){
+  if (!window.showDirectoryPicker){ await saveFile(filename, new Blob([bytes], {type: "application/pdf"})); return; }
+  let dir;
+  try{ dir = await getDir(false); }catch(e){ if (e && e.name === "AbortError") return; throw e; }
+  let name = filename, exists = false;
+  try{ await dir.getFileHandle(name); exists = true; }catch(e){}
+  if (exists && !confirm(`「${dir.name}」に「${name}」がすでにあります。\n\nOK → 上書きして保存\nキャンセル → 名前の後ろに (2) などを付けて保存`)) name = await freeName(dir, name);
+  await writeFile(dir, name, bytes);
+  toast(`「${dir.name}」に保存しました:${name}`);
 }
 
 // ---------- UI helpers ----------
@@ -263,7 +333,7 @@ async function addFiles(list){
     try{
       const bytes = await f.arrayBuffer();
       const pdf = await pdfjsLib.getDocument({data: new Uint8Array(bytes.slice(0)), cMapUrl: PDFJS_BASE + "cmaps/", cMapPacked: true, standardFontDataUrl: PDFJS_BASE + "standard_fonts/"}).promise;
-      const doc = { id: ++uid, name: f.name, bytes, pdf, n: pdf.numPages, cuts: new Set(), excluded: new Set(), src: null, zuban: [], hinmei: [] };
+      const doc = { id: ++uid, name: f.name, bytes, pdf, n: pdf.numPages, cuts: new Set(), excluded: new Set(), src: null, zuban: [], hinmei: [], sel: new Set(), lastSel: null, showTrash: false, box: {} };
       doc.zuban = new Array(doc.n).fill(""); doc.hinmei = new Array(doc.n).fill(""); doc.zbox = [];
       for (let i = 0; i < doc.n - 1; i++) doc.cuts.add(i); // 初期値:1ページずつ
       docs.push(doc);
@@ -325,12 +395,20 @@ function renderDoc(doc){
     el("span", {class:"lbl"}, "範囲で指定:"),
     rangeInput, el("button", {onclick: () => applyRange(doc, rangeInput.value)}, "適用"),
     el("span", {class:"sep"}),
-    el("button", {onclick: () => { doc.excluded.clear(); refreshDoc(doc); }}, "除外を全部戻す"),
+    doc.chkBtn = el("button", {class:"needchk", onclick: () => { const i = nextNeed(doc, -1); openViewer(doc, i < 0 ? 0 : i, "tb"); }}, "🔍 図面を見て確認"),
+    el("button", {class:"boxbtn", onclick: () => { let i = 0; while (i < doc.n - 1 && doc.excluded.has(i)) i++; openViewer(doc, i, "fit"); setTimeout(() => toast("右の「▭ 図番を枠で囲む」を押して、図面の図番をドラッグで囲んでください"), 600); }}, "▭ 枠で図番・品名を指定")
+  );
+  const tools2 = el("div", {class:"tools"},
+    el("span", {class:"lbl"}, "いらないページ:"),
+    el("button", {onclick: () => selectAll(doc, true)}, "☑ 全部選ぶ"),
+    el("button", {onclick: () => selectAll(doc, false)}, "選ぶのをやめる"),
+    doc.delBtn = el("button", {class:"trashbtn", onclick: () => trashSelected(doc)}, "🗑 選んだページを捨てる"),
     el("span", {class:"sep"}),
-    doc.chkBtn = el("button", {class:"needchk", onclick: () => { const i = nextNeed(doc, -1); openViewer(doc, i < 0 ? 0 : i, "tb"); }}, "🔍 図面を見て確認")
+    doc.trashBtn = el("button", {class:"trashbtn", onclick: () => { doc.showTrash = !doc.showTrash; refreshDoc(doc); }}, "🗑 ゴミ箱 (0)"),
+    doc.restoreBtn = el("button", {onclick: () => { doc.excluded.clear(); doc.showTrash = false; refreshDoc(doc); toast("ゴミ箱のページを全部戻しました"); }}, "↩ 全部戻す")
   );
   rangeInput.addEventListener("keydown", e => { if (e.key === "Enter") applyRange(doc, rangeInput.value); });
-  const hint = el("div", {class:"hint"}, "✂ ページの間をクリックすると区切りを付けたり外したりできます。ページの × で、そのページを出力から外せます。");
+  const hint = el("div", {class:"hint"}, "✂ ページの間をクリックすると区切りを付けたり外したりできます。いらないページは左上のチェックで選んで「🗑 選んだページを捨てる」(1枚だけなら右上の🗑)。捨てたページはゴミ箱から戻せます。");
   const grid = el("div", {class:"grid"});
   doc.cards = []; doc.cutEls = [];
   for (let i = 0; i < doc.n; i++){
@@ -338,9 +416,11 @@ function renderDoc(doc){
     const gno = el("span", {class:"gno"});
     const card = el("div", {class:"page"},
       el("div", {class:"bar"}), ph,
-      el("button", {class:"x", title:"このページを除外/戻す", onclick: () => {
-        doc.excluded.has(i) ? doc.excluded.delete(i) : doc.excluded.add(i); refreshDoc(doc);
-      }}, "×"),
+      el("button", {class:"x", title:"このページを捨てる(ゴミ箱から戻す)", onclick: () => {
+        if (doc.excluded.has(i)){ doc.excluded.delete(i); toast(`P.${i+1} を戻しました`); }
+        else { doc.excluded.add(i); doc.sel.delete(i); toast(`P.${i+1} をゴミ箱に捨てました`); }
+        refreshDoc(doc);
+      }}, "🗑"),
       el("div", {class:"meta"}, el("span", {}, `P.${i+1}`), gno)
     );
     const zb = el("input", {type:"text", class:"zb none", placeholder:"図番 読み取り中…", title:"図番(直せます)"});
@@ -350,6 +430,16 @@ function renderDoc(doc){
     hb.addEventListener("change", () => { if (hb.dataset.before && hb.classList.contains("ocr-was")) learnFix(hb.dataset.before, hb.value); });
     hb.addEventListener("input", () => { hb.dataset.user = "1"; doc.hinmei[i] = hb.value.trim(); hb.classList.toggle("none", !hb.value.trim()); hb.classList.remove("ocr"); refreshOutputs(); });
     card.append(zb, hb); card._zb = zb; card._hb = hb;
+    const sb = el("input", {type:"checkbox", class:"selbox", title:"選ぶ(Shiftを押しながらで範囲選択)"});
+    sb.addEventListener("click", e => {
+      const on = sb.checked;
+      if (e.shiftKey && doc.lastSel != null){
+        const a = Math.min(doc.lastSel, i), b = Math.max(doc.lastSel, i);
+        for (let k = a; k <= b; k++) if (!doc.excluded.has(k)) on ? doc.sel.add(k) : doc.sel.delete(k);
+      } else { on ? doc.sel.add(i) : doc.sel.delete(i); }
+      doc.lastSel = i; refreshDoc(doc);
+    });
+    card.append(sb); card._sb = sb;
     card.append(el("button", {class:"zoom", title:"図面を大きく見る", onclick: () => openViewer(doc, i)}, "🔍"));
     card.addEventListener("click", e => { if (e.target.tagName === "CANVAS") openViewer(doc, i); });
     card._ph = ph; card._gno = gno; card._bar = card.querySelector(".bar");
@@ -361,7 +451,8 @@ function renderDoc(doc){
       doc.cutEls.push(c); grid.append(c);
     }
   }
-  doc.root = el("div", {class:"doc"}, head, tools, hint, grid);
+  doc.grid = grid;
+  doc.root = el("div", {class:"doc"}, head, tools, tools2, hint, grid);
   document.getElementById("docs").append(doc.root);
   observeThumbs(doc);
 }
@@ -399,18 +490,37 @@ function refreshDoc(doc){
   const groups = groupsOf(doc);
   const gIndex = {};
   groups.forEach((g, k) => g.forEach(i => gIndex[i] = k));
+  doc.grid.classList.toggle("show-trash", !!doc.showTrash);
   doc.cards.forEach((card, i) => {
     const ex = doc.excluded.has(i);
     card.classList.toggle("excluded", ex);
-    if (ex){ card._bar.style.background = "transparent"; card._gno.textContent = "除外"; card._gno.style.background = "#9aa3b5"; card.style.borderColor = ""; }
+    card.classList.toggle("sel", doc.sel.has(i));
+    card._sb.checked = doc.sel.has(i); card._sb.style.display = ex ? "none" : "";
+    card.querySelector(".x").textContent = ex ? "↩" : "🗑";
+    if (ex){ card._bar.style.background = "transparent"; card._gno.textContent = "ゴミ"; card._gno.style.background = "#9aa3b5"; card.style.borderColor = ""; }
     else {
       const col = COLORS[gIndex[i] % COLORS.length];
       card._bar.style.background = col; card._gno.style.background = col;
       card._gno.textContent = `#${gIndex[i] + 1}`; card.style.borderColor = col + "55";
     }
   });
-  doc.cutEls.forEach((c, i) => c.classList.toggle("on", doc.cuts.has(i)));
+  doc.cutEls.forEach((c, i) => { c.classList.toggle("on", doc.cuts.has(i)); c.classList.toggle("hid", !doc.showTrash && doc.excluded.has(i)); });
+  const nt = doc.excluded.size, ns = doc.sel.size;
+  doc.trashBtn.textContent = doc.showTrash ? `🗑 ゴミ箱を隠す (${nt})` : `🗑 ゴミ箱を見る (${nt})`;
+  doc.trashBtn.classList.toggle("on", !!doc.showTrash);
+  doc.trashBtn.disabled = !nt && !doc.showTrash; doc.restoreBtn.disabled = !nt;
+  doc.delBtn.textContent = `🗑 選んだページを捨てる (${ns})`; doc.delBtn.disabled = !ns;
   refreshOutputs();
+}
+function selectAll(doc, on){
+  doc.sel.clear();
+  if (on) for (let i = 0; i < doc.n; i++) if (!doc.excluded.has(i)) doc.sel.add(i);
+  refreshDoc(doc);
+}
+function trashSelected(doc){
+  const n = doc.sel.size; if (!n) return;
+  doc.sel.forEach(i => doc.excluded.add(i)); doc.sel.clear(); refreshDoc(doc);
+  toast(`${n}ページをゴミ箱に捨てました(「ゴミ箱を見る」から戻せます)`);
 }
 function refreshAll(){ docs.forEach(refreshDoc); refreshOutputs(); }
 
@@ -454,7 +564,7 @@ function refreshOutputs(){
       el("div", {class:"info"}, inp, el("div", {class:"pg"}, `${docs.length > 1 ? o.doc.name + " / " : ""}P.${pageLabel(o.g)}(${o.g.length}枚)`)),
       el("button", {onclick: async () => {
         busy(true, "作成中…");
-        try{ const bytes = await buildPdf(o.doc, o.g); busy(false); await saveFile(o.file, new Blob([bytes], {type:"application/pdf"})); }
+        try{ const bytes = await buildPdf(o.doc, o.g); busy(false); await saveOne(o.file, bytes); }
         catch(e){ console.error(e); busy(false); toast("PDFを作れませんでした", true); }
       }}, "保存"),
       el("button", {class:"pr", title:"このファイルを印刷", onclick: async () => {
@@ -490,7 +600,14 @@ document.getElementById("zipBtn").addEventListener("click", async () => {
     const blob = await zip.generateAsync({type:"blob"});
     busy(false);
     const zipName = docs.length === 1 ? `${safeName(baseName(docs[0].name))}_分割.zip` : "PDF分割.zip";
-    await saveFile(zipName, blob);
+    if (window.showSaveFilePicker){
+      // 保存先と名前を選んでから保存
+      let fh;
+      try{ fh = await window.showSaveFilePicker({suggestedName: zipName, id: "pdf-split", types: [{description: "ZIPファイル", accept: {"application/zip": [".zip"]}}]}); }
+      catch(e){ if (e && e.name === "AbortError") return; throw e; }
+      const w = await fh.createWritable(); await w.write(blob); await w.close();
+      toast("ZIPを保存しました:" + fh.name);
+    } else await saveFile(zipName, blob);
   }catch(e){ console.error(e); busy(false); toast("ZIPを作れませんでした", true); }
 });
 
@@ -748,6 +865,7 @@ function fixHinWords(t){
     .replace(/([表裏])?[未大燕面][面画血]?[板概孤久要]/g, (m, a) => m.length >= 2 ? (a === "裏" ? "裏面板" : "表面板") : m)
     .replace(/窓\(?[CFH下]{0,2}B\(右\)/g, "窓CFB(右)").replace(/窓\(?[CFH下]{0,2}B\(左\)/g, "窓CFB(左)")
     .replace(/補強[上土]B([右左])/g, "補強FB$1").replace(/扉戸先窓/g, "扉S戸先窓")
+    .replace(/扉[ゝゞくぐぷ>〉]戸先/g, "扉S戸先").replace(/[巨臣]先/g, "戸先").replace(/[巨臣戸][光尭先]窓/g, "戸先窓").replace(/防火戸[了子][屋度扉]/g, "防火戸子扉").replace(/防火戸[親視][屋度扉]/g, "防火戸親扉")
     .replace(/[《》«»]/g, "").replace(/[\/,.、。'"|]+$/, "");
 }
 function cleanOcrHin(t){
@@ -965,7 +1083,7 @@ document.getElementById("folderBtn").addEventListener("click", async () => {
     document.getElementById("zipBtn").click(); return;
   }
   let dir;
-  try{ dir = await window.showDirectoryPicker({id: "pdf-split", mode: "readwrite"}); }
+  try{ dir = await getDir(true); }
   catch(e){
     if (e && e.name === "AbortError") return;
     toast("フォルダーを開けませんでした。ZIPで保存します", true);
@@ -1024,6 +1142,17 @@ function updateChk(doc){
 }
 async function openViewer(doc, i, mode){
   VW.doc = doc; vwEl("vw").classList.add("on");
+  if (!doc.box.z && !doc.box.h){
+    try{
+      const st = JSON.parse(localStorage.getItem("pdfsplit-box") || "null");
+      const vp = (await doc.pdf.getPage(1)).getViewport({scale: 1});
+      if (st && Math.abs(st.w - vp.width) < vp.width * 0.03 && Math.abs(st.h - vp.height) < vp.height * 0.03){
+        doc.box = {z: st.z || null, h: st.hn || null};
+        setTimeout(() => toast("前回の枠を表示しています。そのままでよければ「この枠で全ページを読み直す」"), 400);
+      }
+    }catch(e){}
+  }
+  updBoxBtns();
   await showViewerPage(i, mode || "fit");
 }
 function closeViewer(){ vwEl("vw").classList.remove("on"); VW.doc = null; refreshOutputs(); }
@@ -1032,7 +1161,9 @@ async function showViewerPage(i, mode){
   VW.i = Math.max(0, Math.min(doc.n - 1, i));
   const c = doc.cards[VW.i];
   vwEl("vwTitle").textContent = doc.name;
-  vwEl("vwPage").textContent = `P.${VW.i + 1} / ${doc.n}` + (doc.excluded.has(VW.i) ? "(除外中)" : "");
+  vwEl("vwPage").textContent = `P.${VW.i + 1} / ${doc.n}` + (doc.excluded.has(VW.i) ? "(ゴミ箱)" : "");
+  vwEl("vwTrash").textContent = doc.excluded.has(VW.i) ? "↩ このページをゴミ箱から戻す" : "🗑 このページを捨てる";
+  setBoxMode(null);
   for (const [id, src] of [["vwZ", c._zb], ["vwH", c._hb]]){
     const v = vwEl(id); v.value = src.value;
     v.classList.toggle("none", !src.value.trim()); v.classList.toggle("ocr", src.classList.contains("ocr"));
@@ -1071,6 +1202,7 @@ async function renderViewer(keep){
   cv.style.height = (vp.height / (window.devicePixelRatio || 1)) + "px";
   old.replaceWith(cv);
   vwEl("vwZl").textContent = Math.round(VW.zoom / VW.fit * 100) + "%";
+  drawBoxes();
 }
 async function zoomBy(f, cx, cy){
   const sc = vwEl("vwScroll");
@@ -1107,10 +1239,223 @@ vwEl("vwPrev").onclick = () => showViewerPage(VW.i - 1, "keep");
 vwEl("vwNext").onclick = () => showViewerPage(VW.i + 1, "keep");
 vwEl("vwNextNeed").onclick = () => { const k = nextNeed(VW.doc, VW.i); if (k >= 0) showViewerPage(k, "tb"); else toast("未入力・要確認の図面はもうありません"); };
 vwEl("vwClose").onclick = closeViewer;
+vwEl("vwTrash").onclick = () => {
+  const doc = VW.doc, i = VW.i;
+  if (doc.excluded.has(i)){ doc.excluded.delete(i); toast(`P.${i+1} を戻しました`); refreshDoc(doc); showViewerPage(i, "keep"); return; }
+  doc.excluded.add(i); doc.sel.delete(i); refreshDoc(doc);
+  toast(`P.${i+1} をゴミ箱に捨てました`);
+  let k = i + 1; while (k < doc.n && doc.excluded.has(k)) k++;
+  if (k >= doc.n){ k = i - 1; while (k >= 0 && doc.excluded.has(k)) k--; }
+  if (k < 0){ closeViewer(); return; }
+  showViewerPage(k, "keep");
+};
+
+// ---------- 枠で囲んで読み取る ----------
+function setBoxMode(kind){
+  VW.mode = kind;
+  vwEl("bxZ").classList.toggle("on", kind === "z"); vwEl("bxH").classList.toggle("on", kind === "h");
+  vwEl("vwScroll").classList.toggle("boxing", !!kind);
+}
+function updBoxBtns(){
+  const b = VW.doc ? VW.doc.box : {};
+  vwEl("bxAll").disabled = !(b.z || b.h);
+  vwEl("bxInfo").textContent = (b.z || b.h)
+    ? `決まっている枠:${b.z ? "図番 " : ""}${b.h ? "品名" : ""}。同じ形の図面なら「全ページを読み直す」で全部に使えます。`
+    : "同じ形の図面なら、1枚で枠を決めれば全ページに使えます。";
+}
+function drawBoxes(tmp){
+  const wrap = vwEl("vwWrap");
+  wrap.querySelectorAll(".bx").forEach(e => e.remove());
+  const doc = VW.doc; if (!doc) return;
+  const add = (r, cls, label) => {
+    const d = el("div", {class: "bx " + cls}, el("span", {}, label));
+    d.style.left = r.x0 * VW.zoom + "px"; d.style.top = r.y0 * VW.zoom + "px";
+    d.style.width = (r.x1 - r.x0) * VW.zoom + "px"; d.style.height = (r.y1 - r.y0) * VW.zoom + "px";
+    wrap.append(d);
+  };
+  if (doc.box.z && !(tmp && tmp.kind === "z")) add(doc.box.z, "z", "図番");
+  if (doc.box.h && !(tmp && tmp.kind === "h")) add(doc.box.h, "h", "品名");
+  if (tmp) add(tmp.r, tmp.kind + " tmp", tmp.kind === "z" ? "図番" : "品名");
+}
+vwEl("bxZ").onclick = () => { setBoxMode(VW.mode === "z" ? null : "z"); if (VW.mode) toast("図面の上の図番を、ドラッグして枠で囲んでください"); };
+vwEl("bxH").onclick = () => { setBoxMode(VW.mode === "h" ? null : "h"); if (VW.mode) toast("図面の上の品名を、ドラッグして枠で囲んでください"); };
+(() => {
+  const wrap = vwEl("vwWrap"); let st = null, cur = null;
+  const pt = e => { const r = wrap.getBoundingClientRect(); return {x: (e.clientX - r.left) / VW.zoom, y: (e.clientY - r.top) / VW.zoom}; };
+  wrap.addEventListener("mousedown", e => {
+    if (!VW.mode) return;
+    e.preventDefault(); e.stopPropagation();
+    st = pt(e); cur = null;
+  });
+  window.addEventListener("mousemove", e => {
+    if (!st) return;
+    const p = pt(e);
+    cur = {x0: Math.min(st.x, p.x), y0: Math.min(st.y, p.y), x1: Math.max(st.x, p.x), y1: Math.max(st.y, p.y)};
+    drawBoxes({kind: VW.mode, r: cur});
+  });
+  window.addEventListener("mouseup", async () => {
+    if (!st) return;
+    st = null;
+    const kind = VW.mode, r = cur; cur = null;
+    if (!r || (r.x1 - r.x0) * VW.zoom < 8 || (r.y1 - r.y0) * VW.zoom < 6){ drawBoxes(); return; }
+    const doc = VW.doc, i = VW.i;
+    doc.box[kind] = r; setBoxMode(null); drawBoxes(); updBoxBtns(); saveBoxes(doc);
+    const inp = vwEl(kind === "z" ? "vwZ" : "vwH");
+    inp.value = ""; inp.placeholder = "枠の中を読み取り中…";
+    try{
+      const t = await readBox(doc, i, r, kind);
+      if (VW.doc !== doc || VW.i !== i) { setField(doc, i, kind, t); return; }
+      if (t){ setField(doc, i, kind, t); inp.value = t; inp.classList.remove("none"); toast(`${kind === "z" ? "図番" : "品名"}を読み取りました:${t}`); }
+      else { inp.value = ""; inp.classList.add("none"); toast("枠の中の文字を読み取れませんでした。枠を少し広げてもう一度囲むか、手で入力してください", true); }
+    }catch(e){ console.warn(e); toast("読み取りに失敗しました:" + (e.message || e), true); }
+    inp.placeholder = kind === "z" ? "図番を入力" : "品名を入力";
+    // 品名がまだなら、続けて品名の枠へ
+    if (kind === "z" && !doc.box.h){ setBoxMode("h"); toast("続けて、品名をドラッグで囲んでください"); }
+  });
+})();
+function saveBoxes(doc){
+  doc.pdf.getPage(1).then(p => {
+    const vp = p.getViewport({scale: 1});
+    try{ localStorage.setItem("pdfsplit-box", JSON.stringify({w: vp.width, h: vp.height, z: doc.box.z || null, hn: doc.box.h || null})); }catch(e){}
+  });
+}
+// 入力欄に値を入れる(枠で読んだ値は、自動の読み取りで上書きしない)
+function setField(doc, i, kind, val){
+  const c = doc.cards[i];
+  const box = kind === "z" ? c._zb : c._hb;
+  box.value = val; box.dataset.user = "box";
+  if (kind === "z") doc.zuban[i] = val; else doc.hinmei[i] = val;
+  box.classList.toggle("none", !val); box.classList.remove("ocr");
+  updateChk(doc); refreshOutputs();
+}
+let boxJpn = null;
+async function getBoxJpn(){
+  if (!boxJpn) boxJpn = (async () => {
+    const w = await Tesseract.createWorker("jpn", 1, OCR_OPT("jpn", "4.0.0_best_int"));
+    await w.setParameters({tessedit_pageseg_mode: "6", preserve_interword_spaces: "1"});
+    return w;
+  })();
+  return boxJpn;
+}
+const ZLABEL = /^(図\s*面?\s*番\s*号?|図\s*番|DWG\.?\s*No\.?|DRAWING\s*No\.?|部品\s*番号|品\s*番)[\s:：]*/i;
+const HLABEL = /^(部\s*品\s*名|品\s*名|名\s*称|PART\s*NAME|TITLE)[\s:：]*/i;
+async function readBox(doc, i, r, kind){
+  const page = await doc.pdf.getPage(i + 1);
+  const vp1 = page.getViewport({scale: 1});
+  // 1) 文字データがあるPDFは、枠の中の文字をそのまま使う
+  try{
+    const tc = await page.getTextContent();
+    const its = [];
+    for (const it of tc.items){
+      if (!it.str || !it.str.trim()) continue;
+      const [x, y] = vp1.convertToViewportPoint(it.transform[4], it.transform[5]);
+      const h = Math.max(3, Math.hypot(it.transform[2], it.transform[3]));
+      const w = it.width || it.str.length * h * 0.6;
+      const cx = x + w / 2, cy = y - h / 2;
+      if (cx >= r.x0 && cx <= r.x1 && cy >= r.y0 && cy <= r.y1) its.push({s: it.str, x, y, h});
+    }
+    if (its.length){
+      its.sort((a, b) => Math.abs(a.y - b.y) > Math.max(a.h, b.h) * 0.5 ? a.y - b.y : a.x - b.x);
+      let t = its.map(o => o.s).join(kind === "z" ? "" : " ").replace(/\s+/g, kind === "z" ? "" : " ").trim();
+      t = t.replace(kind === "z" ? ZLABEL : HLABEL, "").trim();
+      if (t) return kind === "z" ? t.replace(/\s+/g, "") : t;
+    }
+  }catch(e){ console.warn(e); }
+  // 2) 画像の図面は、枠の中だけを大きくして読み取る
+  if (!window.Tesseract) throw new Error("文字読み取りを読み込めませんでした(インターネット接続を確認してください)");
+  const rw = r.x1 - r.x0, rh = r.y1 - r.y0;
+  const crop = async (sc) => {
+    sc = Math.max(2, Math.min(12, sc, 5000 / rw));
+    const vp = page.getViewport({scale: sc}), pad = 12;
+    const tmp = document.createElement("canvas"); tmp.width = Math.ceil(rw * sc); tmp.height = Math.ceil(rh * sc);
+    const tg = tmp.getContext("2d"); tg.fillStyle = "#fff"; tg.fillRect(0, 0, tmp.width, tmp.height);
+    await page.render({canvasContext: tg, viewport: vp, transform: [1, 0, 0, 1, -r.x0 * sc, -r.y0 * sc]}).promise;
+    const c = document.createElement("canvas"); c.width = tmp.width + pad * 2; c.height = tmp.height + pad * 2;
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(tmp, pad, pad);
+    return c;
+  };
+  if (kind === "z"){
+    const w = await getOcr();
+    let last = "";
+    for (const target of [90, 70, 120]){
+      const res = await w.recognize(await crop(target / rh));
+      const txt = res.data.text || "";
+      const z = zubanFromText(txt);
+      if (z) return z;
+      last = last || txt.replace(/[^A-Za-z0-9\-_.\/()]/g, "").replace(/^[-_.]+|[-_.]+$/g, "");
+    }
+    return last;
+  }
+  // 品名:1行として3つの大きさで読み、図面の言葉としてもっともらしいものを選ぶ
+  const tidy = t => fixWordsLearned(fixHinWords(cleanOcrHin(t.replace(HLABEL, "")).replace(/^[A-Za-z|!_.,'`]+(?=[^\x00-\x7F])/, "")));
+  const jw = await getJpn();
+  let best = "", bestSc = -1;
+  for (const target of [80, 64, 100]){
+    const res = await jw.recognize(await crop(target / rh));
+    const t = tidy(res.data.text || "");
+    const sc2 = hinScore(t) + Math.min(t.length, 20) / 400;
+    if (sc2 > bestSc){ bestSc = sc2; best = t; }
+    if (hinScore(t) >= 0.999 && t.length >= 3) break;
+  }
+  if (hinScore(best) < 0.8){
+    // 2行以上の枠のとき
+    const w6 = await getBoxJpn();
+    const res = await w6.recognize(await crop(80 / Math.min(rh, 14)));
+    const t = (res.data.text || "").split(/\n+/).map(tidy).filter(Boolean).join("");
+    if (hinScore(t) > hinScore(best)) best = t;
+  }
+  return best;
+}
+// ほかのページの品名と見比べて、1〜2文字だけ違うところをそろえる(例:防火戸屋S… → 防火戸子扉S…)
+function agreeHinmei(doc, pages){
+  const vals = pages.map(i => doc.hinmei[i]).filter(Boolean);
+  const support = b => vals.filter(v => v.startsWith(b)).length;
+  pages.forEach(i => {
+    const c = doc.cards[i];
+    if (c._hb.dataset.user === "1") return;
+    const a = doc.hinmei[i]; if (!a || a.length < 6) return;
+    let best = null;
+    for (const b of new Set(vals)){
+      if (b === a || b.length < 6 || a.startsWith(b) || support(b) < 2) continue;
+      for (let d = -2; d <= 2; d++){
+        const m = b.length + d; if (m < 4 || m > a.length) continue;
+        const e = lev(a.slice(0, m), b);
+        if (e > 0 && e <= 2 && (!best || e < best.e || (e === best.e && support(b) > best.n))) best = {b, m, e, n: support(b)};
+      }
+    }
+    if (best) setField(doc, i, "h", best.b + a.slice(best.m));
+  });
+  // 「…表面板A・B」のように同じ名前が続くときは、ページ順にA・B・C…をつけ直す
+  const groups = {};
+  pages.forEach(i => { const m = (doc.hinmei[i] || "").match(/^(.*面板)([A-Z]?)$/); if (m && doc.cards[i]._hb.dataset.user !== "1") (groups[m[1]] = groups[m[1]] || []).push([i, m[2]]); });
+  for (const [stem, g] of Object.entries(groups)){
+    if (g.length < 2) continue;
+    const letters = g.map(x => x[1]).join("");
+    const want = "ABCDEFGHIJ".slice(0, g.length);
+    if (letters !== want) g.forEach(([i], k) => setField(doc, i, "h", stem + want[k]));
+  }
+}
+vwEl("bxAll").onclick = async () => {
+  const doc = VW.doc; if (!doc || !(doc.box.z || doc.box.h)) return;
+  const pages = []; for (let i = 0; i < doc.n; i++) if (!doc.excluded.has(i)) pages.push(i);
+  let done = 0, okZ = 0, okH = 0;
+  try{
+    for (const i of pages){
+      busy(true, `枠の中を読み取り中… ${++done} / ${pages.length}`);
+      const c = doc.cards[i];
+      if (doc.box.z && c._zb.dataset.user !== "1"){ const t = await readBox(doc, i, doc.box.z, "z"); if (t){ setField(doc, i, "z", t); okZ++; } }
+      if (doc.box.h && c._hb.dataset.user !== "1"){ const t = await readBox(doc, i, doc.box.h, "h"); if (t){ setField(doc, i, "h", t); okH++; } }
+    }
+  }catch(e){ console.warn(e); toast("読み取りの途中で止まりました:" + (e.message || e), true); }
+  busy(false);
+  if (doc.box.h) agreeHinmei(doc, pages);
+  showViewerPage(VW.i, "keep");
+  toast(`${pages.length}ページを読み直しました(図番 ${doc.box.z ? okZ : "-"}・品名 ${doc.box.h ? okH : "-"})。手で入れた欄はそのままです`);
+};
 document.addEventListener("keydown", e => { if (e.key === "Escape" && VW.doc) closeViewer(); });
 (() => {
   const sc = vwEl("vwScroll"); let d = null;
-  sc.addEventListener("mousedown", e => { d = {x: e.clientX, y: e.clientY, l: sc.scrollLeft, t: sc.scrollTop}; sc.classList.add("drag"); });
+  sc.addEventListener("mousedown", e => { if (VW.mode) return; d = {x: e.clientX, y: e.clientY, l: sc.scrollLeft, t: sc.scrollTop}; sc.classList.add("drag"); });
   window.addEventListener("mousemove", e => { if (!d) return; sc.scrollLeft = d.l - (e.clientX - d.x); sc.scrollTop = d.t - (e.clientY - d.y); });
   window.addEventListener("mouseup", () => { d = null; sc.classList.remove("drag"); });
   sc.addEventListener("wheel", e => {
