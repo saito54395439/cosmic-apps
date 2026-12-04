@@ -103,6 +103,12 @@
   .page input.hb{font-weight:400;color:var(--text)}
   .panel .foot button.folder{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700;padding:11px;font-size:15px}
   .panel .foot button.folder:hover{background:var(--navy2)}
+  .page .psave{width:100%;margin-top:5px;padding:5px 4px;font-size:12px;font-weight:700;color:var(--navy);border-color:#c9d3e6;background:#f4f7fd}
+  .page .psave:hover{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .page.excluded .psave{display:none}
+  .out button.sv{font-weight:700;color:var(--navy)}
+  .dirrow{display:flex;align-items:center;gap:8px;justify-content:center}
+  .dirrow button{padding:4px 10px;font-size:12px}
   .page .zoom{position:absolute;top:42px;left:10px;width:26px;height:26px;padding:0;border-radius:50%;font-size:13px;line-height:24px;background:rgba(255,255,255,.95);opacity:0}
   .page:hover .zoom{opacity:1}
   .page canvas{cursor:zoom-in}
@@ -159,7 +165,7 @@
     <h1>PDF分割アプリ</h1>
     <p>まとまったPDFを、1ページずつ・好きな区切りで別々のPDFに分けます(ファイルは外部に送られません)</p>
   </div>
-  <div class="ver">v1.9 ・ 制作時間 約2時間55分</div>
+  <div class="ver">v1.10 ・ 制作時間 約3時間</div>
 </header>
 
 <main>
@@ -181,7 +187,7 @@
       <div class="foot">
         <button class="primary print" id="printAllBtn" disabled>🖨 すべて印刷</button>
         <button class="folder" id="folderBtn" disabled>📁 フォルダーを選んで すべて保存</button>
-        <small id="dirLbl" style="font-weight:700;color:var(--navy)">保存先:まだ選んでいません(保存するときに選びます)</small>
+        <div class="dirrow"><small id="dirLbl" style="font-weight:700;color:var(--navy)">保存先:まだ選んでいません(保存するときに選びます)</small><button id="dirChg">変更</button></div>
         <button id="zipBtn" disabled>📦 すべてZIPでまとめて保存</button>
         <small>図番・品名は図面から自動で読み取ります。違うときは各ページの図番欄を直してください。ファイル名もクリックして書き換えできます</small>
       </div>
@@ -211,6 +217,7 @@
       <small id="bxInfo">同じ形の図面なら、1枚で枠を決めれば全ページに使えます。</small>
     </div>
     <div class="nav"><button id="vwPrev">◀ 前のページ</button><button id="vwNext">次のページ ▶</button></div>
+    <button class="big" id="vwSave" style="font-weight:700;color:var(--navy)">💾 このページをPDFで保存</button>
     <button class="vwtrash" id="vwTrash">🗑 このページを捨てる</button>
     <button class="primary big" id="vwNextNeed">次の「未入力・要確認」へ ▶</button>
     <button class="big" id="vwClose" style="margin-top:auto">閉じる (Esc)</button>
@@ -279,6 +286,10 @@ async function writeFile(dir, name, data){
   const fh = await dir.getFileHandle(name, {create: true});
   const w = await fh.createWritable(); await w.write(data); await w.close();
 }
+setTimeout(() => { const b = document.getElementById("dirChg"); if (b) b.onclick = async () => {
+  if (!window.showDirectoryPicker){ toast("このブラウザではフォルダーを選べません(Chrome・Edgeで開いてください)", true); return; }
+  try{ await getDir(true); toast("保存先を「" + saveDir.name + "」にしました"); }catch(e){ if (!(e && e.name === "AbortError")) toast("フォルダーを開けませんでした", true); }
+}; }, 0);
 // 1ファイルを保存(保存先フォルダーを選んでから)
 async function saveOne(filename, bytes){
   if (!window.showDirectoryPicker){ await saveFile(filename, new Blob([bytes], {type: "application/pdf"})); return; }
@@ -443,6 +454,7 @@ function renderDoc(doc){
     });
     card.append(sb); card._sb = sb;
     card.append(el("button", {class:"zoom", title:"図面を大きく見る", onclick: () => openViewer(doc, i)}, "🔍"));
+    card.append(el("button", {class:"psave", title:"このページ(が入っているファイル)をPDFで保存", onclick: () => savePageOf(doc, i)}, "💾 PDF保存"));
     card.addEventListener("click", e => { if (e.target.tagName === "CANVAS") openViewer(doc, i); });
     card._ph = ph; card._gno = gno; card._bar = card.querySelector(".bar");
     doc.cards.push(card); grid.append(card);
@@ -545,6 +557,18 @@ function allOutputs(){
   outs.forEach(o => { let n = safeName(o.name); if (seen[n]){ seen[n]++; n = `${n}(${seen[n]})`; } else seen[n] = 1; o.file = n + ".pdf"; });
   return outs;
 }
+// 1つのファイル(ページのまとまり)をPDFで保存
+async function savePdfOf(o){
+  busy(true, "PDFを作成中…");
+  try{ const bytes = await buildPdf(o.doc, o.g); busy(false); await saveOne(o.file, bytes); }
+  catch(e){ console.error(e); busy(false); toast("PDFを保存できませんでした:" + (e.message || e), true); }
+}
+// そのページが入っているファイルを保存
+function savePageOf(doc, i){
+  if (doc.excluded.has(i)){ toast("ゴミ箱のページは保存できません。先に戻してください", true); return; }
+  const o = allOutputs().find(x => x.doc === doc && x.g.includes(i));
+  if (o) savePdfOf(o);
+}
 function refreshOutputs(){
   const box = document.getElementById("outs");
   const outs = allOutputs();
@@ -564,11 +588,7 @@ function refreshOutputs(){
     box.append(el("div", {class:"out"},
       el("span", {class:"dot", style:`background:${COLORS[o.k % COLORS.length]}`}),
       el("div", {class:"info"}, inp, el("div", {class:"pg"}, `${docs.length > 1 ? o.doc.name + " / " : ""}P.${pageLabel(o.g)}(${o.g.length}枚)`)),
-      el("button", {onclick: async () => {
-        busy(true, "作成中…");
-        try{ const bytes = await buildPdf(o.doc, o.g); busy(false); await saveOne(o.file, bytes); }
-        catch(e){ console.error(e); busy(false); toast("PDFを作れませんでした", true); }
-      }}, "保存"),
+      el("button", {class:"sv", title:"このファイルをPDFで保存", onclick: () => savePdfOf(o)}, "💾 PDF保存"),
       el("button", {class:"pr", title:"このファイルを印刷", onclick: async () => {
         busy(true, "印刷の準備中…");
         try{ const bytes = await buildPdf(o.doc, o.g); busy(false); printPdf(bytes); }
@@ -1241,6 +1261,7 @@ vwEl("vwPrev").onclick = () => showViewerPage(VW.i - 1, "keep");
 vwEl("vwNext").onclick = () => showViewerPage(VW.i + 1, "keep");
 vwEl("vwNextNeed").onclick = () => { const k = nextNeed(VW.doc, VW.i); if (k >= 0) showViewerPage(k, "tb"); else toast("未入力・要確認の図面はもうありません"); };
 vwEl("vwClose").onclick = closeViewer;
+vwEl("vwSave").onclick = () => savePageOf(VW.doc, VW.i);
 vwEl("vwTrash").onclick = () => {
   const doc = VW.doc, i = VW.i;
   if (doc.excluded.has(i)){ doc.excluded.delete(i); toast(`P.${i+1} を戻しました`); refreshDoc(doc); showViewerPage(i, "keep"); return; }
