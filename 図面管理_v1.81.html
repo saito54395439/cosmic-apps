@@ -443,7 +443,7 @@ tr.is-part td:first-child::before { content: "└"; position: absolute; left: 12
 .sheet .uses { position: absolute; top: 10px; right: 10px; font-size: .72rem; font-weight: 700; background: rgba(20,33,61,.75); color: #fff; padding: 1px 8px; border-radius: 999px; }
 .cards.selecting .sheet .uses { display: none; }
 
-/* 取り込み: ①会社 ②登録のしかた */
+/* 取り込み: ①会社 ②登録の仕方 */
 .imp-q { margin: 0 0 16px; padding: 14px 16px; border: 1px solid #dbe3ee; border-radius: 14px; background: #fff; }
 .imp-q.need { border: 2px solid #d61f1f; background: #fff5f5; }
 .imp-q-h { font-weight: 700; font-size: 1.08em; margin-bottom: 10px; }
@@ -565,7 +565,7 @@ select.dup-skip { border: 2px solid #f59e0b; background: #fff7e6; font-weight: 7
 .dup-btns button:hover { background: #fff1d6; }
 
 
-/* まとめて登録(おまかせ) */
+/* まとめて登録(お任せ) */
 .how-pick { grid-template-columns: 1fr 1fr 1fr; }
 @media (max-width: 1000px) { .how-pick { grid-template-columns: 1fr; } }
 .how-pick .how-bulk { border-color: #f59e0b; background: #fff8eb; }
@@ -587,7 +587,7 @@ select.dup-skip { border: 2px solid #f59e0b; background: #fff7e6; font-weight: 7
 .flash.warn { background: #fffbeb; border-color: #f5c96b; } .flash.warn::before { content: "!"; color: #b45309; }
 .big-flash { font-size: 1.2em; }
 
-/* 組図・ひもづけ */
+/* 組図・紐付け */
 .link-grid { display: grid; grid-template-columns: minmax(260px, 380px) 1fr; gap: 18px; align-items: start; }
 @media (max-width: 1000px) { .link-grid { grid-template-columns: 1fr; } }
 .lk-parents { display: grid; gap: 6px; max-height: 620px; overflow: auto; margin-top: 10px; padding-right: 4px; }
@@ -619,7 +619,7 @@ table.list tr.kid .no { font-weight: 600; font-size: .98rem; }
 .fam-kid.lv2 { margin-left: 18px; } .fam-kid.lv3, .fam-kid.lv4 { margin-left: 36px; }
 @media (max-width: 700px) { .family { grid-template-columns: 1fr; } }
 
-/* ひもづけ: 図番・品名の入力と「枠で読む」 */
+/* 紐付け: 図番・品名の入力と「枠で読む」 */
 .lk-kids input.lk-zb { width: 13em !important; font-weight: 700; }
 .lk-zb-cell { white-space: nowrap; } .lk-open { margin-left: 6px; }
 .lk-hm-wrap { display: flex; gap: 6px; align-items: center; }
@@ -632,7 +632,7 @@ table.list tr.kid .no { font-weight: 600; font-size: .98rem; }
 .lkm-bar input { flex: 1; font: inherit; font-size: 1.1em; padding: 8px 10px; border: 2px solid #1971c2; border-radius: 8px; }
 #lkmFields button { cursor: pointer; }
 
-/* ひもづけ: 文字を縮めて全部見えるように・横に広く */
+/* 紐付け: 文字を縮めて全部見えるように・横に広く */
 main:has(> #v-link:not([hidden])) { max-width: 1900px; }
 #v-link .link-grid { grid-template-columns: minmax(220px, 300px) 1fr; gap: 14px; }
 #v-link .lk-kids { font-size: .88rem; width: 100%; table-layout: auto; }
@@ -762,6 +762,14 @@ table.list { overflow: visible !important; width: max-content; min-width: 100%; 
 .ot-stage { position: relative; display: inline-block; cursor: crosshair; touch-action: none; user-select: none; }
 .ot-stage img { height: 100%; width: auto; display: block; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.12); pointer-events: none; }
 .ot-stage .boxes { position: absolute; inset: 0; }
+
+/* 取り込んだ日で絞り込む */
+.date-filter { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 10px 0 2px; padding: 8px 12px; border: 2px solid var(--rule); border-radius: var(--radius); background: var(--paper); }
+.date-filter.active { border-color: var(--blue); background: #f1f6ff; }
+.date-filter .df-label { font-weight: 700; color: var(--ink-2); margin-right: 4px; white-space: nowrap; }
+.date-filter input[type=date] { width: auto; min-height: 40px; font-size: 1rem; padding: 4px 8px; }
+.date-filter .df-sep { color: var(--ink-3); }
+.date-filter .chip { min-height: 36px; padding: 2px 14px; }
 </style>
 </head>
 <body>
@@ -773,7 +781,7 @@ table.list { overflow: visible !important; width: max-content; min-width: 100%; 
     <a href="#import" data-nav="import" ><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg><span>取り込む</span></a>
     <a href="#new" data-nav="new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 8v8M8 12h8"/></svg><span>1件登録</span></a>
     <a href="#rev" data-nav="rev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v6h6"/><path d="M20 20v-6h-6"/><path d="M5.6 15a7 7 0 0 0 12.2 2.3M18.4 9A7 7 0 0 0 6.2 6.7"/></svg><span>改定</span></a>
-    <a href="#link" data-nav="link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="5" rx="1"/><rect x="2.5" y="16.5" width="6" height="5" rx="1"/><rect x="15.5" y="16.5" width="6" height="5" rx="1"/><path d="M12 7.5v4.5M5.5 16.5V12h13v4.5"/></svg><span>組図・ひもづけ</span></a>
+    <a href="#link" data-nav="link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="5" rx="1"/><rect x="2.5" y="16.5" width="6" height="5" rx="1"/><rect x="15.5" y="16.5" width="6" height="5" rx="1"/><path d="M12 7.5v4.5M5.5 16.5V12h13v4.5"/></svg><span>組図<br>紐付け</span></a>
     <a href="#settings" data-nav="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>設定</span></a>
   
   <span class="spacer"></span>
@@ -804,7 +812,16 @@ table.list { overflow: visible !important; width: max-content; min-width: 100%; 
         <button type="button" class="chip" data-chip="dxf">DXFあり</button>
         <button type="button" class="chip" data-chip="img">写真・画像あり</button>
       </div>
-      <details class="more"><summary>もっとくわしく絞り込む(客先・材質・並び順。ふだんは「よく使う順」)</summary>
+      <div class="date-filter" id="dateFilter">
+        <span class="df-label">📅 取り込んだ日</span>
+        <input type="date" id="sFrom" aria-label="取り込んだ日(から)"><span class="df-sep">〜</span><input type="date" id="sTo" aria-label="取り込んだ日(まで)">
+        <button type="button" class="chip df-q" data-dq="0">今日</button>
+        <button type="button" class="chip df-q" data-dq="1">昨日</button>
+        <button type="button" class="chip df-q" data-dq="7">1週間</button>
+        <button type="button" class="chip df-q" data-dq="30">1か月</button>
+        <button type="button" class="link-btn" id="sDateClear" hidden>日付を消す</button>
+      </div>
+      <details class="more"><summary>もっと詳しく絞り込む(客先・材質・並び順。普段は「よく使う順」)</summary>
         <div class="more-grid">
           <label>客先<input type="text" id="sCustomer" list="customerList" placeholder="例: イトーキ"></label>
           <label>材質<input type="text" id="sMaterial" placeholder="例: SPCC"></label>
@@ -817,7 +834,7 @@ table.list { overflow: visible !important; width: max-content; min-width: 100%; 
     <div class="result-bar"><p class="count" id="listCount"></p>
       <button type="button" id="btnSelHinshu" class="hinshu-btn">品種をまとめて変える</button>
       <button type="button" id="btnSelMode" class="danger">図面を削除する</button>
-      <div class="seg" role="group" aria-label="表示のしかた"><button type="button" data-view="cards" class="on">図面で見る</button><button type="button" data-view="table">表で見る</button></div></div>
+      <div class="seg" role="group" aria-label="表示の仕方"><button type="button" data-view="cards" class="on">図面で見る</button><button type="button" data-view="table">表で見る</button></div></div>
     <div class="sel-bar" id="selBar" hidden></div>
     <div id="listBody"></div>
   </section>
@@ -831,7 +848,7 @@ table.list { overflow: visible !important; width: max-content; min-width: 100%; 
   <!-- 取り込み -->
   <section id="v-import" class="view" hidden>
     <h1>図面取り込み</h1>
-    <p class="lead">スキャンした図面やバラ図の束をまとめて入れると、図番・品名などを読み取って登録します。組図の部品表どおりに部品図をそろえることもできます。読み取りはこのパソコンの中だけで行い、外には送りません。</p>
+    <p class="lead">スキャンした図面やバラ図の束をまとめて入れると、図番・品名などを読み取って登録します。組図の部品表通りに部品図を揃えることもできます。読み取りはこのパソコンの中だけで行い、外には送りません。</p>
     <div class="imp-tabs" id="impTabs" role="tablist">
       <button type="button" role="tab" data-tab="イトーキ">イトーキ</button>
       <button type="button" role="tab" data-tab="コクヨ">コクヨ</button>
@@ -843,17 +860,17 @@ table.list { overflow: visible !important; width: max-content; min-width: 100%; 
     <section class="card imp-card">
       <h2><span class="num">1</span>図面のファイルを入れる</h2>
       <div class="imp-q" id="impCoQ">
-        <div class="imp-q-h"><span class="qn">①</span>どの会社のフォルダにしまいますか? <em class="req">必須</em></div>
+        <div class="imp-q-h"><span class="qn">①</span>どの会社のフォルダに保存しますか? <em class="req">必須</em></div>
         <div class="co-pick" id="impCoPick"></div>
         <input type="hidden" id="impCompany">
-        <p class="small muted" id="impCoWhere">図面は保存先のフォルダの中の、選んだ会社のフォルダにしまいます。ほかの会社は「＋ フォルダ追加」で足せます。</p>
+        <p class="small muted" id="impCoWhere">図面は保存先のフォルダの中の、選んだ会社のフォルダに保存します。他の会社は「＋ フォルダ追加」で足せます。</p>
       </div>
       <div class="imp-q">
-        <div class="imp-q-h"><span class="qn">②</span>登録のしかたを選ぶ</div>
+        <div class="imp-q-h"><span class="qn">②</span>登録の仕方を選ぶ</div>
         <div class="how-pick">
-          <button type="button" class="how" id="btnFolder"><b>📁 フォルダごと登録</b><span>フォルダを選ぶと、中の図面(下のフォルダも含む)を全部まとめて登録します。フォルダの名前も中のファイル名もそのままでしまいます</span></button>
-          <button type="button" class="how" id="btnSingle"><b>📄 図面単品で登録</b><span>図面のファイルを1枚ずつ選んで登録します(何枚か選んでもOK)。ファイル名はそのままでしまいます</span></button>
-          <button type="button" class="how how-bulk" id="btnBulk"><b>🗂 たくさんまとめて登録(おまかせ)</b><span>何千枚でもOK。大きなフォルダを選ぶだけで、ファイル名から図番・品名を取って自動で登録します。途中で止めても続きから登録できます</span></button>
+          <button type="button" class="how" id="btnFolder"><b>📁 フォルダごと登録</b><span>フォルダを選ぶと、中の図面(下のフォルダも含む)を全部まとめて登録します。フォルダの名前も中のファイル名もそのままで保存します</span></button>
+          <button type="button" class="how" id="btnSingle"><b>📄 図面単品で登録</b><span>図面のファイルを1枚ずつ選んで登録します(何枚か選んでもOK)。ファイル名はそのままで保存します</span></button>
+          <button type="button" class="how how-bulk" id="btnBulk"><b>🗂 たくさんまとめて登録(お任せ)</b><span>何千枚でもOK。大きなフォルダを選ぶだけで、ファイル名から図番・品名を取って自動で登録します。途中で止めても続きから登録できます</span></button>
         </div>
       </div>
       <div class="drop big" id="impDrop"><svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>ここに図面のファイルやフォルダを置いてもOKです<br><span class="small muted">PDF / TIF / JPG / PNG / DXF ・ <b>TIFはPDFに変えてから登録します</b></span>
@@ -870,7 +887,7 @@ table.list { overflow: visible !important; width: max-content; min-width: 100%; 
     </section>
 
     <section class="card imp-card bulk-card" id="secBulk" hidden>
-      <h2><span class="num">🗂</span>たくさんまとめて登録(おまかせ)</h2>
+      <h2><span class="num">🗂</span>たくさんまとめて登録(お任せ)</h2>
       <div id="bulkBody"></div>
     </section>
 
@@ -884,7 +901,7 @@ table.list { overflow: visible !important; width: max-content; min-width: 100%; 
       <h2><span class="num">2</span>読み取り方を選んで読み取る</h2>
       <div class="name-panel" id="namePanel" hidden></div>
       <div class="mode-pick">
-        <label class="mode"><input type="radio" name="readMode" value="auto"><span><b>自動で見つける(おすすめ)</b><br><span class="small">表題欄の「図番」「品名」などの文字を探して読み取ります。枠を囲む必要はありません。組図の部品表も自動で探して、部品図をそろえます。</span></span></label>
+        <label class="mode"><input type="radio" name="readMode" value="auto"><span><b>自動で見つける(お勧め)</b><br><span class="small">表題欄の「図番」「品名」などの文字を探して読み取ります。枠を囲む必要はありません。組図の部品表も自動で探して、部品図を揃えます。</span></span></label>
         <label class="mode"><input type="radio" name="readMode" value="box"><span><b>場所を囲んで指定する</b><br><span class="small">自動でうまく読めない客先の図面のときに。図面の上で読む場所を囲みます。</span></span></label>
       </div>
       <p class="howto" id="autoNote">このまま下の「全部のページを読み取る」を押してください。読み間違いは、次の画面で直せます。</p>
@@ -914,7 +931,7 @@ table.list { overflow: visible !important; width: max-content; min-width: 100%; 
     <section class="card imp-card" id="secReview" hidden>
       <h2><span class="num">3</span>読み取った内容を確かめて登録</h2>
       <div class="review-tools">
-        <button type="button" id="btnParts">親図面(組図)の部品表をもう一度読んで子図面をそろえる</button>
+        <button type="button" id="btnParts">親図面(組図)の部品表をもう一度読んで子図面を揃える</button>
         <button type="button" id="btnSortAssy">親図面ごとに並べる</button>
         <span class="small">赤い欄は読み取れなかった所です。欄をクリックして直接書き直すか、「読み直す」を押して枠を囲み直してください。</span>
       </div>
@@ -1097,7 +1114,7 @@ const loadingBox = msg => `<div class="loading-box"><span class="spinner big"></
 function idbOpen() {
   return new Promise((ok, ng) => {
     const r = indexedDB.open('zumen-kanri-html', 1);
-    r.onblocked = () => ng(new Error('ほかのタブの図面管理が終わるのを待っています'));
+    r.onblocked = () => ng(new Error('他のタブの図面管理が終わるのを待っています'));
     r.onupgradeneeded = () => { r.result.createObjectStore('kv'); r.result.createObjectStore('files'); };
     r.onsuccess = () => ok(r.result); r.onerror = () => ng(r.error);
   });
@@ -1157,7 +1174,7 @@ function fixDB(d) {
   d = d || emptyDB();
   for (const k of ['templates', 'drawings', 'files']) d[k] = d[k] || [];
   d.companies = d.companies || [];
-  // 図面は必ず イトーキ・コクヨ・OTIS のどれかのフォルダにしまう(最初から入っていた「会社A〜D」は、使っていなければ外す)
+  // 図面は必ず イトーキ・コクヨ・OTIS のどれかのフォルダに保存する(最初から入っていた「会社A〜D」は、使っていなければ外す)
   const used = new Set((d.drawings || []).map(x => x.company));
   d.companies = [...FIXED_COMPANIES, ...d.companies.filter(c => !FIXED_COMPANIES.includes(c) && !(/^会社[A-D]$/.test(c) && !used.has(c)))];
   d.seq = d.seq || 0;
@@ -1192,7 +1209,7 @@ async function mutate(fn) {
 // ファイルの場所: 新しいもの(loc: 'root')は 保存先\会社\フォルダ\ファイル。前のものは 保存先\files\会社\…
 const fdir = f => (f && f.loc === 'root' ? '.' : 'files');
 async function moveToTrash(f, gone = new Set()) {
-  // 同じファイルをほかの図面も使っている(OTISの枝番)ときは、ファイルは残す
+  // 同じファイルを他の図面も使っている(OTISの枝番)ときは、ファイルは残す
   if (db.files.some(x => x.id !== f.id && !gone.has(x.id) && x.stored === f.stored && fdir(x) === fdir(f))) return;
   const b = await store.get(fdir(f), f.stored);
   if (b) { await store.put('trash', f.stored, b); await store.remove(fdir(f), f.stored); }
@@ -1235,11 +1252,11 @@ async function initStorage() {
     return false;
   }
   bar.hidden = false;
-  bar.innerHTML = `<div class="inner"><b>はじめに、図面をしまうフォルダを選んでください。</b>
-    <button class="go" id="btnPickFolder">しまうフォルダを選ぶ</button>
-    <button id="btnUseBrowser" class="link-btn">まずは試してみる(ブラウザの中にしまう)</button>
-    <span class="small">おすすめ: Dドライブに「図面管理データ」というフォルダを作って選ぶ。社内の共有フォルダを選べば、ほかのパソコンとも同じ図面を見られます。</span></div>`;
-  showNotReady('はじめに、上の黄色い帯で図面をしまうフォルダを選んでください。選ぶと、メニューが使えるようになります。');
+  bar.innerHTML = `<div class="inner"><b>初めに、図面を保存するフォルダを選んでください。</b>
+    <button class="go" id="btnPickFolder">保存先フォルダを選ぶ</button>
+    <button id="btnUseBrowser" class="link-btn">まずは試してみる(ブラウザの中に保存する)</button>
+    <span class="small">お勧め: Dドライブに「図面管理データ」というフォルダを作って選ぶ。社内の共有フォルダを選べば、他のパソコンとも同じ図面を見られます。</span></div>`;
+  showNotReady('初めに、上の黄色い帯で図面を保存するフォルダを選んでください。選ぶと、メニューが使えるようになります。');
   $('btnPickFolder').onclick = () => pickFolder();
   $('btnUseBrowser').onclick = async () => { await kvSet('mode', 'browser'); store = new IdbStore(); bar.hidden = true; await start(); };
   return false;
@@ -1282,7 +1299,7 @@ function fillUser() {
   });
 }
 // 図面ファイルは「files\会社名\図番_版_xxxxxx.pdf」に保存する
-// 元のファイル名のまま、会社のフォルダにしまう。同じ名前がもうあるときは「名前 (2).pdf」のように番号を付ける
+// 元のファイル名のまま、会社のフォルダに保存する。同じ名前がもうあるときは「名前 (2).pdf」のように番号を付ける
 async function keepNamePath(company, name, taken, rel = '', rev = '') {
   // rel: 取り込んだフォルダの中の場所(例: 「防火戸/部品/」)。フォルダの名前もそのまま使う
   const sub = String(rel || '').split('/').map(s => s.trim()).filter(s => s && s !== '.' && s !== '..').map(safeName);
@@ -1310,7 +1327,7 @@ function companySelect(id, sel, name = '', fixedOnly = false) {
   const base = folderCompanies();
   const list = [...base, ...(sel && !base.includes(sel) ? [sel] : [])];
   return `<select ${id ? `id="${id}"` : ''} ${name ? `name="${name}"` : ''} class="company-sel" required>
-    <option value="">${fixedOnly ? 'しまう会社のフォルダを選ぶ' : '会社を選んでください'}</option>${list.map(c => `<option${c === sel ? ' selected' : ''}>${esc(c)}</option>`).join('')}
+    <option value="">${fixedOnly ? '保存する会社のフォルダを選ぶ' : '会社を選んでください'}</option>${list.map(c => `<option${c === sel ? ' selected' : ''}>${esc(c)}</option>`).join('')}
     <option value="__add">＋ フォルダ追加(新しい会社)…</option></select>`;
 }
 function bindCompanySelect(el) {
@@ -1427,10 +1444,20 @@ let selMode = false, selPurpose = 'del'; const selected = new Set();
 let curFolder = '';   // 会社の中のフォルダ(例: 「FAF」「FAF/部品」)。'' = 会社の中の全部
 let curCompany = (() => { try { return localStorage.getItem('zumen_company'); } catch (e) { return null; } })();   // null=まだ選んでいない、''=すべての会社
 let listInit = false, chip = '', listView = (() => { try { return localStorage.getItem('zumen_view') || 'cards'; } catch (e) { return 'cards'; } })();
+let dq = null;   // 取り込んだ日のボタン(今日=0・昨日=1・1週間=7・1か月=30)
+const ymd = t => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
 function renderList() {
   if (!listInit) {
     listInit = true;
     ['sQ', 'sCustomer', 'sMaterial'].forEach(id => $(id).addEventListener('input', () => renderList()));
+    // 取り込んだ日で絞り込む
+    ['sFrom', 'sTo'].forEach(id => $(id).addEventListener('change', () => { dq = null; renderList(); }));
+    document.querySelectorAll('[data-dq]').forEach(b => b.onclick = () => {
+      const n = +b.dataset.dq, day = k => { const t = new Date(); t.setDate(t.getDate() - k); return ymd(t); };
+      if (dq === n) { dq = null; $('sFrom').value = $('sTo').value = ''; }
+      else { dq = n; $('sFrom').value = day(n === 1 ? 1 : n === 0 ? 0 : n - 1); $('sTo').value = day(n === 1 ? 1 : 0); }
+      renderList(); });
+    $('sDateClear').onclick = () => { dq = null; $('sFrom').value = $('sTo').value = ''; renderList(); };
     try { const v = localStorage.getItem('zumen_sort'); if (v) $('sSort').value = v; } catch (e) {}
     $('sSort').addEventListener('change', () => { try { localStorage.setItem('zumen_sort', $('sSort').value); } catch (e) {} renderList(); });
     $('searchForm').onsubmit = e => { e.preventDefault(); renderList(); };
@@ -1438,7 +1465,7 @@ function renderList() {
     document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { listView = b.dataset.view; try { localStorage.setItem('zumen_view', listView); } catch (e) {} renderList(); });
     $('btnSelMode').onclick = () => { selMode = selMode && selPurpose === 'del' ? false : true; selPurpose = 'del'; selected.clear(); renderList(); };
     $('btnSelHinshu').onclick = () => { selMode = selMode && selPurpose === 'hinshu' ? false : true; selPurpose = 'hinshu'; selected.clear(); renderList(); };
-    $('sClear').onclick = () => { ['sQ', 'sCustomer', 'sMaterial'].forEach(id => $(id).value = ''); $('sSort').value = 'used'; chip = ''; renderList(); };
+    $('sClear').onclick = () => { ['sQ', 'sCustomer', 'sMaterial', 'sFrom', 'sTo'].forEach(id => $(id).value = ''); dq = null; $('sSort').value = 'used'; chip = ''; renderList(); };
   }
   $('chips').querySelectorAll('[data-chip]').forEach(b => b.classList.toggle('on', b.dataset.chip === chip));
   document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === listView));
@@ -1453,6 +1480,10 @@ function renderList() {
   $('customerList').innerHTML = [...new Set(db.drawings.map(d => d.customer).filter(Boolean))].sort().map(c => `<option value="${esc(c)}">`).join('');
   const words = $('sQ').value.replace(/　/g, ' ').trim().toLowerCase().split(/\s+/).filter(Boolean).map(w => w.normalize('NFKC'));
   const company = curCompany || '', customer = $('sCustomer').value.trim().toLowerCase(), mat = $('sMaterial').value.trim().toLowerCase(), sort = $('sSort').value;
+  let dFrom = $('sFrom').value, dTo = $('sTo').value;
+  if (dFrom && dTo && dFrom > dTo) [dFrom, dTo] = [dTo, dFrom];
+  document.querySelectorAll('[data-dq]').forEach(b => b.classList.toggle('on', dq === +b.dataset.dq));
+  $('sDateClear').hidden = !(dFrom || dTo); $('dateFilter').classList.toggle('active', !!(dFrom || dTo));
   const filesBy = new Map();
   for (const f of db.files) { if (!filesBy.has(f.drawing_id)) filesBy.set(f.drawing_id, []); filesBy.get(f.drawing_id).push(f); }
   let rows = db.drawings.filter(d => {
@@ -1463,6 +1494,7 @@ function renderList() {
     if (company && curFolder) { const f = folderOfDrawing(d); if (f !== curFolder && !f.startsWith(curFolder + '/')) return false; }
     if (customer && !(d.customer || '').toLowerCase().includes(customer)) return false;
     if (mat && !(d.material || '').toLowerCase().includes(mat)) return false;
+    if (dFrom || dTo) { const c = (d.created_at || '').slice(0, 10); if (!c || (dFrom && c < dFrom) || (dTo && c > dTo)) return false; }
     if (chip === 'assy' && d.kind !== '組図') return false;
     if (['pdf', 'dxf', 'img'].includes(chip)) { const ex = chip === 'img' ? ['jpg', 'jpeg', 'png'] : [chip]; if (!fs.some(f => ex.includes(f.ext))) return false; }
     return true;
@@ -1571,12 +1603,13 @@ function renderList() {
     }
     $('listBody').innerHTML = '<div class="cards' + (selMode ? ' selecting' : '') + '">' + html + '</div>';
   } else {
-    $('listBody').innerHTML = `<table class="list${selMode ? ' selecting' : ''}"><thead><tr>${selMode ? '<th>選ぶ</th>' : ''}<th></th><th>図番</th><th>品名</th><th>品種</th><th>種別</th><th>客先</th><th>会社</th><th>材質</th><th>板厚</th><th>版</th><th>ファイル</th><th>更新日</th></tr></thead><tbody>` +
+    $('listBody').innerHTML = `<table class="list${selMode ? ' selecting' : ''}"><thead><tr>${selMode ? '<th>選ぶ</th>' : ''}<th></th><th>図番</th><th>品名</th><th>品種</th><th>種別</th><th>客先</th><th>会社</th><th>材質</th><th>板厚</th><th>版</th><th>ファイル</th><th>取込日</th><th>更新日</th></tr></thead><tbody>` +
       rows.map(d => { const m = meta(d), lv = Math.min(depthOf.get(d.id) || 0, 4); return `<tr data-id="${d.id}" class="${selected.has(d.id) ? 'picked' : ''}${lv ? ' kid lv' + lv : (kidsOfRow(d) ? ' parent' : '')}">${selMode ? `<td class="c"><input type="checkbox" class="pick-cb" ${selected.has(d.id) ? 'checked' : ''}></td>` : ''}
         <td class="th">${d.thumb ? `<img data-thumb="${esc(d.thumb)}" alt="">` : '<div class="thumb-ph"></div>'}</td>
         <td class="no-cell"${lv ? ` style="padding-left:${10 + lv * 30}px"` : ''}>${lv ? '<span class="kid-mark">└</span>' : ''}<a class="no" href="#d/${d.id}">${esc(d.drawing_no)}</a></td><td>${esc(d.name)}</td><td>${esc(d.hinshu || '')}</td><td>${m.flag}</td>
         <td>${esc(d.customer)}</td><td>${esc(d.company)}</td><td>${esc(d.material)}</td><td>${esc(d.thickness)}</td>
         <td class="c">${esc(m.rev)}</td><td>${m.exts.map(e => `<span class="tag t-${e}">${e.toUpperCase()}</span>`).join('')}</td>
+        <td class="date" title="取り込んだ日時 ${esc(d.created_at || '')}">${esc((d.created_at || '').slice(0, 10))}</td>
         <td class="date" title="${esc(d.updated_at)}">${esc((d.updated_at || '').slice(0, 10))}</td></tr>`; }).join('') + '</tbody></table>';
     $('listBody').querySelectorAll('tbody tr').forEach(tr => tr.onclick = e => {
       if (selMode) { e.preventDefault(); togglePick(+tr.dataset.id); return; }
@@ -1590,7 +1623,7 @@ function renderList() {
 function togglePick(id) { if (selected.has(id)) selected.delete(id); else selected.add(id); renderList(); }
 // 図面を削除(ファイルは保存先の trash フォルダに移す。完全には消さない)
 // 選んだ図面の品種をまとめて変える(空にすると品種を消す)
-// 組図の部品点数 = 同じフォルダにある、組図ではない図面の数(フォルダがないときは、組図にひもづけた部品の数)
+// 組図の部品点数 = 同じフォルダにある、組図ではない図面の数(フォルダがないときは、組図に紐付けた部品の数)
 // 図面が入っているフォルダ(会社のフォルダの中の場所。例: 「FAF」)。フォルダに入っていないときは ''
 function folderOfDrawing(d) {
   const f = db.files.filter(x => x.drawing_id === d.id).sort((a, b) => b.id - a.id)[0];
@@ -1629,15 +1662,15 @@ function dirOfDrawing(d) {
   return f && f.stored.includes('/') ? f.stored.slice(0, f.stored.lastIndexOf('/')) : '';
 }
 // 組図の部品点数 = 組図のPDFのページ数 − 1(1ページ目が組図、2ページ目から後ろが部品図)
-// ページ数がまだわからない前の登録は、あとで数えて覚える(fillPageCounts)
+// ページ数がまだ分からない前の登録は、後で数えて覚える(fillPageCounts)
 function latestFileOf(d) { return db.files.filter(x => x.drawing_id === d.id).sort((a, b) => b.id - a.id)[0] || null; }
 function pageCountOf(d) { const f = latestFileOf(d); return f && f.ext === 'pdf' ? (f.pages || null) : null; }
 function partCountOf(d) {
   const kids = db.drawings.filter(x => x.assembly_id === d.id).length;
-  if (kids || d.split_at) return kids;   // ばらした組図・子図面をひもづけた組図は、ひもづけた子図面の数
+  if (kids || d.split_at) return kids;   // 分割した組図・子図面を紐付けた組図は、紐付けた子図面の数
   const n = pageCountOf(d);
   if (n) return Math.max(n - 1, 0);
-  return db.drawings.filter(x => x.assembly_id === d.id).length;   // PDFでないとき: 組図にひもづけた部品の数
+  return db.drawings.filter(x => x.assembly_id === d.id).length;   // PDFでないとき: 組図に紐付けた部品の数
 }
 async function pdfPageCount(blob) {
   try { const doc = await (await pdfjs()).getDocument({data: new Uint8Array(await blob.arrayBuffer())}).promise; const n = doc.numPages; doc.destroy && doc.destroy(); return n; }
@@ -1669,7 +1702,7 @@ async function changeHinshu(ids, v) {
 async function deleteDrawings(ids) {
   const list = ids.map(id => db.drawings.find(d => d.id === id)).filter(Boolean);
   if (!list.length) return false;
-  const names = list.slice(0, 10).map(d => `・${d.drawing_no} ${d.name || ''}`).join('\n') + (list.length > 10 ? `\n…ほか ${list.length - 10} 件` : '');
+  const names = list.slice(0, 10).map(d => `・${d.drawing_no} ${d.name || ''}`).join('\n') + (list.length > 10 ? `\n…他 ${list.length - 10} 件` : '');
   const nf = db.files.filter(f => ids.includes(f.drawing_id)).length;
   if (!confirm(`次の図面 ${list.length} 件(ファイル ${nf} 個)を削除します。よろしいですか?\n\n${names}\n\nファイルは保存先の「trash」フォルダに移します(完全には消えません)。`)) return false;
   toast('削除しています…');
@@ -1709,12 +1742,12 @@ async function renderDetail(id, fid) {
   const assemblies = db.drawings.filter(x => x.kind === '組図' && x.id !== id).sort((a, b) => a.drawing_no.localeCompare(b.drawing_no));
   const lr = latestRev(id);
   const info = [['客先', d.customer], ['会社', d.company], ['材質', d.material], ['板厚', d.thickness ? d.thickness + ' mm' : ''],
-    ['品種', d.hinshu], ['種別', d.kind], ...(d.kind === '組図' ? [['部品点数', (parts.length || d.split_at) ? `${parts.length} 点(ひもづけた子図面)` : pageCountOf(d) ? `${partCountOf(d)} 点(全${pageCountOf(d)}ページのうち、組図の1ページを除く)` : (pageCountOf(d) === null && (latestFileOf(d) || {}).ext === 'pdf' ? '数えています…' : partCountOf(d) + ' 点')]] : []), ['数量', d.quantity], ['最新の版', lr], ['登録', d.created_at + (d.created_by ? `(${d.created_by})` : '')], ['更新', d.updated_at]];
+    ['品種', d.hinshu], ['種別', d.kind], ...(d.kind === '組図' ? [['部品点数', (parts.length || d.split_at) ? `${parts.length} 点(紐付けた子図面)` : pageCountOf(d) ? `${partCountOf(d)} 点(全${pageCountOf(d)}ページのうち、組図の1ページを除く)` : (pageCountOf(d) === null && (latestFileOf(d) || {}).ext === 'pdf' ? '数えています…' : partCountOf(d) + ' 点')]] : []), ['数量', d.quantity], ['最新の版', lr], ['登録', d.created_at + (d.created_by ? `(${d.created_by})` : '')], ['更新', d.updated_at]];
   if (d.tags) info.push(['タグ', d.tags]);
   for (const x of d.extra || []) if (x.k || x.v) info.push([x.k || '(項目)', x.v]);   // 追加した項目
   for (const k of ['品種', '種別', '数量']) { const i = info.findIndex(x => x[0] === k); if (i >= 0 && !info[i][1]) info.splice(i, 1); }
   if (info.length % 2) info.push(['', '']);
-  v.innerHTML = `<div class="back-wrap"><a class="back back-big" href="#list">← 図面の一覧にもどる</a></div>
+  v.innerHTML = `<div class="back-wrap"><a class="back back-big" href="#list">← 図面の一覧に戻る</a></div>
   <div class="detail">
   <section class="viewer">${cur ? `
     <div class="viewer-head"><span class="fname">${esc(cur.original_name)} <span class="muted small">(版 ${esc(cur.revision || '-')}・${humanSize(cur.size)})</span></span>
@@ -1729,7 +1762,7 @@ async function renderDetail(id, fid) {
     <form class="form info-edit" id="infoForm" hidden>
       <div class="grid2"><label>図番 <em>必須</em><input name="drawing_no" value="${esc(d.drawing_no)}" required></label><label>品名<input name="name" value="${esc(d.name)}"></label></div>
       <div class="grid2"><label>品種<input name="hinshu" value="${esc(d.hinshu)}"></label><label>客先<input name="customer" value="${esc(d.customer)}" list="customerList"></label></div>
-      <div class="grid2"><label>しまうフォルダ(会社)${companySelect('', d.company, 'company', true)}</label><label>数量<input name="quantity" value="${esc(d.quantity)}" inputmode="numeric"></label></div>
+      <div class="grid2"><label>保存先フォルダ(会社)${companySelect('', d.company, 'company', true)}</label><label>数量<input name="quantity" value="${esc(d.quantity)}" inputmode="numeric"></label></div>
       <div class="grid2"><label>材質<input name="material" value="${esc(d.material)}" list="matList"></label><label>板厚(mm)<input name="thickness" value="${esc(d.thickness)}" inputmode="decimal"></label></div>
       <label>タグ<input name="tags" value="${esc(d.tags)}" placeholder="曲げ, 溶接, 試作 など"></label>
       <label>メモ<textarea name="notes" rows="3">${esc(d.notes)}</textarea></label>
@@ -1743,10 +1776,10 @@ async function renderDetail(id, fid) {
       <table class="parts"><tr><th>No</th><th>図番</th><th>品名</th><th>数</th></tr>
       ${parts.map(p => `<tr><td>${p.part_order ?? ''}</td><td><a href="#d/${p.id}">${esc(p.drawing_no)}</a>${filesOf(p.id).length ? '' : ' <span class="tag t-warn">図面なし</span>'}</td><td>${esc(p.name)}</td><td>${esc(p.part_qty)}</td></tr>`).join('')}</table>
       <div class="parts-actions"><button type="button" class="primary" id="btnBundleView">組図と部品図をまとめて見る</button><button type="button" id="btnBundleSave">まとめてPDFで保存</button><button type="button" id="btnBundlePrint">🖨 まとめて印刷</button></div>` : ''}
-    ${d.kind === '組図' ? `<div class="parts-actions lk-detail"><a class="btn-like primary" href="#link/${id}">🔗 子図面のひもづけを直す</a>${!d.split_at && (latestFileOf(d) || {}).ext === 'pdf' && ((latestFileOf(d) || {}).pages || 2) > 1 ? `<a class="btn-like" href="#link/split/${id}">✂ この組図をばらす</a>` : ''}</div>` : ''}
+    ${d.kind === '組図' ? `<div class="parts-actions lk-detail"><a class="btn-like primary" href="#link/${id}">🔗 子図面の紐付けを直す</a>${!d.split_at && (latestFileOf(d) || {}).ext === 'pdf' && ((latestFileOf(d) || {}).pages || 2) > 1 ? `<a class="btn-like" href="#link/split/${id}">✂ この組図を分割する</a>` : ''}</div>` : ''}
     <details class="assy-edit"><summary>組図・部品のつながりを直す</summary>
       <form class="form" id="assyForm" style="padding:10px 0 0">
-        <label>この図面は<select name="kind"><option value="">ふつうの図面(単品)</option><option value="組図"${d.kind === '組図' ? ' selected' : ''}>組図(部品表がある図面)</option><option value="部品"${d.kind === '部品' ? ' selected' : ''}>部品図</option></select></label>
+        <label>この図面は<select name="kind"><option value="">普通の図面(単品)</option><option value="組図"${d.kind === '組図' ? ' selected' : ''}>組図(部品表がある図面)</option><option value="部品"${d.kind === '部品' ? ' selected' : ''}>部品図</option></select></label>
         <label>どの組図の部品か<select name="assembly_id"><option value="">(なし)</option>${assemblies.map(a => `<option value="${a.id}"${d.assembly_id === a.id ? ' selected' : ''}>${esc(a.drawing_no)} ${esc(a.name)}</option>`).join('')}</select></label>
         <div class="grid2"><label>部品表のNo<input name="part_order" value="${esc(d.part_order ?? '')}" inputmode="numeric"></label><label>個数<input name="part_qty" value="${esc(d.part_qty)}" inputmode="numeric"></label></div>
         <button class="primary">保存する</button>
@@ -1980,7 +2013,7 @@ function renderEdit(id) {
   const d = id ? db.drawings.find(x => x.id === id) : {};
   if (id && !d) { v.innerHTML = '<div class="empty">図面が見つかりません。</div>'; return; }
   const val = k => esc(d[k] ?? '');
-  v.innerHTML = `<a class="back" href="${id ? '#d/' + id : '#list'}">← もどる</a><h1>${id ? '図面の情報を直す' : '図面を1件登録する'}</h1>
+  v.innerHTML = `<a class="back" href="${id ? '#d/' + id : '#list'}">← 戻る</a><h1>${id ? '図面の情報を直す' : '図面を1件登録する'}</h1>
   ${id ? '' : '<p class="muted">何枚もまとめて登録するときや、フォルダごと登録するときは、上の「取り込む」が便利です(図番・品名を自動で読み取ります)。</p>'}
   <form class="form page" id="editForm">
     <div class="grid">
@@ -1988,7 +2021,7 @@ function renderEdit(id) {
       <label>品名<input name="name" value="${val('name')}"></label>
       <label>品種<input name="hinshu" value="${val('hinshu')}"></label>
       <label>客先<input name="customer" value="${val('customer')}" list="customerList"></label>
-      <label>しまうフォルダ(会社) <em>必須</em>${companySelect('', d.company, 'company', true)}</label>
+      <label>保存先フォルダ(会社) <em>必須</em>${companySelect('', d.company, 'company', true)}</label>
       <label>材質<input name="material" value="${val('material')}" list="matList" placeholder="SPCC / SUS304 / AL など"></label>
       <label>板厚(mm)<input name="thickness" value="${val('thickness')}" placeholder="1.6"></label>
       <label>数量<input name="quantity" value="${val('quantity')}"></label>
@@ -2000,7 +2033,7 @@ function renderEdit(id) {
       <div id="autoFill"></div>
       <div class="drop" id="newDrop">ここにファイルを置く<br><span class="small muted">または押して選ぶ</span><input type="file" id="newFiles" multiple accept=".pdf,.tif,.tiff,.dxf,.jpg,.jpeg,.png"><div id="newPicked"></div></div>
       <div class="one-folder" id="oneFolder">
-        <div class="of-h">しまうフォルダ <em>ファイルを入れるときは必須</em></div>
+        <div class="of-h">保存先フォルダ <em>ファイルを入れるときは必須</em></div>
         <input id="ofName" class="fd-input" placeholder="例: FAF" maxlength="50">
         <div class="fd-pick">
           ${store.kind === 'folder' && window.showDirectoryPicker && store.dir.resolve ? '<button type="button" class="fd-browse" id="ofBrowse">📁 フォルダを指定する(保存先の中から選ぶ)</button>' : ''}
@@ -2032,7 +2065,7 @@ function renderEdit(id) {
     });
   }
   bindCompanySelect(v.querySelector('.company-sel'));
-  // 1件登録: しまうフォルダを決める(名前を入れる・今あるフォルダを押す・「フォルダを指定する」で選ぶ)
+  // 1件登録: 保存先フォルダを決める(名前を入れる・今あるフォルダを押す・「フォルダを指定する」で選ぶ)
   let ofBase = '';
   const coSel = v.querySelector('.company-sel');
   const ofRender = () => {
@@ -2042,8 +2075,8 @@ function renderEdit(id) {
     $('ofExist').innerHTML = ex.length ? `<span class="small muted">今ある「${esc(co)}」のフォルダ:</span>` + ex.map(x => `<button type="button" data-of="${esc(x)}"${ofBase === co + '/' + x ? ' class="on"' : ''}>${esc(x)}</button>`).join('') : '';
     $('ofExist').querySelectorAll('[data-of]').forEach(b => b.onclick = () => { ofBase = co + '/' + b.dataset.of; $('ofName').value = b.dataset.of; ofRender(); });
     const n = $('ofName').value.trim();
-    $('ofWhere').innerHTML = ofBase ? 'しまう場所: 保存先 → ' + ofBase.split('/').map(s => `「<b>${esc(s)}</b>」`).join(' → ')
-      : `しまう場所: 保存先 → 「${esc(co || '(会社)')}」 → 「<b>${esc(n || '(フォルダ名)')}</b>」`;
+    $('ofWhere').innerHTML = ofBase ? '保存場所: 保存先 → ' + ofBase.split('/').map(s => `「<b>${esc(s)}</b>」`).join(' → ')
+      : `保存場所: 保存先 → 「${esc(co || '(会社)')}」 → 「<b>${esc(n || '(フォルダ名)')}</b>」`;
   };
   if ($('oneFolder')) {
     $('ofName').addEventListener('input', () => { ofBase = ''; $('ofErr').textContent = ''; $('ofName').classList.remove('need'); ofRender(); });
@@ -2051,9 +2084,9 @@ function renderEdit(id) {
     if ($('ofBrowse')) $('ofBrowse').onclick = async () => {
       let h; try { h = await window.showDirectoryPicker({id: 'zumen-dest', mode: 'readwrite', startIn: store.dir}); } catch (e) { return; }
       const segs = await store.dir.resolve(h);
-      if (!segs) { $('ofErr').textContent = `保存先「${store.label}」の中のフォルダを選んでください(ほかの場所には、しまえません)。`; return; }
+      if (!segs) { $('ofErr').textContent = `保存先「${store.label}」の中のフォルダを選んでください(他の場所には、保存できません)。`; return; }
       if (!segs.length) { $('ofErr').textContent = '保存先そのものではなく、その中のフォルダ(例:イトーキ → FAF)を選んでください。'; return; }
-      if (RESERVED_DIRS.includes(segs[0].toLowerCase())) { $('ofErr').textContent = `「${segs[0]}」は図面管理が使うフォルダなので、しまえません。`; return; }
+      if (RESERVED_DIRS.includes(segs[0].toLowerCase())) { $('ofErr').textContent = `「${segs[0]}」は図面管理が使うフォルダなので、保存できません。`; return; }
       ofBase = segs.join('/'); $('ofName').value = segs[segs.length - 1]; $('ofErr').textContent = ''; ofRender();
     };
     ofRender();
@@ -2076,7 +2109,7 @@ function renderEdit(id) {
     let ofT = null;
     if (!id && $('newFiles').files.length) {
       ofT = ofTarget(fd.get('company'));
-      if (ofT === null) { $('ofErr').textContent = 'しまうフォルダの名前を入れるか、フォルダを選んでください。'; $('ofName').classList.add('need'); $('ofName').focus(); $('oneFolder').scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
+      if (ofT === null) { $('ofErr').textContent = '保存先フォルダの名前を入れるか、フォルダを選んでください。'; $('ofName').classList.add('need'); $('ofName').focus(); $('oneFolder').scrollIntoView({behavior: 'smooth', block: 'center'}); return; }
       if (ofT === undefined) { $('ofName').classList.add('need'); $('ofName').focus(); return; }
       if (!g('hinshu')) e.target.elements.hinshu.value = ofT.split('/').pop();   // 品種が空なら、フォルダの名前にする
     }
@@ -2089,7 +2122,7 @@ function renderEdit(id) {
     await reload();
     const dup = db.drawings.find(x => normNo(x.drawing_no) === normNo(no) && (x.company || '') === fields.company);
     if (dup && !force) {
-      $('dupBox').innerHTML = `<div class="flash error">同じ図番がすでに登録されています。改訂なら<a href="#d/${dup.id}">登録済みの図面</a>を開いて「新しい版を追加」してください。別の図面として登録する場合は、もう一度「登録する」を押してください。</div>`;
+      $('dupBox').innerHTML = `<div class="flash error">同じ図番が既に登録されています。改訂なら<a href="#d/${dup.id}">登録済みの図面</a>を開いて「新しい版を追加」してください。別の図面として登録する場合は、もう一度「登録する」を押してください。</div>`;
       force = true; return;
     }
     const newId = await mutate(db => { const nid = nextId(); db.drawings.push({id: nid, ...fields, kind: '', assembly_id: null, part_order: null, part_qty: '', created_by: g('user'), created_at: nowStr(), updated_at: nowStr()}); return nid; });
@@ -2108,7 +2141,7 @@ function renderSettings() {
   <section class="card"><h2>保存先</h2>
     <p>${store.kind === 'folder' ? `フォルダ「<b>${esc(store.label)}</b>」に保存しています。` : '<b>このPCのブラウザの中</b>に保存しています(お試し用)。'}</p>
     <p class="small muted">${store.kind === 'folder' ? '中に zumen-db.json(図面の一覧)と files(図面ファイル)・thumbs(小さな画像)・trash(削除したファイル)があります。' : 'ブラウザの履歴やデータを消すと図面も消えます。本番で使うときはフォルダに保存してください。'}</p>
-    ${window.showDirectoryPicker ? '<p><button class="primary" id="btnChangeFolder">保存先のフォルダを選ぶ・変える</button></p><p class="small muted">Dドライブの「図面管理データ」などがおすすめです。社内の共有フォルダを選ぶと、ほかのPCでもこのHTMLから同じ図面を見られます。</p>' : ''}
+    ${window.showDirectoryPicker ? '<p><button class="primary" id="btnChangeFolder">保存先のフォルダを選ぶ・変える</button></p><p class="small muted">Dドライブの「図面管理データ」などがお勧めです。社内の共有フォルダを選ぶと、他のPCでもこのHTMLから同じ図面を見られます。</p>' : ''}
   </section>
   <section class="card"><h2>会社名(4社)</h2>
     <p class="muted small">1行に1社。名前を変えると、登録済みの図面の会社名も同じ行の順番で書き換わります。</p>
@@ -2158,10 +2191,10 @@ function renderSettings() {
   catch (e) {
     console.error(e);
     const bar = $('storageBar'); bar.hidden = false;
-    bar.innerHTML = `<div class="inner"><b class="err">保存先を開けませんでした(${esc(e && e.message || e)})。</b><button class="go" id="btnRetry3">もう一度開く</button><button id="btnPickFolder3">保存先のフォルダを選び直す</button><button id="btnUseBrowser3" class="link-btn">ブラウザの中にしまう(お試し)</button><span class="small">ほかのタブやCOSMIC業務アプリでも図面管理を開いていたら、そちらを閉じてから「もう一度開く」を押してください。社内の共有フォルダを保存先にしているときは、そのパソコンやネットワークがつながっているか確かめてください。</span></div>`;
+    bar.innerHTML = `<div class="inner"><b class="err">保存先を開けませんでした(${esc(e && e.message || e)})。</b><button class="go" id="btnRetry3">もう一度開く</button><button id="btnPickFolder3">保存先のフォルダを選び直す</button><button id="btnUseBrowser3" class="link-btn">ブラウザの中に保存する(お試し)</button><span class="small">他のタブやCOSMIC業務アプリでも図面管理を開いていたら、そちらを閉じてから「もう一度開く」を押してください。社内の共有フォルダを保存先にしているときは、そのパソコンやネットワークがつながっているか確かめてください。</span></div>`;
     $('btnRetry3').onclick = () => location.reload();
     $('btnPickFolder3').onclick = () => pickFolder();
-    $('btnUseBrowser3').onclick = async () => { try { await withTimeout(kvSet('mode', 'browser'), 8000, 'ブラウザの中の準備'); store = new IdbStore(); await start(); bar.hidden = true; } catch (err) { alert('ブラウザの中も使えませんでした(' + (err && err.message || err) + ')。Edgeをいったん全部閉じてから、もう一度開いてください。'); } };
+    $('btnUseBrowser3').onclick = async () => { try { await withTimeout(kvSet('mode', 'browser'), 8000, 'ブラウザの中の準備'); store = new IdbStore(); await start(); bar.hidden = true; } catch (err) { alert('ブラウザの中も使えませんでした(' + (err && err.message || err) + ')。Edgeを一旦全部閉じてから、もう一度開いてください。'); } };
     showNotReady('保存先を開けませんでした。上の黄色い帯の「もう一度開く」か「選び直す」を押してください。');
   }
 })();
@@ -2523,7 +2556,7 @@ function dxfView(host, buffer) {
   }).catch(function (err) { msg.textContent = 'DXFを読み込めませんでした: ' + err; });
 }
 
-// 図面取り込み(表題欄の読み取り・部品表でそろえる)
+// 図面取り込み(表題欄の読み取り・部品表で揃える)
 // すべてこのPCのブラウザ内で処理します(外部への通信なし)
 const FIELDS = [
   {k: 'zuban', label: '図番', color: '#e03131', psm: 7},
@@ -2577,7 +2610,7 @@ const CLEAN = {
   },
 };
 
-// 図番の比較用(OCRで間違えやすい文字をそろえる)
+// 図番の比較用(OCRで間違えやすい文字を揃える)
 function fold(s) {
   return nfkc(s).toUpperCase().replace(/[^A-Z0-9]/g, '')
     .replace(/[OQD]/g, '0').replace(/[IL|]/g, '1').replace(/Z/g, '2').replace(/S/g, '5').replace(/B/g, '8').replace(/G/g, '6');
@@ -2783,14 +2816,14 @@ async function readField(p, k, big, items) {
 
 // ------------------------------------------------------------ 1. ファイル
 const drop = $('impDrop'), input = $('impFiles');
-// ① 会社(しまうフォルダ)は イトーキ・コクヨ・OTIS のどれか。決まっていなければ、図面を入れる前に必ず聞く
+// ① 会社(保存先フォルダ)は イトーキ・コクヨ・OTIS のどれか。決まっていなければ、図面を入れる前に必ず聞く
 function impCompany() { return $('impCompany').value; }
 function setImpCompany(c) {
   $('impCompany').value = c;
   document.querySelectorAll('#impCoPick [data-co]').forEach(b => b.classList.toggle('on', b.dataset.co === c));
   $('impCoQ').classList.toggle('need', !c);
   const root = store && store.kind === 'folder' ? `保存先「${esc(store.label)}」` : '保存先';
-  $('impCoWhere').innerHTML = c ? `図面は ${root} → 「<b>${esc(c)}</b>」フォルダ にしまいます。フォルダごと登録したときは、その中に同じ名前のフォルダを作ります。` : `図面は ${root} の中の、選んだ会社のフォルダにしまいます。ほかの会社は「＋ フォルダ追加」で足せます。`;
+  $('impCoWhere').innerHTML = c ? `図面は ${root} → 「<b>${esc(c)}</b>」フォルダ に保存します。フォルダごと登録したときは、その中に同じ名前のフォルダを作ります。` : `図面は ${root} の中の、選んだ会社のフォルダに保存します。他の会社は「＋ フォルダ追加」で足せます。`;
   try { localStorage.setItem('zumen_impco', c); } catch (e) {}
   if (IMP_TABS.includes(c)) impTabOther = false; else if (c) impTabOther = true;
   if ($('impTabs')) renderImpTabs();
@@ -2804,8 +2837,8 @@ function setImpCompany(c) {
 function askCompany(n) {
   return new Promise(ok => {
     const bg = document.createElement('div'); bg.className = 'co-modal';
-    bg.innerHTML = `<div class="co-box"><h3>どの会社のフォルダにしまいますか?</h3>
-      <p>${n ? `図面 ${n} 個を` : '図面を'}しまう会社を選んでください。</p>
+    bg.innerHTML = `<div class="co-box"><h3>どの会社のフォルダに保存しますか?</h3>
+      <p>${n ? `図面 ${n} 個を` : '図面を'}保存する会社を選んでください。</p>
       <div class="co-pick">${coButtons()}</div>
       <p><button type="button" class="link-btn" data-co="">やめる</button></p></div>`;
     bg.addEventListener('click', async e => {
@@ -2824,7 +2857,7 @@ async function needCompany(n) {
 function requireImpCompany() {
   if (folderCompanies().includes(impCompany())) return true;
   $('impCoQ').classList.add('need'); $('impCoQ').scrollIntoView({behavior: 'smooth', block: 'center'});
-  toast('先に、しまう会社のフォルダを選んでください');
+  toast('先に、保存する会社のフォルダを選んでください');
   return false;
 }
 function coButtons() {
@@ -2838,7 +2871,7 @@ const tabOf = c => IMP_TABS.includes(c) ? c : (c || impTabOther ? '__other' : ''
 const IMP_RULES = {
   'イトーキ': ['ファイル名に図番と品名があれば、そのまま使います。', 'なければ、図面の表題欄から図番・品名を読み取ります。'],
   'コクヨ': ['ファイル名に図番と品名があれば、そのまま使います。', 'なければ、図面の表題欄から図番・品名を読み取ります。'],
-  'OTIS': ['ファイル名をそのまま図番にします(図面の文字は読み取りません)。後ろの「_001」「 001」のような連番は消します。', '1枚の図面がいくつもの枝番にあたるときは、「＋ 枝番を追加」で枝番(1、2、3…)を付けます。枝番の数だけ図面(例: JAA235ASD1・JAA235ASD2)を登録し、図面のファイルは同じものを使います。ファイル名が「JAA316ZDW1,2,3」のときは、はじめから枝番 1・2・3 になります。', '種別(単品・親図面・子図面)・親図番・品名・版・更新日を決められます。品名・親図番はあとで入れてもOKです(子図面は、親図番の図面を登録したときに自動でひもづけます)。', 'すでに登録してある図番や、同じ図番の2回目は登録しません(記録にも残さず、初めの情報のままにします)。'],
+  'OTIS': ['ファイル名をそのまま図番にします(図面の文字は読み取りません)。後ろの「_001」「 001」のような連番は消します。', '1枚の図面がいくつもの枝番にあたるときは、「＋ 枝番を追加」で枝番(1、2、3…)を付けます。枝番の数だけ図面(例: JAA235ASD1・JAA235ASD2)を登録し、図面のファイルは同じものを使います。ファイル名が「JAA316ZDW1,2,3」のときは、初めから枝番 1・2・3 になります。', '種別(単品・親図面・子図面)・親図番・品名・版・更新日を決められます。品名・親図番は後で入れてもOKです(子図面は、親図番の図面を登録したときに自動で紐付けます)。', '既に登録してある図番や、同じ図番の2回目は登録しません(記録にも残さず、初めの情報のままにします)。'],
   '__other': ['ファイル名に図番と品名があれば、そのまま使います。', 'なければ、図面の表題欄から図番・品名を読み取ります。'],
 };
 function renderImpTabs() {
@@ -2847,10 +2880,10 @@ function renderImpTabs() {
   const r = IMP_RULES[t];
   $('impRule').hidden = !r;
   if (r) $('impRule').innerHTML = `<b>${t === '__other' ? 'その他の会社' : esc(t)}の取り込みのルール</b><ul>${r.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
-  // ① は「その他」のときだけ会社を選ぶ。3社のタブは、そのタブの会社にしまう
+  // ① は「その他」のときだけ会社を選ぶ。3社のタブは、そのタブの会社に保存する
   const other = t === '__other';
   $('impCoPick').hidden = !other;
-  $('impCoQ').querySelector('.imp-q-h').innerHTML = other ? '<span class="qn">①</span>どの会社のフォルダにしまいますか? <em class="req">必須</em>' : '<span class="qn">①</span>しまう会社のフォルダ';
+  $('impCoQ').querySelector('.imp-q-h').innerHTML = other ? '<span class="qn">①</span>どの会社のフォルダに保存しますか? <em class="req">必須</em>' : '<span class="qn">①</span>保存する会社のフォルダ';
   if (!t) { $('impCoQ').querySelector('.imp-q-h').innerHTML = '<span class="qn">①</span>上のタブで会社を選んでください <em class="req">必須</em>'; $('impCoPick').hidden = true; }
 }
 $('impTabs').addEventListener('click', e => {
@@ -2951,7 +2984,7 @@ async function droppedFiles(dt) {
         await filesFromEntry(en, out); continue;
       } catch (e) { errors.push(e); }
     }
-    // 3) ふつうのファイル
+    // 3) 普通のファイル
     if (plain[k] && pickable(plain[k])) out.push(plain[k]);
   }
   if (errors.length) console.error('ドロップの読み取りエラー', errors);
@@ -2982,17 +3015,17 @@ window.addEventListener('dragover', e => { if (hasFiles(e)) { e.preventDefault()
 window.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove('dropping'); } });
 window.addEventListener('drop', e => { dragDepth = 0; document.body.classList.remove('dropping'); if (hasFiles(e)) onDropAnything(e); });
 
-// ふつうの取り込みは、図面を全部いっしょに読み込むので、多すぎるとパソコンのメモリが足りなくなる → まとめて登録へ回す
+// 普通の取り込みは、図面を全部いっしょに読み込むので、多すぎるとパソコンのメモリが足りなくなる → まとめて登録へ回す
 const IMP_MAX = 200;
 async function impAddFiles(list) {
   if (list.length + srcFiles.length > IMP_MAX) {
     const n = list.length;
     if (!store || store.kind !== 'folder') {
-      alert(`図面が ${n.toLocaleString()} 個あります。\nこの取り込み方は、${IMP_MAX} 個くらいまでにしてください(多いとパソコンのメモリが足りなくなります)。\n\nたくさん登録するときは、左下の「設定」で保存先のフォルダを決めてから、「たくさんまとめて登録(おまかせ)」を使ってください。`);
+      alert(`図面が ${n.toLocaleString()} 個あります。\nこの取り込み方は、${IMP_MAX} 個くらいまでにしてください(多いとパソコンのメモリが足りなくなります)。\n\nたくさん登録するときは、左下の「設定」で保存先のフォルダを決めてから、「たくさんまとめて登録(お任せ)」を使ってください。`);
       return;
     }
-    if (!confirm(`図面が ${n.toLocaleString()} 個あります。\nこの取り込み方で一度に読み込むと、パソコンのメモリが足りなくなります(${IMP_MAX} 個くらいまで)。\n\n「たくさんまとめて登録(おまかせ)」に切り替えて、1枚ずつ登録しますか?\n(OK = まとめて登録に切り替える / キャンセル = やめる)`)) return;
-    toast('「たくさんまとめて登録(おまかせ)」に切り替えました');
+    if (!confirm(`図面が ${n.toLocaleString()} 個あります。\nこの取り込み方で一度に読み込むと、パソコンのメモリが足りなくなります(${IMP_MAX} 個くらいまで)。\n\n「たくさんまとめて登録(お任せ)」に切り替えて、1枚ずつ登録しますか?\n(OK = まとめて登録に切り替える / キャンセル = やめる)`)) return;
+    toast('「たくさんまとめて登録(お任せ)」に切り替えました');
     await bulkFromFiles(list);
     return;
   }
@@ -3006,7 +3039,7 @@ function showImpDupNote(names) {
   if (!el) { el = document.createElement('div'); el.id = 'impDupNote'; el.className = 'flash warn imp-dup-note'; $('impPicked').insertAdjacentElement('afterend', el); }
   if (!names.length) { el.hidden = true; return; }
   el.hidden = false;
-  el.innerHTML = `<div><b>⚠ 同じ図面がもう入っています(重複)。</b> 2回目は入れませんでした:<br>${names.slice(0, 10).map(esc).join('<br>')}${names.length > 10 ? `<br>…ほか ${names.length - 10} 個` : ''}</div>`;
+  el.innerHTML = `<div><b>⚠ 同じ図面がもう入っています(重複)。</b> 2回目は入れませんでした:<br>${names.slice(0, 10).map(esc).join('<br>')}${names.length > 10 ? `<br>…他 ${names.length - 10} 個` : ''}</div>`;
 }
 // 中身が同じかどうか(名前や日付がちがっても、同じ図面ならわかる)
 async function fileHash(f) {
@@ -3034,9 +3067,9 @@ function findRegistered(f, h, ix) {
 function showDupModal(names, regs = []) {
   document.querySelectorAll('.toast').forEach(t => t.remove());   // 「入れます」のお知らせは消す
   const bg = document.createElement('div'); bg.className = 'co-modal dup-modal';
-  const li = a => a.slice(0, 15).map(x => `<li>${x}</li>`).join('') + (a.length > 15 ? `<li>…ほか ${a.length - 15} 個</li>` : '');
+  const li = a => a.slice(0, 15).map(x => `<li>${x}</li>`).join('') + (a.length > 15 ? `<li>…他 ${a.length - 15} 個</li>` : '');
   bg.innerHTML = `<div class="co-box"><h3>⚠ 重複しています</h3>
-    ${regs.length ? `<p><b>すでに登録されている図面です。登録しません。</b></p><ul>${li(regs.map(r => `${esc(r.name)} <span class="dup-reg">→ 登録済みの図番 ${esc(r.no)}</span>`))}</ul>` : ''}
+    ${regs.length ? `<p><b>既に登録されている図面です。登録しません。</b></p><ul>${li(regs.map(r => `${esc(r.name)} <span class="dup-reg">→ 登録済みの図番 ${esc(r.no)}</span>`))}</ul>` : ''}
     ${names.length ? `<p>同じ図面が、もう入っています。<b>2回目は入れませんでした。</b></p><ul>${li(names.map(esc))}</ul>` : ''}
     <div class="actions"><button type="button" class="go" id="dupOk">OK</button></div></div>`;
   document.body.appendChild(bg);
@@ -3206,7 +3239,7 @@ $('impReset').onclick = () => {
   $('btnSubmit').disabled = false; setStep(1);
 };
 
-// 「登録しない」: 入れた図面を登録せずにやめて、はじめにもどる
+// 「登録しない」: 入れた図面を登録せずにやめて、初めに戻る
 function impNoReg() {
   if (!confirm('入れた図面を登録しないで、やめますか?\n(元のファイルはそのまま残ります)')) return;
   srcFiles.length = 0; pages = [];
@@ -3251,7 +3284,7 @@ $('btnRead').onclick = async () => {
       else if (p.nameCand && p.nameOk !== false) { p.fields.zuban = p.nameCand.zuban; p.fields.hinmei = p.nameCand.hinmei; p.fromName = true; }
       p.read = true;
     }
-    // 組図があれば、部品表を読んで部品図を自動でそろえる
+    // 組図があれば、部品表を読んで部品図を自動で揃える
     const assys = pages.filter(p => p.kind === '組図');
     let found = 0;
     for (let i = 0; i < assys.length; i++) {
@@ -3260,7 +3293,7 @@ $('btnRead').onclick = async () => {
     }
     if (assys.length) sortByAssy();
     found = pages.filter(p => p.assy && p.type !== 'dxf').length;
-    setProgress(1, `読み取りが終わりました(${list.length} 枚${assys.length ? `・組図 ${assys.length} 枚、部品図 ${found} 枚をそろえました` : ''})`);
+    setProgress(1, `読み取りが終わりました(${list.length} 枚${assys.length ? `・組図 ${assys.length} 枚、部品図 ${found} 枚を揃えました` : ''})`);
     await checkDup();
     showReview();
     $('secReview').scrollIntoView({behavior: 'smooth'});
@@ -3333,7 +3366,7 @@ function renderNamePanel() {
     if (p.single || p.type === 'dxf') { const fn = nameFromFile(p.stem); if (fn && fn.hinmei) p.nameCand = {...fn}; }
   }
   const rows = nameRows(), box = $('namePanel');
-  if (isOtis(impCompany())) { box.hidden = false; box.innerHTML = '<h3>OTISの図面は、ファイル名をそのまま図番にして登録します(品名は空のまま)</h3><p class="small">図面の文字は読み取りません。品名はあとで入れられます。</p>'; return; }
+  if (isOtis(impCompany())) { box.hidden = false; box.innerHTML = '<h3>OTISの図面は、ファイル名をそのまま図番にして登録します(品名は空のまま)</h3><p class="small">図面の文字は読み取りません。品名は後で入れられます。</p>'; return; }
   if (!rows.length) { box.hidden = true; return; }
   box.hidden = false;
   box.innerHTML = `<h3>ファイル名に図番と品名がある図面 ${rows.length} 件は、図面を読み取らずにファイル名の図番・品名を使います</h3>
@@ -3356,7 +3389,7 @@ function renderNamePanel() {
 // ------------------------------------------------------------ 表題欄を自動で探して読む
 // 「図番」「品名」などの項目名を見つけて、その右(またはすぐ下)にある文字を値にする
 const TB_AREAS = [
-  {x: .45, y: .60, w: .55, h: .40},   // 右下(ふつうの表題欄の場所)
+  {x: .45, y: .60, w: .55, h: .40},   // 右下(普通の表題欄の場所)
   {x: 0, y: .55, w: 1, h: .45},       // 下半分
   {x: 0, y: 0, w: 1, h: 1},           // 図面全体
 ];
@@ -3461,7 +3494,7 @@ async function readNo(big, r, loose = false) {
   for (const z of ok) { const k = z.replace(/-/g, ''); (groups[k] = groups[k] || []).push(z); }
   const best = Object.values(groups).sort((a, b) => b.length - a.length || b[0].length - a[0].length)[0];
   let value = best.slice().sort((a, b) => (b.match(/-/g) || []).length - (a.match(/-/g) || []).length)[0];   // ハイフンがきちんと入っている読み方を使う
-  // ハイフンが抜けたときは、ほかの読み方のハイフンの位置を借りる(例: 7FCH-0411 → 7FCH-04-11)
+  // ハイフンが抜けたときは、他の読み方のハイフンの位置を借りる(例: 7FCH-0411 → 7FCH-04-11)
   const key = value.replace(/-/g, '');
   const shape = ok.filter(z => z.replace(/-/g, '').length === key.length).sort((a, b) => (b.match(/-/g) || []).length - (a.match(/-/g) || []).length)[0];
   if (shape && (shape.match(/-/g) || []).length > (value.match(/-/g) || []).length) {
@@ -3523,7 +3556,7 @@ async function autoTitle(p, big, items) {
   return best;
 }
 
-// ------------------------------------------------------------ 部品表でそろえる
+// ------------------------------------------------------------ 部品表で揃える
 function parseParts(text) {
   const out = [];
   let n = 0;
@@ -3548,7 +3581,7 @@ function parseParts(text) {
 function matchRow(zuban, exclude) {
   const k = fold(zuban); if (!k) return null;
   const rows = pages.filter(p => p !== exclude && p.fields.zuban);
-  // 図番は1文字違いでも別の部品なので、あいまいには結びつけない(OとOなど読み違えやすい文字だけそろえる)
+  // 図番は1文字違いでも別の部品なので、あいまいには結びつけない(OとOなど読み違えやすい文字だけ揃える)
   return rows.find(p => fold(p.fields.zuban) === k && p.type !== 'dxf') || rows.find(p => fold(p.fields.zuban) === k) || null;
 }
 async function readParts(assy) {
@@ -3594,9 +3627,9 @@ $('btnParts').onclick = async () => {
     $('btnParts').textContent = `部品表を読んでいます… ${i + 1} / ${assys.length}`;
     const res = await readParts(assys[i]); if (res) found += res.found;
   }
-  $('btnParts').disabled = false; $('btnParts').textContent = '組図の部品表をもう一度読んでそろえる';
+  $('btnParts').disabled = false; $('btnParts').textContent = '組図の部品表をもう一度読んで揃える';
   sortByAssy(); renderReview();
-  toast(`部品表から ${found} 点の部品図を組図にそろえました`);
+  toast(`部品表から ${found} 点の部品図を組図に揃えました`);
 };
 function sortByAssy() {
   const out = [], used = new Set();
@@ -3692,7 +3725,7 @@ function renderReview() {
   $('dupWarn').hidden = !dups.length && !dupIns.length;
   if (!dups.length && dupIns.length) $('dupWarn').innerHTML = `<b>⚠ 同じ図番が2つ以上あります(重複): ${[...new Set(dupIns.map(p => p.fields.zuban))].slice(0, 5).map(esc).join('、')}</b><br>2つ目からは「登録しない」にしてあります。初めの行の内容だけで登録します。`;
   if (dups.length) {
-    $('dupWarn').innerHTML = `<b>すでに登録されている図番が ${dups.length} 件あります(${dups.slice(0, 5).map(p => esc(p.fields.zuban)).join('、')}${dups.length > 5 ? ' ほか' : ''})。</b><br>
+    $('dupWarn').innerHTML = `<b>既に登録されている図番が ${dups.length} 件あります(${dups.slice(0, 5).map(p => esc(p.fields.zuban)).join('、')}${dups.length > 5 ? ' 他' : ''})。</b><br>
     同じ図面を2つ登録しないように、この図面は「登録しない」にしてあります(読めなかったわけではありません)。登録するときは、右の「登録」の欄で選び直すか、下のボタンを押してください。
     <div class="dup-btns"><button type="button" data-dupall="addrev">すべて「新しい版として追加」にする</button><button type="button" data-dupall="new">すべて「別の図面として登録」にする</button><button type="button" data-dupall="skip">すべて「登録しない」にする</button></div>`;
     $('dupWarn').querySelectorAll('[data-dupall]').forEach(b => b.onclick = () => { for (const p of dups) { p.dupAction = b.dataset.dupall; p.dupAuto = false; } renderReview(); });
@@ -3737,7 +3770,7 @@ function renderMissing() {
   box.innerHTML = '<b>親図面の部品表にあるのに、入れたファイルの中に見つからない子図面があります</b>' + assys.map(a =>
     `<div class="miss-row">親図面 <b>${esc(a.fields.zuban)}</b>: ${a.missing.map(m => `<span class="tag t-warn">No.${m.no} ${esc(m.zuban)}</span>`).join(' ')}
      <button type="button" data-add="${a.id}">図面なしで子図面として登録する</button></div>`).join('') +
-    '<div class="small muted">図番の読み間違いのときは、表の図番を直してから、もう一度「親図面(組図)の部品表をもう一度読んで子図面をそろえる」を押してください。</div>';
+    '<div class="small muted">図番の読み間違いのときは、表の図番を直してから、もう一度「親図面(組図)の部品表をもう一度読んで子図面を揃える」を押してください。</div>';
   box.querySelectorAll('[data-add]').forEach(b => b.onclick = () => {
     const a = pages.find(p => p.id === b.dataset.add);
     const at = pages.indexOf(a);
@@ -3797,7 +3830,7 @@ function bulkHinshu(onlyEmpty) {
   let n = 0;
   for (const p of pages) { if (p.placeholder || p.dupAction === 'skip') continue; if (onlyEmpty && (p.fields.hinshu || '').trim()) continue; p.fields.hinshu = v; p.hinshuEdited = true; p.hinshuFromFolder = false; n++; }
   renderReview();
-  $('bulkHinshuMsg').textContent = n ? `${n} 枚の品種を「${v}」にしました(あとで1枚ずつ直せます)` : '入れる図面がありませんでした';
+  $('bulkHinshuMsg').textContent = n ? `${n} 枚の品種を「${v}」にしました(後で1枚ずつ直せます)` : '入れる図面がありませんでした';
 }
 $('bulkHinshuAll').onclick = () => bulkHinshu(false);
 $('bulkHinshuEmpty').onclick = () => bulkHinshu(true);
@@ -3818,7 +3851,7 @@ $('btnSubmit').onclick = async () => {
     sp.done();
     folderPlan = null;
     const by = {new: '新規', rev: '新しい版として追加(登録済みの図番)', file: '同じ図面に追加'};
-    const failHtml = regFailed.length ? `<div class="flash error reg-fail"><b>登録できなかった図面が ${regFailed.length} 枚あります(ほかの図面は登録しました)。</b>
+    const failHtml = regFailed.length ? `<div class="flash error reg-fail"><b>登録できなかった図面が ${regFailed.length} 枚あります(他の図面は登録しました)。</b>
         <ul>${regFailed.map(x => `<li><b>${esc(x.name)}</b><br>${esc(x.why)}</li>`).join('')}</ul>
         元のファイルを確かめてから、その図面だけもう一度取り込んでください。</div>` : '';
     $('impResult').innerHTML = (results.length ? `<div class="flash ok">図面 ${new Set(results.map(r => r.id)).size} 件を登録しました。</div>` : '') + failHtml +
@@ -3851,7 +3884,7 @@ function folderOfRow(p, plan) {
   if (plan.rename) { const seg = rel.split('/'); seg[0] = plan.name; return seg.join('/'); }
   return rel;
 }
-// 「この内容で登録する」を押したとき、しまうフォルダの名前を聞く(フォルダがないときは必ず入れてもらう)
+// 「この内容で登録する」を押したとき、保存先フォルダの名前を聞く(フォルダがないときは必ず入れてもらう)
 function askFolderName(rows) {
   rows = rows.filter(p => p.fileIdx != null);
   const tops = [...new Set(rows.map(relOf).filter(Boolean).map(r => r.split('/')[0]))];
@@ -3865,12 +3898,12 @@ function askFolderName(rows) {
   const exist = [...new Set(db.files.filter(f => f.loc === 'root').map(f => f.stored.split('/')).filter(s => s.length > 2 && s[0] === company).map(s => s[1]))].sort((a, b) => a.localeCompare(b, 'ja', {numeric: true}));
   return new Promise(ok => {
     const bg = document.createElement('div'); bg.className = 'co-modal';
-    const where = n => `しまう場所: 保存先 → 「${esc(company)}」 → 「<b>${esc(n || '(フォルダ名)')}</b>」`;
-    const whereBase = b => `しまう場所: 保存先 → ${b.split('/').map(s => `「<b>${esc(s)}</b>」`).join(' → ')}`;
-    bg.innerHTML = `<div class="co-box fd-box"><h3>しまうフォルダを指定する</h3>
+    const where = n => `保存場所: 保存先 → 「${esc(company)}」 → 「<b>${esc(n || '(フォルダ名)')}</b>」`;
+    const whereBase = b => `保存場所: 保存先 → ${b.split('/').map(s => `「<b>${esc(s)}</b>」`).join(' → ')}`;
+    bg.innerHTML = `<div class="co-box fd-box"><h3>保存先フォルダを指定する</h3>
       ${single ? (def ? `<p>取り込んだフォルダの名前は「<b>${esc(def)}</b>」です。このままでよければ「登録する」を押してください。変えるときは書き直してください。</p>`
-                      : `<p class="err-txt">フォルダの名前がありません。しまうフォルダの名前を入れてください(必須)。</p>`)
-               : `<p>取り込んだフォルダ(${tops.map(esc).join('、')})は、その名前のままでしまいます。</p>${noFolder ? `<p class="err-txt">フォルダに入っていない図面が ${noFolder} 枚あります。しまうフォルダの名前を入れてください(必須)。</p>` : ''}`}
+                      : `<p class="err-txt">フォルダの名前がありません。保存先フォルダの名前を入れてください(必須)。</p>`)
+               : `<p>取り込んだフォルダ(${tops.map(esc).join('、')})は、その名前のままで保存します。</p>${noFolder ? `<p class="err-txt">フォルダに入っていない図面が ${noFolder} 枚あります。保存先フォルダの名前を入れてください(必須)。</p>` : ''}`}
       ${need ? `<input id="fdName" class="fd-input" value="${esc(def)}" placeholder="例: FAF" maxlength="50">
       <div class="fd-pick">
         ${canPick ? '<button type="button" class="fd-browse" id="fdBrowse">📁 フォルダを指定する(保存先の中から選ぶ)</button>' : ''}
@@ -3888,9 +3921,9 @@ function askFolderName(rows) {
       let h; try { h = await window.showDirectoryPicker({id: 'zumen-dest', mode: 'readwrite', startIn: store.dir}); } catch (e) { return; }
       const segs = await store.dir.resolve(h);
       const err = bg.querySelector('#fdErr');
-      if (!segs) { err.textContent = `保存先「${store.label}」の中のフォルダを選んでください(ほかの場所には、しまえません)。`; return; }
+      if (!segs) { err.textContent = `保存先「${store.label}」の中のフォルダを選んでください(他の場所には、保存できません)。`; return; }
       if (!segs.length) { err.textContent = '保存先そのものではなく、その中のフォルダ(例:イトーキ → FAF)を選んでください。'; return; }
-      if (RESERVED_DIRS.includes(segs[0].toLowerCase())) { err.textContent = `「${segs[0]}」は図面管理が使うフォルダなので、しまえません。別のフォルダを選んでください。`; return; }
+      if (RESERVED_DIRS.includes(segs[0].toLowerCase())) { err.textContent = `「${segs[0]}」は図面管理が使うフォルダなので、保存できません。別のフォルダを選んでください。`; return; }
       setBase(segs.join('/'));
     };
     bg.querySelectorAll('[data-fd]').forEach(x => x.onclick = () => setBase(company + '/' + x.dataset.fd));
@@ -3909,7 +3942,7 @@ function askFolderName(rows) {
   });
 }
 let folderPlan = null;
-// しまうフォルダは、会社ごとに前に選んだものを覚えておいて、毎回は聞かない(「変える」を押したときと、はじめてのときだけ聞く)
+// 保存先フォルダは、会社ごとに前に選んだものを覚えておいて、毎回は聞かない(「変える」を押したときと、はじめてのときだけ聞く)
 const lastFolderKey = () => 'zumen_lastfolder_' + impCompany();
 function loadLastFolder() { try { return JSON.parse(localStorage.getItem(lastFolderKey()) || 'null'); } catch (e) { return null; } }
 function saveLastFolder(plan) {
@@ -3927,15 +3960,15 @@ async function getFolderPlan(rows, force) {
   if (plan) saveLastFolder(plan);
   return plan;
 }
-// 登録ボタンの横に「しまうフォルダ:○○ [変える]」を出す
+// 登録ボタンの横に「保存先フォルダ:○○ [変える]」を出す
 function fdCurHtml(rows) {
   const rs = rows.filter(p => p.fileIdx != null), noFolder = rs.filter(p => !relOf(p)).length, last = loadLastFolder();
   const where = !noFolder ? '取り込んだフォルダの名前のまま' : last ? `「${esc(lastFolderLabel(last))}」` : '(登録するときに1回だけ聞きます)';
-  return `<span class="fd-cur">しまうフォルダ: <b>${where}</b>${noFolder ? ' <button type="button" class="link-btn fd-change">変える</button>' : ''}</span>`;
+  return `<span class="fd-cur">保存先フォルダ: <b>${where}</b>${noFolder ? ' <button type="button" class="link-btn fd-change">変える</button>' : ''}</span>`;
 }
 function bindFdCur(host, rows, rerender) {
   const b = host.querySelector('.fd-change'); if (!b) return;
-  b.onclick = async () => { const plan = await askFolderName(rows()); if (plan) { saveLastFolder(plan); toast(`しまうフォルダを「${lastFolderLabel(loadLastFolder())}」にしました`); } rerender(); };
+  b.onclick = async () => { const plan = await askFolderName(rows()); if (plan) { saveLastFolder(plan); toast(`保存先フォルダを「${lastFolderLabel(loadLastFolder())}」にしました`); } rerender(); };
 }
 let regFailed = [];
 let regSpin = null;   // 登録できなかった図面(元のファイルが読めなかったなど)
@@ -3945,14 +3978,14 @@ async function readSource(f) {
   catch (e) {
     const o = f._tif || f;
     const err = new Error(e && e.message || String(e));
-    err.why = e && e.name === 'NotFoundError' ? '元のファイルが見つかりませんでした(取り込んだあとに、移動・名前の変更・削除をしていないか確かめてください)'
-      : e && e.name === 'NotReadableError' ? '元のファイルを読めませんでした(ほかのソフトで開いていたり、取り込んだあとに書きかえていないか確かめてください)'
+    err.why = e && e.name === 'NotFoundError' ? '元のファイルが見つかりませんでした(取り込んだ後に、移動・名前の変更・削除をしていないか確かめてください)'
+      : e && e.name === 'NotReadableError' ? '元のファイルを読めませんでした(他のソフトで開いていたり、取り込んだ後に書き換えていないか確かめてください)'
       : `元のファイルを読めませんでした(${err.message})`;
     err.name = e && e.name || 'Error';
     throw err;
   }
 }
-let lastSaved = [];   // 今回しまったファイル(元のファイルの番号と、しまった場所)
+let lastSaved = [];   // 今回保存したファイル(元のファイルの番号と、保存した場所)
 
 // ------------------------------------------------------------ 登録したあと、取り込んだ元の図面を消す(1回だけ確かめてから)
 function srcHandleOf(f) { return (f && f._tif ? f._tif._h : f && f._h) || null; }
@@ -3981,9 +4014,9 @@ async function offerDeleteSources(rows) {
   const topDirs = srcDirs.filter(d => !d.parent).map(d => d.path);
   box.innerHTML = `<h3>取り込んだ元の図面を消しますか?</h3>
     <p>登録が終わりました。取り込んだ元の図面 <b>${cand.length} 個</b>を消します。<span class="err-txt">消した元の図面は、ごみ箱に入らず元に戻せません。</span>(登録した図面は保存先に残ります)</p>
-    <ul class="del-list">${cand.slice(0, 12).map(c => `<li>${esc(srcPathOf(c.f))}</li>`).join('')}${cand.length > 12 ? `<li>…ほか ${cand.length - 12} 個</li>` : ''}</ul>
+    <ul class="del-list">${cand.slice(0, 12).map(c => `<li>${esc(srcPathOf(c.f))}</li>`).join('')}${cand.length > 12 ? `<li>…他 ${cand.length - 12} 個</li>` : ''}</ul>
     ${topDirs.length ? `<p class="small">中が空になったフォルダ(${topDirs.map(esc).join('、')})も消します。</p>` : ''}
-    ${cannot.length ? `<p class="small muted">ほかの ${cannot.length} 個は、この入れ方では消せないので残します。</p>` : ''}
+    ${cannot.length ? `<p class="small muted">他の ${cannot.length} 個は、この入れ方では消せないので残します。</p>` : ''}
     <div class="actions"><button type="button" class="danger-btn" id="btnDelSrc">元の図面を消す</button><button type="button" id="btnKeepSrc">消さずに残す</button></div>`;
   $('btnKeepSrc').onclick = () => { box.innerHTML = '<p class="small muted">元の図面は消さずに残しました。</p>'; };
   $('btnDelSrc').onclick = async () => {
@@ -4044,7 +4077,7 @@ async function registerRows(rows) {
         // 先に元のファイルを全部読む(読めないときは、保存先にファイルを作らずにこの図面だけ飛ばす)
         const bytes = await readSource(f);
         if (p.type === 'pdf') {
-          // PDFは分けずに、元のファイルのまま1つでしまう(回転したときだけ、全ページを回してしまう)
+          // PDFは分けずに、元のファイルのまま1つで保存する(回転したときだけ、全ページを回して保存する)
           if (p.rotate) {
             const doc = await PDFDocument.load(new Uint8Array(bytes), {ignoreEncryption: true});
             for (const pg of doc.getPages()) pg.setRotation(degrees((pg.getRotation().angle + p.rotate) % 360));
@@ -4179,7 +4212,7 @@ function renderRev(preId) {
   }
   const cos = folderCompanies();
   v.innerHTML = `<h1>図面の改定</h1>
-  <p class="lead">登録してある図面に、<b>新しい版</b>のファイルを入れます。前の版の図面もそのまま残り、図面を開くと「ファイルと版の記録」で見られます。新しい版のファイルは、その図面と同じフォルダに、ファイル名のまましまいます。</p>
+  <p class="lead">登録してある図面に、<b>新しい版</b>のファイルを入れます。前の版の図面もそのまま残り、図面を開くと「ファイルと版の記録」で見られます。新しい版のファイルは、その図面と同じフォルダに、ファイル名のまま保存します。</p>
   <div class="rev-grid">
     <section class="card imp-card"><h2><span class="num">1</span>新しい版のファイルを入れる</h2>
       <div class="drop big" id="revDrop">ここに新しい版の図面ファイルを置いてください(いくつでも・フォルダごとOK)<br><span class="small muted">または押して選ぶ ・ ファイル名の図番から、登録してある図面を自動で探します ・ TIFはPDFに変えます</span>
@@ -4231,7 +4264,7 @@ function renderRevRows() {
     }).join('')}</tbody></table></div>
     <datalist id="revNoList">${db.drawings.slice().sort((a, b) => a.drawing_no.localeCompare(b.drawing_no, 'ja', {numeric: true})).map(d => `<option value="${esc(d.drawing_no)}">${esc(d.company || '')} ${esc(d.name || '')}</option>`).join('')}</datalist>
     <div class="grid4 rev-foot"><label>登録する人<input class="user-name" id="revUser"></label></div>
-    <div class="actions"><button type="button" class="go big-btn" id="btnRevGo" ${ready ? '' : 'disabled'}>改定を登録する(${ready} 件)</button><span class="small muted">新しい版のファイルと図面がそろった行だけ登録します</span></div>`;
+    <div class="actions"><button type="button" class="go big-btn" id="btnRevGo" ${ready ? '' : 'disabled'}>改定を登録する(${ready} 件)</button><span class="small muted">新しい版のファイルと図面が揃った行だけ登録します</span></div>`;
   fillUser && fillUser();
   const byKey = k => revRows.find(r => r.key === +k);
   box.querySelectorAll('[data-rrev]').forEach(x => x.oninput = () => { byKey(x.dataset.rrev).rev = x.value.trim(); });
@@ -4255,7 +4288,7 @@ async function revSubmit() {
   if (noRev.length) { alert('「新しい版」が空の行があります。版(例: B)を入れてください。'); return; }
   const same = rows.filter(r => r.rev === latestRev(r.d.id));
   if (same.length && !confirm(`今の版と同じ版(${same.map(r => r.d.drawing_no + ' 版' + r.rev).join('、')})になっています。このまま登録しますか?\n(同じ版にファイルを足します)`)) return;
-  if (!confirm(`図面 ${rows.length} 件を改定します。\n\n${rows.slice(0, 10).map(r => `・${r.d.drawing_no} 版${latestRev(r.d.id) || '-'} → 版${r.rev}`).join('\n')}${rows.length > 10 ? `\n…ほか ${rows.length - 10} 件` : ''}\n\n前の版の図面も残ります。よろしいですか?`)) return;
+  if (!confirm(`図面 ${rows.length} 件を改定します。\n\n${rows.slice(0, 10).map(r => `・${r.d.drawing_no} 版${latestRev(r.d.id) || '-'} → 版${r.rev}`).join('\n')}${rows.length > 10 ? `\n…他 ${rows.length - 10} 件` : ''}\n\n前の版の図面も残ります。よろしいですか?`)) return;
   $('btnRevGo').disabled = true;
   const user = ($('revUser') && $('revUser').value.trim()) || '';
   const sp = spin('改定を登録しています…');
@@ -4282,9 +4315,9 @@ async function revSubmit() {
 }
 
 
-// ------------------------------------------------------------ まとめて登録(おまかせ): 何千枚でも、フォルダを選ぶだけで自動で登録する
+// ------------------------------------------------------------ まとめて登録(お任せ): 何千枚でも、フォルダを選ぶだけで自動で登録する
 // ・図番・品名はファイル名から取る
-// ・ファイル名に図番・品名がない図面は、会社のフォルダの中の「あとで登録」フォルダにしまう
+// ・ファイル名に図番・品名がない図面は、会社のフォルダの中の「あとで登録」フォルダに保存する
 // ・いちばん上のフォルダの名前を品種にする
 // ・途中で止めても、次は続きから(登録済みのファイルは飛ばす)
 const bulk = {root: null, rootName: '', items: [], groups: [], running: false, stop: false, pause: false};
@@ -4313,7 +4346,7 @@ $('btnBulk').onclick = async () => {
   if (!bulk.items.length) { toast('このフォルダには図面のファイル(PDF・TIF・JPG・PNG・DXF)がありませんでした'); return; }
   await bulkPrepare();
 };
-// ふつうの取り込みで選んだ(置いた)たくさんのファイルを、まとめて登録へ回す
+// 普通の取り込みで選んだ(置いた)たくさんのファイルを、まとめて登録へ回す
 async function bulkFromFiles(list) {
   if (bulk.running) { $('secBulk').hidden = false; $('secBulk').scrollIntoView({behavior: 'smooth'}); return; }
   const rels = list.map(f => (f._rel || (f.webkitRelativePath || '').split('/').slice(0, -1).join('/') || ''));
@@ -4340,7 +4373,7 @@ async function bulkPrepare() {
     // スキャナーが付けた名前(scan001、IMG_0012 など)は図番ではないので、図面から読む
     it.fn = /^(scan|scn|img|image|doc|dsc|pdf|file|page|新規|無題)[\s_-]*\d*(\s*\(\d+\))?$/i.test(st.normalize('NFKC')) ? null : nameFromFile(st);
     it.done = done.has(bulkKey(it.rel, it.name));
-    it.later = !it.fn || !it.fn.zuban || !it.fn.hinmei;   // 図番・品名のどちらかがわからない → あとで登録
+    it.later = !it.fn || !it.fn.zuban || !it.fn.hinmei;   // 図番・品名のどちらかが分からない → あとで登録
     if (!gm.has(it.top)) gm.set(it.top, {top: it.top, n: 0, named: 0, done: 0, company: co});
     const g = gm.get(it.top); g.n++; if (!it.later) g.named++; if (it.done) g.done++;
   }
@@ -4357,17 +4390,17 @@ function renderBulk() {
   $('bulkBody').innerHTML = `
     <p>選んだフォルダ「<b>${esc(bulk.rootName)}</b>」の中に、図面のファイルが <b>${items.length.toLocaleString()} 個</b>あります。
       ${items.length - todo.length ? `<br><span class="small">そのうち ${(items.length - todo.length).toLocaleString()} 個は、もう登録してあるので飛ばします。</span>` : ''}</p>
-    <div class="table-scroll bulk-groups"><table class="review"><thead><tr><th>フォルダ(品種にします)</th><th>図面の数</th><th>ファイル名に図番・品名あり</th><th>しまう会社</th></tr></thead><tbody>
-      ${bulk.groups.map((g, k) => `<tr><td><b>${esc(g.top || '(フォルダに入っていない図面)')}</b>${g.top ? '' : `<br><span class="small muted">「${esc(bulk.rootName)}」フォルダにしまいます</span>`}</td>
+    <div class="table-scroll bulk-groups"><table class="review"><thead><tr><th>フォルダ(品種にします)</th><th>図面の数</th><th>ファイル名に図番・品名あり</th><th>保存する会社</th></tr></thead><tbody>
+      ${bulk.groups.map((g, k) => `<tr><td><b>${esc(g.top || '(フォルダに入っていない図面)')}</b>${g.top ? '' : `<br><span class="small muted">「${esc(bulk.rootName)}」フォルダに保存します</span>`}</td>
         <td class="c">${g.n.toLocaleString()}${g.done ? `<br><span class="small muted">登録済み ${g.done}</span>` : ''}</td>
         <td class="c">${isOtis(g.company) ? '<span class="small">OTISはファイル名を<br>図番にします</span>' : `${g.named.toLocaleString()}${g.n - g.named ? `<br><span class="small err-txt">なし ${g.n - g.named}(→ あとで登録)</span>` : ''}`}</td>
         <td><select data-bg="${k}">${coOpts(g.company)}</select></td></tr>`).join('')}
     </tbody></table></div>
-    ${otisN ? `<div class="flash ok bulk-later"><div>OTISの図面(<b>${otisN.toLocaleString()} 個</b>)は、ファイル名をそのまま図番にして登録します。品名は空のままです(あとで入れられます)。</div></div>` : ''}
-    <div class="flash warn bulk-later"${later ? '' : ' hidden'}><div>ファイル名に図番・品名がない図面(<b>${later.toLocaleString()} 個</b>)は、会社のフォルダの中に「<b>${LATER_DIR}</b>」フォルダを作って、そこにしまいます。<br><span class="small">「図面を探す」の「${LATER_DIR}」フォルダから見て、図番・品名を入れてください。</span></div></div>
+    ${otisN ? `<div class="flash ok bulk-later"><div>OTISの図面(<b>${otisN.toLocaleString()} 個</b>)は、ファイル名をそのまま図番にして登録します。品名は空のままです(後で入れられます)。</div></div>` : ''}
+    <div class="flash warn bulk-later"${later ? '' : ' hidden'}><div>ファイル名に図番・品名がない図面(<b>${later.toLocaleString()} 個</b>)は、会社のフォルダの中に「<b>${LATER_DIR}</b>」フォルダを作って、そこに保存します。<br><span class="small">「図面を探す」の「${LATER_DIR}」フォルダから見て、図番・品名を入れてください。</span></div></div>
     <ul class="bulk-notes small">
       <li>図番・品名はファイル名から取ります。フォルダ名は品種にします。元のファイル名・フォルダ名のまま、保存先にコピーします(元の図面は消しません)。</li>
-      <li>同じ図番がほかにもある図面には、タグ「要確認」を付けます。「図面を探す」で「要確認」と入れると探せます。</li>
+      <li>同じ図番が他にもある図面には、タグ「要確認」を付けます。「図面を探す」で「要確認」と入れると探せます。</li>
       <li>途中で「止める」を押したり、パソコンを閉じたりしても、もう一度同じフォルダを選べば続きから登録します。</li>
       <li>図面はこのパソコンの中だけで処理します。外には送りません。</li>
     </ul>
@@ -4413,9 +4446,9 @@ async function bulkOne(it, taken, user, defRev) {
     if (branches.length) branches = branches.filter(b => live.includes(zuban + b));
   }   // OTISはファイル名をそのまま図番に(_001は消す・品名は空)。枝番があれば枝番の数だけ図面にする
   else if (it.later) {
-    // 図番・品名がわからないので「あとで登録」フォルダにしまう(元のフォルダの形はそのまま)
+    // 図番・品名が分からないので「あとで登録」フォルダに保存する(元のフォルダの形はそのまま)
     zuban = it.fn && it.fn.zuban || stem; hinmei = it.fn && it.fn.hinmei || '';
-    check = !it.fn ? 'ファイル名に図番・品名がないので「あとで登録」にしまいました' : 'ファイル名に品名がないので「あとで登録」にしまいました';
+    check = !it.fn ? 'ファイル名に図番・品名がないので「あとで登録」に保存しました' : 'ファイル名に品名がないので「あとで登録」に保存しました';
     rel = LATER_DIR + '/' + rel;
   } else { zuban = it.fn.zuban; hinmei = it.fn.hinmei; }
   const fname = f.name;
@@ -4446,7 +4479,7 @@ async function bulkCommit(list) {
         have.add(x.key); continue;
       }
       let check = x.check, tags = x.later ? LATER_DIR : '';
-      if (!x.later && nos.get(k)) { check = '同じ図番の図面がほかにもあります'; tags = '要確認'; }
+      if (!x.later && nos.get(k)) { check = '同じ図番の図面が他にもあります'; tags = '要確認'; }
       nos.set(k, (nos.get(k) || 0) + 1);
       const d = {id: nextId(), drawing_no: x.zuban, name: x.hinmei, hinshu: x.hinshu, customer: '', company: x.company, material: '', thickness: '', quantity: '',
         tags, notes: check, kind: x.pages > 1 ? '組図' : '', assembly_id: null, part_order: null, part_qty: '',
@@ -4488,7 +4521,7 @@ async function bulkRun() {
     $('bulkNow').textContent = `登録しています… ${i.toLocaleString()} / ${todo.length.toLocaleString()} 個`;
     $('bulkFile').textContent = (it.rel ? it.rel + ' / ' : '') + it.name;
     $('bulkBar').style.width = (100 * (i - 1) / todo.length).toFixed(1) + '%';
-    $('bulkCount').innerHTML = `登録できた図面 <b>${bulk.stat.ok.toLocaleString()}</b> ・ あとで登録 <b>${bulk.stat.later.toLocaleString()}</b> ・ 要確認 <b>${bulk.stat.check.toLocaleString()}</b> ・ 登録できなかった図面 <b class="${bulk.stat.ng.length ? 'err-txt' : ''}">${bulk.stat.ng.length}</b><br>かかった時間 ${bulkFmt(el)}${i > 3 ? ` ・ のこり 約${bulkFmt(left)}` : ''}`;
+    $('bulkCount').innerHTML = `登録できた図面 <b>${bulk.stat.ok.toLocaleString()}</b> ・ あとで登録 <b>${bulk.stat.later.toLocaleString()}</b> ・ 要確認 <b>${bulk.stat.check.toLocaleString()}</b> ・ 登録できなかった図面 <b class="${bulk.stat.ng.length ? 'err-txt' : ''}">${bulk.stat.ng.length}</b><br>かかった時間 ${bulkFmt(el)}${i > 3 ? ` ・ 残り 約${bulkFmt(left)}` : ''}`;
     try { const r = await bulkOne(it, taken, user, defRev); if (r.skip) bulk.stat.dup++; else { buf.push(r); bulk.stat.ok++; } it.done = true; }
     catch (e) {
       console.error(e); const why = e && e.why || e && e.message || String(e);
@@ -4515,24 +4548,24 @@ async function bulkRun() {
   const el = (Date.now() - t0) / 1000;
   $('bulkBody').innerHTML = `
     <div class="flash ${bulk.stop ? 'warn' : 'ok'} big-flash">${bulk.stop ? '登録を止めました。' : 'まとめて登録が終わりました。'} 登録できた図面 <b>${bulk.stat.ok.toLocaleString()} 個</b>(かかった時間 ${bulkFmt(el)})</div>
-    ${bulk.stop && rest > 0 ? `<p>のこり <b>${rest.toLocaleString()} 個</b>は、もう一度「まとめて登録」で同じフォルダ「${esc(bulk.rootName)}」を選ぶと、続きから登録します。</p>` : ''}
+    ${bulk.stop && rest > 0 ? `<p>残り <b>${rest.toLocaleString()} 個</b>は、もう一度「まとめて登録」で同じフォルダ「${esc(bulk.rootName)}」を選ぶと、続きから登録します。</p>` : ''}
     ${bulk.stat.dup ? `<p>登録済み(または同じ図番が2回目)のOTISの図面 <b>${bulk.stat.dup.toLocaleString()} 個</b>は、登録しませんでした(初めの情報のままです)。</p>` : ''}
-    ${bulk.stat.later ? `<p>図番・品名がわからない図面 <b>${bulk.stat.later.toLocaleString()} 個</b>は、「${LATER_DIR}」フォルダにしまいました。図番・品名を入れてください。</p>` : ''}
-    ${bulk.stat.check ? `<p>同じ図番がほかにもある「要確認」の図面が <b>${bulk.stat.check.toLocaleString()} 個</b>あります。図番・品名を確かめてください。</p>` : ''}
-    ${bulk.stat.ng.length ? `<div class="flash error">登録できなかった図面が ${bulk.stat.ng.length} 個あります(元の場所に残っています):<br>${bulk.stat.ng.slice(0, 50).map(x => esc(`${x.name}(${x.why})`)).join('<br>')}${bulk.stat.ng.length > 50 ? `<br>…ほか ${bulk.stat.ng.length - 50} 個` : ''}</div>` : ''}
+    ${bulk.stat.later ? `<p>図番・品名が分からない図面 <b>${bulk.stat.later.toLocaleString()} 個</b>は、「${LATER_DIR}」フォルダに保存しました。図番・品名を入れてください。</p>` : ''}
+    ${bulk.stat.check ? `<p>同じ図番が他にもある「要確認」の図面が <b>${bulk.stat.check.toLocaleString()} 個</b>あります。図番・品名を確かめてください。</p>` : ''}
+    ${bulk.stat.ng.length ? `<div class="flash error">登録できなかった図面が ${bulk.stat.ng.length} 個あります(元の場所に残っています):<br>${bulk.stat.ng.slice(0, 50).map(x => esc(`${x.name}(${x.why})`)).join('<br>')}${bulk.stat.ng.length > 50 ? `<br>…他 ${bulk.stat.ng.length - 50} 個` : ''}</div>` : ''}
     <div class="actions center-actions">${bulk.stat.later ? `<button type="button" class="go" id="bulkLater">「${LATER_DIR}」の図面を見る</button>` : ''}${bulk.stat.check ? '<button type="button" class="go" id="bulkCheck">「要確認」の図面を見る</button>' : ''}<button type="button" class="go" id="bulkList">図面の一覧を見る</button></div>`;
   if ($('bulkCheck')) $('bulkCheck').onclick = () => { $('secBulk').hidden = true; go('#list'); curCompany = ''; curFolder = ''; setTimeout(() => { $('sQ').value = '要確認'; renderList(); }, 300); };
   if ($('bulkLater')) $('bulkLater').onclick = () => { $('secBulk').hidden = true; curCompany = ''; curFolder = ''; go('#list'); setTimeout(() => { $('sQ').value = LATER_DIR; renderList(); }, 300); };
   $('bulkList').onclick = () => { $('secBulk').hidden = true; curCompany = ''; curFolder = ''; go('#list'); };
 }
 
-// ------------------------------------------------------------ 組図(親図面)と子図面: ばらす・ひもづけ
-// ・組図をばらす: 何ページもある組図のPDFを1ページずつに分ける。1ページ目は親図面(組図)、2ページ目からは子図面として
-//   図番・品名を付けて登録し、親図面にひもづける。元のPDF(全ページ)は親図面の「ファイルと版の記録」に残す。
-// ・ひもづけ: 親図面(組図)だけを探して、子図面を足したり外したり、順番を直したりする
+// ------------------------------------------------------------ 組図(親図面)と子図面: 分割する・紐付け
+// ・組図を分割する: 何ページもある組図のPDFを1ページずつに分ける。1ページ目は親図面(組図)、2ページ目からは子図面として
+//   図番・品名を付けて登録し、親図面に紐付ける。元のPDF(全ページ)は親図面の「ファイルと版の記録」に残す。
+// ・紐付け: 親図面(組図)だけを探して、子図面を足したり外したり、順番を直したりする
 const lk = {co: '', q: '', sel: null, addQ: '', splitCo: '', running: false, stop: false, pause: false};
 function childrenOf(id) { return db.drawings.filter(x => x.assembly_id === id).sort((a, b) => (a.part_order ?? 999) - (b.part_order ?? 999) || a.drawing_no.localeCompare(b.drawing_no, 'ja', {numeric: true})); }
-// まだばらしていない組図(PDFで2ページ以上)
+// まだ分割していない組図(PDFで2ページ以上)
 function splitTargets(co) {
   return db.drawings.filter(d => d.kind === '組図' && !d.split_at && (!co || d.company === co)).filter(d => { const f = latestFileOf(d); return f && f.ext === 'pdf' && (f.pages == null || f.pages > 1); });
 }
@@ -4540,12 +4573,12 @@ function renderLink(a, b) {
   const v = $('v-link');
   if (a === 'split' && b) { const d = db.drawings.find(x => x.id === +b); if (d) { lk.splitOnly = d.id; lk.splitCo = d.company || ''; } }
   else if (a && /^\d+$/.test(a)) { lk.sel = +a; const d = db.drawings.find(x => x.id === +a); if (d) lk.co = d.company || ''; lk.splitOnly = null; }
-  if (lk.running) { v.hidden = false; return; }   // ばらしている途中は画面をそのままにする
+  if (lk.running) { v.hidden = false; return; }   // 分割している途中は画面をそのままにする
   const cos = folderCompanies();
   v.innerHTML = `<h1>組図(親図面)と子図面</h1>
-  <p class="lead">組図を1ページずつにばらして子図面にしたり、親図面(組図)を探して子図面をひもづけたりします。</p>
-  <section class="card imp-card split-card" id="splitSec"><h2><span class="num">1</span>組図をばらす</h2><div id="splitBody"></div></section>
-  <section class="card imp-card" id="linkSec"><h2><span class="num">2</span>親図面(組図)に子図面をひもづける</h2>
+  <p class="lead">組図を1ページずつに分割して子図面にしたり、親図面(組図)を探して子図面を紐付けたりします。</p>
+  <section class="card imp-card split-card" id="splitSec"><h2><span class="num">1</span>組図を分割する</h2><div id="splitBody"></div></section>
+  <section class="card imp-card" id="linkSec"><h2><span class="num">2</span>親図面(組図)に子図面を紐付ける</h2>
     <div class="link-grid">
       <div class="link-left">
         <div class="company-pick">${['', ...cos].map(c => `<button type="button" class="cp${lk.co === c ? ' on' : ''}" data-lco="${esc(c)}">${c ? esc(c) : 'すべて'}</button>`).join('')}</div>
@@ -4559,7 +4592,7 @@ function renderLink(a, b) {
   $('lkQ').addEventListener('input', () => { lk.q = $('lkQ').value; lkParents(); });
   renderSplit(); lkParents(); lkRight();
 }
-// ---- 1. ばらす
+// ---- 1. 分割する
 function renderSplit() {
   const box = $('splitBody'); if (!box) return;
   const one = lk.splitOnly && db.drawings.find(x => x.id === lk.splitOnly);
@@ -4569,21 +4602,21 @@ function renderSplit() {
   const mode = lk.mode || 'ocr';
   const est = s => s < 90 ? '1〜2分' : s < 3600 ? `約${Math.ceil(s / 60)}分` : `約${(s / 3600).toFixed(1)}時間`;
   box.innerHTML = `
-    ${one ? `<p>組図 <b class="mono">${esc(one.drawing_no)}</b> ${esc(one.name)} をばらします。 <button type="button" class="link-btn" id="spAll">ほかの組図もまとめてばらす</button></p>`
+    ${one ? `<p>組図 <b class="mono">${esc(one.drawing_no)}</b> ${esc(one.name)} を分割します。 <button type="button" class="link-btn" id="spAll">他の組図もまとめて分割する</button></p>`
       : `<div class="company-pick">${['', ...folderCompanies()].map(c => `<button type="button" class="cp${lk.splitCo === c ? ' on' : ''}" data-sco="${esc(c)}">${c ? esc(c) : 'すべての会社'}</button>`).join('')}</div>`}
-    <p>まだばらしていない組図が <b>${list.length.toLocaleString()} 件</b>あります(子図面にするページ ${unknown ? '約 ' : ''}<b>${pages.toLocaleString()} 枚</b>)。</p>
+    <p>まだ分割していない組図が <b>${list.length.toLocaleString()} 件</b>あります(子図面にするページ ${unknown ? '約 ' : ''}<b>${pages.toLocaleString()} 枚</b>)。</p>
     <ul class="bulk-notes small">
-      <li>1ページ目を親図面(組図)、2ページ目から後ろを子図面にして、親図面に自動でひもづけます(ページの順番が部品表のNoになります)。</li>
-      <li>子図面のファイルは、親図面と同じフォルダに「図番_品名.pdf」の名前でしまいます。</li>
+      <li>1ページ目を親図面(組図)、2ページ目から後ろを子図面にして、親図面に自動で紐付けます(ページの順番が部品表のNoになります)。</li>
+      <li>子図面のファイルは、親図面と同じフォルダに「図番_品名.pdf」の名前で保存します。</li>
       <li>元の組図のPDF(全ページ)は消さずに、親図面の「ファイルと版の記録」に残します。</li>
       <li>図番・品名が読めなかった子図面には、タグ「要確認」を付けます。</li>
     </ul>
     <div class="bulk-opt">
       <label class="mode"><input type="radio" name="spMode" value="ocr"${mode === 'ocr' ? ' checked' : ''}><span><b>子図面の図番・品名を図面から読み取る</b><br><span class="small">1ページ10秒ほどかかります。</span></span></label>
-      <label class="mode"><input type="radio" name="spMode" value="seq"${mode === 'seq' ? ' checked' : ''}><span><b>読み取らずに「親の図番-1、-2…」にして、あとで入れる(速い)</b><br><span class="small">全部「要確認」になります。</span></span></label>
+      <label class="mode"><input type="radio" name="spMode" value="seq"${mode === 'seq' ? ' checked' : ''}><span><b>読み取らずに「親の図番-1、-2…」にして、後で入れる(速い)</b><br><span class="small">全部「要確認」になります。</span></span></label>
     </div>
     <p class="bulk-est">かかる時間の目安: <b>${est(pages * (mode === 'ocr' ? 10 : 1) + list.length)}</b></p>
-    <div class="actions bulk-actions"><button type="button" class="go big-go" id="spStart"${list.length ? '' : ' disabled'}>${list.length ? `${list.length.toLocaleString()} 件の組図をばらす` : 'ばらす組図はありません'}</button></div>`;
+    <div class="actions bulk-actions"><button type="button" class="go big-go" id="spStart"${list.length ? '' : ' disabled'}>${list.length ? `${list.length.toLocaleString()} 件の組図を分割する` : '分割する組図はありません'}</button></div>`;
   box.querySelectorAll('[data-sco]').forEach(btn => btn.onclick = () => { lk.splitCo = btn.dataset.sco; renderSplit(); });
   box.querySelectorAll('input[name="spMode"]').forEach(r => r.onchange = () => { lk.mode = r.value; renderSplit(); });
   if ($('spAll')) $('spAll').onclick = () => { lk.splitOnly = null; renderSplit(); };
@@ -4598,7 +4631,7 @@ async function pageThumb(doc, n) {
     const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .7)); c.width = c.height = 0; return b;
   } catch (e) { console.warn(e); return null; }
 }
-// 1件の組図をばらす
+// 1件の組図を分割する
 async function splitOne(d, mode, taken, onPage) {
   const f = latestFileOf(d);
   const blob = await store.get(fdir(f), f.stored);
@@ -4631,7 +4664,7 @@ async function splitOne(d, mode, taken, onPage) {
           if (p.unsure && p.unsure.zuban && zuban) check = '図番を図面から読み取りました(確かめてください)';
         } catch (e) { console.warn('読み取りエラー', e); }
       }
-      if (!zuban) { zuban = `${d.drawing_no}-${i}`; check = mode === 'ocr' ? '図番が読めなかったので「親の図番-番号」にしました' : '図番・品名をあとで入れてください'; }
+      if (!zuban) { zuban = `${d.drawing_no}-${i}`; check = mode === 'ocr' ? '図番が読めなかったので「親の図番-番号」にしました' : '図番・品名を後で入れてください'; }
       else if (!hinmei && !check) check = '品名が読めませんでした';
       const cb = await onePage(i);
       const name = hinmei ? `${zuban}_${hinmei}.pdf` : (check ? `${origStem}_${i + 1}枚目.pdf` : `${zuban}.pdf`);
@@ -4655,7 +4688,7 @@ async function splitOne(d, mode, taken, onPage) {
       P.split_at = nowStr(); P.kind = '組図'; P.updated_at = nowStr();
       for (const x of out) {
         let check = x.check, tags = check ? '要確認' : '';
-        if (nos.has(normNo(x.zuban))) { check = (check ? check + '・' : '') + '同じ図番の図面がほかにもあります'; tags = '要確認'; }
+        if (nos.has(normNo(x.zuban))) { check = (check ? check + '・' : '') + '同じ図番の図面が他にもあります'; tags = '要確認'; }
         nos.add(normNo(x.zuban));
         const c = {id: nextId(), drawing_no: x.zuban, name: x.hinmei, hinshu: P.hinshu || '', customer: P.customer || '', company: P.company, material: '', thickness: '', quantity: '',
           tags, notes: check, kind: '部品', assembly_id: P.id, part_order: x.i, part_qty: '', created_by: user, created_at: nowStr(), updated_at: nowStr()};
@@ -4672,28 +4705,28 @@ async function splitOne(d, mode, taken, onPage) {
 }
 async function splitRun(list, mode) {
   if (!list.length || lk.running) return;
-  if (!confirm(`${list.length.toLocaleString()} 件の組図をばらして、子図面を登録します。\n(元の組図のPDFは消しません)\nよろしいですか?`)) return;
+  if (!confirm(`${list.length.toLocaleString()} 件の組図を分割して、子図面を登録します。\n(元の組図のPDFは消しません)\nよろしいですか?`)) return;
   lk.running = true; lk.stop = false; lk.pause = false; lk.stat = {done: 0, kids: 0, check: 0, ng: []};
   let wake = null; try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) {}
   const onLeave = e => { e.preventDefault(); e.returnValue = ''; };
   window.addEventListener('beforeunload', onLeave);
   $('splitBody').innerHTML = `
     <div class="bulk-run">
-      <div class="bulk-big"><span class="spinner big"></span><div><b id="spNow">ばらしています…</b><div class="small muted" id="spFile"></div></div></div>
+      <div class="bulk-big"><span class="spinner big"></span><div><b id="spNow">分割しています…</b><div class="small muted" id="spFile"></div></div></div>
       <div class="bulk-bar"><i id="spBar"></i></div>
       <p id="spCount" class="bulk-count"></p>
-      <p class="small">この画面(ブラウザ)は閉じないでください。止めても、次は続きからばらせます。</p>
+      <p class="small">この画面(ブラウザ)は閉じないでください。止めても、次は続きから分割できます。</p>
       <div class="actions"><button type="button" id="spPause">一時停止</button><button type="button" class="danger-btn" id="spStop">止める</button></div>
     </div>`;
   $('spPause').onclick = () => { lk.pause = !lk.pause; $('spPause').textContent = lk.pause ? '続ける' : '一時停止'; };
-  $('spStop').onclick = () => { if (confirm('ばらすのを止めますか?\n(ここまでにばらした組図はそのまま残ります。次は続きからばらせます)')) { lk.stop = true; lk.pause = false; } };
+  $('spStop').onclick = () => { if (confirm('分割するのを止めますか?\n(ここまでに分割した組図はそのまま残ります。次は続きから分割できます)')) { lk.stop = true; lk.pause = false; } };
   const t0 = Date.now(), taken = new Set();
   let i = 0;
   const show = (pg, n) => {
     const el = (Date.now() - t0) / 1000;
-    $('spNow').textContent = `ばらしています… 組図 ${i.toLocaleString()} / ${list.length.toLocaleString()} 件${pg ? `(${pg + 1} / ${n} ページ目)` : ''}`;
+    $('spNow').textContent = `分割しています… 組図 ${i.toLocaleString()} / ${list.length.toLocaleString()} 件${pg ? `(${pg + 1} / ${n} ページ目)` : ''}`;
     $('spBar').style.width = (100 * (i - 1) / list.length).toFixed(1) + '%';
-    $('spCount').innerHTML = `ばらした組図 <b>${lk.stat.done.toLocaleString()}</b> ・ 登録した子図面 <b>${lk.stat.kids.toLocaleString()}</b> ・ 要確認 <b>${lk.stat.check.toLocaleString()}</b> ・ ばらせなかった組図 <b class="${lk.stat.ng.length ? 'err-txt' : ''}">${lk.stat.ng.length}</b><br>かかった時間 ${bulkFmt(el)}${i > 2 ? ` ・ のこり 約${bulkFmt(el / (i - 1) * (list.length - i + 1))}` : ''}`;
+    $('spCount').innerHTML = `分割した組図 <b>${lk.stat.done.toLocaleString()}</b> ・ 登録した子図面 <b>${lk.stat.kids.toLocaleString()}</b> ・ 要確認 <b>${lk.stat.check.toLocaleString()}</b> ・ 分割できなかった組図 <b class="${lk.stat.ng.length ? 'err-txt' : ''}">${lk.stat.ng.length}</b><br>かかった時間 ${bulkFmt(el)}${i > 2 ? ` ・ 残り 約${bulkFmt(el / (i - 1) * (list.length - i + 1))}` : ''}`;
   };
   for (const d of list) {
     while (lk.pause && !lk.stop) await new Promise(r => setTimeout(r, 400));
@@ -4711,16 +4744,16 @@ async function splitRun(list, mode) {
   const el = (Date.now() - t0) / 1000;
   const firstId = list.find(d => db.drawings.some(x => x.assembly_id === d.id));
   $('splitBody').innerHTML = `
-    <div class="flash ${lk.stop ? 'warn' : 'ok'} big-flash">${lk.stop ? 'ばらすのを止めました。' : '組図をばらし終わりました。'} 組図 <b>${lk.stat.done.toLocaleString()} 件</b> → 子図面 <b>${lk.stat.kids.toLocaleString()} 件</b>(かかった時間 ${bulkFmt(el)})</div>
+    <div class="flash ${lk.stop ? 'warn' : 'ok'} big-flash">${lk.stop ? '分割するのを止めました。' : '組図を分割し終わりました。'} 組図 <b>${lk.stat.done.toLocaleString()} 件</b> → 子図面 <b>${lk.stat.kids.toLocaleString()} 件</b>(かかった時間 ${bulkFmt(el)})</div>
     ${lk.stat.check ? `<p>図番・品名を確かめてほしい子図面(要確認)が <b>${lk.stat.check.toLocaleString()} 件</b>あります。</p>` : ''}
-    ${lk.stat.ng.length ? `<div class="flash error">ばらせなかった組図が ${lk.stat.ng.length} 件あります:<br>${lk.stat.ng.slice(0, 50).map(x => esc(`${x.name}(${x.why})`)).join('<br>')}</div>` : ''}
-    <div class="actions center-actions">${lk.stat.check ? '<button type="button" class="go" id="spCheck">「要確認」の図面を見る</button>' : ''}<button type="button" class="go" id="spAgain">ばらす画面にもどる</button></div>`;
+    ${lk.stat.ng.length ? `<div class="flash error">分割できなかった組図が ${lk.stat.ng.length} 件あります:<br>${lk.stat.ng.slice(0, 50).map(x => esc(`${x.name}(${x.why})`)).join('<br>')}</div>` : ''}
+    <div class="actions center-actions">${lk.stat.check ? '<button type="button" class="go" id="spCheck">「要確認」の図面を見る</button>' : ''}<button type="button" class="go" id="spAgain">分割する画面に戻る</button></div>`;
   if ($('spCheck')) $('spCheck').onclick = () => { curCompany = ''; curFolder = ''; go('#list'); setTimeout(() => { $('sQ').value = '要確認'; renderList(); }, 300); };
   $('spAgain').onclick = () => renderSplit();
   if (firstId && !lk.sel) lk.sel = firstId.id;
   lkParents(); lkRight();
 }
-// ---- 2. ひもづけ
+// ---- 2. 紐付け
 function lkMatch(d, q) { return !q || [d.drawing_no, d.name, d.hinshu].join(' ').normalize('NFKC').toLowerCase().includes(q); }
 function lkParents() {
   const box = $('lkParents'); if (!box) return;
@@ -4729,7 +4762,7 @@ function lkParents() {
     .sort((a, b) => a.drawing_no.localeCompare(b.drawing_no, 'ja', {numeric: true}));
   const hits = all.slice(0, 200);
   const kids = new Map(); for (const x of db.drawings) if (x.assembly_id) kids.set(x.assembly_id, (kids.get(x.assembly_id) || 0) + 1);
-  box.innerHTML = `<p class="small muted">親図面(組図) ${all.length.toLocaleString()} 件${all.length > hits.length ? `(はじめの ${hits.length} 件を出しています。図番・品名でしぼってください)` : ''}</p>` + (hits.length ? hits.map(d => `
+  box.innerHTML = `<p class="small muted">親図面(組図) ${all.length.toLocaleString()} 件${all.length > hits.length ? `(初めの ${hits.length} 件を出しています。図番・品名で絞ってください)` : ''}</p>` + (hits.length ? hits.map(d => `
     <button type="button" class="lk-p${lk.sel === d.id ? ' on' : ''}" data-lp="${d.id}"><b class="mono">${esc(d.drawing_no)}</b><span>${esc(d.name || '')}</span><small>${esc(d.company || '')}${d.hinshu ? ' ・ ' + esc(d.hinshu) : ''} ・ 子図面 ${kids.get(d.id) || 0}</small></button>`).join('')
     : '<p class="muted">親図面(組図)が見つかりませんでした。<br><span class="small">図面の「種別」が「組図」のものだけが出ます。</span></p>');
   requestAnimationFrame(() => fitText(box));
@@ -4742,7 +4775,7 @@ function lkRight() {
   const kids = childrenOf(P.id);
   box.innerHTML = `
     <div class="lk-head"><div><i>親図面(組図)</i><h3><a href="#d/${P.id}" class="mono">${esc(P.drawing_no)}</a> ${esc(P.name || '')}</h3><span class="small muted">${esc(P.company || '')}${P.hinshu ? ' ・ ' + esc(P.hinshu) : ''}</span></div>
-      <div class="lk-head-btns"><button type="button" class="lk-ocr-btn" data-ocr="${P.id}" title="親図面の上を枠で囲んで、品名を読み取ります">🔍 親の品名を枠で読む</button>${!P.split_at && (latestFileOf(P) || {}).ext === 'pdf' && ((latestFileOf(P) || {}).pages || 2) > 1 ? `<button type="button" id="lkSplitThis">この組図をばらす</button>` : ''}</div></div>
+      <div class="lk-head-btns"><button type="button" class="lk-ocr-btn" data-ocr="${P.id}" title="親図面の上を枠で囲んで、品名を読み取ります">🔍 親の品名を枠で読む</button>${!P.split_at && (latestFileOf(P) || {}).ext === 'pdf' && ((latestFileOf(P) || {}).pages || 2) > 1 ? `<button type="button" id="lkSplitThis">この組図を分割する</button>` : ''}</div></div>
     <h4>子図面 ${kids.length} 件</h4>
     ${kids.length ? `<div class="table-scroll"><table class="review lk-kids"><thead><tr><th>No</th><th>図番</th><th>品名</th><th>個数</th><th></th></tr></thead><tbody>
       ${kids.map((k, i) => `<tr data-k="${k.id}"><td><input class="lk-no" data-no="${k.id}" value="${esc(k.part_order ?? '')}" inputmode="numeric"></td>
@@ -4752,12 +4785,12 @@ function lkRight() {
         <td class="lk-btns"><button type="button" data-up="${k.id}"${i ? '' : ' disabled'} title="上へ">↑</button><button type="button" data-dn="${k.id}"${i < kids.length - 1 ? '' : ' disabled'} title="下へ">↓</button><button type="button" class="lk-att-btn" data-att="${k.id}" title="この子図面に図面のファイルを入れます">📎 ファイル</button><button type="button" class="danger" data-un="${k.id}">外す</button></td></tr>`).join('')}
     </tbody></table></div>` : '<p class="muted">まだ子図面はありません。下で探して「＋ 子図面にする」を押してください。</p>'}
     <h4>子図面を足す</h4>
-    <div class="drop lk-drop" id="lkDrop">📄 図面のファイルから子図面を足す<br><span class="small muted">ここにファイルを置くか、押して選んでください(いくつでも・TIFはPDFに変えます)。ファイル名の図番・品名で登録して、この親図面にひもづけます</span>
+    <div class="drop lk-drop" id="lkDrop">📄 図面のファイルから子図面を足す<br><span class="small muted">ここにファイルを置くか、押して選んでください(いくつでも・TIFはPDFに変えます)。ファイル名の図番・品名で登録して、この親図面に紐付けます</span>
       <input type="file" id="lkFileIn" multiple accept=".pdf,.tif,.tiff,.jpg,.jpeg,.png,.dxf" hidden></div>
     <input type="file" id="lkAttIn" accept=".pdf,.tif,.tiff,.jpg,.jpeg,.png,.dxf" hidden>
     <p class="small muted lk-or">または、登録してある図面から探して足す</p>
     <input id="lkAddQ" class="fd-input" placeholder="子図面にする図面を図番・品名で探す(例: FCV-01)" autocomplete="off" value="${esc(lk.addQ || '')}">
-    <label class="small"><input type="checkbox" id="lkAnyCo"${lk.anyCo ? ' checked' : ''}> ほかの会社の図面も出す</label>
+    <label class="small"><input type="checkbox" id="lkAnyCo"${lk.anyCo ? ' checked' : ''}> 他の会社の図面も出す</label>
     <div id="lkAddHits"></div>`;
   const save = async (fn, msg) => { await mutate(db => fn(db)); if (msg) toast(msg); lkParents(); lkRight(); };
   box.querySelectorAll('[data-un]').forEach(b => b.onclick = () => { const k = db.drawings.find(x => x.id === +b.dataset.un);
@@ -4921,7 +4954,7 @@ function fitText(root) {
   });
 }
 
-// ---- 子図面にファイルをあとから入れる
+// ---- 子図面にファイルを後から入れる
 async function lkPrepFile(f) {
   const src = f.name;
   if (isTif(f.name)) f = await tifToPdf(f);
@@ -4933,7 +4966,7 @@ async function lkPrepFile(f) {
   return {blob, ext, name: f.name, src, pages, thumb, size: blob.size};
 }
 function lkUser() { return $('impUser') ? $('impUser').value.trim() : ''; }
-// ファイルから子図面を新しく作って、親図面にひもづける
+// ファイルから子図面を新しく作って、親図面に紐付ける
 async function lkAddFiles(P, files) {
   files = files.filter(pickable);
   if (!files.length) { toast('図面のファイル(PDF・TIF・JPG・PNG・DXF)ではありません'); return; }
@@ -4960,7 +4993,7 @@ async function lkAddFiles(P, files) {
           tags: x.check ? '要確認' : '', notes: x.check, kind: '部品', assembly_id: Q.id, part_order: ++n, part_qty: '', created_by: lkUser(), created_at: nowStr(), updated_at: nowStr()};
         db.drawings.push(c);
         db.files.push({id: nextId(), drawing_id: c.id, revision: rev, original_name: x.name, stored: x.path, loc: 'root', ext: x.ext, size: x.size, pages: x.pages,
-          note: '子図面としてあとから追加', uploaded_by: lkUser(), uploaded_at: nowStr(), source: x.src});
+          note: '子図面として後から追加', uploaded_by: lkUser(), uploaded_at: nowStr(), source: x.src});
         if (x.thumb) await setThumb(c, x.thumb);
       }
       Q.updated_at = nowStr();
@@ -4985,7 +5018,7 @@ async function lkAttach(P, K, f) {
     await mutate(async db => {
       const k = db.drawings.find(z => z.id === K.id); if (!k) return;
       db.files.push({id: nextId(), drawing_id: k.id, revision: rev, original_name: x.name, stored: path, loc: 'root', ext: x.ext, size: x.size, pages: x.pages,
-        note: has ? '新しい版(組図・ひもづけから)' : '子図面にあとから追加', uploaded_by: lkUser(), uploaded_at: nowStr(), source: x.src});
+        note: has ? '新しい版(組図・紐付けから)' : '子図面に後から追加', uploaded_by: lkUser(), uploaded_at: nowStr(), source: x.src});
       if (x.thumb) await setThumb(k, x.thumb);
       k.updated_at = nowStr();
     });
@@ -5000,7 +5033,7 @@ async function lkAttach(P, K, f) {
 // 1枚の図面がいくつもの枝番にあたるときは、「＋ 枝番を追加」で枝番(1・2・3…)を付ける。
 // 枝番を付けると、枝番の数だけ図面を登録する(図番 JAA235ASD1・JAA235ASD2…)。図面のファイルは同じものを使う
 const OT_KINDS = {single: '単品', parent: '親図面(組図)', child: '子図面'};
-// 枝番は「1,2,3」にそろえる(「1、2・3」「1-3」「1〜3」も使える)
+// 枝番は「1,2,3」に揃える(「1、2・3」「1-3」「1〜3」も使える)
 function normBranch(v) {
   let t = String(v || '').normalize('NFKC').trim().replace(/[、・,，/／\s]+/g, ',').replace(/^,+|,+$/g, '');
   t = t.replace(/(\d+)\s*[-~〜～]\s*(\d+)/g, (m, a, b) => { a = +a; b = +b; if (b < a || b - a > 50) return m; return Array.from({length: b - a + 1}, (_, i) => a + i).join(','); });
@@ -5090,7 +5123,7 @@ async function otReadHinmei(p, pg, r) {
     }
     if (!v) { res.innerHTML = ' <span class="err-txt">読めませんでした。枠を少し大きく囲み直してください。</span>'; return; }
     const subs = p.ot.subs.length;
-    res.innerHTML = ` → <input id="otHmVal" class="ot-hm-val" value="${esc(v)}"> <button type="button" class="ot-hm-put" id="otHmPut">${subs ? '枝番ぜんぶの品名に入れる' : '品名に入れる'}</button>${subs ? ' <button type="button" class="ot-hm-put" id="otHmEmpty">品名が空の枝番だけに入れる</button>' : ''}`;
+    res.innerHTML = ` → <input id="otHmVal" class="ot-hm-val" value="${esc(v)}"> <button type="button" class="ot-hm-put" id="otHmPut">${subs ? '枝番全部の品名に入れる' : '品名に入れる'}</button>${subs ? ' <button type="button" class="ot-hm-put" id="otHmEmpty">品名が空の枝番だけに入れる</button>' : ''}`;
     const put = only => { const val = $('otHmVal').value.trim(); if (!val) return;
       if (subs) p.ot.subs.forEach(s => { if (!only || !s.hinmei) s.hinmei = val; }); else p.ot.hinmei = val;
       renderOtis(); res.innerHTML = ` <span class="ok-txt">「${esc(val)}」を品名に入れました</span>`; toast('品名に入れました'); };
@@ -5101,7 +5134,7 @@ async function otReadHinmei(p, pg, r) {
   } catch (e) { console.error(e); res.innerHTML = ` <span class="err-txt">読み取れませんでした(${esc(e.message || String(e))})</span>`; }
 }
 function markOtSel() { document.querySelectorAll('#otisBody tr[data-ot]').forEach(tr => tr.classList.toggle('ot-on', tr.dataset.ot === otSel)); }
-// 親図番を覚えている子図面は、その親(組図)が登録されていれば、自動でひもづけて子図面にする
+// 親図番を覚えている子図面は、その親(組図)が登録されていれば、自動で紐付けて子図面にする
 function otisAutoLink(db) {
   let n = 0;
   for (const d of db.drawings) {
@@ -5154,23 +5187,23 @@ function renderOtis() {
     </div>
     <datalist id="otParents">${parents.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
     <div class="table-scroll"><table class="review ot-table"><thead><tr>
-      <th class="c"><input type="checkbox" id="otAll"${rows.every(p => p.ot.use) ? ' checked' : ''} title="全部えらぶ/はずす"></th><th>ファイル名</th><th>種別</th><th>親図番</th><th>図番</th><th>枝番</th><th>品名</th><th>版</th><th>更新日</th></tr></thead><tbody>
+      <th class="c"><input type="checkbox" id="otAll"${rows.every(p => p.ot.use) ? ' checked' : ''} title="全部選ぶ/外す"></th><th>ファイル名</th><th>種別</th><th>親図番</th><th>図番</th><th>枝番</th><th>品名</th><th>版</th><th>更新日</th></tr></thead><tbody>
       ${rows.map(p => { const o = p.ot;
         const main = `<tr data-ot="${p.id}" class="${o.use && otisLive(o).length ? '' : 'is-skip'}${o.kind === 'child' ? ' ot-kid' : ''}${o.kind === 'parent' ? ' ot-par' : ''}">
         <td class="c"><input type="checkbox" data-k="use"${o.use ? ' checked' : ''}></td>
         <td class="small"><button type="button" class="ot-see" data-see="${p.id}" title="この図面を上に出します">👁</button> ${esc(otisOrigName(p))}${p.pageCount > 1 ? ` <span class="tag">${p.pageCount}ページ</span>` : ''}</td>
         <td><select data-k="kind">${Object.entries(OT_KINDS).map(([k, v]) => `<option value="${k}"${o.kind === k ? ' selected' : ''}>${v}</option>`).join('')}</select></td>
-        <td>${o.kind === 'child' ? `<input data-k="parent" class="ot-in-m mono" list="otParents" value="${esc(o.parent)}" placeholder="親の図番(わかれば)">` : '<span class="muted small">—</span>'}</td>
+        <td>${o.kind === 'child' ? `<input data-k="parent" class="ot-in-m mono" list="otParents" value="${esc(o.parent)}" placeholder="親の図番(分かれば)">` : '<span class="muted small">—</span>'}</td>
         <td><input data-k="zuban" class="ot-in-m mono${o.zuban ? '' : ' need'}" value="${esc(o.zuban)}" title="${o.subs.length ? '枝番の前までの図番' : '図番'}">${o.subs.length ? '' : exTag(p, 0)}</td>
         <td class="ot-br-cell">${o.subs.length ? `<span class="small muted">${o.subs.length} 件 →</span>` : '<span class="small muted">なし</span>'} <button type="button" class="ot-add-br" data-addbr="${p.id}" title="枝番を1つ足します">＋ 枝番を追加</button></td>
-        <td>${o.subs.length ? '<span class="small muted">枝番ごとに入れます ↓</span>' : `<input data-k="hinmei" class="ot-in-l" value="${esc(o.hinmei)}" placeholder="(あとで入れてもOK)">`}</td>
+        <td>${o.subs.length ? '<span class="small muted">枝番ごとに入れます ↓</span>' : `<input data-k="hinmei" class="ot-in-l" value="${esc(o.hinmei)}" placeholder="(後で入れてもOK)">`}</td>
         <td><input data-k="rev" class="ot-in-s" value="${esc(o.rev)}" placeholder="例: A"></td>
         <td><input data-k="date" type="date" class="ot-in-d" value="${esc(o.date)}"></td></tr>`;
         const subs = o.subs.map((s, i) => `<tr class="ot-sub${o.use && !skipOf(p, i) ? '' : ' is-skip'}" data-sub="${p.id}" data-i="${i}">
           <td></td><td class="small muted">└ 枝番 ${i + 1} 件目</td><td colspan="2"></td>
           <td class="mono ot-subno"><b>${esc(o.zuban + s.br)}</b>${exTag(p, i)}</td>
           <td><input data-s="br" class="ot-in-s mono${s.br ? '' : ' need'}" value="${esc(s.br)}"> <button type="button" class="ot-del-br" data-delbr="${i}" title="この枝番を消します">×</button></td>
-          <td><input data-s="hinmei" class="ot-in-l" value="${esc(s.hinmei)}" placeholder="品名(あとで入れてもOK)"></td><td colspan="2"></td></tr>`).join('');
+          <td><input data-s="hinmei" class="ot-in-l" value="${esc(s.hinmei)}" placeholder="品名(後で入れてもOK)"></td><td colspan="2"></td></tr>`).join('');
         return main + subs; }).join('')}
     </tbody></table></div>
     <p class="err-txt" id="otErr"></p>
@@ -5229,9 +5262,9 @@ async function otisSubmit() {
   if (rows.some(p => p.ot.subs.some(s => !s.br))) return err('枝番が空の行があります。枝番を入れるか、「×」で消してください。');
   otisCalcSkip(pages.filter(p => p.fileIdx != null && p.ot));
   const known = new Set([...rows.filter(p => p.ot.kind === 'parent').flatMap(p => otisEntries(p.ot).map(e => normNo(e.no))), ...db.drawings.filter(d => isOtis(d.company)).map(d => normNo(d.drawing_no))]);
-  // 親図番がまだ登録されていなくても、子図面として登録する(親を登録したときに、自動でひもづける)
+  // 親図番がまだ登録されていなくても、子図面として登録する(親を登録したときに、自動で紐付ける)
   $('otErr').textContent = '';
-  const regRows = rows.filter(p => otisLive(p.ot).length);   // 登録済み・重複だけのファイルは、しまわない
+  const regRows = rows.filter(p => otisLive(p.ot).length);   // 登録済み・重複だけのファイルは、保存しない
   if (!regRows.length) return err('登録する図面がありません(全部、登録済みか重複です)。');
   const plan = await getFolderPlan(regRows); if (!plan) return;
   const sp = spin(`登録しています…(${regRows.length} 個)`);
@@ -5279,7 +5312,7 @@ async function otisSubmit() {
       }
       // 2) 子図面に親図番を覚えておく
       for (const {d, x} of made) if (x.o.kind === 'child' && x.o.parent) d.parent_no = x.o.parent;
-      // 3) 親図番の図面がそろったら、自動でひもづけて子図面にする(前に登録した子図面も)
+      // 3) 親図番の図面が揃ったら、自動で紐付けて子図面にする(前に登録した子図面も)
       otisAutoLink(db);
     });
     sp.done();
@@ -5294,6 +5327,6 @@ async function otisSubmit() {
 }
 </script>
 <div class="drop-overlay"><div>ここで手をはなすと、図面を取り込みます<br><small>ファイルでもフォルダでもOK</small></div></div>
-<div id="cosmicVer" title="作成時間はチャットのやりとり回数からの目安です(受注出荷アプリの実際の記録をもとに、1往復 約6分で計算)" style="position:fixed;right:10px;bottom:6px;z-index:2147483000;font:11px/1.5 'BIZ UDPGothic','BIZ UDPゴシック',sans-serif;color:#334155;background:rgba(255,255,255,.92);border:1px solid #d5dbe2;border-radius:999px;padding:1px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);user-select:none">Ver.1.80 ・ 作成時間 約17時間45分(2026/12/01時点)</div>
+<div id="cosmicVer" title="作成時間はチャットのやりとり回数からの目安です(受注出荷アプリの実際の記録をもとに、1往復 約6分で計算)" style="position:fixed;right:10px;bottom:6px;z-index:2147483000;font:11px/1.5 'BIZ UDPGothic','BIZ UDPゴシック',sans-serif;color:#334155;background:rgba(255,255,255,.92);border:1px solid #d5dbe2;border-radius:999px;padding:1px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);user-select:none">Ver.1.81 ・ 作成時間 約18時間15分(2026/12/04時点)</div>
 <style>@media print{#cosmicVer{display:none!important}}</style></body>
 </html>
