@@ -479,9 +479,9 @@ const isObj = b => isStamp(b) || isShape(b);          // 文字以外(印鑑・�
 /* ---- 図形 ---- */
 const SHAPES = [
   ['circle','〇 丸'], ['dcircle','◎ 二重丸'], ['check','✓ チェック'], ['re','レ点'], ['cross','× バツ'], ['tri','△ 三角'],
-  ['square','□ 四角'], ['rect','■ 長方形(塗りつぶし)'], ['fcircle','● 黒丸'], ['hline','― 横線'], ['dline','＝ 二重線(訂正)'], ['arrow','→ 矢印'], ['slash','／ 斜線'],
+  ['square','□ 四角'], ['rect','■ 長方形(塗りつぶし)'], ['fcircle','● 黒丸'], ['hline','― 横線'], ['dline','＝ 二重線(訂正)'], ['wave','〰 波線'], ['arrow','→ 矢印'], ['slash','／ 斜線'],
 ];
-const SHAPE_RATIO = {rect:[2,1], hline:[3,0.4], dline:[3,0.5], arrow:[3,0.6]};   // [幅, 高さ] (大きさに対する倍率)
+const SHAPE_RATIO = {rect:[2,1], wave:[4,0.5], hline:[3,0.4], dline:[3,0.5], arrow:[3,0.6]};   // [幅, 高さ] (大きさに対する倍率)
 let curShape = 'circle', shapeColor = '#d81e1e', shapeLw = 1.5, shapeSizeMm = 6;
 try { const o = JSON.parse(localStorage.getItem('pdfTegakiShapePrefs') || '{}'); if (o.shape) curShape = o.shape; if (o.color) shapeColor = o.color; if (o.lw) shapeLw = o.lw; if (o.size) shapeSizeMm = o.size; } catch(e){}
 function saveShapePrefs(){ try { localStorage.setItem('pdfTegakiShapePrefs', JSON.stringify({shape:curShape, color:shapeColor, lw:shapeLw, size:shapeSizeMm})); } catch(e){} }
@@ -506,6 +506,16 @@ function drawShape(ctx, type, w, h, color, lw){
     case 'hline': ctx.beginPath(); ctx.moveTo(i, h/2); ctx.lineTo(w - i, h/2); ctx.stroke(); break;
     case 'dline': ctx.lineCap = 'butt'; ctx.beginPath(); ctx.moveTo(0, h*0.3); ctx.lineTo(w, h*0.3); ctx.moveTo(0, h*0.7); ctx.lineTo(w, h*0.7); ctx.stroke(); break;
     case 'arrow': { const hl = Math.min(w*0.35, h*0.9); ctx.beginPath(); ctx.moveTo(i, h/2); ctx.lineTo(w - i, h/2); ctx.moveTo(w - i - hl*0.8, h/2 - hl/2); ctx.lineTo(w - i, h/2); ctx.lineTo(w - i - hl*0.8, h/2 + hl/2); ctx.stroke(); break; }
+    case 'wave': {
+      const amp = Math.max(0.3, h/2 - i), n = Math.max(1, Math.round((w - 2*i) / Math.max(2, h * 1.6)));
+      ctx.beginPath();
+      const steps = n * 24;
+      for (let k = 0; k <= steps; k++){
+        const x = i + (w - 2*i) * k / steps, y = h/2 - Math.sin(k / steps * n * Math.PI * 2) * amp;
+        k ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.stroke(); break;
+    }
     case 'slash': poly([[0.05,0.95],[0.95,0.05]]); break;
   }
   ctx.restore();
@@ -1756,5 +1766,5 @@ updatePanel();
 window.__app = { get boxes(){ return boxes; }, get pages(){ return pages; }, get zoom(){ return zoom; } };
 })();
 </script>
-<div id="cosmicVer" title="作成時間はチャットのやりとり回数からの目安です(受注出荷アプリの実際の記録をもとに、1往復 約6分で計算)" style="position:fixed;left:8px;bottom:6px;z-index:2147483000;font:11px/1.5 'Noto Sans JP','Meiryo',sans-serif;color:#334155;background:rgba(255,255,255,.92);border:1px solid #d5dbe2;border-radius:999px;padding:1px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);user-select:none">Ver.1.17 ・ 作成時間 約2時間05分(2026/11/26時点)</div><style>@media print{#cosmicVer{display:none!important}}</style></body>
+<div id="cosmicVer" title="作成時間はチャットのやりとり回数からの目安です(受注出荷アプリの実際の記録をもとに、1往復 約6分で計算)" style="position:fixed;left:8px;bottom:6px;z-index:2147483000;font:11px/1.5 'Noto Sans JP','Meiryo',sans-serif;color:#334155;background:rgba(255,255,255,.92);border:1px solid #d5dbe2;border-radius:999px;padding:1px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);user-select:none">Ver.1.18 ・ 作成時間 約2時間10分(2026/12/04時点)</div><style>@media print{#cosmicVer{display:none!important}}</style></body>
 </html>
