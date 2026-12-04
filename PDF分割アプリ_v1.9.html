@@ -159,7 +159,7 @@
     <h1>PDF分割アプリ</h1>
     <p>まとまったPDFを、1ページずつ・好きな区切りで別々のPDFに分けます(ファイルは外部に送られません)</p>
   </div>
-  <div class="ver">v1.7 ・ 制作時間 約2時間45分</div>
+  <div class="ver">v1.9 ・ 制作時間 約2時間55分</div>
 </header>
 
 <main>
@@ -176,7 +176,7 @@
   <aside>
     <div class="panel">
       <h2>できあがるファイル <span class="count" id="count">0</span></h2>
-      <div class="opt">ファイル名に使う: <label><input type="checkbox" id="useZuban" checked> <b>図番</b></label> <label><input type="checkbox" id="useHinmei" checked> <b>品名</b></label> <span style="color:var(--muted);font-size:12px">(図番_品名)</span></div>
+      <div class="opt">ファイル名に使う: <label><input type="checkbox" id="useZuban" checked> <b>図番</b></label> <label><input type="checkbox" id="useHinmei" checked> <b>品名</b></label> <span style="color:var(--muted);font-size:12px">(図番 品名)</span></div>
       <div class="outs" id="outs"><div class="empty">PDFを入れると、ここに<br>分割後のファイルが並びます。</div></div>
       <div class="foot">
         <button class="primary print" id="printAllBtn" disabled>🖨 すべて印刷</button>
@@ -313,6 +313,8 @@ function el(tag, attrs = {}, ...kids){
   return e;
 }
 function baseName(n){ return n.replace(/\.pdf$/i, ""); }
+// 全角の数字(とかっこ)を半角にそろえる
+function hw(t){ return (t || "").replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/（/g, "(").replace(/）/g, ")"); }
 function safeName(n){ return n.replace(/[\\/:*?"<>|]/g, "_").trim() || "分割"; }
 
 // ---------- file loading ----------
@@ -369,9 +371,9 @@ function pageLabel(g){
 }
 function defaultName(doc, g){
   const parts = [];
-  if (document.getElementById("useZuban").checked && (doc.zuban[g[0]] || "").trim()) parts.push(doc.zuban[g[0]].trim());
-  if (document.getElementById("useHinmei").checked && (doc.hinmei[g[0]] || "").trim()) parts.push(doc.hinmei[g[0]].trim());
-  if (parts.length) return parts.join("_");
+  if (document.getElementById("useZuban").checked && (doc.zuban[g[0]] || "").trim()) parts.push(hw(doc.zuban[g[0]].trim()));
+  if (document.getElementById("useHinmei").checked && (doc.hinmei[g[0]] || "").trim()) parts.push(hw(doc.hinmei[g[0]].trim()));
+  if (parts.length) return parts.join(" ");
   return `${baseName(doc.name)}_p${pageLabel(g).replace(/,/g, "_")}`;
 }
 
@@ -1001,7 +1003,7 @@ async function readAllZuban(doc){
   const showZ = (i, z, isOcr) => {
     const zb = doc.cards[i]._zb;
     if (zb.dataset.user) return;
-    doc.zuban[i] = z; zb.value = z;
+    z = hw(z); doc.zuban[i] = z; zb.value = z;
     zb.classList.toggle("none", !z);
     zb.classList.toggle("ocr", !!z && isOcr);
     zb.title = isOcr ? "図面の画像から読み取りました。違っていたら直してください" : "図番(直せます)";
@@ -1010,7 +1012,7 @@ async function readAllZuban(doc){
   const showH = (i, h, isOcr) => {
     const hb = doc.cards[i]._hb;
     if (hb.dataset.user) return;
-    doc.hinmei[i] = h; hb.value = h;
+    h = hw(h); doc.hinmei[i] = h; hb.value = h;
     hb.classList.toggle("none", !h);
     hb.classList.toggle("ocr", !!h && isOcr);
     hb.classList.toggle("ocr-was", !!h && isOcr);
@@ -1323,7 +1325,7 @@ function saveBoxes(doc){
 function setField(doc, i, kind, val){
   const c = doc.cards[i];
   const box = kind === "z" ? c._zb : c._hb;
-  box.value = val; box.dataset.user = "box";
+  val = hw(val); box.value = val; box.dataset.user = "box";
   if (kind === "z") doc.zuban[i] = val; else doc.hinmei[i] = val;
   box.classList.toggle("none", !val); box.classList.remove("ocr");
   updateChk(doc); refreshOutputs();
