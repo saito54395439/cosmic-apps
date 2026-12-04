@@ -770,6 +770,8 @@ table.list { overflow: visible !important; width: max-content; min-width: 100%; 
 .date-filter input[type=date] { width: auto; min-height: 40px; font-size: 1rem; padding: 4px 8px; }
 .date-filter .df-sep { color: var(--ink-3); }
 .date-filter .chip { min-height: 36px; padding: 2px 14px; }
+
+.dup-fixed { display: inline-block; margin-top: 4px; padding: 3px 10px; border-radius: 8px; background: #fee2e2; color: #b91c1c; font-weight: 700; font-size: .9rem; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -2818,6 +2820,8 @@ async function readField(p, k, big, items) {
 const drop = $('impDrop'), input = $('impFiles');
 // ① 会社(保存先フォルダ)は イトーキ・コクヨ・OTIS のどれか。決まっていなければ、図面を入れる前に必ず聞く
 function impCompany() { return $('impCompany').value; }
+// 登録済みの図番・同じ図番の2回目を、選び直しもできずに必ず「登録しない」にする会社
+const noDupCo = c => c === 'イトーキ';
 function setImpCompany(c) {
   $('impCompany').value = c;
   document.querySelectorAll('#impCoPick [data-co]').forEach(b => b.classList.toggle('on', b.dataset.co === c));
@@ -2869,10 +2873,10 @@ const IMP_TABS = ['イトーキ', 'コクヨ', 'OTIS'];
 let impTabOther = false;
 const tabOf = c => IMP_TABS.includes(c) ? c : (c || impTabOther ? '__other' : '');
 const IMP_RULES = {
-  'イトーキ': ['ファイル名に図番と品名があれば、そのまま使います。', 'なければ、図面の表題欄から図番・品名を読み取ります。'],
-  'コクヨ': ['ファイル名に図番と品名があれば、そのまま使います。', 'なければ、図面の表題欄から図番・品名を読み取ります。'],
+  'イトーキ': ['ファイル名に図番と品名があれば、そのまま使います。', 'なければ、図面の表題欄から図番・品名を読み取ります。', '何ページもあるPDFは、1枚目を親図面(組図)、2枚目からを子図面として登録し、親図面に紐付けます(子図面の図番・品名は図面から読み取ります)。', '既に登録してある図番や、同じ図番の2回目は登録しません(記録にも残さず、初めの情報のままにします)。'],
+  'コクヨ': ['ファイル名に図番と品名があれば、そのまま使います。', 'なければ、図面の表題欄から図番・品名を読み取ります。', '何ページもあるPDFは、1枚目を親図面(組図)、2枚目からを子図面として登録し、親図面に紐付けます(子図面の図番・品名は図面から読み取ります)。'],
   'OTIS': ['ファイル名をそのまま図番にします(図面の文字は読み取りません)。後ろの「_001」「 001」のような連番は消します。', '1枚の図面がいくつもの枝番にあたるときは、「＋ 枝番を追加」で枝番(1、2、3…)を付けます。枝番の数だけ図面(例: JAA235ASD1・JAA235ASD2)を登録し、図面のファイルは同じものを使います。ファイル名が「JAA316ZDW1,2,3」のときは、初めから枝番 1・2・3 になります。', '種別(単品・親図面・子図面)・親図番・品名・版・更新日を決められます。品名・親図番は後で入れてもOKです(子図面は、親図番の図面を登録したときに自動で紐付けます)。', '既に登録してある図番や、同じ図番の2回目は登録しません(記録にも残さず、初めの情報のままにします)。'],
-  '__other': ['ファイル名に図番と品名があれば、そのまま使います。', 'なければ、図面の表題欄から図番・品名を読み取ります。'],
+  '__other': ['ファイル名に図番と品名があれば、そのまま使います。', 'なければ、図面の表題欄から図番・品名を読み取ります。', '何ページもあるPDFは、1枚目を親図面(組図)、2枚目からを子図面として登録し、親図面に紐付けます(子図面の図番・品名は図面から読み取ります)。'],
 };
 function renderImpTabs() {
   const t = tabOf(impCompany());
@@ -3660,6 +3664,7 @@ async function checkDup() {
     p.dupIn = !p.dup && !!k && seen.has(k);
     if (k && !p.placeholder) seen.add(k);
     if ((p.dup || p.dupIn) && !p.dupAction) { p.dupAction = 'skip'; p.dupAuto = true; }   // 登録済み・重複の図面は、勝手に登録しない
+    if ((p.dup || p.dupIn) && noDupCo(company)) { p.dupAction = 'skip'; p.dupAuto = true; }   // イトーキ: 必ず登録しない(初めの情報のまま)
     if (!p.dup && !p.dupIn && p.dupAction === 'skip' && p.dupAuto) p.dupAction = '';
   }
 }
@@ -3692,11 +3697,12 @@ function renderReview() {
     const f = p.fields, bad = k => !f[k] ? ' class="empty"' : (p.unsure && p.unsure[k] && !p.fromName ? ' class="unsure" title="読み取りに自信がありません。図面と見比べて確かめてください"' : '');
     const sf = !p.placeholder && srcFiles[p.fileIdx];
     const relDir = sf && (sf._rel || (sf._tif && sf._tif._rel));
-    const src = p.placeholder ? '<span class="tag t-warn">図面なし</span>' : `${relDir ? `<span class="rel-dir">📁 ${esc(relDir)}/</span><br>` : ''}${esc(sf._tif ? sf._tif.name : sf.name)}${p.pageCount > 1 ? `<br><span class="whole-badge">親図面 ・ 全${p.pageCount}ページ・分けずに1つで登録</span>` : ''}${sf._tif ? '<br><span class="tif-badge">TIF→PDFに変換済み</span>' : ''}`;
+    const src = p.placeholder ? '<span class="tag t-warn">図面なし</span>' : `${relDir ? `<span class="rel-dir">📁 ${esc(relDir)}/</span><br>` : ''}${esc(sf._tif ? sf._tif.name : sf.name)}${p.pageCount > 1 ? `<br><span class="whole-badge">親図面 ・ 全${p.pageCount}ページ・2枚目からは子図面で登録</span>` : ''}${sf._tif ? '<br><span class="tif-badge">TIF→PDFに変換済み</span>' : ''}`;
     const nameTag = p.fromName ? '<div class="from-name">ファイル名から</div>' : '';
     const thumb = p.thumb ? `<img src="${p.thumb}" data-open="${p.id}">` : (p.type === 'dxf' ? '<span class="tag t-dxf">DXF</span>' : '');
-    const dupSel = p.dup
-      ? `<div class="dup-note">登録済み(今の版 ${esc(p.dup.rev || '-')})${p.dup.where ? `<br><span class="dup-where">📁 ${esc(p.dup.where.replace(/\//g, ' › '))}</span>` : ''}</div><select data-k="dupAction" class="${p.dupAction === 'skip' ? 'dup-skip' : ''}"><option value="skip"${p.dupAction === 'skip' ? ' selected' : ''}>登録しない</option><option value="addrev"${p.dupAction === 'addrev' ? ' selected' : ''}>新しい版(${esc(nextRevision(p.dup.rev) || '次の版')})として追加</option><option value="new"${p.dupAction === 'new' ? ' selected' : ''}>別の図面として登録</option></select>`
+    const dupSel = (noDupCo(impCompany()) && p.dup) ? `<div class="dup-note">登録済みです(今の版 ${esc(p.dup.rev || '-')})${p.dup.where ? `<br><span class="dup-where">📁 ${esc(p.dup.where.replace(/\//g, ' › '))}</span>` : ''}</div><span class="dup-fixed">登録しません</span>`
+      : (noDupCo(impCompany()) && p.dupIn) ? `<div class="dup-note dup-in">⚠ 同じ図番が上にあります(2回目)</div><span class="dup-fixed">登録しません</span>`
+      : p.dup ? `<div class="dup-note">登録済み(今の版 ${esc(p.dup.rev || '-')})${p.dup.where ? `<br><span class="dup-where">📁 ${esc(p.dup.where.replace(/\//g, ' › '))}</span>` : ''}</div><select data-k="dupAction" class="${p.dupAction === 'skip' ? 'dup-skip' : ''}"><option value="skip"${p.dupAction === 'skip' ? ' selected' : ''}>登録しない</option><option value="addrev"${p.dupAction === 'addrev' ? ' selected' : ''}>新しい版(${esc(nextRevision(p.dup.rev) || '次の版')})として追加</option><option value="new"${p.dupAction === 'new' ? ' selected' : ''}>別の図面として登録</option></select>`
       : p.dupIn ? `<div class="dup-note dup-in">⚠ 同じ図番が上にあります(重複)</div><select data-k="dupAction" class="${p.dupAction === 'skip' ? 'dup-skip' : ''}"><option value="skip"${p.dupAction === 'skip' ? ' selected' : ''}>登録しない</option><option value="new"${p.dupAction === 'new' ? ' selected' : ''}>別の図面として登録</option></select>`
       : `<select data-k="dupAction"><option value="">新規登録</option><option value="skip"${p.dupAction === 'skip' ? ' selected' : ''}>登録しない</option></select>`;
     const assyOpts = '<option value="">—</option>' + assys.filter(a => a !== p).map(a => `<option value="${a.id}"${p.assy === a.id ? ' selected' : ''}>${esc(a.fields.zuban || '?')} ${esc((a.fields.hinmei || '').slice(0, 12))}</option>`).join('');
@@ -3705,7 +3711,7 @@ function renderReview() {
     const parent = p.assy && pages.find(x => x.id === p.assy);
     const kids = p.kind === '組図' ? pages.filter(x => x.assy === p.id && x.type !== 'dxf') : [];
     const pc = p.kind === '組図'
-      ? `<span class="pc pc-parent">親図面</span><span class="pc-sub">${p.pageCount > 1 ? `部品 ${p.pageCount - 1} 点(全${p.pageCount}ページ)` : `子図面 ${kids.length} 枚`}${p.missing && p.missing.length ? `<br><span class="pc-miss">図面なし ${p.missing.length}</span>` : ''}</span>`
+      ? `<span class="pc pc-parent">親図面</span><span class="pc-sub">${p.pageCount > 1 ? `2枚目から子図面 ${p.pageCount - 1} 枚(全${p.pageCount}ページ)` : `子図面 ${kids.length} 枚`}${p.missing && p.missing.length ? `<br><span class="pc-miss">図面なし ${p.missing.length}</span>` : ''}</span>`
       : parent
         ? `<span class="pc pc-child">子図面</span><span class="pc-sub">親: <b>${esc(parent.fields.zuban || '?')}</b>${p.order ? `<br>No.${esc(p.order)}${p.qty ? ` ・ ${esc(p.qty)}個` : ''}` : ''}</span>`
         : `<span class="pc pc-single">単品</span>`;
@@ -3724,7 +3730,10 @@ function renderReview() {
   const dups = pages.filter(p => p.dup), dupIns = pages.filter(p => p.dupIn);
   $('dupWarn').hidden = !dups.length && !dupIns.length;
   if (!dups.length && dupIns.length) $('dupWarn').innerHTML = `<b>⚠ 同じ図番が2つ以上あります(重複): ${[...new Set(dupIns.map(p => p.fields.zuban))].slice(0, 5).map(esc).join('、')}</b><br>2つ目からは「登録しない」にしてあります。初めの行の内容だけで登録します。`;
-  if (dups.length) {
+  if (dups.length && noDupCo(impCompany())) {
+    $('dupWarn').innerHTML = `<b>登録済みです: 既に登録されている図番が ${dups.length} 件あります(${dups.slice(0, 5).map(p => esc(p.fields.zuban)).join('、')}${dups.length > 5 ? ' 他' : ''})。</b><br>イトーキの図面は、既に登録してある図番は登録しません(記録にも残さず、初めの情報のままにします)。新しい版にするときは「改定」から入れてください。` +
+      (dupIns.length ? `<p class="dup-in-msg"><b>⚠ 同じ図番が2つ以上あります: ${[...new Set(dupIns.map(p => p.fields.zuban))].slice(0, 5).map(esc).join('、')}</b> ― 2回目からは登録しません。</p>` : '');
+  } else if (dups.length) {
     $('dupWarn').innerHTML = `<b>既に登録されている図番が ${dups.length} 件あります(${dups.slice(0, 5).map(p => esc(p.fields.zuban)).join('、')}${dups.length > 5 ? ' 他' : ''})。</b><br>
     同じ図面を2つ登録しないように、この図面は「登録しない」にしてあります(読めなかったわけではありません)。登録するときは、右の「登録」の欄で選び直すか、下のボタンを押してください。
     <div class="dup-btns"><button type="button" data-dupall="addrev">すべて「新しい版として追加」にする</button><button type="button" data-dupall="new">すべて「別の図面として登録」にする</button><button type="button" data-dupall="skip">すべて「登録しない」にする</button></div>`;
@@ -3838,8 +3847,9 @@ $('bulkHinshu').addEventListener('keydown', e => { if (e.key === 'Enter') { e.pr
 
 $('btnSubmit').onclick = async () => {
   if (!requireImpCompany()) return;
+  if (noDupCo(impCompany())) for (const p of pages) if (p.dup || p.dupIn) p.dupAction = 'skip';   // イトーキ: 登録済み・2回目は登録しない
   const rows = pages.filter(p => p.fields.zuban && p.dupAction !== 'skip');
-  if (!rows.length) { alert('登録する図面がありません'); return; }
+  if (!rows.length) { alert(pages.some(p => p.dup || p.dupIn) ? '登録済みです。登録する図面がありません。' : '登録する図面がありません'); return; }
   const noZ = pages.filter(p => !p.fields.zuban && !p.placeholder && p.dupAction !== 'skip').length;
   if (noZ && !confirm(`図番が空の図面が ${noZ} 枚あります。この図面は登録されません。続けますか?`)) return;
   folderPlan = await getFolderPlan(rows);
@@ -3850,11 +3860,21 @@ $('btnSubmit').onclick = async () => {
     const results = await registerRows(rows);
     sp.done();
     folderPlan = null;
+    // 親図面(何ページもある組図)は、2枚目からを子図面にして登録する
+    const assyIds = results.filter(r => r.action === 'new').map(r => r.id).filter(id => { const d = db.drawings.find(z => z.id === id); const f = d && d.kind === '組図' && latestFileOf(d); return f && f.ext === 'pdf' && (f.pages || 0) > 1 && !d.split_at; });
+    let splitRes = null;
+    if (assyIds.length) {
+      const sp2 = spin('親図面の2枚目から、子図面として登録しています…');
+      try { splitRes = await autoSplitAssy(assyIds, (i, n, pg, pn) => sp2.set(`子図面を登録しています… 親図面 ${i} / ${n} 件${pg ? `(${pg + 1} / ${pn} 枚目を読み取り中)` : ''}`)); }
+      finally { sp2.done(); }
+    }
     const by = {new: '新規', rev: '新しい版として追加(登録済みの図番)', file: '同じ図面に追加'};
     const failHtml = regFailed.length ? `<div class="flash error reg-fail"><b>登録できなかった図面が ${regFailed.length} 枚あります(他の図面は登録しました)。</b>
         <ul>${regFailed.map(x => `<li><b>${esc(x.name)}</b><br>${esc(x.why)}</li>`).join('')}</ul>
         元のファイルを確かめてから、その図面だけもう一度取り込んでください。</div>` : '';
-    $('impResult').innerHTML = (results.length ? `<div class="flash ok">図面 ${new Set(results.map(r => r.id)).size} 件を登録しました。</div>` : '') + failHtml +
+    const splitHtml = splitRes ? `<div class="flash ok">親図面 ${splitRes.done} 件の2枚目からを、子図面 <b>${splitRes.kids} 枚</b>として登録し、親図面に紐付けました。${splitRes.check ? `(図番・品名を確かめてほしい「要確認」が ${splitRes.check} 枚あります)` : ''}${splitRes.skip ? `<br>登録済みの図番の子図面 ${splitRes.skip} 枚は登録しませんでした。` : ''}</div>` +
+      (splitRes.ng.length ? `<div class="flash error">子図面にできなかった親図面: ${splitRes.ng.map(x => esc(x.name + '(' + x.why + ')')).join('、')}<br>「組図・紐付け」の画面から、後で分割できます。</div>` : '') : '';
+    $('impResult').innerHTML = (results.length ? `<div class="flash ok">図面 ${new Set(results.map(r => r.id)).size} 件を登録しました。</div>` : '') + splitHtml + failHtml +
       `<table class="parts"><tr><th>図番</th><th>結果</th></tr>` +
       results.map(r => `<tr><td><a href="#d/${r.id}">${esc(r.drawing_no)}</a></td><td>${by[r.action]}</td></tr>`).join('') +
       regFailed.map(x => `<tr class="fail-row"><td>${esc(x.zuban || x.name)}</td><td>登録できませんでした</td></tr>`).join('') +
@@ -4450,7 +4470,14 @@ async function bulkOne(it, taken, user, defRev) {
     zuban = it.fn && it.fn.zuban || stem; hinmei = it.fn && it.fn.hinmei || '';
     check = !it.fn ? 'ファイル名に図番・品名がないので「あとで登録」に保存しました' : 'ファイル名に品名がないので「あとで登録」に保存しました';
     rel = LATER_DIR + '/' + rel;
-  } else { zuban = it.fn.zuban; hinmei = it.fn.hinmei; }
+  } else {
+    zuban = it.fn.zuban; hinmei = it.fn.hinmei;
+    if (noDupCo(company)) {   // イトーキ: 登録済み・この中で2回目の図番は登録しない(初めの情報だけにする)
+      if (!bulk.coNos) bulk.coNos = new Set(db.drawings.filter(d => noDupCo(d.company)).map(d => normNo(d.drawing_no)));
+      if (bulk.coNos.has(normNo(zuban))) return {skip: true, name: srcName, key: bulkKey(it.rel, it.name)};
+      bulk.coNos.add(normNo(zuban));
+    }
+  }
   const fname = f.name;
   const stored = await keepNamePath(company, fname, taken, rel);
   try { await store.put('.', stored, new Blob([bytes], {type: ext === 'pdf' ? 'application/pdf' : (f.type || '')})); }
@@ -4496,7 +4523,7 @@ async function bulkRun() {
   const todo = bulk.items.filter(i => !i.done);
   if (!todo.length) return;
   bulk.running = true; bulk.stop = false; bulk.pause = false;
-  bulk.stat = {ok: 0, ng: [], check: 0, later: 0, dup: 0}; bulk.otNos = null;
+  bulk.stat = {ok: 0, ng: [], check: 0, later: 0, dup: 0}; bulk.otNos = null; bulk.coNos = null;
   const user = $('impUser').value.trim(), defRev = $('impRev').value.trim() || 'A';
   let wake = null; try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) {}
   const onLeave = e => { e.preventDefault(); e.returnValue = ''; };
@@ -4511,7 +4538,7 @@ async function bulkRun() {
     </div>`;
   $('bulkPause').onclick = () => { bulk.pause = !bulk.pause; $('bulkPause').textContent = bulk.pause ? '続ける' : '一時停止'; };
   $('bulkStop').onclick = () => { if (confirm('登録を止めますか?\n(ここまでに登録した図面はそのまま残ります。次は続きから登録できます)')) { bulk.stop = true; bulk.pause = false; } };
-  const t0 = Date.now(), taken = new Set();
+  const t0 = Date.now(), taken = new Set(), splitKeys = new Set();
   let buf = [], i = 0;
   for (const it of todo) {
     while (bulk.pause && !bulk.stop) await new Promise(r => setTimeout(r, 400));
@@ -4522,7 +4549,7 @@ async function bulkRun() {
     $('bulkFile').textContent = (it.rel ? it.rel + ' / ' : '') + it.name;
     $('bulkBar').style.width = (100 * (i - 1) / todo.length).toFixed(1) + '%';
     $('bulkCount').innerHTML = `登録できた図面 <b>${bulk.stat.ok.toLocaleString()}</b> ・ あとで登録 <b>${bulk.stat.later.toLocaleString()}</b> ・ 要確認 <b>${bulk.stat.check.toLocaleString()}</b> ・ 登録できなかった図面 <b class="${bulk.stat.ng.length ? 'err-txt' : ''}">${bulk.stat.ng.length}</b><br>かかった時間 ${bulkFmt(el)}${i > 3 ? ` ・ 残り 約${bulkFmt(left)}` : ''}`;
-    try { const r = await bulkOne(it, taken, user, defRev); if (r.skip) bulk.stat.dup++; else { buf.push(r); bulk.stat.ok++; } it.done = true; }
+    try { const r = await bulkOne(it, taken, user, defRev); if (r.skip) bulk.stat.dup++; else { buf.push(r); bulk.stat.ok++; if (r.pages > 1 && !r.later && !isOtis(r.company) && r.ext === 'pdf') splitKeys.add(r.key); } it.done = true; }
     catch (e) {
       console.error(e); const why = e && e.why || e && e.message || String(e);
       bulk.stat.ng.push({name: (it.rel ? it.rel + '/' : '') + it.name, why});
@@ -4541,6 +4568,20 @@ async function bulkRun() {
     if (i % 5 === 0) await new Promise(r => setTimeout(r, 0));
   }
   try { await bulkCommit(buf); } catch (e) { console.error(e); bulk.stat.ng.push({name: '(最後の書き込み)', why: e.message || String(e)}); }
+  // 親図面(何ページもある組図)は、続けて2枚目からを子図面にして登録する
+  if (!bulk.stop && splitKeys.size) {
+    await reload();
+    const byKey = new Map(db.files.filter(f => f.bulk_src && splitKeys.has(f.bulk_src)).map(f => [f.drawing_id, f]));
+    const ids = db.drawings.filter(d => byKey.has(d.id) && d.kind === '組図' && !d.split_at).map(d => d.id);
+    if (ids.length) {
+      $('bulkStop').onclick = () => { if (confirm('子図面の登録を止めますか?\n(残りの親図面は、後で「組図・紐付け」の画面から分割できます)')) { bulk.stop = true; bulk.pause = false; } };
+      bulk.splitRes = await autoSplitAssy(ids, (k, n, pg, pn) => {
+        $('bulkNow').textContent = `親図面の2枚目から子図面を登録しています… ${k.toLocaleString()} / ${n.toLocaleString()} 件${pg ? `(${pg + 1} / ${pn} 枚目)` : ''}`;
+        $('bulkFile').textContent = (db.drawings.find(z => z.id === ids[k - 1]) || {}).drawing_no || '';
+        $('bulkBar').style.width = (100 * (k - 1) / n).toFixed(1) + '%';
+      }, () => bulk.stop);
+    }
+  } else bulk.splitRes = null;
   window.removeEventListener('beforeunload', onLeave);
   try { if (wake) await wake.release(); } catch (e) {}
   bulk.running = false;
@@ -4549,7 +4590,8 @@ async function bulkRun() {
   $('bulkBody').innerHTML = `
     <div class="flash ${bulk.stop ? 'warn' : 'ok'} big-flash">${bulk.stop ? '登録を止めました。' : 'まとめて登録が終わりました。'} 登録できた図面 <b>${bulk.stat.ok.toLocaleString()} 個</b>(かかった時間 ${bulkFmt(el)})</div>
     ${bulk.stop && rest > 0 ? `<p>残り <b>${rest.toLocaleString()} 個</b>は、もう一度「まとめて登録」で同じフォルダ「${esc(bulk.rootName)}」を選ぶと、続きから登録します。</p>` : ''}
-    ${bulk.stat.dup ? `<p>登録済み(または同じ図番が2回目)のOTISの図面 <b>${bulk.stat.dup.toLocaleString()} 個</b>は、登録しませんでした(初めの情報のままです)。</p>` : ''}
+    ${bulk.splitRes ? `<p>親図面 <b>${bulk.splitRes.done.toLocaleString()} 件</b>の2枚目からを、子図面 <b>${bulk.splitRes.kids.toLocaleString()} 枚</b>として登録し、紐付けました。${bulk.splitRes.ng.length ? `(子図面にできなかった親図面 ${bulk.splitRes.ng.length} 件は「組図・紐付け」から分割できます)` : ''}</p>` : ''}
+    ${bulk.stat.dup ? `<p>登録済み(または同じ図番が2回目)の図面 <b>${bulk.stat.dup.toLocaleString()} 個</b>は、登録しませんでした(初めの情報のままです)。</p>` : ''}
     ${bulk.stat.later ? `<p>図番・品名が分からない図面 <b>${bulk.stat.later.toLocaleString()} 個</b>は、「${LATER_DIR}」フォルダに保存しました。図番・品名を入れてください。</p>` : ''}
     ${bulk.stat.check ? `<p>同じ図番が他にもある「要確認」の図面が <b>${bulk.stat.check.toLocaleString()} 個</b>あります。図番・品名を確かめてください。</p>` : ''}
     ${bulk.stat.ng.length ? `<div class="flash error">登録できなかった図面が ${bulk.stat.ng.length} 個あります(元の場所に残っています):<br>${bulk.stat.ng.slice(0, 50).map(x => esc(`${x.name}(${x.why})`)).join('<br>')}${bulk.stat.ng.length > 50 ? `<br>…他 ${bulk.stat.ng.length - 50} 個` : ''}</div>` : ''}
@@ -4631,6 +4673,24 @@ async function pageThumb(doc, n) {
     const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .7)); c.width = c.height = 0; return b;
   } catch (e) { console.warn(e); return null; }
 }
+// 取り込んだ親図面(組図)を、続けて分割する(2枚目から子図面)。stopFn が true を返したら止める
+async function autoSplitAssy(ids, show, stopFn) {
+  lk.stop = false; lk.stat = {done: 0, kids: 0, check: 0, skip: 0, ng: []};
+  const taken = new Set(), res = {done: 0, kids: 0, check: 0, skip: 0, ng: []};
+  let i = 0;
+  for (const id of ids) {
+    if (stopFn && stopFn()) { lk.stop = true; break; }
+    i++;
+    const d = db.drawings.find(z => z.id === id);
+    if (!d || d.split_at) continue;
+    show && show(i, ids.length, 0, 0);
+    try { const k = await splitOne(d, 'ocr', taken, (pg, n) => { show && show(i, ids.length, pg, n); if (stopFn && stopFn()) lk.stop = true; }); if (k >= 0) { res.done++; res.kids += k; } }
+    catch (e) { console.error(e); res.ng.push({name: d.drawing_no, why: e && e.why || e && e.message || String(e)}); }
+    await new Promise(r => setTimeout(r, 0));
+  }
+  res.check = lk.stat.check; res.skip = lk.stat.skip;
+  return res;
+}
 // 1件の組図を分割する
 async function splitOne(d, mode, taken, onPage) {
   const f = latestFileOf(d);
@@ -4678,7 +4738,7 @@ async function splitOne(d, mode, taken, onPage) {
       try { await store.remove('.', pPath); } catch (e) {}
       return -1;
     }
-    let cnt = 0;
+    let cnt = 0; const dropped = [];
     await mutate(async db => {
       const P = db.drawings.find(z => z.id === d.id); if (!P || P.split_at) return;
       const nos = new Set(db.drawings.filter(z => z.company === P.company).map(z => normNo(z.drawing_no)));
@@ -4688,6 +4748,7 @@ async function splitOne(d, mode, taken, onPage) {
       P.split_at = nowStr(); P.kind = '組図'; P.updated_at = nowStr();
       for (const x of out) {
         let check = x.check, tags = check ? '要確認' : '';
+        if (noDupCo(P.company) && nos.has(normNo(x.zuban))) { dropped.push(x.path); if (lk.stat) lk.stat.skip = (lk.stat.skip || 0) + 1; continue; }   // イトーキ: 登録済みの図番は登録しない
         if (nos.has(normNo(x.zuban))) { check = (check ? check + '・' : '') + '同じ図番の図面が他にもあります'; tags = '要確認'; }
         nos.add(normNo(x.zuban));
         const c = {id: nextId(), drawing_no: x.zuban, name: x.hinmei, hinshu: P.hinshu || '', customer: P.customer || '', company: P.company, material: '', thickness: '', quantity: '',
@@ -4700,6 +4761,7 @@ async function splitOne(d, mode, taken, onPage) {
         cnt++;
       }
     });
+    for (const pth of dropped) { try { await store.remove('.', pth); } catch (e) {} }
     return cnt;
   } finally { doc.destroy(); }
 }
@@ -5327,6 +5389,6 @@ async function otisSubmit() {
 }
 </script>
 <div class="drop-overlay"><div>ここで手をはなすと、図面を取り込みます<br><small>ファイルでもフォルダでもOK</small></div></div>
-<div id="cosmicVer" title="作成時間はチャットのやりとり回数からの目安です(受注出荷アプリの実際の記録をもとに、1往復 約6分で計算)" style="position:fixed;right:10px;bottom:6px;z-index:2147483000;font:11px/1.5 'BIZ UDPGothic','BIZ UDPゴシック',sans-serif;color:#334155;background:rgba(255,255,255,.92);border:1px solid #d5dbe2;border-radius:999px;padding:1px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);user-select:none">Ver.1.81 ・ 作成時間 約18時間15分(2026/12/04時点)</div>
+<div id="cosmicVer" title="作成時間はチャットのやりとり回数からの目安です(受注出荷アプリの実際の記録をもとに、1往復 約6分で計算)" style="position:fixed;right:10px;bottom:6px;z-index:2147483000;font:11px/1.5 'BIZ UDPGothic','BIZ UDPゴシック',sans-serif;color:#334155;background:rgba(255,255,255,.92);border:1px solid #d5dbe2;border-radius:999px;padding:1px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);user-select:none">Ver.1.82 ・ 作成時間 約18時間55分(2026/12/04時点)</div>
 <style>@media print{#cosmicVer{display:none!important}}</style></body>
 </html>
