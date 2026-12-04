@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZIP解凍&移動</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+  :root{
+    --bg:#f4f6fa; --card:#fff; --ink:#1d2433; --sub:#5b6577; --line:#dde2ea;
+    --accent:#1f5fbf; --ok:#1e8a4c; --okbg:#eaf7ef; --warn:#b8641a; --ng:#c0392b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Yu Gothic UI","Meiryo",sans-serif;background:var(--bg);color:var(--ink);font-size:17px;line-height:1.6}
+  header{background:#14213d;color:#fff;padding:14px 24px;display:flex;align-items:center;gap:12px}
+  header .icon{width:40px;height:40px;border-radius:8px;background:#fca311;display:grid;place-items:center;font-weight:700;color:#14213d;font-size:14px}
+  header h1{font-size:22px;margin:0}
+  main{max-width:820px;margin:18px auto 40px;padding:0 16px;display:grid;gap:16px}
+
+  /* いまやること */
+  #guide{background:#fff3c4;border:2px solid #f0c33c;border-radius:12px;padding:14px 18px;font-size:21px;font-weight:700;text-align:center}
+  #guide small{display:block;font-size:15px;font-weight:400;color:#6b5a1a}
+
+  /* 結果 */
+  #result{display:none;border-radius:12px;padding:18px 20px;font-size:20px;font-weight:700;text-align:center}
+  #result.ok{display:block;background:var(--okbg);border:2px solid #8fcfa8;color:#14693a}
+  #result.ng{display:block;background:#fdecea;border:2px solid #f0a59d;color:#96281b}
+  #result small{display:block;font-size:15px;font-weight:400;margin-top:4px}
+
+  /* ステップ */
+  .step{background:var(--card);border:3px solid var(--line);border-radius:14px;padding:18px 20px;position:relative}
+  .step h2{font-size:21px;margin:0 0 4px;display:flex;align-items:center;gap:10px}
+  .step p.exp{margin:0 0 12px;color:var(--sub);font-size:15.5px}
+  .num{background:#9aa5b8;color:#fff;border-radius:50%;width:38px;height:38px;display:inline-grid;place-items:center;font-size:20px;flex:none}
+  .step.now{border-color:var(--accent);box-shadow:0 0 0 5px rgba(31,95,191,.15)}
+  .step.now .num{background:var(--accent)}
+  .step.now::before{content:"👉 いまここ";position:absolute;top:-14px;right:16px;background:var(--accent);color:#fff;font-size:14px;font-weight:700;padding:2px 12px;border-radius:12px}
+  .step.done{border-color:#8fcfa8;background:#fbfefc}
+  .step.done .num{background:var(--ok)}
+  .step.done .num span{display:none}
+  .step.done .num::after{content:"✔"}
+  .step.wait{opacity:.6}
+
+  .drop{border:3px dashed #9fb3d6;border-radius:12px;padding:30px 16px;text-align:center;cursor:pointer;background:#fafcff;font-size:19px;font-weight:700;color:#35507f}
+  .drop .big{font-size:44px;line-height:1.1;display:block}
+  .drop small{display:block;font-weight:400;color:var(--sub);font-size:15px;margin-top:4px}
+  .drop.over{background:#e8f0fc;border-color:var(--accent)}
+
+  button{font-family:inherit;font-size:16px;border-radius:8px;border:1px solid #c5ccd8;background:#fff;padding:9px 16px;cursor:pointer}
+  button:hover{background:#f0f3f8}
+  button.big{font-size:19px;font-weight:700;padding:14px 24px;border:2px solid var(--accent);color:var(--accent);background:#fff}
+  button.big:hover{background:#e8f0fc}
+  button.go{width:100%;font-size:26px;font-weight:700;padding:20px;background:var(--accent);border:none;color:#fff;border-radius:12px}
+  button.go:hover{background:#174a96}
+  button.go:disabled{background:#b9c1cf;cursor:not-allowed}
+  .dest{margin-top:12px;padding:12px 14px;border-radius:9px;background:#f3f5f9;color:var(--sub);font-size:18px}
+  .dest.set{color:#14693a;font-weight:700;background:var(--okbg);border:1px solid #b6dcc4}
+
+  .got{margin-top:12px;font-weight:700;color:#14693a;font-size:18px}
+  details{margin-top:12px}
+  details summary{cursor:pointer;color:var(--accent);font-size:15.5px}
+  details.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 18px;margin-top:0}
+  details.box summary{color:var(--sub)}
+  .list{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:8px}
+  table{border-collapse:collapse;width:100%;font-size:14.5px}
+  th,td{padding:6px 10px;border-bottom:1px solid #eef0f4;text-align:left}
+  th{background:#f3f5f9;position:sticky;top:0}
+  td.size{text-align:right;white-space:nowrap;color:var(--sub)}
+  td.name{word-break:break-all}
+  tr.off td{opacity:.4}
+  .zipname{font-weight:700;background:#f8fafd}
+  .mini{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .mini button{font-size:14px;padding:5px 12px}
+
+  .opts h4{margin:14px 0 4px;font-size:16px}
+  .opts label{display:block;margin-bottom:3px;cursor:pointer;font-size:15.5px}
+  input[type=text]{font-family:inherit;font-size:15px;padding:7px 10px;border:1px solid var(--line);border-radius:6px;width:260px}
+  small{color:var(--sub)}
+  .bar{height:14px;background:#e6eaf1;border-radius:7px;overflow:hidden;margin-top:12px;display:none}
+  .bar>div{height:100%;width:0;background:var(--accent);transition:width .15s}
+  .log{font-family:Consolas,monospace;font-size:13px;background:#0f1724;color:#d6deeb;border-radius:8px;padding:10px 12px;max-height:220px;overflow:auto;white-space:pre-wrap;margin-top:8px}
+  .log .ok{color:#7fd79b}.log .warn{color:#f3c27a}.log .ng{color:#ff8b7f}
+
+  .modal{position:fixed;inset:0;background:rgba(15,23,36,.6);display:none;place-items:center;z-index:50}
+  .modal.show{display:grid}
+  .modal .box{background:#fff;border-radius:14px;padding:22px 24px;width:min(560px,94vw);box-shadow:0 12px 40px rgba(0,0,0,.3);border-top:8px solid var(--warn)}
+  .modal h3{margin:0 0 8px;font-size:22px;color:var(--warn)}
+  .modal .fname{font-weight:700;font-size:18px;background:#fff8ec;border:1px solid #f1d6a8;border-radius:7px;padding:8px 10px;margin:8px 0;word-break:break-all}
+  .modal .btns{display:grid;gap:8px;margin-top:12px}
+  .modal .btns button{text-align:left;padding:12px 14px;font-size:17px}
+  .modal .btns button b{display:block}
+  .modal .btns button span{font-size:14px;color:var(--sub)}
+  .modal .danger{border-color:var(--ng);color:var(--ng)}
+  .modal .all{display:block;margin-top:12px;cursor:pointer;font-size:15.5px}
+</style>
+</head>
+<body>
+<header>
+  <div class="icon">ZIP</div>
+  <h1>ZIP解凍&移動</h1>
+</header>
+
+<main>
+  <div id="guide"></div>
+  <div id="result"></div>
+
+  <!-- ① -->
+  <section id="s1" class="step">
+    <h2><span class="num"><span>1</span></span>ZIPファイルを入れる</h2>
+    <p class="exp">解凍したいZIPファイルを、下の四角の中に入れてください。</p>
+    <div id="drop" class="drop">
+      <span class="big">📦</span>
+      ここにZIPファイルをドラッグして放す
+      <small>または、ここをクリックして選ぶ(何個でもOK)</small>
+    </div>
+    <input id="zipInput" type="file" accept=".zip,application/zip" multiple hidden>
+    <div id="got" class="got"></div>
+
+    <details id="listBox" style="display:none">
+      <summary>中に入っているファイルを見る・一部だけ選ぶ</summary>
+      <div class="mini">
+        <button id="checkAll">全部選ぶ</button>
+        <button id="uncheckAll">全部はずす</button>
+        <button id="clearAll">やり直す(一覧を消す)</button>
+      </div>
+      <div class="list">
+        <table>
+          <thead><tr><th style="width:36px"></th><th>ファイル名</th><th>サイズ</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <small>チェックを外したファイルは移動しません。</small>
+    </details>
+  </section>
+
+  <!-- ② -->
+  <section id="s2" class="step">
+    <h2><span class="num"><span>2</span></span>入れ先のフォルダーを選ぶ</h2>
+    <p class="exp">解凍したファイルを、どのフォルダーに入れるか選んでください。</p>
+    <button id="pickDest" class="big">📁 フォルダーを選ぶ</button>
+    <div id="destLabel" class="dest">まだ選ばれていません</div>
+  </section>
+
+  <!-- ③ -->
+  <section id="s3" class="step">
+    <h2><span class="num"><span>3</span></span>ボタンを押す</h2>
+    <p class="exp" id="runHint"></p>
+    <button id="run" class="go" disabled>解凍して移動する</button>
+    <div class="bar" id="barWrap"><div id="bar"></div></div>
+  </section>
+
+  <!-- 詳しい設定 -->
+  <details class="box">
+    <summary>⚙ 詳しい設定(ふだんは触らなくて大丈夫です)</summary>
+    <div class="opts">
+      <h4>フォルダーの作り方</h4>
+      <label><input type="radio" name="layout" value="flat" checked> ファイルだけを入れる(おすすめ)</label>
+      <label><input type="radio" name="layout" value="keep"> ZIPの中のフォルダーもそのまま作る</label>
+      <label><input type="radio" name="layout" value="zipdir"> ZIPと同じ名前のフォルダーを作って、その中に入れる</label>
+
+      <h4>同じ名前のファイルがあったとき</h4>
+      <label><input type="radio" name="dup" value="ask" checked> 警告を出して、どうするか聞く(おすすめ)</label>
+      <label><input type="radio" name="dup" value="rename"> 聞かずに、番号を付けて保存する(例:図面 (2).pdf)</label>
+      <label><input type="radio" name="dup" value="skip"> 聞かずに、保存しない</label>
+      <label><input type="radio" name="dup" value="overwrite"> 聞かずに、上書きする</label>
+
+      <h4>ファイルの種類をしぼる</h4>
+      <input id="extFilter" type="text" placeholder="例:pdf,tif(空欄なら全部)">
+      <br><small>例えば「pdf」と書くと、PDFだけを移動します。</small>
+    </div>
+  </details>
+
+  <details class="box">
+    <summary>📝 くわしい記録</summary>
+    <div id="log" class="log">まだ何もしていません</div>
+  </details>
+</main>
+
+<div id="dupModal" class="modal">
+  <div class="box">
+    <h3>⚠ 同じ名前のファイルがあります</h3>
+    <div>「<span id="dupWhere"></span>」に、もう同じ名前のファイルが入っています。</div>
+    <div id="dupName" class="fname"></div>
+    <div><b>どうしますか? 下から1つ選んでください。</b></div>
+    <div class="btns">
+      <button data-act="rename"><b>両方とも残す</b><span>新しい方に番号を付けて保存します(例:図面 (2).pdf)</span></button>
+      <button data-act="skip"><b>このファイルは入れない</b><span>前からあるファイルをそのまま残します</span></button>
+      <button data-act="overwrite" class="danger"><b>上書きする(前のファイルは消えます)</b><span>前からあるファイルを新しいファイルに置き換えます</span></button>
+      <button data-act="cancel"><b>ここでやめる</b><span>残りのファイルは移動しません</span></button>
+    </div>
+    <label class="all"><input type="checkbox" id="dupAll"> このあと同じ名前が出てきても、同じようにする(もう聞かない)</label>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const hasFS = 'showDirectoryPicker' in window;
+
+  // 日本語Windowsで作られたZIPはファイル名がShift_JISのことが多いので対応
+  const sjis = new TextDecoder('shift_jis');
+  const JUNK = /(^|\/)(__MACOSX\/|\.DS_Store$|Thumbs\.db$|desktop\.ini$)/i;
+
+  let items = [];          // {id, zipName, path, name, size, entry, checked}
+  let destHandle = null;
+  let destConfirmed = false;
+  let nextId = 1;
+  let running = false;
+
+  /* ---------- 入れ先フォルダー(IndexedDBで記憶) ---------- */
+  const DB = 'zip-unpack-move', STORE = 'kv';
+  function idb(mode, fn){
+    return new Promise((res, rej) => {
+      const open = indexedDB.open(DB, 1);
+      open.onupgradeneeded = () => open.result.createObjectStore(STORE);
+      open.onsuccess = () => {
+        const tx = open.result.transaction(STORE, mode);
+        const req = fn(tx.objectStore(STORE));
+        tx.oncomplete = () => res(req && req.result);
+        tx.onerror = () => rej(tx.error);
+      };
+      open.onerror = () => rej(open.error);
+    });
+  }
+  async function loadSavedDest(){
+    try{
+      const h = await idb('readonly', s => s.get('dest'));
+      if (h) { destHandle = h; destConfirmed = false; }
+    }catch(e){}
+    refresh();
+  }
+  async function ensurePermission(h){
+    const o = {mode:'readwrite'};
+    if ((await h.queryPermission(o)) === 'granted') return true;
+    return (await h.requestPermission(o)) === 'granted';
+  }
+  $('pickDest').onclick = async () => {
+    if (!hasFS) return;
+    try{
+      destHandle = await window.showDirectoryPicker({mode:'readwrite', id:'zipdest'});
+      destConfirmed = true;
+      try{ await idb('readwrite', s => s.put(destHandle, 'dest')); }catch(e){}
+      refresh();
+    }catch(e){ /* キャンセル */ }
+  };
+
+  /* ---------- ZIP読み込み ---------- */
+  const drop = $('drop'), input = $('zipInput');
+  drop.onclick = () => input.click();
+  input.onchange = () => { addZips([...input.files]); input.value = ''; };
+  // 四角の外に落としてもブラウザで開いてしまわないようにする
+  window.addEventListener('dragover', e => e.preventDefault());
+  window.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); addZips([...e.dataTransfer.files]); });
+  drop.ondragover = () => drop.classList.add('over');
+  drop.ondragleave = () => drop.classList.remove('over');
+
+  async function addZips(files){
+    if (running) return;
+    showResult();
+    const zips = files.filter(f => /\.zip$/i.test(f.name));
+    if (!zips.length){
+      showResult('ng', 'それはZIPファイルではありません', '名前の最後が「.zip」のファイルを入れてください。');
+      return;
+    }
+    for (const f of zips){
+      try{
+        const zip = await JSZip.loadAsync(f, {
+          decodeFileName: bytes => sjis.decode(bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes))
+        });
+        let n = 0;
+        zip.forEach((rel, entry) => {
+          if (entry.dir || JUNK.test(rel)) return;
+          const parts = rel.split('/').filter(Boolean);
+          const name = parts.pop();
+          items.push({
+            id: nextId++, zipName: f.name.replace(/\.zip$/i, ''), path: parts.join('/'),
+            name, size: entry._data && entry._data.uncompressedSize || 0, entry, checked: true
+          });
+          n++;
+        });
+        log(`読み込み:${f.name}(${n}ファイル)`, 'ok');
+      }catch(e){
+        log(`読み込み失敗:${f.name} … ${e.message}`, 'ng');
+        showResult('ng', `「${f.name}」を開けませんでした`, 'パスワード付きのZIP、または壊れたZIPは使えません。');
+      }
+    }
+    refresh();
+  }
+
+  /* ---------- 一覧 ---------- */
+  function extOK(name){
+    const v = $('extFilter').value.trim();
+    if (!v) return true;
+    const exts = v.split(/[,、\s]+/).map(s => s.replace(/^\./,'').toLowerCase()).filter(Boolean);
+    const e = (name.split('.').pop() || '').toLowerCase();
+    return exts.includes(e);
+  }
+  function fmt(b){
+    if (b < 1024) return b + ' B';
+    if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+    return (b/1048576).toFixed(1) + ' MB';
+  }
+  function esc(s){ return s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+  function targets(){ return items.filter(i => i.checked && extOK(i.name)); }
+
+  function renderList(){
+    let html = '', cur = null;
+    for (const it of items){
+      if (it.zipName !== cur){
+        cur = it.zipName;
+        html += `<tr><td colspan="3" class="zipname">📦 ${esc(cur)}.zip</td></tr>`;
+      }
+      const on = it.checked && extOK(it.name);
+      html += `<tr class="${on ? '' : 'off'}">
+        <td><input type="checkbox" data-id="${it.id}" ${it.checked ? 'checked' : ''}></td>
+        <td class="name">${esc(it.name)}</td><td class="size">${fmt(it.size)}</td></tr>`;
+    }
+    $('tbody').innerHTML = html;
+  }
+  $('tbody').onchange = e => {
+    const it = items.find(i => i.id === +e.target.dataset.id);
+    if (it){ it.checked = e.target.checked; refresh(); }
+  };
+  $('checkAll').onclick = () => { items.forEach(i => i.checked = true); refresh(); };
+  $('uncheckAll').onclick = () => { items.forEach(i => i.checked = false); refresh(); };
+  $('clearAll').onclick = () => { items = []; refresh(); };
+  $('extFilter').oninput = refresh;
+
+  /* ---------- 画面の案内(いまやること) ---------- */
+  function setStep(el, state){ el.classList.remove('now','done','wait'); if (state) el.classList.add(state); }
+
+  function refresh(){
+    renderList();
+    const n = targets().length;
+    const hasZip = items.length > 0;
+    const zipCount = new Set(items.map(i => i.zipName)).size;
+
+    // ①
+    $('listBox').style.display = hasZip ? '' : 'none';
+    $('got').textContent = hasZip ? `✔ ZIP ${zipCount}個を受け取りました(中のファイル ${n}個を移動します)` : '';
+
+    // ②
+    const d = $('destLabel');
+    if (destHandle){
+      d.textContent = '📁 ' + destHandle.name + (destConfirmed ? '' : '(前回と同じフォルダー)');
+      d.classList.add('set');
+      $('pickDest').textContent = '📁 別のフォルダーに変える';
+    }else{
+      d.textContent = 'まだ選ばれていません'; d.classList.remove('set');
+      $('pickDest').textContent = '📁 フォルダーを選ぶ';
+    }
+
+    // いまやること
+    const g = $('guide');
+    let now;
+    if (!hasFS){
+      g.innerHTML = 'このブラウザでは使えません<small>Google Chrome か Microsoft Edge で開き直してください。</small>';
+      now = 0;
+    }else if (!hasZip){
+      g.innerHTML = 'まず ① に ZIPファイルを入れてください';
+      now = 1;
+    }else if (!destHandle){
+      g.innerHTML = '次に ② で 入れ先のフォルダーを選んでください';
+      now = 2;
+    }else if (!n){
+      g.innerHTML = '移動するファイルが1つも選ばれていません<small>① の「中に入っているファイルを見る」でチェックを入れてください。</small>';
+      now = 1;
+    }else{
+      g.innerHTML = '準備OK! ③ の青いボタンを押してください';
+      now = 3;
+    }
+    setStep($('s1'), now === 1 ? 'now' : hasZip ? 'done' : 'wait');
+    setStep($('s2'), now === 2 ? 'now' : destHandle ? 'done' : 'wait');
+    setStep($('s3'), now === 3 ? 'now' : 'wait');
+
+    $('run').disabled = running || now !== 3;
+    $('runHint').textContent = now === 3
+      ? `${n}個のファイルを「${destHandle.name}」フォルダーに入れます。`
+      : '① と ② が終わると、ボタンが押せるようになります。';
+  }
+
+  function showResult(type, title, sub){
+    const r = $('result');
+    r.className = type || '';
+    r.innerHTML = type ? esc(title) + (sub ? `<small>${esc(sub)}</small>` : '') : '';
+    if (type) r.scrollIntoView({behavior:'smooth', block:'center'});
+  }
+
+  /* ---------- 実行 ---------- */
+  const safe = s => s.replace(/[<>:"\\|?*\x00-\x1f]/g, '_').replace(/[. ]+$/,'') || '_';
+  async function exists(dir, name){
+    try{ await dir.getFileHandle(name); return true; }catch(e){ return false; }
+  }
+  async function subdir(root, parts){
+    let d = root;
+    for (const p of parts) d = await d.getDirectoryHandle(safe(p), {create:true});
+    return d;
+  }
+  async function uniqueName(dir, name){
+    if (!(await exists(dir, name))) return name;
+    const dot = name.lastIndexOf('.');
+    const base = dot > 0 ? name.slice(0, dot) : name;
+    const ext = dot > 0 ? name.slice(dot) : '';
+    for (let n = 2; n < 10000; n++){
+      const cand = `${base} (${n})${ext}`;
+      if (!(await exists(dir, cand))) return cand;
+    }
+    throw new Error('名前を決められませんでした');
+  }
+
+  // 同名ファイルの警告。{act, all} を返す
+  function askDup(name, where){
+    return new Promise(res => {
+      const m = $('dupModal');
+      $('dupName').textContent = name;
+      $('dupWhere').textContent = where;
+      $('dupAll').checked = false;
+      m.classList.add('show');
+      m.onclick = e => {
+        const b = e.target.closest('button[data-act]');
+        if (!b) return;
+        m.classList.remove('show');
+        m.onclick = null;
+        res({act: b.dataset.act, all: $('dupAll').checked});
+      };
+    });
+  }
+
+  $('run').onclick = async () => {
+    const list = targets();
+    if (!list.length || !destHandle || running) return;
+    showResult();
+    let allowed = false;
+    try{ allowed = await ensurePermission(destHandle); }catch(e){}
+    if (!allowed){
+      showResult('ng', 'フォルダーに入れる許可が出ませんでした',
+        'もう一度ボタンを押して「許可する」を選ぶか、② でフォルダーを選び直してください。');
+      return;
+    }
+    destConfirmed = true;
+
+    const layout = document.querySelector('input[name=layout]:checked').value;
+    const dup = document.querySelector('input[name=dup]:checked').value;
+    const destName = destHandle.name;
+    running = true;
+    $('run').disabled = true;
+    $('run').textContent = '作業中です… そのままお待ちください';
+    $('barWrap').style.display = 'block';
+    $('bar').style.width = '0';
+    $('log').innerHTML = '';
+    log(`開始:${list.length}ファイル → 📁 ${destName}`);
+
+    let saved = 0, skipped = 0, failed = 0, allAct = null, aborted = false;
+    for (let i = 0; i < list.length; i++){
+      const it = list[i];
+      try{
+        let parts = [];
+        if (layout === 'keep') parts = it.path ? it.path.split('/') : [];
+        if (layout === 'zipdir') parts = [it.zipName];
+        const dir = await subdir(destHandle, parts);
+        let name = safe(it.name);
+        if (await exists(dir, name)){
+          let act = dup;
+          if (dup === 'ask'){
+            if (allAct) act = allAct;
+            else {
+              const r = await askDup(name, [destName, ...parts.map(safe)].join('\\'));
+              act = r.act;
+              if (r.all && act !== 'cancel') allAct = act;
+            }
+          }
+          if (act === 'cancel'){ aborted = true; log(`中止しました(同名あり:${name})`, 'ng'); break; }
+          if (act === 'skip'){ skipped++; log(`入れなかった(同名あり):${name}`, 'warn'); continue; }
+          if (act === 'rename'){
+            const old = name;
+            name = await uniqueName(dir, name);
+            log(`同名あり:${old} → ${name} として保存`, 'warn');
+          }
+          if (act === 'overwrite') log(`同名あり:${name} を上書き`, 'warn');
+        }
+        const blob = await it.entry.async('blob');
+        const fh = await dir.getFileHandle(name, {create:true});
+        const w = await fh.createWritable();
+        await w.write(blob); await w.close();
+        saved++;
+        log(`保存:${parts.length ? parts.join('\\') + '\\' : ''}${name}`, 'ok');
+      }catch(e){
+        failed++; log(`失敗:${it.name} … ${e.message}`, 'ng');
+      }finally{
+        $('bar').style.width = ((i + 1) / list.length * 100) + '%';
+      }
+    }
+    log(`\n${aborted ? '中止' : '完了'}:保存 ${saved} / 入れなかった ${skipped} / 失敗 ${failed}`, (failed || aborted) ? 'ng' : 'ok');
+    log('※元のZIPファイルはそのまま残しています');
+
+    running = false;
+    $('run').textContent = '解凍して移動する';
+    $('barWrap').style.display = 'none';
+
+    const extra = (skipped ? `同じ名前で入れなかったファイル:${skipped}個。` : '') + '元のZIPファイルはそのまま残っています。';
+    if (aborted){
+      refresh();
+      showResult('ng', `途中でやめました(${saved}個は「${destName}」に入れました)`,
+        '続けるときは、もう一度 ③ のボタンを押してください。');
+    }else{
+      items = [];
+      refresh();
+      if (failed){
+        showResult('ng', `${saved}個は入れましたが、${failed}個は失敗しました`,
+          '下の「くわしい記録」で、失敗したファイルを確認してください。');
+      }else{
+        showResult('ok', `✔ 終わりました! ${saved}個のファイルを「${destName}」に入れました`,
+          extra + ' 続けて次のZIPを ① に入れられます。');
+      }
+    }
+  };
+
+  function log(msg, cls){
+    const el = $('log');
+    if (el.textContent === 'まだ何もしていません') el.innerHTML = '';
+    const div = document.createElement('div');
+    if (cls) div.className = cls;
+    div.textContent = msg;
+    el.appendChild(div);
+    el.scrollTop = el.scrollHeight;
+  }
+
+  refresh();
+  loadSavedDest();
+})();
+</script>
+</body>
+</html>

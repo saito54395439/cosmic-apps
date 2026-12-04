@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>動画ダウンローダー</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230E1A3A'/%3E%3Cg transform='translate(9.6,9.6) scale(.7)'%3E%3Ccircle cx='11' cy='11' r='3.6' fill='%23fff'/%3E%3Ccircle cx='32' cy='11' r='4.6' fill='%23fff'/%3E%3Ccircle cx='53' cy='11' r='5.6' fill='%23fff'/%3E%3Ccircle cx='53' cy='32' r='6.6' fill='%238FB0FF'/%3E%3Ccircle cx='53' cy='53' r='7.6' fill='%238FB0FF'/%3E%3Ccircle cx='32' cy='53' r='8.4' fill='%238FB0FF'/%3E%3Ccircle cx='11' cy='53' r='3' fill='%23fff'/%3E%3Ccircle cx='11' cy='32' r='3.3' fill='%23fff'/%3E%3Ccircle cx='32' cy='32' r='8.4' fill='%23FF8A3D'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root{
+  --ink:#14213d;--steel:#42526b;--mute:#7a879c;--line:#e3e9f3;--line2:#cfd8e6;--bg:#f3f7fd;--surf:#fff;--soft:#f5f8fd;
+  --pri:#2b6bff;--pri-d:#1f56d8;--pri-l:#eaf1ff;--or:#ff8a1f;--or-l:#fff3e4;--red:#e5384a;--red-d:#c81e33;--red-l:#ffecef;--ok:#12a36d;--ok-l:#e2f8ef;
+  --navy:#0e1a3a;--r:16px;--sh:0 1px 2px rgba(20,33,61,.04),0 10px 28px rgba(20,33,61,.06)
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;font-weight:500;color:var(--ink);font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums;
+  background:radial-gradient(900px 500px at 100% -10%,#dfeaff 0,transparent 60%),radial-gradient(700px 420px at -10% 110%,#ffeeda 0,transparent 60%),var(--bg);background-attachment:fixed}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #8fb0ff;outline-offset:2px}
+.hidden{display:none!important}
+
+/* ---------- 上の帯 ---------- */
+.top{display:flex;align-items:center;gap:14px;padding:16px 28px;position:sticky;top:0;z-index:20;background:rgba(255,255,255,.82);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.top .mark{width:40px;height:40px;flex:none;display:block}
+.top h1{margin:0;font-size:20px;font-weight:700;letter-spacing:.02em;line-height:1.2}
+.top h1 small{display:block;font-size:12px;font-weight:500;color:var(--mute);letter-spacing:0}
+.top .sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:700;background:var(--soft);color:var(--steel);border:1px solid var(--line)}
+.pill i{width:8px;height:8px;border-radius:50%;background:#c3cddc}
+.pill.ok{background:var(--ok-l);color:var(--ok);border-color:#bfe9d6}.pill.ok i{background:var(--ok)}
+.pill.ng{background:var(--red-l);color:var(--red-d);border-color:#f7c4cb}.pill.ng i{background:var(--red)}
+.pill.busy{background:var(--pri-l);color:var(--pri-d);border-color:#c9d9ff}.pill.busy i{background:var(--pri);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+
+.btn{border:1px solid var(--line2);background:#fff;border-radius:11px;padding:9px 16px;cursor:pointer;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;box-shadow:0 1px 2px rgba(20,33,61,.05);transition:background .12s,border-color .12s}
+.btn svg{width:17px;height:17px;flex:none}
+.btn:hover{background:var(--soft);border-color:#b9c6da}
+.btn.pri{background:linear-gradient(180deg,#4a85ff,#2b6bff);border-color:#2b6bff;color:#fff;box-shadow:0 6px 16px rgba(43,107,255,.28)}
+.btn.pri:hover{background:linear-gradient(180deg,#3f7bff,#1f56d8)}
+.btn.or{background:linear-gradient(180deg,#ffa043,#ff8a1f);border-color:#ff8a1f;color:#fff;box-shadow:0 6px 16px rgba(255,138,31,.3)}
+.btn.danger{color:var(--red-d);border-color:#f2c2c9}
+.btn.danger:hover{background:var(--red-l)}
+.btn.sm{padding:5px 10px;font-size:12.5px;border-radius:9px;box-shadow:none}
+.btn.sm svg{width:14px;height:14px}
+.btn.ghost{border-color:transparent;background:transparent;box-shadow:none}
+.btn.ghost:hover{background:var(--soft)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* ---------- 3本のレーン ---------- */
+.wrap{padding:22px 28px 90px;max-width:1560px;margin:0 auto}
+.lead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:0 0 16px}
+.lead h2{margin:0;font-size:17px}
+.lead p{margin:0;color:var(--mute);font-size:13px}
+.lanes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media (max-width:1100px){.lanes{grid-template-columns:1fr}}
+.lane{background:var(--surf);border:1px solid var(--line);border-radius:20px;box-shadow:var(--sh);display:flex;flex-direction:column;min-width:0;position:relative;transition:border-color .2s,box-shadow .2s}
+.lane.drop{border-color:var(--pri);box-shadow:0 0 0 4px #d5e3ff,var(--sh)}
+.lane.run{border-color:#bcd0ff}
+.lh{display:flex;align-items:center;gap:12px;padding:16px 18px 12px}
+.num{width:38px;height:38px;border-radius:12px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;flex:none;position:relative}
+.lane.run .num::after{content:"";position:absolute;right:-3px;top:-3px;width:11px;height:11px;border-radius:50%;background:var(--or);border:2px solid #fff;animation:blink 1.2s infinite}
+.lh .nm{font-size:16px;font-weight:700;line-height:1.25}
+.lh .nm small{display:block;font-size:12px;color:var(--mute);font-weight:500}
+.lh select{margin-left:auto;border:1px solid var(--line2);border-radius:10px;padding:7px 10px;background:#fff;font-weight:700;color:var(--steel);cursor:pointer;max-width:48%}
+
+.folder{margin:0 18px;border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:9px 10px 9px 12px;display:flex;align-items:center;gap:8px;min-width:0}
+.folder svg.f{width:20px;height:20px;flex:none;color:var(--pri)}
+.folder .p{flex:1;min-width:0;font-size:12.5px;line-height:1.35;word-break:break-all;color:var(--steel)}
+.folder .p b{display:block;font-size:13.5px;color:var(--ink)}
+.folder.none{background:var(--red-l);border-color:#f7c4cb}
+.folder.none svg.f{color:var(--red)}
+.folder.none .p,.folder.none .p b{color:var(--red-d)}
+
+.inbox{margin:12px 18px 0;position:relative}
+.inbox textarea{width:100%;min-height:76px;resize:vertical;border:1.5px dashed var(--line2);border-radius:12px;padding:10px 12px;background:#fff;font-size:13px;line-height:1.5;color:var(--ink)}
+.inbox textarea:focus{border-style:solid;border-color:var(--pri);outline:3px solid #d5e3ff;outline-offset:0}
+.inbox textarea::placeholder{color:#9aa6b8}
+.inbox textarea.bad{border-color:var(--red);border-style:solid;background:#fffafa}
+.acts{display:flex;gap:8px;margin:10px 18px 0}
+.acts .go{flex:1}
+.lmsg{margin:8px 18px 0;font-size:12.5px;font-weight:700;color:var(--red-d);min-height:0}
+.lmsg:empty{display:none}
+
+/* 今ダウンロード中 */
+.now{margin:14px 18px 0;border-radius:16px;padding:14px;display:flex;gap:14px;align-items:center;background:linear-gradient(135deg,#f2f7ff,#e8f0ff);border:1px solid #d6e3ff;min-height:104px}
+.now.idle{background:var(--soft);border:1px dashed var(--line2);justify-content:center;color:var(--mute);font-size:13px;text-align:center}
+.ring{width:78px;height:78px;flex:none;position:relative}
+.ring svg{width:78px;height:78px;transform:rotate(-90deg)}
+.ring .tr{stroke:#d4e1fb}
+.ring .bar{stroke:var(--pri);transition:stroke-dashoffset .5s ease}
+.ring.fin .bar{stroke:var(--or)}
+.ring .pc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:700;font-size:17px;line-height:1}
+.ring .pc small{font-size:10px;color:var(--mute);margin-top:3px;font-weight:700}
+.ring.spin svg{animation:spin 1.1s linear infinite}
+@keyframes spin{to{transform:rotate(270deg)}}
+.now .info{flex:1;min-width:0}
+.now .tt{font-weight:700;font-size:14px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-all}
+.now .ph{font-size:12px;color:var(--pri-d);font-weight:700;margin-top:3px}
+.now .meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--steel);margin-top:4px}
+.now .meta span b{color:var(--ink)}
+.now .stop{margin-top:8px}
+
+/* 順番待ち・終わったもの */
+.sec{margin:14px 18px 0}
+.sec h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:13px;color:var(--steel)}
+.sec h3 .c{background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:0 8px;font-size:11.5px;color:var(--mute)}
+.sec h3 .x{margin-left:auto}
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.list li{display:flex;align-items:flex-start;gap:9px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:#fff;min-width:0}
+.list li .ic{width:22px;height:22px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.list li .ic svg{width:13px;height:13px}
+.list li .tx{flex:1;min-width:0;font-size:12.5px;line-height:1.4}
+.list li .tx b{display:block;font-size:13px;word-break:break-all}
+.list li .tx .u{color:var(--mute);word-break:break-all;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.list li .tx .er{color:var(--red-d);font-weight:700}
+.list li .bt{display:flex;flex-direction:column;gap:4px;flex:none}
+.q .ic{background:var(--soft);color:var(--mute);font-size:11px;font-weight:700}
+.ok .ic{background:var(--ok-l);color:var(--ok)}
+.ng{border-color:#f7c4cb!important;background:#fffafa!important}
+.ng .ic{background:var(--red-l);color:var(--red)}
+.stp .ic{background:#f0f2f6;color:var(--mute)}
+.empty{font-size:12.5px;color:var(--mute);padding:4px 2px}
+.lane .foot{margin-top:auto;height:18px}
+
+/* ---------- はじめての準備・つながらない ---------- */
+.cover{position:fixed;inset:0;z-index:50;background:rgba(20,33,61,.34);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:20px}
+.card{background:#fff;border-radius:22px;padding:28px 30px;max-width:620px;width:100%;box-shadow:0 30px 70px rgba(20,33,61,.28)}
+.card h2{margin:0 0 6px;font-size:20px}
+.card p{margin:0 0 14px;color:var(--steel)}
+.card .parts{list-style:none;padding:0;margin:0 0 18px;display:flex;flex-direction:column;gap:8px}
+.card .parts li{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px}
+.card .parts li b{min-width:9.5em}
+.card .parts li span{color:var(--mute)}
+.card .parts li.done{background:var(--ok-l);border-color:#bfe9d6}
+.card .parts li.cur{background:var(--pri-l);border-color:#c9d9ff}
+.meter{height:10px;border-radius:99px;background:#e4ebf7;overflow:hidden;margin:4px 0 10px}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,#4a85ff,#2b6bff);border-radius:99px;transition:width .4s}
+.card .err{background:var(--red-l);color:var(--red-d);border-radius:12px;padding:10px 12px;font-weight:700;margin-bottom:12px}
+.card .row{display:flex;gap:10px;flex-wrap:wrap}
+.card .note{font-size:12px;color:var(--mute);margin-top:12px}
+.down{border:2px solid var(--red)}
+.down h2{color:var(--red-d)}
+.down ol{margin:0 0 16px;padding-left:22px;color:var(--steel)}
+.down ol li{margin:4px 0}
+
+.wait{position:fixed;inset:0;z-index:60;background:rgba(20,33,61,.4);display:flex;align-items:center;justify-content:center}
+.wait .card{max-width:440px;text-align:center}
+
+.toast{position:fixed;right:24px;bottom:24px;z-index:70;background:var(--ink);color:#fff;border-radius:14px;padding:12px 16px;font-weight:700;box-shadow:0 16px 34px rgba(20,33,61,.3);max-width:420px;transform:translateY(20px);opacity:0;transition:.25s;pointer-events:none}
+.toast.on{transform:none;opacity:1}
+.toast.ng{background:var(--red-d)}
+
+.tools{display:flex;gap:8px;align-items:center}
+.legal{margin-top:22px;font-size:12px;color:var(--mute);text-align:center}
+#cosmicVer{position:fixed;left:8px;bottom:6px;z-index:2147483000;font:11px/1.5 'BIZ UDPGothic','BIZ UDPゴシック',sans-serif;color:#334155;background:rgba(255,255,255,.92);border:1px solid #d5dbe2;border-radius:999px;padding:1px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);user-select:none}
+#cosmicVer b{color:var(--red-d)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-dl" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4.5" width="12" height="16" rx="2"/><path d="M9 4.5V3.5h6v1M9 10h6M9 13.5h6M9 17h3"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></symbol>
+  <symbol id="i-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-8.5 8.5M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V9M7 13.5l5-5 5 5M5 4h14"/></symbol>
+</svg>
+
+<header class="top">
+  <svg class="mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" aria-label="COSMIC"><rect width="64" height="64" rx="14" fill="#0E1A3A"/><g transform="translate(9.6,9.6) scale(.7)"><circle cx="11" cy="11" r="3.6" fill="#FFFFFF"/><circle cx="32" cy="11" r="4.6" fill="#FFFFFF"/><circle cx="53" cy="11" r="5.6" fill="#FFFFFF"/><circle cx="53" cy="32" r="6.6" fill="#8FB0FF"/><circle cx="53" cy="53" r="7.6" fill="#8FB0FF"/><circle cx="32" cy="53" r="8.4" fill="#8FB0FF"/><circle cx="11" cy="53" r="3.0" fill="#FFFFFF"/><circle cx="11" cy="32" r="3.3" fill="#FFFFFF"/><circle cx="32" cy="32" r="8.4" fill="#FF8A3D"/></g></svg>
+  <h1>動画ダウンローダー<small>3本同時に保存・レーンごとに保存先フォルダーを選べます</small></h1>
+  <div class="sp"></div>
+  <span class="pill" id="stPill"><i></i><span>確認中…</span></span>
+  <div class="tools">
+    <button class="btn sm" id="updBtn" title="動画サイトの変更で保存できなくなったときに押します"><svg><use href="#i-up"/></svg>部品を最新にする</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="lead">
+    <h2>動画のURLを入れて「保存を始める」を押すだけ</h2>
+    <p>1つのレーンに何本でも入れられます(1行に1つ)。3つのレーンは同時に動きます。URLはレーンにドラッグしても入ります。</p>
+  </div>
+  <div class="lanes" id="lanes"></div>
+  <div class="legal">保存してよい動画(自社の動画・保存が許可されている動画など)だけに使ってください。</div>
+</main>
+
+<!-- はじめての準備 -->
+<div class="cover hidden" id="setupCover">
+  <div class="card">
+    <h2>はじめての準備</h2>
+    <p>動画を保存するための部品を、公式の配布元(GitHub)から無料で取ってきます。<b>最初の1回だけ</b>です。全部で約400MB、数分かかります。</p>
+    <ul class="parts" id="parts"></ul>
+    <div class="meter hidden" id="setupMeter"><i style="width:0"></i></div>
+    <div class="err hidden" id="setupErr"></div>
+    <div class="row"><button class="btn pri" id="setupGo"><svg><use href="#i-dl"/></svg>準備を始める</button></div>
+    <div class="note">部品の置き場所:D:\html(業務アプリ関係)Claudecode\動画ダウンローダー\tools</div>
+  </div>
+</div>
+
+<!-- 裏方とつながらない -->
+<div class="cover hidden" id="downCover">
+  <div class="card down">
+    <h2>動画ダウンローダーが起動していません</h2>
+    <p>この画面は、パソコンの中で動く「裏方」とつながって動きます。</p>
+    <ol>
+      <li>デスクトップの <b>「動画ダウンローダー」</b> をダブルクリックしてください。</li>
+      <li>少し待つと、この画面が自動でつながります。</li>
+    </ol>
+    <div class="row"><button class="btn" id="retryBtn"><svg><use href="#i-redo"/></svg>もう一度つなぐ</button><a class="btn ghost" href="http://127.0.0.1:8765/" target="_blank" rel="noopener" id="openSelf"><svg><use href="#i-open"/></svg>別の画面で開く</a></div>
+    <div class="note" id="downNote"></div>
+  </div>
+</div>
+
+<div class="wait hidden" id="pickWait"><div class="card"><h2>保存先フォルダーを選んでください</h2><p>フォルダーを選ぶ画面が開いています。見当たらないときは、画面下のタスクバーを確認してください。</p></div></div>
+<div class="toast" id="toast"></div>
+<div id="cosmicVer" title="作成時間はチャットのやりとり回数からの目安です(1往復 約6分で計算)">Ver.1.00 <b>工事中</b> ・ 作成時間 約1時間30分(2026/11/27時点)</div>
+
+<script>
+"use strict";
+const SELF="http://127.0.0.1:8765";
+const BASE=(location.origin===SELF||location.origin==="http://localhost:8765")?"":SELF;
+const $=id=>document.getElementById(id);
+const esc=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const QUAL=[["hd","高画質 1080p"],["best","最高画質 4Kまで"],["sd","ふつう 720p"],["mp3","音声だけ MP3"]];
+const QNAME=Object.fromEntries(QUAL);
+let S=null, online=null, lastRender=["","",""], prevHist=[null,null,null], failCount=0;
+
+async function api(path,body){
+  const opt=body===undefined?{cache:"no-store"}:{method:"POST",cache:"no-store",headers:{"Content-Type":"text/plain"},body:JSON.stringify(body)};
+  const r=await fetch(BASE+path,opt);
+  if(!r.ok) throw new Error("HTTP "+r.status);
+  return r.json();
+}
+function toast(msg,ng){const t=$("toast");t.textContent=msg;t.classList.toggle("ng",!!ng);t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),ng?6000:3200);}
+
+/* ---------- レーンの骨組み(入力欄は作り直さない) ---------- */
+function buildLanes(){
+  const box=$("lanes");
+  box.innerHTML=[0,1,2].map(i=>`
+  <section class="lane" id="ln${i}" aria-label="レーン${i+1}">
+    <div class="lh"><div class="num">${i+1}</div><div class="nm">レーン${i+1}<small id="sub${i}">待機中</small></div>
+      <select id="q${i}" aria-label="レーン${i+1}の画質">${QUAL.map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></div>
+    <div class="folder none" id="fd${i}"><svg class="f"><use href="#i-folder"/></svg><div class="p" id="fp${i}"><b>保存先が決まっていません</b>右のボタンで選んでください</div>
+      <button class="btn sm pri" id="fb${i}">選ぶ</button><button class="btn sm hidden" id="fo${i}" title="保存先フォルダーを開く">開く</button></div>
+    <div class="inbox"><textarea id="u${i}" placeholder="ここに動画のURLを貼り付け&#10;例)https://www.youtube.com/watch?v=…&#10;何本でも入れられます(1行に1つ)"></textarea></div>
+    <div class="acts"><button class="btn" id="pa${i}" title="コピーしたURLを貼り付け"><svg><use href="#i-paste"/></svg>貼り付け</button>
+      <button class="btn pri go" id="go${i}"><svg><use href="#i-dl"/></svg>保存を始める</button></div>
+    <div class="lmsg" id="m${i}"></div>
+    <div id="now${i}"></div>
+    <div id="qs${i}"></div>
+    <div id="hs${i}"></div>
+    <div class="foot"></div>
+  </section>`).join("");
+  [0,1,2].forEach(i=>{
+    $("fb"+i).onclick=()=>pickFolder(i);
+    $("fo"+i).onclick=()=>post("/api/open",{lane:i});
+    $("go"+i).onclick=()=>addUrls(i);
+    $("pa"+i).onclick=()=>pasteTo(i);
+    $("q"+i).onchange=e=>post("/api/quality",{lane:i,quality:e.target.value});
+    const ta=$("u"+i);
+    ta.addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();addUrls(i);}});
+    ta.addEventListener("input",()=>{ta.classList.remove("bad");$("m"+i).textContent="";});
+    const ln=$("ln"+i);
+    ln.addEventListener("dragover",e=>{e.preventDefault();ln.classList.add("drop");});
+    ln.addEventListener("dragleave",e=>{if(!ln.contains(e.relatedTarget))ln.classList.remove("drop");});
+    ln.addEventListener("drop",e=>{e.preventDefault();ln.classList.remove("drop");
+      const t=e.dataTransfer.getData("text/uri-list")||e.dataTransfer.getData("text/plain")||"";
+      const urls=t.split(/\s+/).filter(x=>/^https?:\/\//i.test(x));
+      if(!urls.length){msg(i,"URLが見つかりませんでした。動画のページのアドレスをドラッグしてください");return;}
+      ta.value=(ta.value.trim()?ta.value.trim()+"\n":"")+urls.join("\n");ta.focus();});
+    ln.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(!b)return;
+      const a=b.dataset.a;
+      if(a==="stop") post("/api/stop",{lane:i}).then(()=>toast("レーン"+(i+1)+" を中止しました"));
+      if(a==="unq") post("/api/unqueue",{lane:i,id:b.dataset.id});
+      if(a==="clr") post("/api/clearhist",{lane:i});
+      if(a==="rev") post("/api/reveal",{path:b.dataset.p}).then(r=>{if(r&&!r.ok&&r.msg)toast(r.msg,true);});
+      if(a==="redo") post("/api/add",{lane:i,urls:[b.dataset.u],quality:$("q"+i).value});
+      if(a==="stopall") post("/api/stop",{lane:i,all:true}).then(()=>toast("レーン"+(i+1)+" を全部やめました"));
+    });
+  });
+}
+function msg(i,t){$("m"+i).textContent=t;}
+async function post(p,b){try{const r=await api(p,b);poll();return r;}catch(e){toast("裏方とつながりません。デスクトップの「動画ダウンローダー」を起動してください",true);return null;}}
+
+async function pickFolder(i){
+  $("pickWait").classList.remove("hidden");
+  try{const r=await api("/api/folder",{lane:i});
+    if(r.ok){toast("レーン"+(i+1)+" の保存先を決めました");msg(i,"");}
+    else if(r.msg) toast(r.msg,true);
+  }catch(e){toast("フォルダーを選べませんでした:"+e.message,true);}
+  $("pickWait").classList.add("hidden");poll();
+}
+async function pasteTo(i){
+  const ta=$("u"+i);
+  try{const t=(await navigator.clipboard.readText()).trim();
+    if(!t){msg(i,"コピーされている文字がありません。動画のURLをコピーしてから押してください");return;}
+    ta.value=(ta.value.trim()?ta.value.trim()+"\n":"")+t;ta.classList.remove("bad");msg(i,"");
+  }catch(e){ta.focus();msg(i,"貼り付けが許可されていません。入力欄をクリックして Ctrl+V で貼り付けてください");}
+}
+async function addUrls(i){
+  const ta=$("u"+i), lines=ta.value.split(/\s+/).map(s=>s.trim()).filter(Boolean);
+  if(!S||!S.lanes[i].folder){msg(i,"先に保存先フォルダーを選んでください(上の「選ぶ」ボタン)");$("fd"+i).animate([{transform:"translateX(0)"},{transform:"translateX(-6px)"},{transform:"translateX(6px)"},{transform:"translateX(0)"}],{duration:300});return;}
+  if(!lines.length){msg(i,"動画のURLを入れてください");ta.classList.add("bad");ta.focus();return;}
+  const bad=lines.filter(s=>!/^https?:\/\/\S+\.\S+/i.test(s));
+  if(bad.length){msg(i,"URLではないものがあります:"+bad.slice(0,2).join(" / ")+(bad.length>2?" ほか":"")+"(http:// か https:// で始まるものを入れてください)");ta.classList.add("bad");return;}
+  const r=await post("/api/add",{lane:i,urls:lines,quality:$("q"+i).value});
+  if(r&&r.ok){ta.value="";msg(i,"");toast("レーン"+(i+1)+" に "+r.added+"本 入れました");}
+  else if(r) msg(i,r.msg||"入れられませんでした");
+}
+
+/* ---------- 表示 ---------- */
+function friendly(d){
+  const m=String(d||"").toLowerCase();
+  if(!m) return "保存できませんでした";
+  if(m.includes("unsupported url")) return "このサイト(URL)には対応していません";
+  if(m.includes("private")||m.includes("sign in")||m.includes("login")||m.includes("confirm your age")||m.includes("members")) return "ログインが必要な動画か、非公開の動画です";
+  if(m.includes("drm")) return "コピー防止(DRM)がかかっているため保存できません";
+  if(m.includes("404")||m.includes("not found")||m.includes("unavailable")||m.includes("removed")) return "動画が見つかりません(削除されたか、URLがまちがっています)";
+  if(m.includes("live")&&m.includes("not")&&m.includes("start")) return "まだ始まっていないライブ配信です";
+  if(m.includes("timed out")||m.includes("connection")||m.includes("getaddrinfo")||m.includes("network")) return "インターネットにつながりませんでした";
+  if(m.includes("no space")||m.includes("errno 28")) return "保存先の空き容量が足りません";
+  if(m.includes("permission")||m.includes("errno 13")) return "保存先に書き込めません(別のフォルダーを選んでください)";
+  if(m.includes("ffmpeg")) return "映像と音声をつなげませんでした(「部品を最新にする」を押してください)";
+  if(m.includes("sign in to confirm")||m.includes("bot")) return "サイトに止められました。時間をおいてもう一度試してください";
+  return "保存できませんでした(「部品を最新にする」を押すと直ることがあります)";
+}
+function fmtSec(s){s=+s||0;const m=Math.floor(s/60),x=s%60;return m?`${m}分${String(x).padStart(2,"0")}秒`:`${x}秒`;}
+function etaJa(t){if(!t)return "";const p=t.split(":").map(Number);if(p.some(isNaN))return t;let s=0;p.forEach(v=>s=s*60+v);return fmtSec(s);}
+function sizeJa(t){return String(t||"").replace("MiB","MB").replace("GiB","GB").replace("KiB","KB").replace(/^~\s*/,"約").trim();}
+function name(path){return String(path||"").split(/[\\/]/).pop();}
+
+function ring(pct,mode){
+  const R=33,C=2*Math.PI*R,off=C*(1-Math.max(0,Math.min(100,pct))/100);
+  const spin=mode==="prepare";
+  return `<div class="ring ${spin?"spin":""} ${mode==="finish"?"fin":""}"><svg viewBox="0 0 78 78"><circle class="tr" cx="39" cy="39" r="${R}" fill="none" stroke-width="8"/>
+    <circle class="bar" cx="39" cy="39" r="${R}" fill="none" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${spin?(C*.72).toFixed(1):off.toFixed(1)}"/></svg>
+    <div class="pc">${spin?'<small>準備中</small>':mode==="finish"?'<small>仕上げ中</small>':Math.floor(pct)+'<small>%</small>'}</div></div>`;
+}
+function renderLane(i,L){
+  const key=JSON.stringify(L);
+  // 保存先(毎回)
+  const fd=$("fd"+i), fp=$("fp"+i);
+  if(L.folder){fd.classList.toggle("none",!L.folderOk);
+    const parts=L.folder.split(/[\\/]/).filter(Boolean);
+    fp.innerHTML=L.folderOk?`<b>${esc(parts[parts.length-1]||L.folder)}</b>${esc(L.folder)}`:`<b>フォルダーが見つかりません</b>${esc(L.folder)}(選び直してください)`;
+    $("fb"+i).textContent="変更";$("fb"+i).classList.remove("pri");$("fo"+i).classList.toggle("hidden",!L.folderOk);}
+  else{fd.classList.add("none");$("fb"+i).textContent="選ぶ";$("fb"+i).classList.add("pri");$("fo"+i).classList.add("hidden");}
+  const sel=$("q"+i); if(document.activeElement!==sel&&sel.value!==L.quality) sel.value=L.quality;
+  if(key===lastRender[i]) return;
+  lastRender[i]=key;
+  const c=L.cur;
+  $("ln"+i).classList.toggle("run",!!c);
+  $("sub"+i).textContent=c?(L.queue.length?`保存中・あと${L.queue.length}本待ち`:"保存中"):(L.queue.length?`${L.queue.length}本待ち`:"待機中");
+  if(c){
+    const ph=c.phase==="prepare"?"動画の情報を調べています…":c.phase==="finish"?"映像と音声をつないで仕上げています…":(c.parts>1?`${c.parts}つ目のデータを保存中(映像のあと音声)`:"保存しています");
+    $("now"+i).innerHTML=`<div class="now">${ring(c.pct,c.phase)}<div class="info">
+      <div class="tt" title="${esc(c.title||c.url)}">${esc(c.title||c.url)}</div>
+      <div class="ph">${ph}</div>
+      <div class="meta">${c.speed?`<span>速さ <b>${esc(sizeJa(c.speed))}</b></span>`:""}${c.eta&&c.phase==="download"?`<span>残り <b>${esc(etaJa(c.eta))}</b></span>`:""}${c.size?`<span>大きさ <b>${esc(sizeJa(c.size))}</b></span>`:""}<span>${esc(QNAME[c.quality]||"")}</span></div>
+      <button class="btn sm danger stop" data-a="stop"><svg><use href="#i-stop"/></svg>中止</button></div></div>`;
+  } else {
+    $("now"+i).innerHTML=`<div class="now idle">${L.folder?"URLを入れて「保存を始める」を押すと、ここに進み具合が出ます":"まず保存先フォルダーを選んでください"}</div>`;
+  }
+  $("qs"+i).innerHTML=L.queue.length?`<div class="sec"><h3>順番待ち<span class="c">${L.queue.length}本</span><button class="btn sm ghost x" data-a="stopall" title="このレーンの順番待ちと保存中をすべてやめる">全部やめる</button></h3><ul class="list">${L.queue.map((q,k)=>`<li class="q"><span class="ic">${k+1}</span><div class="tx"><b class="u" title="${esc(q.url)}">${esc(q.url)}</b>${esc(QNAME[q.quality]||"")}</div><div class="bt"><button class="btn sm ghost" data-a="unq" data-id="${esc(q.id)}" title="順番待ちから外す"><svg><use href="#i-x"/></svg></button></div></li>`).join("")}</ul></div>`:"";
+  $("hs"+i).innerHTML=L.hist.length?`<div class="sec"><h3>終わったもの<span class="c">${L.hist.length}本</span><button class="btn sm ghost x" data-a="clr">一覧を消す</button></h3><ul class="list">${L.hist.map(h=>{
+    const stp=h.msg==="中止しました";
+    const cls=h.ok?"ok":stp?"stp":"ng";
+    const ic=h.ok?'<svg><use href="#i-ok"/></svg>':stp?'<svg><use href="#i-stop"/></svg>':'<svg><use href="#i-x"/></svg>';
+    const t=h.ok?esc(name(h.file)||h.title):esc(h.title||h.url);
+    const sub=h.ok?`${esc(h.time)} 完了(${fmtSec(h.sec)})`:stp?`${esc(h.time)} 中止しました`:`<span class="er">${esc(friendly(h.detail))}</span>`;
+    const bt=h.ok?`<button class="btn sm" data-a="rev" data-p="${esc(h.file)}" title="保存したファイルをフォルダーで表示"><svg><use href="#i-folder"/></svg>表示</button>`
+      :`<button class="btn sm" data-a="redo" data-u="${esc(h.url)}" title="もう一度保存する"><svg><use href="#i-redo"/></svg>もう一度</button>`;
+    return `<li class="${cls}"><span class="ic">${ic}</span><div class="tx"><b title="${esc(h.ok?h.file:h.url)}">${t}</b>${sub}${!h.ok&&!stp&&h.detail?`<div class="u" title="${esc(h.detail)}">${esc(h.detail)}</div>`:""}</div><div class="bt">${bt}</div></li>`;}).join("")}</ul></div>`:"";
+  // 終わったときのお知らせ
+  const top=L.hist[0];
+  if(prevHist[i]!==null&&top&&top.id!==prevHist[i]){
+    if(top.ok) toast("レーン"+(i+1)+":保存しました ― "+(name(top.file)||top.title));
+    else if(top.msg!=="中止しました") toast("レーン"+(i+1)+":"+friendly(top.detail),true);
+  }
+  prevHist[i]=top?top.id:"";
+}
+
+function renderSetup(){
+  const st=S.setup, need=!S.ready;
+  const cover=$("setupCover");
+  if(!need&&!st.running&&!st.error){cover.classList.add("hidden");return;}
+  if(!need&&st.running){ /* 部品の更新中 */ }
+  cover.classList.remove("hidden");
+  const go=$("setupGo");
+  go.disabled=st.running;
+  go.innerHTML=st.running?'<svg><use href="#i-dl"/></svg>取ってきています…':(st.error?'<svg><use href="#i-redo"/></svg>もう一度ためす':'<svg><use href="#i-dl"/></svg>準備を始める');
+  const names=need?["動画を取ってくる部品(yt-dlp)","YouTube用の部品(deno)","映像と音声をつなぐ部品(ffmpeg)"]:["動画を取ってくる部品(yt-dlp)"];
+  const steps=st.steps||names.length;
+  $("parts").innerHTML=names.slice(0,Math.max(steps,1)).map((n,k)=>{const s=k+1;
+    const cls=st.doneOk||(st.running&&s<st.step)?"done":(st.running&&s===st.step?"cur":"");
+    return `<li class="${cls}"><b>${cls==="done"?"✓ ":""}${esc(n)}</b><span>${cls==="cur"?(String(st.name).includes("取り出し")?"取り出しています…":"取ってきています "+Math.floor(st.pct)+"%"):cls==="done"?"できました":"これから"}</span></li>`;}).join("");
+  $("setupMeter").classList.toggle("hidden",!st.running);
+  $("setupMeter").firstElementChild.style.width=(st.running?Math.floor(st.pct):0)+"%";
+  $("setupErr").classList.toggle("hidden",!st.error);
+  $("setupErr").textContent=st.error?"部品を取ってこられませんでした:"+st.error+"(インターネットにつながっているか確かめて、もう一度ためしてください)":"";
+  if(!need&&!st.running&&st.error){ /* 更新の失敗:閉じられるように */ go.innerHTML="閉じる"; go.onclick=()=>{cover.classList.add("hidden");go.onclick=startSetup;}; }
+}
+function startSetup(){post("/api/setup",{});}
+
+function renderPill(){
+  const p=$("stPill"), sp=p.querySelector("span");
+  p.className="pill";
+  if(!online){p.classList.add("ng");sp.textContent="裏方とつながっていません";return;}
+  if(S.setup.running){p.classList.add("busy");sp.textContent="部品を準備中…";return;}
+  if(!S.ready){p.classList.add("ng");sp.textContent="はじめての準備が必要です";return;}
+  const run=S.lanes.filter(l=>l.cur).length;
+  if(run){p.classList.add("busy");sp.textContent=`${run}本 同時に保存中`;return;}
+  p.classList.add("ok");sp.textContent="準備OK"+(S.ytver?` ・ 部品 ${S.ytver}`:"");
+}
+
+async function poll(){
+  try{
+    S=await api("/api/state");
+    failCount=0;
+    if(online!==true){online=true;$("downCover").classList.add("hidden");lastRender=["","",""];}
+    S.lanes.forEach((L,i)=>renderLane(i,L));
+    renderSetup();
+  }catch(e){
+    failCount++;
+    if(failCount>=2){online=false;$("downCover").classList.remove("hidden");
+      $("openSelf").classList.toggle("hidden",BASE==="");
+      $("downNote").textContent=BASE?"COSMIC業務アプリの中から使うときも、先にデスクトップの「動画ダウンローダー」を起動しておいてください。":"";}
+  }
+  renderPill();
+}
+$("setupGo").onclick=startSetup;
+$("retryBtn").onclick=()=>{failCount=1;poll();};
+$("updBtn").onclick=async()=>{
+  if(!online){toast("裏方とつながっていません",true);return;}
+  if(S&&S.lanes.some(l=>l.cur)){toast("保存中は更新できません。終わってから押してください",true);return;}
+  const r=await post("/api/update",{});
+  if(r&&r.ok) toast("部品(yt-dlp)を最新にしています…");else if(r&&r.msg) toast(r.msg,true);
+};
+buildLanes();
+poll();
+setInterval(poll,800);
+</script>
+</body>
+</html>

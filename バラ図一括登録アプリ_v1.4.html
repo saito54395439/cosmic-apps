@@ -1,0 +1,2764 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>バラ図一括登録アプリ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/encoding-japanese@2.2.0/encoding.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --bg:#f3f4f1; --panel:#ffffff; --ink:#1d2421; --sub:#5d6862; --line:#d9ddd8;
+  --accent:#1f6f5c; --accent2:#e8f2ee; --warn:#b4541e; --warnbg:#fbeee6; --star:#c98a06;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans JP",system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.6}
+header{background:#18322b;color:#fff;padding:14px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.04em}
+header .steps{display:flex;gap:6px;font-size:12px;flex-wrap:wrap}
+header .steps span{background:rgba(255,255,255,.12);padding:3px 10px;border-radius:20px}
+header .steps span.on{background:#fff;color:#18322b;font-weight:700}
+main{max-width:1400px;margin:0 auto;padding:18px 22px 80px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+.panel h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.num{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;align-items:center;justify-content:center}
+.drop{border:2px dashed #9fb3aa;border-radius:10px;padding:26px;text-align:center;background:#fafcfb;cursor:pointer;transition:.15s}
+.drop.over{background:var(--accent2);border-color:var(--accent)}
+.drop b{font-size:16px}
+.drop small{color:var(--sub)}
+button{font-family:inherit;font-size:13px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+button.primary:hover{background:#185a4a}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 18px}
+.settings label{display:block;font-size:12px;color:var(--sub);margin-bottom:3px;font-weight:500}
+input[type=text],select{font-family:inherit;font-size:14px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;width:100%;background:#fff}
+.hint{font-size:12px;color:var(--sub)}
+.progress{height:8px;background:#e5e8e4;border-radius:4px;overflow:hidden;margin-top:8px}
+.progress div{height:100%;background:var(--accent);width:0;transition:width .2s}
+.summary{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;margin:6px 0 2px}
+.summary b{font-size:18px;color:var(--accent)}
+.toolbar{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:12px}
+.group{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:14px;overflow:hidden}
+.group.off{opacity:.55}
+.group.unassigned{border-color:#e3b89c;background:#fffaf6}
+.ghead{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:#fafbfa;flex-wrap:wrap}
+.group.unassigned .ghead{background:var(--warnbg)}
+.ghead input[type=text]{flex:1;min-width:220px;font-weight:700}
+.ghead .cnt{font-size:12px;color:var(--sub);white-space:nowrap}
+.pages{display:flex;flex-wrap:wrap;gap:10px;padding:12px 14px;min-height:90px}
+.pages.over{background:var(--accent2)}
+.card{width:168px;border:1px solid var(--line);border-radius:8px;background:#fff;position:relative;cursor:grab;user-select:none}
+.card.asm{border:2px solid var(--star);box-shadow:0 0 0 3px #f6e7c4}
+.card.dragging{opacity:.35}
+.card.dropbefore{box-shadow:-4px 0 0 0 var(--accent)}
+.thumb{height:118px;display:flex;align-items:center;justify-content:center;background:#f6f7f6;border-radius:7px 7px 0 0;overflow:hidden;cursor:zoom-in}
+.thumb img{max-width:100%;max-height:100%}
+.meta{padding:5px 7px 7px;font-size:11px;line-height:1.45}
+.meta .dn{font-weight:700;font-size:12px;word-break:break-all}
+.meta .nm{color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta .src{color:#8a948f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge{position:absolute;top:5px;left:5px;background:var(--star);color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px}
+.ord{position:absolute;top:5px;right:5px;background:rgba(0,0,0,.55);color:#fff;font-size:10px;padding:0 6px;border-radius:4px}
+.acts{display:flex;gap:3px;padding:0 6px 6px}
+.acts button{padding:2px 0;font-size:11px;flex:1}
+.acts select{font-size:11px;padding:2px;flex:2;min-width:0}
+.modal{position:fixed;inset:0;background:rgba(10,20,16,.7);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal.on{display:flex}
+.modal .box{background:#fff;border-radius:10px;max-width:96vw;max-height:94vh;display:flex;flex-direction:column;overflow:hidden}
+.modal .bar{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);gap:10px}
+.modal .view{overflow:auto;padding:8px;background:#e9ece9}
+.modal canvas{display:block;margin:auto;background:#fff}
+.modal pre{white-space:pre-wrap;font-size:11px;max-height:120px;overflow:auto;margin:0;padding:8px 12px;border-top:1px solid var(--line);background:#fafbfa;color:var(--sub)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#18322b;color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;display:none;z-index:60;max-width:90vw}
+.toast.on{display:block}
+.toast.err{background:var(--warn)}
+.found{font-size:12px;margin-top:6px;color:var(--sub)}
+.found code{background:#eef1ee;padding:1px 5px;border-radius:4px;margin-right:4px;color:var(--ink)}
+.countbox{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--accent2);border:1px solid #bcd8cc;border-radius:8px;padding:10px 14px;margin-bottom:14px}
+.countbox label{font-weight:700;font-size:14px}
+.countbox input{width:90px!important;font-size:18px;font-weight:700;text-align:center}
+.countbox .hint{flex:1;min-width:200px}
+.gno{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0 8px;border-radius:8px;background:var(--accent);color:#fff;font-weight:700;font-size:16px}
+.gno::after{content:"組";font-size:11px;margin-left:1px;font-weight:500}
+.gno.none{background:#d9b49b}.gno.none::after{content:""}
+.bom{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:7px 14px;border-bottom:1px solid var(--line);font-size:12px;background:#fff}
+.bom.ng{background:#fffaf5}
+.bomt{font-weight:700;margin-right:4px}
+.bom.allok .bomt{color:var(--accent)}
+.bom.ng .bomt{color:var(--warn)}
+.chip{padding:1px 8px;border-radius:12px;border:1px solid var(--line);white-space:nowrap}
+.chip.ok{background:var(--accent2);border-color:#bcd8cc;color:#185a4a}
+.chip.away{background:#fff1d6;border-color:#e7c27a;color:#8a5a00;font-weight:700}
+.chip.none{background:#fde8e1;border-color:#eab3a0;color:#a2381a;font-weight:700}
+.chip.extra{background:#fde8e1;border-color:#eab3a0;color:#a2381a}
+.card.extra{border:2px solid #e39a7f}
+.badge.ex{background:#c9502a}
+.badge.sh{background:#5b6fb4}
+.xlsteps{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.xlstep{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.xlbadge{font-size:11px;background:#2f6b3a;color:#fff;border-radius:4px;padding:0 6px;margin-left:4px}
+.pickgrid{display:flex;flex-wrap:wrap;gap:8px;max-height:360px;overflow:auto;padding:4px;border:1px solid var(--line);border-radius:8px;background:#fafbfa}
+.pcard{width:150px;border:1px solid var(--line);border-radius:7px;background:#fff;cursor:pointer;overflow:hidden}
+.pcard:hover{border-color:var(--accent)}
+.pcard.sel{border:2px solid var(--star);box-shadow:0 0 0 3px #f6e7c4}
+.pcard .thumb{height:96px;cursor:pointer}
+.pcard .meta{padding:3px 6px 5px}
+.pickhead{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin:14px 0 6px;padding-top:12px;border-top:1px solid var(--line)}
+.pickbody{display:grid;grid-template-columns:minmax(280px,1fr) minmax(360px,1.2fr);gap:14px;align-items:start}
+@media(max-width:900px){.pickbody{grid-template-columns:1fr}}
+.pkimg canvas{width:100%;border:1px solid var(--line);border-radius:6px;cursor:zoom-in;background:#fff}
+.pktable table{width:100%;border-collapse:collapse;font-size:13px}
+.pktable th{background:#eef2ef;text-align:left;padding:5px 6px;font-size:12px;border-bottom:1px solid var(--line)}
+.pktable td{padding:3px 6px;border-bottom:1px solid #eceeeb}
+.pktable td input{font-size:13px;padding:3px 5px}
+.pktable .st.ok{color:var(--accent);font-weight:700}
+.pktable .st.ng{color:var(--warn);font-weight:700}
+.pkpages{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.pkpages .card{width:130px;cursor:default}
+.pkpages .card .thumb{height:84px}
+.flist{margin-top:10px;border:1px solid #d6dde3;border-radius:8px;background:#fff;font-size:13px}
+.flist .fhead{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid #e3e8ec;background:#f5f7f9;border-radius:8px 8px 0 0}
+.flist .fbody{max-height:220px;overflow:auto}
+.flist .fitem{display:flex;align-items:center;gap:8px;padding:4px 10px;border-bottom:1px solid #f0f2f4}
+.flist .fitem:last-child{border-bottom:none}
+.flist .fname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.flist .fpg{color:var(--sub);font-size:12px;white-space:nowrap}
+.flist button.fdel,.flist #delAllFiles{color:#b42318;border-color:#e3a59f}
+.savebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding:8px 12px;border:1px solid #bcd8cc;background:var(--accent2);border-radius:8px;font-size:13px}
+.savebar b{color:var(--accent)}
+.warnbox{margin:8px 0;padding:10px 14px;border:2px solid #e39a7f;background:#fde8e1;color:#7a2a12;border-radius:8px;font-size:13px;line-height:1.7}
+.warnbox b{color:#a2381a}
+.warnbox code{background:#fff;padding:1px 6px;border-radius:4px;margin-right:4px;color:#a2381a;font-weight:700}
+.pkstack .done{margin:14px 0 0;padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--ok,#2a8a4a);border-radius:8px;background:#fff}
+.pkstack .done.ng{border-left-color:var(--warn,#c0392b)}
+.pkstack .dhead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.pkstack .dbody{display:grid;grid-template-columns:minmax(260px,1fr) minmax(300px,1.4fr);gap:12px;margin-top:8px;align-items:start}
+@media(max-width:900px){.pkstack .dbody{grid-template-columns:1fr}}
+.pkstack table{border-collapse:collapse;width:100%;font-size:12px}.pkstack td,.pkstack th{border:1px solid var(--line);padding:2px 6px;text-align:left}
+.pkstack .pkpages .card{width:110px}.pkstack .pkpages .card .thumb{height:70px}
+.pkstack .done.fold .dbody{display:none}
+.mojibadge{position:fixed;left:10px;bottom:10px;z-index:50;font-size:11px;padding:3px 8px;border-radius:10px;background:#e8f5ec;color:#246;border:1px solid #bcd;cursor:help}
+.mojibadge.fx{background:#fff7e0}.mojibadge.ng{background:#fdecea;color:#a22}
+.revbox{margin:12px 0 4px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.revtable{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+.revtable th{background:#eef2ef;text-align:left;padding:5px 8px;font-size:12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.revtable td{padding:4px 8px;border-bottom:1px solid #eceeeb;white-space:nowrap}
+.revtable tr.r{cursor:pointer}
+.revtable tr.r:hover{background:#f4f8f6}
+.revtable tr.cur{background:#fff6e0}
+.revtable .ok{color:var(--accent);font-weight:700}
+.revtable .ng{color:var(--warn);font-weight:700}
+.revtable .yet{color:var(--sub)}
+.mismatch{color:var(--warn)!important}
+.hidden{display:none!important}
+
+/* ===== 明るいテーマ ===== */
+:root{
+  --bg:#f4f8fc; --panel:#ffffff; --ink:#16233a; --sub:#5b6b82; --line:#dfe7f1;
+  --accent:#1e6bff; --accent2:#e9f1ff; --warn:#e0582b; --warnbg:#fff2ec; --star:#f2a900; --ok:#14a37f;
+  --grad:linear-gradient(120deg,#1e6bff 0%,#00b4d8 100%);
+  --shadow:0 1px 2px rgba(22,35,58,.05),0 6px 20px rgba(30,107,255,.07);
+}
+body{background:radial-gradient(1200px 500px at 85% -120px,#dcecff 0%,rgba(220,236,255,0) 70%),radial-gradient(900px 400px at -10% -80px,#e1fbff 0%,rgba(225,251,255,0) 70%),var(--bg);background-attachment:fixed;letter-spacing:.01em}
+header{background:var(--grad);padding:18px 28px;box-shadow:0 8px 30px rgba(30,107,255,.25);position:relative;overflow:hidden}
+header::after{content:"";position:absolute;right:-60px;top:-80px;width:280px;height:280px;border-radius:50%;background:rgba(255,255,255,.12);pointer-events:none}
+header h1{font-size:21px;letter-spacing:.08em;text-shadow:0 1px 8px rgba(0,0,0,.12)}
+header h1 small{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:10px;background:rgba(255,255,255,.2)}
+header .steps span{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.25);padding:4px 12px}
+header .steps span.on{background:#fff;color:var(--accent);box-shadow:0 2px 10px rgba(0,0,0,.12)}
+main{padding:24px 26px 90px}
+.panel{border:1px solid var(--line);border-radius:16px;padding:20px 22px;box-shadow:var(--shadow)}
+.panel h2{font-size:16px;letter-spacing:.03em}
+.num{width:26px;height:26px;background:var(--grad);box-shadow:0 3px 10px rgba(30,107,255,.35);font-weight:700}
+.drop{border:2px dashed #a9c6f5;border-radius:14px;background:linear-gradient(180deg,#fbfdff,#f1f7ff);padding:30px}
+.drop:hover{border-color:var(--accent);background:#eef5ff}
+.drop.over{background:var(--accent2);border-color:var(--accent)}
+button{border-radius:9px;padding:7px 14px;transition:all .15s;border-color:#d3deec}
+button:hover{border-color:var(--accent);color:var(--accent);box-shadow:0 2px 8px rgba(30,107,255,.12)}
+button.primary{background:var(--grad);border:0;color:#fff;box-shadow:0 4px 14px rgba(30,107,255,.3)}
+button.primary:hover{color:#fff;filter:brightness(1.06);transform:translateY(-1px);box-shadow:0 6px 18px rgba(30,107,255,.38);background:var(--grad)}
+button:disabled{transform:none!important;box-shadow:none!important}
+input[type=text],select{border-radius:9px;border-color:#d3deec;transition:border-color .15s,box-shadow .15s}
+input[type=text]:focus,select:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px rgba(30,107,255,.15)}
+.progress{height:10px;background:#e6eef8;border-radius:6px}
+.progress div{background:var(--grad)}
+.card,.pcard{border-radius:12px;border-color:var(--line);box-shadow:0 1px 3px rgba(22,35,58,.06);transition:transform .15s,box-shadow .15s}
+.pcard:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(30,107,255,.15)}
+.pcard.sel{border-color:var(--accent);box-shadow:0 0 0 3px rgba(30,107,255,.2)}
+.revbox{border-radius:14px;border-color:var(--line);background:linear-gradient(180deg,#fff,#f8fbff);box-shadow:var(--shadow)}
+.revtable th,.pktable th,.pkstack th{background:#eef4fc;color:#34465f;font-weight:700}
+.revtable tr.r:hover td{background:#f2f7ff}
+.revtable tr.cur td{background:#e6f0ff}
+.pickhead{border-top:2px solid transparent;border-image:var(--grad) 1}
+.pkstack .done{border-radius:14px;border-left:5px solid var(--ok);box-shadow:var(--shadow)}
+.pkstack .done.ng{border-left-color:var(--warn)}
+.warnbox{border-radius:10px}
+.toast{border-radius:12px!important;box-shadow:0 10px 30px rgba(22,35,58,.25)}
+.mojibadge{background:#eafaf4;color:#0f7a5f;border-color:#bfe9da;box-shadow:0 2px 8px rgba(22,35,58,.08)}
+.revtable .revNm{min-width:160px;padding:3px 6px;font-size:13px}.pktable .pkNm{min-width:120px}.pkstack .dNm{width:100%;padding:2px 6px;font-size:12px}
+.addDwg{font-size:12px;padding:2px 8px;margin-left:4px}
+.guide{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 20px;margin-bottom:14px;box-shadow:var(--shadow)}
+.guide .gtitle{font-weight:700;font-size:16px;display:flex;align-items:center;gap:10px}
+.guide .gtitle span{font-weight:400;font-size:12px;color:var(--sub)}
+.guide .gtitle button{margin-left:auto;font-size:12px;padding:3px 10px}
+.guide.fold .gsteps{display:none}
+.gsteps{display:flex;gap:10px;align-items:stretch;margin-top:12px;flex-wrap:wrap}
+.gstep{flex:1;min-width:220px;display:flex;gap:12px;background:linear-gradient(180deg,#f7fbff,#eef5ff);border:1px solid #d6e5fb;border-radius:12px;padding:12px 14px;font-size:13px}
+.gnum{flex:none;width:34px;height:34px;border-radius:50%;background:var(--grad);color:#fff;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(30,107,255,.3)}
+.garrow{align-self:center;color:#9db8e0;font-size:18px}
+@media(max-width:900px){.garrow{display:none}}
+.guide .ok,.revbox .ok{color:var(--ok);font-weight:700}.guide .ng,.revbox .ng{color:var(--warn);font-weight:700}
+.nextbar{display:flex;gap:8px;align-items:center;background:#fff8e1;border:1px solid #ffe08a;border-radius:12px;padding:10px 16px;margin-bottom:14px;font-size:14px;box-shadow:var(--shadow)}
+.nextbar b{color:#9a6a00;white-space:nowrap}
+.nextbar.done{background:#e9fbf3;border-color:#a9e8cf}.nextbar.done b{color:#0f7a5f}
+button.big{font-size:15px;padding:10px 20px}
+.dropicon{font-size:30px;color:var(--accent);line-height:1;margin-bottom:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>バラ図一括登録アプリ <small style="font-size:11px;font-weight:400;opacity:.75">Ver.1.4 ・ 作成時間 約43分(2026/11/20時点)</small></h1>
+  <div class="steps"><span id="st1" class="on">① 図面を入れる</span><span id="st2">② 読み取って確かめる</span><span id="st3">③ PDFで保存</span></div>
+</header>
+<main>
+<section class="guide" id="guide">
+  <div class="gtitle">かんたん使い方 <span>3つの手順でできます</span><button id="guideHide" title="この説明をたたみます">たたむ</button></div>
+  <div class="gsteps">
+    <div class="gstep"><div class="gnum">1</div><div><b>図面PDFを入れる</b><br>下の枠に、図面のPDFをまとめてドラッグします。(フォルダごとでもOK)</div></div>
+    <div class="garrow">▶</div>
+    <div class="gstep"><div class="gnum">2</div><div><b>「全部の組図を読み取る」を押す</b><br>組図の一覧表を自動で読み取ります。表に <span class="ok">✓ そろった</span> が並べばOKです。<span class="ng">⚠</span> の組は、その行をクリックして直します。</div></div>
+    <div class="garrow">▶</div>
+    <div class="gstep"><div class="gnum">3</div><div><b>「全部の組図をPDFで保存」を押す</b><br>組図ごとに1つのPDFになります。保存先のフォルダは先に選んでおけます。</div></div>
+  </div>
+</section>
+<div class="nextbar" id="nextBar"><b>次にやること:</b><span id="nextText">図面PDFを、下の「ここに図面PDFをドラッグ」の枠に入れてください。</span></div>
+
+<section class="panel">
+  <h2><span class="num">1</span>図面PDFを読み込む</h2>
+  <div class="drop" id="drop">
+    <div class="dropicon">⇩</div>
+    <b>ここに図面PDFをドラッグ</b><br>
+    <small>またはここをクリックしてPDFを選ぶ(何枚でも・何ページのPDFでも大丈夫)</small>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button id="pickFolder" title="図面の入ったフォルダを選ぶと、中のPDFを全部読み込みます">フォルダごと選ぶ</button>
+    <button id="fixList" title="品名などを直すと、その直し方を覚えて次から自動で直します">覚えた直し方</button>
+    <span class="hint">図面はこのパソコンの中だけで処理します。外には送りません。</span>
+  </div>
+  <label class="row" style="gap:4px;font-size:13px;margin-top:8px"><input type="checkbox" id="ocrTitle" checked>画像だけのPDFも、図番を画像から読み取る(おすすめ:チェックしたまま)</label>
+  <div class="savebar">
+    <span>PDFの保存先:</span><b id="destName">ダウンロード(ブラウザの設定どおり)</b>
+    <button id="pickDest" title="PDFを保存するフォルダを選べます(選ばなければダウンロードフォルダに入ります)">保存先のフォルダを選ぶ</button>
+    <span id="driveDest" class="hidden">
+      <input type="text" id="driveUrl" placeholder="GoogleドライブのフォルダのURLを貼り付け" style="width:320px">
+      <button id="setDrive">このドライブのフォルダにする</button>
+    </span>
+    <button id="clearDest" class="hidden">ダウンロードに戻す</button>
+  </div>
+  <label class="row" style="gap:4px;font-size:13px;margin-top:4px"><input type="checkbox" id="askDest" checked>保存のたびに、保存するフォルダを選ぶ<span class="hint" id="askDestNote"></span></label>
+  <div class="hint" id="destHelp"></div>
+  <input type="file" id="fileIn" accept="application/pdf,.pdf" multiple class="hidden">
+  <input type="file" id="dirIn" webkitdirectory multiple class="hidden">
+  <input type="file" id="addIn" accept="application/pdf,.pdf" multiple class="hidden">
+  <div id="loadArea" class="hidden">
+    <div class="progress"><div id="bar"></div></div>
+    <div class="hint" id="loadMsg"></div>
+  </div>
+  <div class="flist hidden" id="fileList">
+    <div class="fhead"><b id="fileCount">読み込んだPDFファイル</b><span style="flex:1"></span><button id="delAllFiles" title="読み込んだPDFファイルを全部消して、最初からやり直します">一括削除</button></div>
+    <div class="fbody" id="fileRows"></div>
+  </div>
+</section>
+
+<section class="panel hidden" id="pickPanel">
+  <h2><span class="num">2</span>組図の一覧表を読み取って、確かめる</h2>
+  <div class="hint">まず「<b>全部の組図を読み取る</b>」を押してください。1組ずつ見たいときは、下の組図の絵をクリックします。</div>
+  <div class="row" style="margin:8px 0">
+    <input type="text" id="pickFilter" placeholder="さがす:図番の一部を入力(例:85-10)" style="max-width:320px">
+    <label class="row" style="gap:4px;font-size:13px"><input type="checkbox" id="pickAsmOnly" checked>組図だけ表示</label>
+    <span class="hint" id="pickCount"></span>
+  </div>
+  <div class="revbox">
+    <div class="row" style="justify-content:space-between">
+      <div><b>全部の組図の確認表</b> <span class="hint" id="revSum"></span></div>
+      <div class="row"><button class="primary big" id="revRead" title="すべての組図の一覧表を自動で読み取ります(1組10〜30秒ほど)">▶ 全部の組図を読み取る</button></div>
+    </div>
+    <div class="hint"><span class="ok">✓ そろった</span>:一覧表どおりに図面がそろっています。 <span class="ng">⚠</span>:図面が足りないか、読み取りに失敗しています。行をクリックすると中身が開いて直せます。見終わった組は「確認済み」にチェックしておくと便利です。</div>
+    <div style="overflow:auto"><table class="revtable"><thead><tr><th>No</th><th>組図</th><th>品名</th><th>部品の数</th><th>見つかった図面</th><th>足りない図面</th><th>結果</th><th>確認済み</th></tr></thead><tbody id="revRows"></tbody></table></div>
+  </div>
+  <div class="pickgrid" id="pickGrid"></div>
+  <div class="pkstack" id="pkStack"></div>
+  <div id="pickWork" class="hidden">
+    <div class="pickhead">
+      <div><span class="hint">選んだ組図</span><br><b id="pkTitle" style="font-size:16px"></b></div>
+      <div class="row">
+        <button id="pkReread" title="読み取りがおかしいときに、もう一度読み取ります">もう一度読み取る</button>
+        <button id="pkAdd" title="読み取れなかった部品を手で追加します">+ 部品を追加</button>
+        <button id="pkCopy" title="表をコピーして、Excelに貼り付けられます">表をコピー(Excel用)</button>
+        <button class="primary" id="pkSave">この組をPDFで保存</button>
+        <button class="primary" id="pkToEst" title="この組図(製品)の図面を、見積計算アプリに送ります" style="background:#ea7a2c;border-color:#ea7a2c">見積計算アプリへ送る ▶</button>
+        <button id="pkNext">次の組図へ ▶</button>
+        <label class="row" style="gap:4px;font-size:13px"><input type="checkbox" id="pkChecked">この組は確認済み</label>
+      </div>
+    </div>
+    <div class="hint" id="pkMsg"></div>
+    <div class="warnbox hidden" id="pkWarn"></div>
+    <div class="pickbody">
+      <div class="pkimg"><canvas id="pkCanvas" title="クリックで拡大"></canvas><div class="hint">クリックで拡大</div></div>
+      <div class="pktable">
+        <table><thead><tr><th>符号</th><th>部品図番(違っていたらここを直す)</th><th>品名(直せます)</th><th>図面</th><th></th></tr></thead><tbody id="pkRows"></tbody></table>
+        <div class="row" style="margin-top:6px">
+          <span class="hint">保存するPDFの名前</span>
+          <input type="text" id="pkName" style="max-width:360px"><span class="hint">.pdf</span>
+        </div>
+      </div>
+    </div>
+    <div class="hint" style="margin-top:8px">PDFに入る順番(1枚目が組図、そのあと一覧表の順)</div>
+    <div class="pkpages" id="pkPages"></div>
+  </div>
+  <div class="row" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--line);justify-content:flex-end">
+    <span class="hint" style="margin-right:auto">確かめ終わったら、最後にこのボタンを押します →</span><button class="primary big" id="pickAll" title="確認表の内容で、組図ごとに1つずつPDFを作って保存します">▶ 全部の組図をPDFで保存</button>
+  </div>
+  <div class="hint" id="pickAllMsg"></div>
+</section>
+
+<section class="panel hidden" id="setPanel">
+  <h2><span class="num">3</span>まとめて仕分ける場合のルール(全部の組を一度に)</h2>
+  <div class="countbox">
+    <label for="count">組図の数(組数)</label>
+    <input type="text" id="count" inputmode="numeric" placeholder="例:8">
+    <span class="hint">わかっていれば入力してください。その数のグループにぴったり分けます。空欄なら自動で判定します。</span>
+    <button class="primary" id="regroup2">この組数で仕分ける</button>
+  </div>
+  <div class="settings">
+    <div>
+      <label>図番の例(自動で見つけた図番。違えば書き換え)</label>
+      <input type="text" id="exNo" placeholder="例:CS-1001-01">
+      <div class="hint">英字・数字・区切り(- _ /)の並び方を手本にして、全図面から図番を探します。</div>
+    </div>
+    <div>
+      <label>同じ製品とみなす図番の範囲</label>
+      <select id="segK"></select>
+      <div class="hint">例:「CS-1001」まで同じなら同じ組図にまとめる</div>
+    </div>
+    <div>
+      <label>まとめ方</label>
+      <select id="mode">
+        <option value="auto">おまかせ(組図の部品表を優先)</option>
+        <option value="prefix">図番の頭が同じ図面をまとめる</option>
+        <option value="bom">組図の部品表に載っている図番でまとめる</option>
+      </select>
+      <div class="hint">部品の図番が組図の図番と別系統なら「部品表」を選んでください。</div>
+    </div>
+    <div>
+      <label>図番を読む場所</label>
+      <select id="src">
+        <option value="auto">図面の中の文字 → 無ければファイル名</option>
+        <option value="file">ファイル名だけ</option>
+        <option value="text">図面の中の文字だけ</option>
+      </select>
+    </div>
+    <div>
+      <label>組図を見分ける言葉(カンマ区切り)</label>
+      <input type="text" id="kw" value="組図,組立図,総組図,組立,ASSY,ASS'Y,ASSEMBLY">
+    </div>
+    <div>
+      <label>まとめたPDFの中の並び順</label>
+      <select id="sort">
+        <option value="dn">組図を先頭 → 図番順</option>
+        <option value="load">組図を先頭 → 読み込んだ順</option>
+      </select>
+    </div>
+  </div>
+  <div class="row" style="margin-top:12px">
+    <button class="primary" id="regroup">このルールで仕分け直す</button>
+    <span class="hint">手で直した内容は、仕分け直すと元に戻ります。</span>
+  </div>
+  <div class="found" id="found"></div>
+</section>
+
+<section class="panel hidden" id="xlPanel">
+  <h2><span class="num">4</span>部品表をExcelにして、Excelの図番で揃える</h2>
+  <div class="xlsteps">
+    <div class="xlstep">
+      <b>ア.組図の部品表をExcelに書き出す</b>
+      <div class="hint">組図の図面から読み取った部品表を、組ごとにExcelにします。読み取りが違うところや足りないところは、Excelで直してください。</div>
+      <div class="row"><button class="primary" id="xlExport">部品表をExcelに書き出す</button>
+      <button class="primary" id="xlApply" style="background:#b4541e;border-color:#b4541e">この部品表どおりに揃える(1組目から)</button></div>
+      <label class="row" style="gap:4px;font-size:13px"><input type="checkbox" id="useOcr" checked>一覧表の文字が読めない組図は、画像から読み取る(OCR・1枚10〜30秒)</label>
+      <div class="hint">書き出した部品表の分け方が合っていれば、Excelを直さずに右のボタンで、1組目から順に部品表の図番どおりに図面を揃えられます。</div>
+    </div>
+    <div class="xlstep">
+      <b>イ.Excelの部品表を取り込んで揃える</b>
+      <div class="hint">直したExcelを取り込むと、Excelに書いてある「組図 図番」ごとに組を作り、「図番」の図面をその組に集めます。</div>
+      <button class="primary" id="xlImport">Excelを取り込んで揃える</button>
+      <input type="file" id="xlIn" accept=".xlsx,.xls,.xlsm,.csv" class="hidden">
+    </div>
+  </div>
+  <div class="hint" id="xlMsg"></div>
+</section>
+
+<section id="resultArea" class="hidden">
+  <div class="toolbar">
+    <button class="primary" id="saveZip">すべての組図PDFをZIPで保存</button>
+    <button id="alignBom">部品表どおりに揃える</button>
+    <button id="saveDrive">Googleドライブに保存</button>
+    <button id="newGroup">+ 空のグループを作る</button>
+    <label class="row" style="gap:4px;font-size:13px"><input type="checkbox" id="numPrefix">ファイル名の先頭に組の番号をつける(01_〜)</label>
+    <div class="summary" id="summary"></div>
+  </div>
+  <div class="hint" id="grpMsg" style="margin:-4px 0 8px;color:var(--accent);font-weight:500"></div>
+  <div class="hint" style="margin:-4px 0 10px">図面はドラッグで別のグループや順番に移せます。★ボタンで組図(先頭ページ)を指定。図面をクリックすると拡大表示します。</div>
+  <div id="groups"></div>
+</section>
+
+</main>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <div class="bar"><b id="mTitle"></b><div class="row"><button id="mZoomOut">縮小</button><button id="mZoomIn">拡大</button><button id="mClose">閉じる</button></div></div>
+    <div class="view" id="mView"><canvas id="mCanvas"></canvas></div>
+    <pre id="mText"></pre>
+  </div>
+</div>
+<div class="modal" id="warnModal">
+  <div class="box" style="max-width:640px;padding:0">
+    <div class="bar" style="background:#fde8e1"><b style="color:#a2381a">⚠ 図面が見つからない部品があります</b></div>
+    <div id="warnBody" style="padding:14px 16px;max-height:60vh;overflow:auto;font-size:14px"></div>
+    <div class="bar" style="justify-content:flex-end;border-top:1px solid var(--line);border-bottom:0">
+      <button id="warnCancel">やめる</button>
+      <button class="primary" id="warnOk" style="background:#b4541e;border-color:#b4541e">このまま保存する</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div id="mojiBadge" class="mojibadge">文字化けチェック:問題なし</div>
+
+<script>
+(function(){
+'use strict';
+const $ = s => document.querySelector(s);
+const toastEl = $('#toast');
+let toastTimer;
+function toast(msg, err, ms){ toastEl.textContent = msg; toastEl.className = 'toast on' + (err?' err':''); clearTimeout(toastTimer); toastTimer = setTimeout(()=>toastEl.className='toast', ms || (err?6000:3500)); }
+
+/* ---------- PDF.js setup (worker runs on main thread; Japanese CMaps bundled) ---------- */
+if (!window.pdfjsLib || !window.PDFLib || !window.JSZip){
+  document.querySelector('main').innerHTML = '<div class="panel">部品の読み込みに失敗しました。インターネットにつながった状態でページを開き直してください。</div>';
+  return;
+}
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const pdfOpts = bytes => ({ data: bytes.slice(), cMapUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/', cMapPacked: true, isEvalSupported: false });
+
+/* ---------- downloads (claude.ai artifact capability or plain browser) ---------- */
+let dlPromise = null;
+if (window.claude && typeof window.claude.use === 'function'){
+  try { dlPromise = window.claude.use('downloads').catch(()=>null); } catch(e){ dlPromise = null; }
+}
+/* where files go: 'download' (browser), 'folder' (a folder chosen on this PC), 'drive' (a Google Drive folder, Apps Script only) */
+const DEST = { mode:'download', dir:null, drive:null };
+/* ask where to save each time (Edge / Chrome, when the page is opened directly) */
+function inXFrame(){ if (window.self === window.top) return false; try{ void window.top.location.href; return false; }catch(e){ return true; } }
+const CAN_PICK = !!window.showSaveFilePicker && !inXFrame();
+let ASK_DEST = true;
+try{ const v = localStorage.getItem('kumizu-askdest'); if (v !== null) ASK_DEST = v === '1'; }catch(e){}
+(function(){
+  const cb = document.getElementById('askDest');
+  cb.checked = ASK_DEST && CAN_PICK; cb.disabled = !CAN_PICK;
+  if (!CAN_PICK) document.getElementById('askDestNote').textContent = '(この画面の中では使えません。パソコンに保存した版を Edge か Chrome で開くと使えます。ブラウザの設定「ダウンロード前に各ファイルの保存場所を確認する」をオンにしても選べます)';
+  cb.addEventListener('change', ()=>{ ASK_DEST = cb.checked; try{ localStorage.setItem('kumizu-askdest', ASK_DEST ? '1' : '0'); }catch(e){} });
+})();
+async function writeToDir(dir, name, blob){
+  if (dir.queryPermission && (await dir.queryPermission({ mode:'readwrite' })) !== 'granted'){
+    if ((await dir.requestPermission({ mode:'readwrite' })) !== 'granted') throw new Error('フォルダへの書き込みが許可されませんでした');
+  }
+  const fh = await dir.getFileHandle(name, { create:true });
+  const w = await fh.createWritable(); await w.write(blob); await w.close();
+}
+/* returns 'ok' | 'cancel' | 'fail' */
+async function saveWithPicker(name, blob){
+  const isZip = /\.zip$/i.test(name), isXl = /\.xls[xm]?$/i.test(name);
+  const types = isZip ? [{ description:'ZIPファイル', accept:{ 'application/zip':['.zip'] } }]
+    : isXl ? [{ description:'Excelファイル', accept:{ 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx'] } }]
+    : /\.pdf$/i.test(name) ? [{ description:'PDFファイル', accept:{ 'application/pdf':['.pdf'] } }] : undefined;
+  const open = ()=>window.showSaveFilePicker(Object.assign({ id:'kumizu-out', suggestedName:name }, types ? { types } : {}));
+  let fh;
+  try{ fh = await open(); }
+  catch(e){
+    if (e && e.name === 'AbortError') return 'cancel';
+    if (!(e && (e.name === 'SecurityError' || e.name === 'NotAllowedError'))) { console.error(e); return 'fail'; }
+    // PDF作成に時間がかかってボタンの押下が切れたとき:もう一度押してもらう
+    const ok = await askMissing(`<p>「${esc(name)}」ができました。</p><p>下のボタンを押して、保存するフォルダを選んでください。</p>`, '保存するフォルダを選ぶ');
+    if (!ok) return 'cancel';
+    try{ fh = await open(); }catch(e2){ if (e2 && e2.name === 'AbortError') return 'cancel'; console.error(e2); return 'fail'; }
+  }
+  const w = await fh.createWritable(); await w.write(blob); await w.close();
+  toast('保存しました:' + (fh.name || name));
+  return 'ok';
+}
+function showDest(){
+  const n = $('#destName');
+  if (DEST.mode === 'folder') n.textContent = `パソコンのフォルダ「${DEST.dir.name}」`;
+  else if (DEST.mode === 'drive') n.innerHTML = `Googleドライブのフォルダ「${esc(DEST.drive.name)}」 <a href="${esc(DEST.drive.url)}" target="_blank">開く</a>`;
+  else n.textContent = 'ダウンロード(ブラウザの設定どおり)';
+  $('#clearDest').classList.toggle('hidden', DEST.mode === 'download');
+}
+function hasDrive(){ return !!(window.google && google.script && google.script.run); }
+if (hasDrive()) $('#driveDest').classList.remove('hidden');
+$('#pickDest').addEventListener('click', async ()=>{
+  const help = $('#destHelp');
+  if (!window.showDirectoryPicker){
+    help.innerHTML = 'このブラウザではフォルダを選べません。Microsoft Edge か Google Chrome で開いてください。';
+    return;
+  }
+  try{
+    const dir = await window.showDirectoryPicker({ id:'kumizu-out', mode:'readwrite', startIn:'desktop' });
+    DEST.mode = 'folder'; DEST.dir = dir; help.textContent = 'このフォルダに直接保存します(同じ名前のファイルは上書きされます)。'; showDest();
+  }catch(e){
+    if (e && e.name === 'AbortError') return;
+    help.innerHTML = 'この画面の中からはフォルダを選べませんでした(' + esc(e && e.name || '') + ')。<br>'
+      + '・<b>パソコンに保存して開く版</b>(バラ図一括登録アプリ.html)を Edge か Chrome で開くと、フォルダを選んで直接保存できます。<br>'
+      + '・または、ブラウザの設定で「ダウンロード前に各ファイルの保存場所を確認する」をオンにすると、保存のたびに保存先を選べます(Edge:設定 → ダウンロード、Chrome:設定 → ダウンロード)。'
+      + (hasDrive() ? '<br>・Googleドライブなら、右の欄にフォルダのURLを貼って「このドライブのフォルダにする」を押してください。' : '');
+  }
+});
+$('#clearDest').addEventListener('click', ()=>{ DEST.mode = 'download'; DEST.dir = null; DEST.drive = null; $('#destHelp').textContent = ''; showDest(); });
+$('#setDrive').addEventListener('click', async ()=>{
+  const u = $('#driveUrl').value.trim(); const m = u.match(/folders\/([\w-]+)/) || u.match(/^([\w-]{20,})$/);
+  if (!m){ toast('ドライブのフォルダのURL(…/folders/…)を貼り付けてください', true); return; }
+  try{ DEST.drive = await gsRun('folderInfo', m[1]); DEST.mode = 'drive'; $('#destHelp').textContent = 'このドライブのフォルダに保存します。'; showDest(); }
+  catch(e){ toast('そのフォルダを開けませんでした:' + (e && e.message || e), true); }
+});
+function gsRun(fn, ...args){ return new Promise((res,rej)=>{ google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args); }); }
+function blobToB64(blob){ return new Promise((res,rej)=>{ const r = new FileReader(); r.onload = ()=>res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); }); }
+async function writeToDest(name, blob){
+  if (DEST.mode === 'folder'){
+    if (DEST.dir.requestPermission && (await DEST.dir.queryPermission({ mode:'readwrite' })) !== 'granted'){
+      if ((await DEST.dir.requestPermission({ mode:'readwrite' })) !== 'granted') throw new Error('フォルダへの書き込みが許可されませんでした');
+    }
+    const fh = await DEST.dir.getFileHandle(name, { create:true });
+    const w = await fh.createWritable(); await w.write(blob); await w.close();
+    return `「${DEST.dir.name}」に保存しました:${name}`;
+  }
+  if (DEST.mode === 'drive'){
+    await gsRun('saveBlob', DEST.drive.id, name, await blobToB64(blob), blob.type || 'application/pdf');
+    return `ドライブの「${DEST.drive.name}」に保存しました:${name}`;
+  }
+  return null;
+}
+async function saveFile(name, blob){
+  if (DEST.mode !== 'download'){
+    try{ toast(await writeToDest(name, blob)); }
+    catch(e){ console.error(e); toast('保存できませんでした:' + (e && e.message || e), true); }
+    return;
+  }
+  if (ASK_DEST && CAN_PICK){
+    const r = await saveWithPicker(name, blob);
+    if (r === 'ok') return;
+    if (r === 'cancel'){ toast('保存をキャンセルしました'); return; }
+    // うまくいかないときは、いつものダウンロードで保存
+  }
+  const dl = dlPromise ? await dlPromise : null;
+  if (dl){
+    try { await dl.save({filename:name, data:blob}); toast('保存しました:'+name); }
+    catch(e){
+      if (e && e.code === 'declined') toast('保存をキャンセルしました');
+      else if (e && e.code === 'rate_limited') toast('前の保存確認が開いています。少し待ってからもう一度押してください', true);
+      else toast('保存できませんでした('+(e&&e.code||'エラー')+')', true);
+    }
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 30000);
+  toast('保存しました:'+name);
+}
+
+/* ---------- state ---------- */
+const files = [];   // {name, bytes, pdfjs}  (a deleted file becomes null so the numbers of the others stay the same)
+let PSEQ = 0;       // page id counter
+const pages = [];   // {id, fi, pi, fileName, text, lines, thumb, matches, own, isAsmKw, name}
+let groups = [];    // {id, name, pageIds:[], asm, out:true, unassigned:false}
+let gid = 1;
+const S = { ex:'', k:1, mode:'auto', src:'auto', kw:'', sort:'dn', count:'', numPrefix:false };
+try { const s = JSON.parse(localStorage.getItem('kumizu-settings')||'null'); if (s){ delete s.count; Object.assign(S, s); } } catch(e){}
+
+/* ---------- loading ---------- */
+const drop = $('#drop');
+drop.addEventListener('click', ()=>$('#fileIn').click());
+$('#pickFolder').addEventListener('click', ()=>$('#dirIn').click());
+$('#fileIn').addEventListener('change', e=>{ addFiles([...e.target.files]); e.target.value=''; });
+$('#dirIn').addEventListener('change', e=>{ addFiles([...e.target.files]); e.target.value=''; });
+['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev, e=>{ e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev, e=>{ e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e=>{ addFiles([...e.dataTransfer.files]); });
+function liveFiles(){ return files.map((f,fi)=>f ? fi : -1).filter(fi=>fi>=0); }
+function clearAllFiles(){
+  files.length = 0; pages.length = 0; groups = []; PSEQ = 0;
+  if (typeof libDocs !== 'undefined') libDocs.clear();
+  REVIEW.clear(); LINK.clear(); PK.pid = null; PK.rows = []; PK.done = [];
+  ['#setPanel','#resultArea','#loadArea','#pickPanel','#pickWork'].forEach(id=>{ const el = $(id); if (el) el.classList.add('hidden'); });
+  renderStack(); renderFileList();
+  setStep(1);
+}
+function removeFile(fi){
+  const gone = new Set(pages.filter(p=>p.fi===fi).map(p=>p.id));
+  files[fi] = null; libDocs.delete(fi);
+  for (let i=pages.length-1;i>=0;i--) if (gone.has(pages[i].id)) pages.splice(i,1);
+  if (!liveFiles().length){ clearAllFiles(); return; }
+  groups.forEach(g=>{ g.pageIds = g.pageIds.filter(id=>!gone.has(id)); });
+  gone.forEach(id=>REVIEW.delete(id));
+  for (const [k,v] of [...LINK]){ const w = v.filter(id=>!gone.has(id)); if (w.length) LINK.set(k,w); else LINK.delete(k); }
+  PK.done = PK.done.filter(id=>!gone.has(id));
+  if (gone.has(PK.pid)){ PK.pid = null; PK.rows = []; $('#pickWork').classList.add('hidden'); }
+  analyse();
+  if (LEGACY) runGrouping();
+  renderPickGrid(); renderRev(); renderStack(); renderFileList();
+  if (PK.pid) renderPk();
+  $('#loadMsg').textContent = `読み込み中:${liveFiles().length} ファイル / ${pages.length} 枚の図面`;
+}
+function renderFileList(){
+  const box = $('#fileList'), L = liveFiles();
+  box.classList.toggle('hidden', !L.length);
+  $('#fileCount').textContent = `読み込んだPDFファイル(${L.length} ファイル / ${pages.length} 枚)`;
+  $('#fileRows').innerHTML = L.map(fi=>{
+    const f = files[fi];
+    return `<div class="fitem" data-fi="${fi}"><span class="fname" title="${esc(f.name)}">${esc(f.name)}</span><span class="fpg">${f.pdfjs.numPages} ページ</span><button class="fdel" title="このPDFファイルだけを消します">削除</button></div>`;
+  }).join('');
+}
+function delBlocked(){
+  if (busy){ toast('読み込み中です。終わってから消してください', true); return true; }
+  if (PK.busy){ toast('読み取り中です。終わってから消してください', true); return true; }
+  return false;
+}
+$('#fileRows').addEventListener('click', async e=>{
+  if (!e.target.classList.contains('fdel')) return;
+  if (delBlocked()) return;
+  const fi = +e.target.closest('.fitem').dataset.fi, f = files[fi]; if (!f) return;
+  const ok = await askMissing(`<p>「<b>${esc(f.name)}</b>」(${f.pdfjs.numPages} ページ)を消しますか?</p><p>このファイルの図面の読み取り結果も消えます。元のPDFファイルは消えません。</p>`, '削除する');
+  if (!ok) return;
+  removeFile(fi); toast('消しました:' + f.name);
+});
+$('#delAllFiles').addEventListener('click', async ()=>{
+  if (delBlocked()) return;
+  const n = liveFiles().length; if (!n) return;
+  const ok = await askMissing(`<p>読み込んだPDFファイル <b>${n} ファイル</b>(${pages.length} 枚)を全部消しますか?</p><p>読み取り結果もすべて消えます。元のPDFファイルは消えません。</p>`, '一括削除する');
+  if (!ok) return;
+  clearAllFiles(); toast('読み込んだPDFファイルを全部消しました');
+});
+
+function setStep(n){ [1,2,3].forEach(i=>$('#st'+i).classList.toggle('on', i===n)); }
+
+let busy = false;
+async function addFiles(list){
+  list = list.filter(f=>/\.pdf$/i.test(f.name) || f.type==='application/pdf');
+  if (!list.length){ toast('PDFファイルが見つかりませんでした', true); return; }
+  if (busy){ toast('読み込み中です。終わってからもう一度入れてください', true); return; }
+  busy = true;
+  list.sort((a,b)=>(a.webkitRelativePath||a.name).localeCompare(b.webkitRelativePath||b.name,'ja',{numeric:true}));
+  $('#loadArea').classList.remove('hidden');
+  const bar = $('#bar'), msg = $('#loadMsg');
+  // count pages first
+  const loaded = [];
+  const firstNew = pages.length;
+  for (let i=0;i<list.length;i++){
+    msg.textContent = `ファイルを開いています… ${i+1} / ${list.length}`;
+    bar.style.width = (i/list.length*15)+'%';
+    try{
+      const bytes = new Uint8Array(await list[i].arrayBuffer());
+      const doc = await pdfjsLib.getDocument(pdfOpts(bytes)).promise;
+      files.push({ name:list[i].name, bytes, pdfjs:doc });
+      loaded.push(files.length-1);
+    }catch(e){ console.error(e); toast('開けないPDFがありました:'+list[i].name, true); }
+  }
+  let total = 0; loaded.forEach(fi=> total += files[fi].pdfjs.numPages);
+  let done = 0;
+  for (const fi of loaded){
+    const f = files[fi];
+    for (let p=1;p<=f.pdfjs.numPages;p++){
+      msg.textContent = `図面を読み取っています… ${done+1} / ${total} 枚(${f.name})`;
+      try{
+        const page = await f.pdfjs.getPage(p);
+        const {text, lines, lineObjs, W, H} = await extractText(page);
+        const thumb = await renderThumb(page);
+        pages.push({ id:'p'+(PSEQ++), fi, pi:p, fileName:f.name, text, lines, lineObjs, W, H, thumb });
+      }catch(e){ console.error(e); pages.push({ id:'p'+(PSEQ++), fi, pi:p, fileName:f.name, text:'', lines:[], thumb:'' }); }
+      done++; bar.style.width = (15 + done/total*85)+'%';
+    }
+  }
+  // drawings with no text data at all (scanned / image PDF): read the title block by OCR
+  const noText = pages.slice(firstNew).filter(p=>!p.text.trim());
+  if (noText.length && $('#ocrTitle').checked){
+    try{
+      for (let i=0;i<noText.length;i++){
+        msg.textContent = `文字データのない図面の図番を画像から読み取っています(OCR)… ${i+1} / ${noText.length} 枚` + (i===0 ? '(初回は準備に少し時間がかかります)' : '');
+        bar.style.width = (i/noText.length*100)+'%';
+        await ocrTitle(noText[i]);
+      }
+    }catch(e){ console.error(e); toast('画像からの読み取り(OCR)ができませんでした:'+(e&&e.message||e), true); }
+    bar.style.width = '100%';
+  }
+  renderFileList();
+  msg.textContent = `読み込み完了:${liveFiles().length} ファイル / ${pages.length} 枚の図面` + (noText.length ? `(うち ${noText.length} 枚は文字データがないため画像から読み取り)` : '');
+  busy = false;
+  if (!pages.length) return;
+  if (!S.ex || !findExampleFits()) autoDetect();
+  syncSettingsUI();
+  if (LEGACY){ $('#setPanel').classList.remove('hidden'); runGrouping(); }
+  else analyse();                       // ③④ are switched off for now: only read the drawing numbers
+  renderPickGrid(); renderRev();
+  return pages.slice(firstNew);
+}
+
+async function extractText(page){
+  const tc = await page.getTextContent();
+  const vp = page.getViewport({scale:1});
+  const items = tc.items.filter(it=>it.str && it.str.trim()!=='').map(it=>{
+    const t = it.transform; const h = Math.hypot(t[2],t[3]) || Math.abs(t[3]) || 10;
+    const [x, y] = vp.convertToViewportPoint(t[4], t[5]);          // top-left origin, rotation applied
+    return { s: it.str.normalize('NFKC'), x, y, w:it.width||0, h };
+  });
+  const lineObjs = buildLines(items);
+  return { text: lineObjs.map(l=>l.s).join('\n'), lines: lineObjs.map(l=>l.s), lineObjs, W: vp.width, H: vp.height };
+}
+function buildLines(items){
+  // group into lines (same baseline, top to bottom), then join pieces that touch (CAD often splits characters)
+  items.sort((a,b)=> (a.y-b.y) || (a.x-b.x));
+  const lines = []; let cur = null;
+  for (const it of items){
+    if (cur && Math.abs(cur.y-it.y) < Math.max(cur.h,it.h)*0.45){ cur.items.push(it); }
+    else { cur = { y:it.y, h:it.h, items:[it] }; lines.push(cur); }
+  }
+  const lineObjs = [];
+  for (const L of lines){
+    L.items.sort((a,b)=>a.x-b.x);
+    let s = '', prevEnd = null; const cells = []; let cell = null;
+    for (const it of L.items){
+      const gap = prevEnd===null ? 0 : it.x - prevEnd;
+      if (prevEnd!==null) s += (gap > it.h*0.35) ? ' ' : '';
+      s += it.s;
+      if (!cell || gap > it.h*0.9){ cell = { s:'', x0:it.x, x1:it.x+it.w }; cells.push(cell); }
+      else if (gap > it.h*0.35) cell.s += ' ';
+      cell.s += it.s; cell.x1 = it.x + it.w;
+      prevEnd = it.x + it.w;
+    }
+    s = s.replace(/\s+/g,' ').trim(); if (!s) continue;
+    cells.forEach(c=>c.s = c.s.replace(/\s+/g,' ').trim());
+    lineObjs.push({ s, y:L.y, h:L.h, x0:L.items[0].x, x1:prevEnd, cells: cells.filter(c=>c.s) });
+  }
+  return lineObjs;
+}
+
+/* ---------- the parts list table (一覧表) at the top right of an assembly drawing ---------- */
+const COLS = [
+  ['dn',   /(図\s*番|図面\s*番号|図面\s*No|部品\s*番号|品\s*番|DWG)/i],
+  ['name', /(品\s*名|名\s*称|部品\s*名)/],
+  ['mat',  /(材\s*質|材\s*料|MAT)/i],
+  ['thk',  /(板\s*厚|^t$|厚\s*さ)/i],
+  ['qty',  /(数\s*量|員\s*数|個\s*数|^数$|QTY)/i],
+  ['note', /(備\s*考|摘\s*要|仕\s*上)/],
+  ['no',   /^(No\.?|NO\.?|番\s*号|符\s*号|項\s*目|項)$/i],
+];
+function headerCols(line){
+  const cols = [];
+  for (const c of line.cells){
+    for (const [k, re] of COLS){ if (re.test(c.s) && !cols.some(x=>x.k===k)){ cols.push({ k, x0:c.x0, x1:c.x1, cx:(c.x0+c.x1)/2, label:c.s }); break; } }
+  }
+  return cols;
+}
+/* a drawing can have its list in more than one place (top right, and continued at the bottom right):
+   look in the upper and the lower part separately and join the rows */
+function splitHalves(p, L, isOcr, name){
+  if (!L || !L.length) return [];
+  const a = L.filter(l=>l.y < p.H*0.6), b = L.filter(l=>l.y > p.H*0.4);
+  a.isOcr = b.isOcr = isOcr; a.tag = name + '-top'; b.tag = name + '-bottom';
+  return [a, b];
+}
+// row spacing of a table from the y of its read lines: some lines are extra (a two-line cell, a double read),
+// so try each spacing and keep the largest one that most lines fall on
+function rowLattice(ys){
+  ys = ys.slice().sort((a,b)=>a-b);
+  if (ys.length < 2) return null;
+  const cands = new Set();
+  for (let i=1;i<ys.length;i++){ const g = ys[i]-ys[i-1]; if (g > 2) for (const k of [1,2,3]) if (g/k > 3) cands.add(+(g/k).toFixed(2)); }
+  let res = [];
+  for (const P of cands){
+    let best = null;
+    for (const y0 of ys){
+      let err = 0; const slots = new Set();
+      for (const y of ys){ const f = (y - y0)/P; const d = Math.abs(f - Math.round(f)); if (d < 0.22){ slots.add(Math.round(f)); err += d; } }
+      const n = slots.size;                                        // two lines on one row do not count twice
+      if (!best || n > best.n || (n === best.n && err < best.err)) best = { n, err, y0 };
+    }
+    // refine the spacing by a fit over the lines that fall on it
+    const on = ys.map(y=>[Math.round((y-best.y0)/P), y]).filter(([k,y])=>Math.abs((y-best.y0)/P - k) < 0.22);
+    let P2 = P; if (on.length >= 3){ const mk = on.reduce((s,[k])=>s+k,0)/on.length, my = on.reduce((s,[,y])=>s+y,0)/on.length; let sxy=0,sxx=0; on.forEach(([k,y])=>{ sxy+=(k-mk)*(y-my); sxx+=(k-mk)*(k-mk); }); if (sxx>0) P2 = sxy/sxx; }
+    res.push({ pitch:P2, n:best.n, y0: best.y0 });
+  }
+  if (!res.length) return null;
+  const top = Math.max(...res.map(r=>r.n));
+  res = res.filter(r=>r.n === top).sort((a,b)=>b.pitch - a.pitch);
+  const r = res[0]; r.y0 = Math.min(...ys.filter(y=>Math.abs((y-r.y0)/r.pitch - Math.round((y-r.y0)/r.pitch)) < 0.3));
+  return r;
+}
+function findTable(p){
+  if (p._table !== undefined) return p._table;
+  const subs = [];
+  const look = (L, isOcr) => { if (!L) return; for (const part of L){ const t = findTableIn(p, part) || (isOcr ? rowsByPattern(p, part) : null); if (t){ t.L = part; t.isOcr = isOcr; t.tag = part.tag; subs.push(t); } } };
+  look(splitHalves(p, p.lineObjs, false, 'text'), false);
+  if (!subs.length && p.ocrParts) p.ocrParts.forEach((L,i)=>look(splitHalves(p, L, true, 'ocr'+i), true));
+  if (!subs.length){ p._table = null; return null; }
+  // 符号: OCR misreads the small 符号 column (946, 44…), so number each row from its position in the table
+  // (rows without a drawing number, such as bought parts, still take their place); a continued table at the
+  // bottom right goes on from its own first 符号
+  let maxNo = 0;
+  subs.sort((a,b)=>Math.min(...a.rows.map(r=>r._y||0)) - Math.min(...b.rows.map(r=>r._y||0)));
+  for (const t of subs){
+    const rs = t.rows.filter(r=>r._y != null).sort((a,b)=>a._y - b._y);
+    if (!t.isOcr || rs.length < 2) { rs.forEach(r=>{ if (/^\d+$/.test(r.no)) maxNo = Math.max(maxNo, +r.no); }); continue; }
+    const lat = rowLattice(rs.map(r=>r._y));
+    if (!lat) continue;
+    const pos = rs.map(r=>Math.round((r._y - lat.y0) / lat.pitch));
+    const votes = new Map();
+    rs.forEach((r,i)=>{ if (/^\d{1,2}$/.test(r.no)){ const st = +r.no - pos[i]; if (st >= 1 && st <= 60) votes.set(st, (votes.get(st)||0) + 1); } });
+    let start = null, bv = 0; for (const [k,v] of votes) if (v > bv){ bv = v; start = k; }
+    if (start == null || start <= maxNo || (maxNo === 0 && start > 3)) start = maxNo + 1;
+    rs.forEach((r,i)=>{ r.no = String(start + pos[i]); });
+    maxNo = Math.max(maxNo, start + pos[pos.length-1]);
+  }
+  const rows = [], seen = new Set();
+  for (const t of subs) for (const r of t.rows){ const k = nz(r.dn); if (k && !seen.has(k)){ seen.add(k); rows.push(r); } }
+  if (rows.every(r=>/^\d+$/.test(r.no))) rows.sort((a,b)=>+a.no - +b.no);
+  else rows.sort((a,b)=>(a._y||0) - (b._y||0));
+  const first = subs[0];
+  p._table = { rows, subs, ocr: subs.some(t=>t.isOcr), cols: first.cols, labels: first.labels, dnCol: first.dnCol, rowLines: first.rowLines||[], holes: first.holes||[], y: first.y, x: first.x };
+  return p._table;
+}
+/* no header could be read: take every OCR line that has a drawing number of the same shape */
+function rowsByPattern(p, L){
+  const re = buildRegex(); if (!re) return null;
+  const own = nz(p.own), seen = new Set(), rows = [], rowLines = [], holesP = [];
+  let x0 = Infinity, x1 = -Infinity;
+  for (const l of L){
+    const fixed = p.tableFix && p.tableFix.get(Math.round(l.y));
+    if (fixed){                                   // this row was read again on its own: that reading wins
+      const k = nz(fixed);
+      if (k && k!==own && !seen.has(k)){ seen.add(k); rows.push({ no:'', dn: normNo(fixed), name:'', mat:'', thk:'', qty:'', note:'', _y:l.y }); rowLines.push({ y:l.y, h:l.h }); }
+      continue;
+    }
+    const before = rows.length;
+    if (!fixed && candidateTokens(l.s).length && !l.cells.some(c=>[...matchesIn(c.s, re), ...candidateTokens(c.s)].some(t=>{ const u = snapNo(t); re.lastIndex = 0; return re.test(u); })))
+      holesP.push({ y:l.y, h:l.h });
+    for (const c of l.cells){
+      let toks = [...matchesIn(c.s, re), ...candidateTokens(c.s)];
+      if (fixed && toks.length) toks = [fixed];
+      for (let t of toks){
+        t = snapNo(t); re.lastIndex = 0; if (!re.test(t)) continue;
+        const k = nz(t); if (!k || k===own || seen.has(k)) continue; seen.add(k);
+        x0 = Math.min(x0, c.x0); x1 = Math.max(x1, c.x1);
+        rowLines.push({ y:l.y, h:l.h });
+        const i = l.s.indexOf(c.s);
+        const before = i>0 ? l.s.slice(0, i).trim() : '';
+        const nm = before.match(/^(\d{1,3})\s+(.*?)\s+(\d{1,3})\s/);
+        rows.push({ no: nm ? nm[1] : ((before.match(/^(\d{1,3})\b/)||[])[1]||''), dn: normNo(t), name:'', mat:'', thk:'', qty: nm ? nm[3] : '', note:'', _y:l.y });
+      }
+    }
+  }
+  if (p.tableExtra && L.isOcr) for (const e of p.tableExtra.filter(e=>e.tag===L.tag)){
+    const dn = snapNo(e.dn); re.lastIndex = 0;
+    if (re.test(dn) && !rows.some(r=>nz(r.dn)===nz(dn)) && !(p.own && nz(dn)===nz(p.own))) rows.push({ no:'', dn: normNo(dn), name:'', mat:'', thk:'', qty:'', note:'', _y:e.y });
+  }
+  if (!rows.length) return null;
+  rows.sort((a,b)=>a._y - b._y);
+  const w = x1 - x0;
+  return { cols:['dn'], labels:['図番'], rows, holes: holesP.filter(h=>h.y > Math.min(...rowLines.map(r=>r.y)) - 30), rowLines, dnCol: { x0: x0 - w*0.15, x1: x1 + w*0.15 }, pattern:true };
+}
+function findTableIn(p, L){
+  const W = p.W, H = p.H; if (!L || !L.length || !W) return null;
+  // header candidates: lines with a 図番 column and at least one more column, in the right part and not in the title block
+  let best = null, bs = -1;
+  for (const [i, l] of L.entries()){
+    if (l.cells.length < 2) continue;
+    const cols = headerCols(l);
+    if (!cols.some(c=>c.k==='dn') || cols.length < 2) continue;
+    if (p.own && nz(l.s).includes(nz(p.own))) continue;                 // title block line
+    const cx = (l.x0 + l.x1)/2;
+    const score = cols.length*10 + (cx > W*0.5 ? 20 : 0) + (l.y < H*0.5 ? 20 : 0) + (cx/W)*5 - (l.y/H)*5;
+    if (score > bs){ bs = score; best = { i, l, cols }; }
+  }
+  if (!best) return null;
+  const { i, l: hl, cols } = best;
+  cols.sort((a,b)=>a.cx-b.cx);
+  const left = Math.min(...cols.map(c=>c.x0)) - W*0.03, right = Math.max(...cols.map(c=>c.x1)) + W*0.06;
+  const rowH = hl.h * 1.6;
+  const inSpan = l => l.x1 > left && l.x0 < right;
+  // walk up and down from the header while lines keep coming without a big gap
+  const take = [];
+  for (const dir of [1, -1]){
+    let lastY = hl.y;
+    for (let k = i + dir; k >= 0 && k < L.length; k += dir){
+      const l = L[k];
+      if (Math.abs(l.y - lastY) > rowH*3.2) break;
+      if (!inSpan(l)) continue;
+      if (headerCols(l).filter(c=>c.k!=='no').length >= 2) break;       // another header (title block etc.)
+      take.push(l); lastY = l.y;
+    }
+  }
+  take.sort((a,b)=>a.y-b.y);
+  // assign each cell to the nearest column
+  const bounds = cols.map((c, j)=>({ k:c.k, from: j===0 ? -Infinity : (cols[j-1].cx + c.cx)/2, to: j===cols.length-1 ? Infinity : (c.cx + cols[j+1].cx)/2 }));
+  const re = buildRegex();
+  const rows = [], holes = [], rowLines = [];
+  for (const l of take){
+    const r = {};
+    const cells = l.cells.filter(c=>c.x1 > left && c.x0 < right);
+    for (const c of cells){
+      const cx = (c.x0 + c.x1)/2; const b = bounds.find(b=>cx>=b.from && cx<b.to) || bounds[bounds.length-1];
+      r[b.k] = r[b.k] ? r[b.k] + ' ' + c.s : c.s;
+    }
+    // drawing number: the 図番 cell, or any number-like text on the row
+    let dn = r.dn ? ((re && matchesIn(r.dn, re)[0]) || candidateTokens(r.dn)[0] || r.dn.split(' ')[0]) : '';
+    if (!dn || !/\d/.test(dn)){ const all = cells.map(c=>c.s).join(' '); dn = (re && matchesIn(all, re)[0]) || candidateTokens(all)[0] || ''; }
+    const fixKey = Math.round(l.y);
+    if (p.tableFix && p.tableFix.has(fixKey)) dn = p.tableFix.get(fixKey);          // read again on its own (OCR)
+    const numbered = /^\d{1,3}$/.test((r.no||'').trim());
+    if (!dn || !/\d/.test(dn)){
+      if (numbered) holes.push({ y:l.y, h:Math.max(l.h, hl.h) });                     // a numbered row whose 図番 could not be read
+      continue;
+    }
+    if (L.isOcr){
+      dn = snapNo(dn);
+      if (re){ re.lastIndex = 0; if (!re.test(dn) && !pages.some(q=>q.own && nz(q.own)===nz(dn))) continue; }   // OCR noise below the table (notes, materials)
+    }
+    if (p.own && nz(dn) === nz(p.own)) continue;
+    rowLines.push({ y:l.y, h:Math.max(l.h, hl.h) });
+    rows.push({ no: (r.no||'').trim(), dn: normNo(dn), name: isGarbled(r.name) ? '' : (r.name||'').trim(), mat: r.mat||'', thk: r.thk||'', qty: (r.qty||'').replace(/[^\d.]/g,''), note: r.note||'', _y: l.y });
+  }
+  if (p.tableExtra && L.isOcr) for (const e of p.tableExtra.filter(e=>e.tag===L.tag)){
+    const dn = snapNo(e.dn);
+    if (!rows.some(r=>nz(r.dn)===nz(dn)) && !(p.own && nz(dn)===nz(p.own))) rows.push({ no:'', dn: normNo(dn), name:'', mat:'', thk:'', qty:'', note:'', _y:e.y });
+  }
+  if (!rows.length) return null;
+  if (rows.every(r=>/^\d+$/.test(r.no))) rows.sort((a,b)=>+a.no - +b.no);   // tables with the header at the bottom count upward
+  else rows.sort((a,b)=>a._y - b._y);
+  const dnB = bounds.find(b=>b.k==='dn');
+  const dnCol = dnB ? { x0: Math.max(left, isFinite(dnB.from) ? dnB.from : left), x1: Math.min(W, isFinite(dnB.to) ? dnB.to : right) } : null;
+  return { cols: cols.map(c=>c.k), labels: cols.map(c=>c.label), rows, holes, rowLines, dnCol, y: hl.y/H, x: (left+right)/2/W };
+}
+/* OCR misread a letter (FOV2, FCW…) of a number that exists among the drawings: use that drawing's number.
+   Digits are never changed (01-03 and 01-08 are different parts). */
+/* the letter part of the numbers (FCV2 in 2-FCV2-85-01-03) is the same for all drawings: an OCR misreading of it
+   (FOV2, F2, FCW) is put back from the drawings that were read; digits are never touched */
+let domCache = { n:-1, segs:null };
+function domSegs(){
+  const owns = pages.map(p=>p.own).filter(Boolean);
+  if (domCache.n === owns.length) return domCache.segs;
+  const cnt = [];
+  for (const o of owns) o.split('-').forEach((sg,i)=>{ if (/[A-Z]/.test(sg)){ (cnt[i] = cnt[i] || new Map()).set(sg, (cnt[i].get(sg)||0) + 1); } });
+  const segs = cnt.map(m=>{ if (!m) return null; let b=null,bc=0,t=0; for (const [k,v] of m){ t+=v; if (v>bc){ bc=v; b=k; } } return bc >= t*0.6 && bc >= 3 ? b : null; });
+  domCache = { n: owns.length, segs };
+  return segs;
+}
+function fixShape(dn){
+  const segs = String(dn||'').toUpperCase().split('-'); const dom = domSegs();
+  if (!dom || segs.length < 3) return dn;
+  let changed = false;
+  const out = segs.map((sg,i)=>{ const d = dom[i]; if (d && sg !== d && /[A-Z]/.test(sg) && (sg.replace(/[^0-9]/g,'') === d.replace(/[^0-9]/g,'') || !/\d/.test(sg) || sg.length <= d.length + 1)){ changed = true; return d; } return sg; });
+  return changed ? out.join('-') : dn;
+}
+function snapNo(dn){
+  dn = fixShape(dn);
+  const a = nz(dn); if (!a) return dn;
+  if (pages.some(p=>p.own && nz(p.own)===a)) return dn;
+  let best = null, bc = 4, tie = false;
+  for (const p of pages){
+    if (!p.own) continue;
+    const b = nz(p.own); if (Math.abs(a.length-b.length) > 2) continue;
+    const isD = ch => ch >= '0' && ch <= '9';
+    const D = Array.from({length:a.length+1}, ()=>[0]);
+    for (let i=1;i<=a.length;i++) D[i][0] = D[i-1][0] + (isD(a[i-1])?9:1);
+    for (let j=1;j<=b.length;j++) D[0][j] = D[0][j-1] + (isD(b[j-1])?9:1);
+    for (let i=1;i<=a.length;i++) for (let j=1;j<=b.length;j++){
+      const x = a[i-1], y = b[j-1];
+      const sub = x===y ? 0 : (isD(x) && isD(y)) ? 9 : 1;
+      D[i][j] = Math.min(D[i-1][j-1] + sub, D[i-1][j] + (isD(x)?9:1), D[i][j-1] + (isD(y)?9:1));
+    }
+    const c = D[a.length][b.length];
+    if (c < bc){ bc = c; best = p.own; tie = false; } else if (c === bc && best && nz(best) !== b) tie = true;
+  }
+  if (best && !tie) return best;
+  // letters dropped or misread (2-FOV-85-01-07): the digit tail is enough when exactly one drawing ends with it
+  const tail = (a.match(/\d{6,}$/)||[])[0];
+  if (tail){ const hits = pages.filter(p=>p.own && nz(p.own).endsWith(tail)).map(p=>p.own); if (new Set(hits).size === 1) return hits[0]; }
+  return dn;
+}
+/* OCR tables: read every 図番 cell again on its own (letters, digits and hyphens only), including rows whose number was missed */
+async function refineTable(p){
+  const T = findTable(p); if (!T) return;
+  for (const t of T.subs) if (t.isOcr && t.dnCol) await refineSub(p, t);
+  p._table = undefined; bomCache.clear();
+}
+async function refineSub(p, t){
+  p.tableFix = p.tableFix || new Map();
+  const re = buildRegex();
+  const ownSet = new Set(pages.map(q=>q.own && nz(q.own)).filter(Boolean));
+  const valid = u => !re || (re.lastIndex = 0, re.test(u));
+  // the cell is read without its borders; a border that still shows up is read as 1, I, J, D… at either end
+  const pick = txt => {
+    let best = null;
+    for (const m of candidateTokens(txt).sort((a,b)=>b.length-a.length)){
+      const vars = [m];
+      for (let a=1;a<=2;a++){ const v = m.slice(a).replace(/^-+/,''); if (v) vars.push(v); }      // a cell border read as 1, I, J… in front
+      const vt = m.replace(/[A-Z]+$/,''); if (vt !== m) vars.push(vt);                             // …or behind
+      for (const v of vars){ if (ownSet.has(nz(v))) return pages.find(q=>q.own && nz(q.own)===nz(v)).own; }
+      { const u = snapNo(m); if (ownSet.has(nz(u))) return u; }
+      // letters dropped (FC-85-03-03): the digit tail is enough when exactly one drawing ends with it
+      const tail = (nz(m).match(/\d{6,}$/)||[])[0];
+      if (tail){ const hits = [...ownSet].filter(o=>o.endsWith(tail)); if (hits.length === 1) return pages.find(q=>q.own && nz(q.own)===hits[0]).own; }
+      if (!best){ const u = snapNo(m); if (valid(u)) best = u; }
+      if (!best){ const u = snapNo(m.replace(/^[^0-9]*?(?=\d-)/,'')); if (valid(u)) best = u; }
+    }
+    return best;
+  };
+  const cut = (t.dnCol.x1 - t.dnCol.x0) * 0.02;
+  const readAt = async (y, h) => {
+    const reg = [(t.dnCol.x0 + cut)/p.W, Math.max(0,(y - h*1.35)/p.H), (t.dnCol.x1 - cut)/p.W, Math.min(1,(y + h*0.45)/p.H)];
+    if (reg[1] >= reg[3]) return null;
+    const R = await ocrLines(p, reg, { psm:'7', whitelist:'0123456789-ABCDEFGHIJKLMNOPQRSTUVWXYZ()', scale: Math.min(8, 1400/((reg[2]-reg[0])*p.W)) });
+    const txt = cleanOcr(R.map(x=>x.s).join(' ').replace(/\s*-\s*/g,'-'));
+    const m = pick(txt);
+    (p.refineLog = p.refineLog || []).push(Math.round(y)+': '+txt+' → '+(m||'-'));
+    return m;
+  };
+  const rowsY = t.rowLines.map(r=>r.y).sort((a,b)=>a-b);
+  const h = t.rowLines.length ? t.rowLines[0].h : 8;
+  const gaps = rowsY.slice(1).map((y,i)=>y-rowsY[i]).filter(g=>g > h*0.8).sort((a,b)=>a-b);
+  const small = gaps.filter(g=>g < gaps[0]*1.5);                 // rows may be missing: use the single-row spacing
+  const pitch = small.length ? small[Math.floor(small.length/2)] : 0;
+  const lineAt = y => t.rowLines.concat(t.holes).filter(r=>Math.abs(r.y - y) < pitch*0.4).sort((a,b)=>Math.abs(a.y-y)-Math.abs(b.y-y))[0];
+  const firstAt = y => (t.rows.find(r=>r._y!=null && Math.abs(r._y - y) < pitch*0.4) || {}).dn;
+  const keep = (y, m) => {
+    const f = firstAt(y);
+    if (f && ownSet.has(nz(f)) && !ownSet.has(nz(m))) return;          // the first reading was a real drawing number: keep it
+    const l = lineAt(y); if (l) p.tableFix.set(Math.round(l.y), m); else (p.tableExtra = p.tableExtra || []).push({ y, dn:m, tag:t.tag });
+  };
+  // (the re-reading only gives numbers that exist among the drawings or have the right shape)
+  if (!pitch){
+    for (const r of t.rowLines){ const m = await readAt(r.y, r.h); if (m) p.tableFix.set(Math.round(r.y), m); }
+    p._table = undefined; bomCache.clear(); return;
+  }
+  // a regular grid of rows fitted to the rows found
+  const base0 = rowsY[0];
+  const offs = rowsY.map(y=>{ const k = Math.round((y-base0)/pitch); return y - k*pitch; });
+  const base = offs.reduce((a,b)=>a+b,0)/offs.length;
+  const kMax = Math.round((rowsY[rowsY.length-1]-base)/pitch);
+  for (let k=0; k<=kMax; k++){
+    const g = base + k*pitch, l = lineAt(g);
+    let m = await readAt(g, h);
+    if (!m && l && Math.abs(l.y - g) > 1.5) m = await readAt(l.y, h);
+    if (m) keep(g, m);
+  }
+  // below the last row and above the first, until two empty rows
+  for (const dir of [1, -1]){
+    let k = dir > 0 ? kMax : 0, empty = 0;
+    for (let n=0; n<30 && empty<2; n++){
+      k += dir; const g = base + k*pitch; if (g < 0) break;
+      const l = lineAt(g);
+      let m = await readAt(g, h);
+      if (!m && l && Math.abs(l.y - g) > 1.5) m = await readAt(l.y, h);
+      if (m){ keep(g, m); empty = 0; } else empty++;
+    }
+  }
+  p._table = undefined; bomCache.clear();
+}
+
+/* ---------- OCR: the list table is drawn as lines (no text data) ---------- */
+const OCR_LOCAL = false;
+function loadScript(src){ return new Promise((res,rej)=>{ const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = ()=>rej(new Error('読み込めません:'+src)); document.head.appendChild(el); }); }
+function b64u8(b64){ const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i=0;i<bin.length;i++) u[i] = bin.charCodeAt(i); return u; }
+let ocrP = null;
+function getOcr(){
+  if (ocrP) return ocrP;
+  ocrP = (async ()=>{
+    if (OCR_LOCAL){
+      const base = new URL('ocr/', location.href).href;
+      if (!window.Tesseract) await loadScript(base + 'tesseract.min.js');
+      if (!window.OCR_JPN) await loadScript(base + 'jpn.js');
+      if (!window.OCR_ENG) await loadScript(base + 'eng.js');
+      return Tesseract.createWorker([{ code:'jpn', data:b64u8(window.OCR_JPN) }, { code:'eng', data:b64u8(window.OCR_ENG) }], 1,
+        { workerPath: base + 'worker.min.js', corePath: base, workerBlobURL: false, cacheMethod: 'none' });
+    }
+    if (!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+    return Tesseract.createWorker(['jpn','eng'], 1, {});
+  })();
+  ocrP.catch(()=>{ ocrP = null; });
+  return ocrP;
+}
+function cleanOcr(t){
+  return t.normalize('NFKC').replace(/(?<=[-\d])\(\)|\(\)(?=\d)/g,'0').replace(/[|｜\[\]]/g,'')
+    .replace(/([A-Za-z0-9])\s*[一ー―—−‐－~〜]\s*(?=[A-Za-z0-9])/g,'$1-')
+    .replace(/([A-Za-z0-9])\s*-\s*(?=[A-Za-z0-9])/g,'$1-').trim();
+}
+let OCR_PSM = '6', OCR_RULE = [22, 13];
+/* erase the table's ruled lines (long straight runs of dark pixels) so that only the letters are left */
+function removeRules(c, minRun, minRunV){
+  const ctx = c.getContext('2d'); const { width:W, height:H } = c;
+  const img = ctx.getImageData(0, 0, W, H); const d = img.data;
+  const dark = new Uint8Array(W*H);
+  for (let i=0, j=0; i<d.length; i+=4, j++) dark[j] = (d[i]*0.3 + d[i+1]*0.59 + d[i+2]*0.11) < 150 ? 1 : 0;
+  const kill = new Uint8Array(W*H);
+  for (let y=0; y<H; y++){ let run=0; for (let x=0; x<=W; x++){ const v = x<W && dark[y*W+x]; if (v) run++; else { if (run>=minRun) for (let k=x-run; k<x; k++) kill[y*W+k]=1; run=0; } } }
+  for (let x=0; x<W; x++){ let run=0; for (let y=0; y<=H; y++){ const v = y<H && dark[y*W+x]; if (v) run++; else { if (run>=minRunV) for (let k=y-run; k<y; k++) kill[k*W+x]=1; run=0; } } }
+  for (let j=0; j<W*H; j++) if (kill[j] || !dark[j]){ const i=j*4; if (kill[j]){ d[i]=d[i+1]=d[i+2]=255; } }
+  ctx.putImageData(img, 0, 0);
+}
+async function ocrLines(p, [rx0, ry0, rx1, ry1], opt = {}){
+  const page = await files[p.fi].pdfjs.getPage(p.pi);
+  const vp1 = page.getViewport({ scale:1 });
+  const scale = opt.scale || Math.min(6, 2800 / (vp1.width * (rx1 - rx0)));
+  const vp = page.getViewport({ scale });
+  const c = document.createElement('canvas');
+  c.width = Math.ceil(vp.width * (rx1 - rx0)); c.height = Math.ceil(vp.height * (ry1 - ry0));
+  const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  await page.render({ canvasContext: ctx, viewport: vp, transform: [1, 0, 0, 1, -vp.width * rx0, -vp.height * ry0] }).promise;
+  removeRules(c, Math.round(scale * OCR_RULE[0]), Math.round(scale * OCR_RULE[1]));
+  if (window.__dbgCanvas && opt.psm==='7') window.__dbgCanvas.push([p.own, rx0, ry0, rx1, ry1, c.toDataURL('image/png')]);
+  const w = await getOcr();
+  await w.setParameters({ tessedit_pageseg_mode: opt.psm || OCR_PSM, preserve_interword_spaces: '1', tessedit_char_whitelist: opt.whitelist || '' });
+  const { data } = await w.recognize(c);
+  // with a character whitelist Tesseract reports confidence 0 even for good readings, so do not filter on it then
+  const items = (data.words || []).filter(x=>x.text && x.text.trim() && (opt.whitelist || x.confidence > 5)).map(x=>({
+    s: cleanOcr(x.text), x: x.bbox.x0 / scale + vp1.width * rx0, y: x.bbox.y1 / scale + vp1.height * ry0,
+    w: (x.bbox.x1 - x.bbox.x0) / scale, h: Math.max(3, (x.bbox.y1 - x.bbox.y0) / scale) })).filter(it=>it.s);
+  return buildLines(items);
+}
+/* title block of a drawing without text: try the usual places until a drawing number is found */
+/* read each drawing number again on its own, as one line of letters, digits and hyphens only (fewer misreads such as 5→3) */
+async function refineNumbers(p, L){
+  for (const l of L){
+    for (const c of l.cells){
+      const t = candidateTokens(c.s).sort((a,b)=>b.length-a.length)[0];
+      if (!t || t.split('-').length < 3) continue;
+      // just the number itself: the token's share of the cell, with a little room (labels next to it would be forced into letters)
+      const i0 = c.s.indexOf(t), cw = (c.x1 - c.x0) / Math.max(1, c.s.length);
+      const tx0 = c.x0 + cw * i0, tx1 = c.x0 + cw * (i0 + t.length);
+      const r = [Math.max(0,(tx0 - l.h*0.3)/p.W), Math.max(0,(l.y - l.h*1.35)/p.H), Math.min(1,(tx1 + l.h*1.2)/p.W), Math.min(1,(l.y + l.h*0.45)/p.H)];
+      const R = await ocrLines(p, r, { psm:'7', whitelist:'0123456789-ABCDEFGHIJKLMNOPQRSTUVWXYZ', scale: Math.min(8, 1600/((r[2]-r[0])*p.W)) });
+      const t2 = R.map(x=>x.s).join(' ').replace(/\s*-\s*/g,'-');
+      const m = candidateTokens(t2).sort((a,b)=>b.length-a.length)[0];
+      if (m && m.split('-').length >= t.split('-').length){ c.s = c.s.replace(t, m); l.s = l.s.replace(t, m); }
+    }
+  }
+}
+const TITLE_REGIONS = [[0, 0, 0.45, 0.11], [0.5, 0.82, 1, 1], [0.55, 0, 1, 0.12], [0, 0.85, 0.5, 1]];
+async function ocrTitle(p){
+  for (const r of TITLE_REGIONS){
+    const L = await ocrLines(p, r);
+    if (L.some(l=>candidateTokens(l.s).length)){
+      await refineNumbers(p, L);
+      p.lineObjs = L; p.lines = L.map(l=>l.s); p.text = p.lines.join('\n'); p.ocrTitle = true;
+      return true;
+    }
+  }
+  return false;
+}
+/* read the list tables of the assembly drawings that have no usable text */
+/* read one assembly drawing's list table by OCR (top right first, then the rest of the page) */
+async function ocrListOf(p, say){
+  say = say || (()=>{});
+  say('一覧表を画像から読み取っています(OCR)');
+  const top = await ocrLines(p, [0.5, 0, 1, 0.55], { scale: 4 });       // top right
+  say('一覧表の続き(右下)を画像から読み取っています(OCR)');
+  const bottom = await ocrLines(p, [0.5, 0.45, 1, 1], { scale: 4 });   // bottom right (lists are sometimes continued here)
+  p.ocrParts = [top.concat(bottom)]; p.ocrLines = top.concat(bottom); p._table = undefined;
+  if (!findTable(p)){ const left = await ocrLines(p, [0, 0, 0.5, 1], { scale: 4 }); p.ocrParts.push(left); p.ocrLines = p.ocrLines.concat(left); p._table = undefined; }
+  if (findTable(p)){ say('一覧表の図番を1行ずつ読み直しています'); await refineTable(p); }
+  p.ocrDone = true;
+  bomCache.clear();
+}
+async function ensureTables(msgEl){
+  if (!$('#useOcr').checked && !$('#ocrTitle').checked) return;
+  const targets = [...new Set(groups.filter(g=>!g.unassigned && g.asm).map(g=>byId(g.asm)))].filter(p=>p && !p.ocrDone && !findTableIn(p, p.lineObjs));
+  if (!targets.length) return;
+  const msg = msgEl || $('#xlMsg');
+  try{
+    for (let i=0;i<targets.length;i++){
+      const p = targets[i];
+      await ocrListOf(p, t => { msg.textContent = `${t}… ${i+1} / ${targets.length}(${p.own||p.fileName})` + (i===0 ? '。初回は読み取りの準備に少し時間がかかります' : ''); });
+    }
+    msg.textContent = `一覧表の読み取り(OCR)が終わりました:${targets.filter(p=>findTable(p)).length} / ${targets.length} 枚で一覧表を読み取りました`;
+  }catch(e){
+    console.error(e);
+    msg.textContent = '画像からの読み取り(OCR)ができませんでした:' + (e && e.message || e) + (OCR_LOCAL ? '。Apps Script版でお試しください' : '');
+  }
+  bomCache.clear();
+}
+
+async function renderThumb(page){
+  const vp0 = page.getViewport({scale:1});
+  const scale = Math.min(320/vp0.width, 240/vp0.height);
+  const vp = page.getViewport({scale});
+  const c = document.createElement('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+  const ctx = c.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,c.width,c.height);
+  await page.render({canvasContext:ctx, viewport:vp}).promise;
+  return c.toDataURL('image/jpeg', 0.75);
+}
+
+/* ---------- drawing-number pattern ---------- */
+const SEP = '[-_/.]';
+function tokenizeEx(ex){
+  // split into segments separated by - _ / .
+  ex = ex.normalize('NFKC').trim();
+  const segs = ex.split(/[-_/.]/).filter(s=>s!=='');
+  return segs;
+}
+function segPattern(seg){
+  // letters → [A-Z]+, digits → \d+, keep run structure
+  return seg.replace(/[A-Za-z]+|\d+|[^A-Za-z\d]+/g, m=> /[A-Za-z]/.test(m) ? '[A-Za-z]+' : /\d/.test(m) ? '\\d+' : m.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+}
+function buildRegex(){
+  const segs = tokenizeEx(S.ex);
+  if (!segs.length) return null;
+  // at least 2 segments are required (when the example has them) so that plain words are not taken as numbers
+  const k = Math.min(Math.max(S.k, 2), segs.length);
+  let req = segs.slice(0,k).map(segPattern).join(SEP);
+  // following segments are optional; any number of extra segments allowed
+  const src = '(?<![A-Za-z0-9])(' + req + '[A-Za-z]{0,2}(?:' + SEP + '[A-Za-z0-9]+)*)(?![A-Za-z0-9])';
+  try { return new RegExp(src, 'g'); } catch(e){ return null; }
+}
+function keyOf(no){ return no.split(/[-_/.]/).slice(0, S.k).join('-').toUpperCase(); }
+function normNo(no){ return no.split(/[-_/.]/).join('-').toUpperCase(); }
+function nSeg(no){ return no.split(/[-_/.]/).length; }
+
+function shapeOf(tok){ return tok.replace(/[A-Za-z]+/g,'A').replace(/\d+/g,'9').replace(/[-_/.]/g,'-'); }
+function candidateTokens(str){
+  const out = [];
+  const re = /(?<![A-Za-z0-9])([A-Za-z0-9]+(?:[-_/.][A-Za-z0-9]+)+)(?![A-Za-z0-9])/g;
+  let m; while ((m = re.exec(str))){ const t = m[1];
+    if (!/\d/.test(t)) continue;
+    if (/^\d{1,4}[-/.]\d{1,2}[-/.]\d{1,2}$/.test(t)) continue;           // dates
+    if (/^\d+(\.\d+)+$/.test(t)) continue;                                  // decimals / versions
+    if (/^[A-Za-z]{0,3}\d+\.\d{1,3}$/.test(t)) continue;                      // t1.6, R2.5, C0.5, SUS2.0 (thickness, radius…)
+    if (/^[A-Za-z]{0,3}\d+(\.\d+)?[xX*]\d/.test(t)) continue;                // sizes
+    if (/^(M|W|PT|RC|G)\d+(-\d+(\.\d+)?)?$/i.test(t)) continue;               // screw threads M4-10, PT1-2
+    if (/^\d{1,2}[-/]\d{1,2}$/.test(t)) continue;                             // 10/01, 3-5
+    if (/^[A-Za-z]+\d*[-]?\d*$/.test(t) && t.length<4) continue;
+    out.push(t); }
+  return out;
+}
+function autoDetect(){
+  // the most common drawing-number "shape" across pages (counted once per page)
+  const shapeCnt = new Map(), shapeEx = new Map();
+  for (const p of pages){
+    const seen = new Set();
+    const srcs = [p.text, p.fileName.replace(/\.pdf$/i,'')];
+    for (const s of srcs) for (const t of candidateTokens(s)){
+      const sh = shapeOf(t); if (seen.has(sh)) continue; seen.add(sh);
+      shapeCnt.set(sh,(shapeCnt.get(sh)||0)+1); if (!shapeEx.has(sh)) shapeEx.set(sh,t);
+    }
+    // a number right after 「図番」 in the title block is the strongest hint
+    for (const line of p.lines){
+      const m = line.match(NO_LABEL); if (!m) continue;
+      const t = candidateTokens(line.slice(m.index + m[0].length, m.index + m[0].length + 40))[0]; if (!t) continue;
+      const sh = shapeOf(t); shapeCnt.set(sh,(shapeCnt.get(sh)||0)+3); shapeEx.set(sh,t); break;
+    }
+  }
+  let best=null, bc=0;
+  for (const [sh,c] of shapeCnt){ const score = c + (sh.split('-').length>=3?0.5:0); if (score>bc){bc=score;best=sh;} }
+  if (!best){ S.ex=''; S.k=1; return; }
+  // prefer the longest shape of the same family that is also common (part numbers)
+  const fam = best.split('-')[0];
+  let longest = best;
+  for (const [sh,c] of shapeCnt){
+    if (sh.startsWith(best+'-') && c >= Math.max(2, bc*0.3) && sh.length>longest.length) longest = sh;
+  }
+  S.ex = shapeEx.get(longest);
+  // shortest common member of the family decides the grouping depth
+  const lens = [...shapeCnt].filter(([sh,c])=> (sh===best || sh.startsWith(best+'-') || best.startsWith(sh+'-')) && c>=2).map(([sh])=>sh.split('-').length);
+  const n = tokenizeEx(S.ex).length;
+  const minLen = lens.length ? Math.min(...lens) : n;
+  S.k = Math.max(1, minLen < n ? minLen : n-1);
+}
+function findExampleFits(){
+  const re = buildRegex(); if (!re) return false;
+  let hit = 0; for (const p of pages){ re.lastIndex=0; if (re.test(p.text) || (re.lastIndex=0, re.test(p.fileName.replace(/\.pdf$/i,'')))) hit++; }
+  return hit >= Math.max(1, pages.length*0.3);
+}
+
+/* ---------- per-page analysis ---------- */
+const NO_LABEL = /(?<![組親])(図番|図面番号|図番号|図面No|DWG\.?\s*NO|DRAWING\s*NO|品番|部品番号)/i;
+const NAME_LABEL = /(品\s?名|名\s?称|部品名|製品名|TITLE)/i;
+function kwRegex(){
+  const words = S.kw.split(/[,、,]/).map(s=>s.trim()).filter(Boolean).map(w=>w.normalize('NFKC').replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+  if (!words.length) return null;
+  return new RegExp('(' + words.join('|') + ')(?!\\s*(番号|No|NO|図番|名))', 'i');
+}
+function matchesIn(str, re){ const out=[]; re.lastIndex=0; let m; while((m=re.exec(str))) out.push(m[1]); return out; }
+
+function analyse(){
+  const re = buildRegex();
+  const kre = kwRegex();
+  for (const p of pages){
+    const fname = p.fileName.replace(/\.pdf$/i,'').normalize('NFKC');
+    let tm = re && S.src!=='file' ? matchesIn(p.text, re) : [];
+    let fm = re && S.src!=='text' ? matchesIn(fname, re) : [];
+    p.matches = tm;
+    // own number: labelled in title block > file name > most frequent
+    let own = null;
+    if (re && S.src!=='file'){
+      for (const line of p.lines){
+        const m = line.match(NO_LABEL); if (!m) continue;
+        const after = line.slice(m.index + m[0].length, m.index + m[0].length + 60);
+        const mm = matchesIn(after, re); if (mm.length){ own = mm[0]; break; }
+      }
+    }
+    if (!own && S.src==='file' && fm.length) own = fm[0];
+    if (!own && tm.length){
+      const refs = new Set();
+      for (const line of p.lines){ const m = line.match(/(組図|組立図|親|ASSY|上位)\s*(番号|図番|No\.?|図面番号)/i); if (m) matchesIn(line.slice(m.index), re).forEach(t=>refs.add(normNo(t))); }
+      const tm2 = tm.filter(t=>!refs.has(normNo(t)));
+      const cnt = new Map(); (tm2.length ? tm2 : tm).forEach(t=>{ const n=normNo(t); cnt.set(n,(cnt.get(n)||0)+1); });
+      // prefer one that also appears in the file name
+      const inFile = fm.map(normNo).find(n=>cnt.has(n));
+      if (inFile) own = inFile;
+      else { let b=null,bc=-1; for (const [n,c] of cnt){ if (c>bc){b=n;bc=c;} } own=b; }
+    }
+    if (!own && fm.length) own = fm[0];
+    p.own = own ? normNo(own) : null;
+    if (p.manualOwn) p.own = p.manualOwn;          // added by hand for a missing part: keep that number
+    p._table = undefined;
+    p.isAsmKw = !!(kre && (p.lines.some(l=>kre.test(l)) || kre.test(fname)));
+    p.name = cleanText(findName(p), '品名') || nameFromFile(p);
+    p.fileName = cleanText(p.fileName, 'ファイル名') || p.fileName;
+  }
+  // no 「組図」 written anywhere: a drawing whose number is the head of other numbers (2-FCV2-85-10 → 2-FCV2-85-10-01) is an assembly
+  if (!pages.some(p=>p.isAsmKw)){
+    const owns = pages.map(p=>p.own).filter(Boolean);
+    pages.forEach(p=>{ if (p.own && owns.some(o=>o!==p.own && o.startsWith(p.own + '-'))) p.isAsmKw = true, p.isParent = true; });
+  }
+}
+const HEAD_WORD = /^(数量|個数|材質|材料|図番|品番|No\.?|NO\.?|備考|員数|板厚|仕上|表面処理|QTY)(\s|$)/i;
+/* text that was extracted wrongly from a CAD font (looks fine on the drawing, but the characters inside are broken) */
+function isGarbled(str){
+  if (!str) return false;
+  const chars = [...str.replace(/\s/g,'')]; if (!chars.length) return false;
+  let bad = 0;
+  for (const ch of chars){
+    const c = ch.codePointAt(0);
+    if (c < 0x20 || (c>=0x7F && c<=0x24F && ch!=='×' && ch!=='°' && ch!=='±') || (c>=0x370 && c<=0x52F && ch!=='φ' && ch!=='Φ') ||
+        (c>=0x1100 && c<=0x11FF) || (c>=0xAC00 && c<=0xD7AF) || (c>=0x3130 && c<=0x318F) || (c>=0x3400 && c<=0x4DBF) ||
+        (c>=0xE000 && c<=0xF8FF) || (c>=0xF900 && c<=0xFAFF) || c===0xFFFD || (c>=0x2400 && c<=0x24FF) || (c>=0x2500 && c<=0x259F) || c>=0x10000) bad++;
+  }
+  return bad / chars.length > 0.15;
+}
+/* 文字化けの見張り: text that was decoded with the wrong code page (UTF-8 read as Shift_JIS 「縺ゅ」, as Latin-1 「Ã©」…)
+   is repaired back; text that cannot be repaired is reported and not used */
+const MOJI_SJIS = /[縺繧繝譁蜷驛竊荳莉蛻譛鬆隱髢髱閾髦轣謌隕謇驕蜿莨譖豕辟遘螟蝗逕菴]/g, MOJI_LATIN = /[ÃÂâ][\u0080-¿€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]/;
+const MOJI = { fixed:0, bad:0, log:[] };
+const JP = /[ぁ-んァ-ヶ一-龯]/;
+function looksMojibake(str){
+  if (!str) return false;
+  const ch = [...str];
+  const m = str.match(MOJI_SJIS); if (m && m.length >= 2 && m.length / ch.length > 0.2) return true;
+  const hk = (str.match(/[｡-ﾟ]/g)||[]).length, kj = (str.match(/[一-龯]/g)||[]).length;
+  if (hk && kj && hk / ch.length > 0.12) return true;                       // kanji mixed with half-width kana: UTF-8 read as Shift_JIS
+  if (MOJI_LATIN.test(str)) return true;
+  if (str.includes('\uFFFD')) return true;
+  if (/[^\x00-\x7F]/.test(str) && repairMojibake(str, true)) return true;   // it turns into proper Japanese when decoded again
+  return isGarbled(str);
+}
+function repairMojibake(str, quiet){
+  const tries = [];
+  const s0 = str.replace(/[?\uFFFD]+$/, '');
+  try{ if (window.Encoding && /[^\x00-\x7F]/.test(s0)){
+    const b = new Uint8Array(Encoding.convert(Encoding.stringToCode(s0), { to:'SJIS', from:'UNICODE' }));
+    let t = null; try{ t = new TextDecoder('utf-8', { fatal:true }).decode(b); }catch(e){ const u = new TextDecoder('utf-8').decode(b); if ((u.match(/\uFFFD/g)||[]).length <= 1 && /\uFFFD$/.test(u)) t = u.replace(/\uFFFD$/, ''); }
+    if (t && t !== s0 && JP.test(t) && [...t].length < [...s0].length) tries.push(t);
+  } }catch(e){}
+  try{ if ([...s0].every(c=>c.charCodeAt(0) < 256 || /[€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]/.test(c)) && /[^\x00-\x7F]/.test(s0)){
+    const cp = { '€':0x80,'‚':0x82,'ƒ':0x83,'„':0x84,'…':0x85,'†':0x86,'‡':0x87,'ˆ':0x88,'‰':0x89,'Š':0x8A,'‹':0x8B,'Œ':0x8C,'Ž':0x8E,'‘':0x91,'’':0x92,'“':0x93,'”':0x94,'•':0x95,'–':0x96,'—':0x97,'˜':0x98,'™':0x99,'š':0x9A,'›':0x9B,'œ':0x9C,'ž':0x9E,'Ÿ':0x9F };
+    tries.push(new TextDecoder('utf-8', { fatal:true }).decode(new Uint8Array([...s0].map(c=>cp[c] != null ? cp[c] : c.charCodeAt(0))))); } }catch(e){}
+  return tries.find(t=>t && t !== str && !isGarbled(t) && !(t.match(MOJI_SJIS)||[]).length) || null;
+}
+// returns the repaired text, or '' when it cannot be read (the caller then uses another source)
+/* 読み間違いの直し方: built in, plus every correction the user types (kept in this browser, used from then on) */
+const FIX_BASE = [['廟面板','表面板'],['廟面','表面']];
+let FIX_LEARN = []; try{ FIX_LEARN = JSON.parse(localStorage.getItem('bara-fixwords')||'[]') || []; }catch(e){ FIX_LEARN = []; }
+function fixWords(str){
+  if (!str) return str;
+  let t = str;
+  for (const [a,b] of FIX_LEARN.concat(FIX_BASE)) if (a && t.includes(a)) t = t.split(a).join(b);
+  return t;
+}
+function learnFix(before, after){
+  before = (before||'').trim(); after = (after||'').trim();
+  if (!before || !after || before === after) return;
+  let p = 0; while (p < before.length && p < after.length && before[p] === after[p]) p++;
+  let q = 0; while (q < before.length - p && q < after.length - p && before[before.length-1-q] === after[after.length-1-q]) q++;
+  let a = before.slice(p, before.length - q), b = after.slice(p, after.length - q);
+  if (!a || !/[^\x00-\x7F]/.test(a) || a.length > 4 || b.length > 6 || p + q < 1 || a.length > before.length*0.6) return;   // only a few misread letters inside a name, not a whole new name
+  // one wrong letter: keep the next letter with it, so only that word is changed (廟 → 表 is learned as 廟面 → 表面)
+  if (a.length === 1){ const nx = before[before.length - q] ; if (nx && /[^\x00-\x7F]/.test(nx)){ a += nx; b += nx; } }
+  if (FIX_LEARN.some(([x,y])=>x===a && y===b)) return;
+  FIX_LEARN = FIX_LEARN.filter(([x])=>x!==a); FIX_LEARN.unshift([a,b]); FIX_LEARN = FIX_LEARN.slice(0,300);
+  try{ localStorage.setItem('bara-fixwords', JSON.stringify(FIX_LEARN)); }catch(e){}
+  // use it now on everything already read
+  pages.forEach(pg=>{ if (pg.name) pg.name = fixWords(pg.name); });
+  REVIEW.forEach(e=>{ e.rows.forEach(r=>{ if (r.name) r.name = fixWords(r.name); }); if (e.fname) e.fname = fixWords(e.fname); });
+  fixBtn(); toast(`覚えました:「${a}」は今後「${b}」に直します`, false, 5000);
+}
+function fixBtn(){ const b = document.getElementById('fixList'); if (b) b.textContent = `覚えた直し方(${FIX_LEARN.length + FIX_BASE.length} 件)`; }
+document.addEventListener('focusin', e=>{ const t = e.target; if (t && t.tagName === 'INPUT' && t.type === 'text') t.dataset.before = t.value; });
+document.addEventListener('change', e=>{ const t = e.target; if (t && t.matches && t.matches('.revNm,.pkNm,.dNm,#pkName,.dName')) learnFix(t.dataset.before, t.value); }, true);
+function cleanText(str, where){
+  str = fixWords(str);
+  if (!str || !looksMojibake(str)) return str;
+  const r = repairMojibake(str);
+  if (r){ MOJI.fixed++; MOJI.log.push(`${where||''}:「${str}」→「${r}」`); mojiBadge(); return r; }
+  MOJI.bad++; MOJI.log.push(`${where||''}:「${str}」は読めないので使いませんでした`); mojiBadge(); return '';
+}
+function mojiBadge(){
+  const b = document.getElementById('mojiBadge'); if (!b) return;
+  b.textContent = MOJI.fixed || MOJI.bad ? `文字化けチェック:直した ${MOJI.fixed} 件・読めない ${MOJI.bad} 件` : '文字化けチェック:問題なし';
+  b.className = 'mojibadge' + (MOJI.bad ? ' ng' : MOJI.fixed ? ' fx' : '');
+  b.title = MOJI.log.slice(-30).join('\n') || '文字化けは見つかっていません';
+}
+// last line of defence: anything on screen that still looks garbled is repaired (or hidden) as it appears
+function watchMojibake(){
+  const fixNode = n => {
+    if (n.nodeType === 3){ if (n.parentNode && /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName)) return; if (n.parentNode && n.parentNode.closest && n.parentNode.closest('.fixlist')) return; { const f = fixWords(n.nodeValue); if (f !== n.nodeValue) n.nodeValue = f; } const t = n.nodeValue; if (t && t.trim().length > 1 && looksMojibake(t.trim())){ const r = cleanText(t.trim(), '画面'); n.nodeValue = r ? t.replace(t.trim(), r) : '(読めない文字)'; } }
+    else if (n.nodeType === 1){
+      if (n.id === 'mojiBadge' || /^(SCRIPT|STYLE|TEXTAREA|CODE|NOSCRIPT)$/.test(n.tagName) || (n.closest && n.closest('#mojiBadge,script,style'))) return;
+      if (n.closest && n.closest('.fixlist')) return;
+      if (n.tagName === 'INPUT' && n.type === 'text' && n.value && document.activeElement !== n){ const f = fixWords(n.value); if (f !== n.value) n.value = f; }
+      if ((n.tagName === 'INPUT' && n.type === 'text') && n.value && looksMojibake(n.value)){ const r = cleanText(n.value, '入力欄'); n.value = r; }
+      if (n.title && looksMojibake(n.title)){ n.title = cleanText(n.title, '画面') || ''; }
+      const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT, { acceptNode: x => /^(SCRIPT|STYLE|TEXTAREA)$/.test(x.parentNode && x.parentNode.nodeName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT }); let x; const list = []; while ((x = w.nextNode())) list.push(x); list.forEach(fixNode);
+      n.querySelectorAll && n.querySelectorAll('input[type=text]').forEach(i=>{ if (!i.value || document.activeElement === i) return; const f = fixWords(i.value); if (f !== i.value) i.value = f; if (looksMojibake(i.value)) i.value = cleanText(i.value, '入力欄'); });
+    }
+  };
+  new MutationObserver(ms=>{ for (const m of ms){ if (m.type === 'characterData') fixNode(m.target); else m.addedNodes.forEach(fixNode); } })
+    .observe(document.body, { childList:true, subtree:true, characterData:true });
+  fixNode(document.body); mojiBadge();
+}
+function nameFromFile(p){
+  let stem = p.fileName.replace(/\.pdf$/i,'').normalize('NFKC');
+  candidateTokens(stem).forEach(t=>{ stem = stem.split(t).join(' '); });
+  stem = stem.replace(/[_\-\s]+/g,' ').trim();
+  return (/[ぁ-んァ-ヶ一-龯]/.test(stem) && !isGarbled(stem)) ? stem.slice(0,30) : '';
+}
+function findName(p){
+  const n = findNameText(p);
+  return (n && !isGarbled(n)) ? n : nameFromFile(p);
+}
+function findNameText(p){
+  for (let i=0;i<p.lines.length;i++){
+    const line = p.lines[i]; const m = line.match(NAME_LABEL); if (!m) continue;
+    let rest = line.slice(m.index+m[0].length).replace(/^[\s::]+/,'');
+    rest = rest.split(/\s{1,}(?=(図番|材質|数量|尺度|日付|設計|承認|検図|製図|DWG|SCALE|MAT))/)[0].trim();
+    if (rest && !NO_LABEL.test(rest) && !HEAD_WORD.test(rest)) return rest.slice(0,30);
+    if (rest) continue;  // header row of a parts list
+    const nxt = (p.lines[i+1]||'').trim();
+    if (nxt && !NAME_LABEL.test(nxt) && !NO_LABEL.test(nxt) && !HEAD_WORD.test(nxt)) return nxt.slice(0,30);
+  }
+  return '';
+}
+
+/* ---------- grouping ---------- */
+function computeGroups(){
+  analyse();
+  const gs = [];
+  const unassigned = [];
+  if (S.mode === 'prefix'){
+    const map = new Map();
+    for (const p of pages){
+      if (!p.own){ unassigned.push(p.id); continue; }
+      const k = keyOf(p.own);
+      if (!map.has(k)) map.set(k, []);
+      map.get(k).push(p.id);
+    }
+    for (const [k, ids] of map){ gs.push({ id:gid++, key:k, pageIds:ids, asm:pickAsm(ids, k), out:true }); }
+  } else {
+    // BOM mode: assembly drawings = keyword pages; other pages go to the assembly whose text lists their number
+    const asmPages = pages.filter(p=>p.isAsmKw);
+    const asmSet = new Set(asmPages.map(p=>p.id));
+    for (const a of asmPages) gs.push({ id:gid++, key:a.own||a.fileName, pageIds:[a.id], asm:a.id, out:true, _norm: new Set(a.matches.map(normNo)) });
+    for (const p of pages){
+      if (asmSet.has(p.id)) continue;
+      const mine = new Set([p.own, ...p.matches.map(normNo)].filter(Boolean));
+      let best=null, bs=0;
+      for (const g of gs){
+        let sc = 0; if (p.own && g._norm.has(p.own)) sc += 10;
+        for (const n of mine) if (g._norm.has(n)) sc++;
+        if (sc>bs){bs=sc;best=g;}
+      }
+      if (best) best.pageIds.push(p.id); else unassigned.push(p.id);
+    }
+    gs.forEach(g=>delete g._norm);
+  }
+  return { gs, unassigned };
+}
+
+/* split into exactly N groups: pick the N most "assembly-like" drawings, then attach every other drawing to the closest one */
+function lcp(a, b){ let i=0; while (i<a.length && i<b.length && a[i]===b[i]) i++; return i; }
+function computeByCount(N){
+  analyse();
+  const fname = p => p.fileName.replace(/\.pdf$/i,'').normalize('NFKC').toUpperCase();
+  const asmScore = p => (p.isAsmKw?1000:0) + Math.min(new Set(p.matches.map(normNo)).size,30)*5 + (p.own && /-0+$/.test(p.own)?30:0) - (p.own?nSeg(p.own)*5:0) + (p.own?0:-200);
+  const ranked = pages.slice().sort((a,b)=>asmScore(b)-asmScore(a));
+  const seeds = [];
+  const covered = p => seeds.some(sd => (p.own && sd.matches.map(normNo).includes(p.own) && sd.own!==p.own) || (p.own && sd.own && keyOf(p.own)===keyOf(sd.own) && nSeg(sd.own)>S.k-1 && lcp(p.own, sd.own) >= sd.own.length-2));
+  for (const p of ranked){ if (seeds.length>=N) break; if (!covered(p)) seeds.push(p); }
+  for (const p of ranked){ if (seeds.length>=N) break; if (!seeds.includes(p)) seeds.push(p); }
+  const gs = seeds.map(sd=>({ id:gid++, key:sd.own||fname(sd), pageIds:[sd.id], asm:sd.id, out:true, _sd:sd }));
+  const unassigned = [];
+  for (const p of pages){
+    if (seeds.includes(p)) continue;
+    let best=null, bs=0;
+    for (const g of gs){
+      const sd = g._sd; let sc = 0;
+      if (p.own && sd.matches.map(normNo).includes(p.own)) sc += 1000;           // listed in the parts list
+      if (p.own && sd.own) sc += lcp(p.own, sd.own) * 10;                        // similar drawing number
+      if (!p.own) sc += lcp(fname(p), fname(sd));                                // no number: similar file name
+      if (sc>bs){bs=sc;best=g;}
+    }
+    if (best && bs>=2) best.pageIds.push(p.id); else unassigned.push(p.id);
+  }
+  gs.forEach(g=>delete g._sd);
+  return { gs, unassigned };
+}
+
+/* ---------- parts list (一覧表) of an assembly drawing ---------- */
+const nz = t => String(t||'').normalize('NFKC').toUpperCase().replace(/[\s\-_/.‐－ー一―—−]/g,'');
+const REV = /^(R(EV)?\d{0,2}|[A-Z]{1,2}\d?)$/;     // revision marks such as A, B, R1, REV2 at the end of a number
+const looseKey = k => k.replace(/[OCQ]|D(?=\d)/g,'0').replace(/[IL]/g,'1').replace(/S/g,'5').replace(/B/g,'8').replace(/Z/g,'2');
+function keyMatch(a, b){
+  if (a===b) return true;
+  if ((b.length>=5 && a.endsWith(b)) || (a.length>=5 && b.endsWith(a))) return true;
+  if (b.length>=4 && a.startsWith(b) && REV.test(a.slice(b.length))) return true;
+  if (a.length>=4 && b.startsWith(a) && REV.test(b.slice(a.length))) return true;
+  if (a.length>=6 && a.length===b.length && looseKey(a)===looseKey(b)) return true;   // OCR: O/0, I/1, S/5, B/8
+  return false;
+}
+function pageKeys(p){
+  const ks = new Set();
+  if (p.own) ks.add(nz(p.own)); else (p.matches||[]).forEach(t=>ks.add(nz(t)));
+  candidateTokens(p.fileName.replace(/\.pdf$/i,'').normalize('NFKC')).forEach(t=>ks.add(nz(t)));
+  ks.delete('');
+  return ks;
+}
+const bomCache = new Map();
+function bomOf(a){
+  if (!a) return [];
+  const ck = a.id+'|'+S.ex+'|'+S.k+'|'+a.own;
+  if (bomCache.has(ck)) return bomCache.get(ck);
+  const re = buildRegex();
+  const tb = findTable(a);
+  const toks = tb ? tb.rows.map(r=>r.dn) : [...(re ? matchesIn(a.text, re) : []), ...candidateTokens(a.text)];
+  const own = nz(a.own), seen = new Set(), list = [];
+  for (const t of toks){
+    const k = nz(t); if (!k || k===own || seen.has(k)) continue;
+    seen.add(k);
+    let fits = false; if (re){ re.lastIndex = 0; fits = re.test(t); }
+    list.push({ label: normNo(t), key: k, fits });
+  }
+  bomCache.set(ck, list);
+  return list;
+}
+function inList(p, list){ const ks = [...pageKeys(p)]; return list.some(it=>ks.some(k=>keyMatch(k, it.key))); }
+/* put every drawing into the assembly (or assemblies, for common parts) whose parts list names it */
+function alignToBom(){
+  bomCache.clear();
+  const asmGroups = groups.filter(g=>!g.unassigned && (g.asm || g.bomList));
+  const boms = new Map(asmGroups.map(g=>[g.id, g.bomList || bomOf(byId(g.asm))]));
+  if (![...boms.values()].some(b=>b.length)) return { moved:0, shared:0, none:true };
+  const asmIds = new Set(asmGroups.map(g=>g.asm).filter(Boolean));
+  let moved = 0, shared = 0;
+  for (const p of pages){
+    if (asmIds.has(p.id)) continue;
+    const own = p.own ? nz(p.own) : null;
+    let hits = own ? asmGroups.filter(g=>boms.get(g.id).some(it=>keyMatch(own, it.key))) : [];
+    if (!hits.length) hits = asmGroups.filter(g=>inList(p, boms.get(g.id)));
+    if (!hits.length) continue;                       // not in any list: leave it where it is
+    const target = new Set(hits.map(g=>g.id));
+    const cur = groups.filter(g=>g.pageIds.includes(p.id));
+    if (cur.length===hits.length && cur.every(g=>target.has(g.id))) continue;
+    for (const g of cur) if (!target.has(g.id)) g.pageIds = g.pageIds.filter(x=>x!==p.id);
+    for (const g of hits) if (!g.pageIds.includes(p.id)) g.pageIds.push(p.id);
+    moved++; if (hits.length>1) shared++;
+  }
+  groups.forEach(g=>{ if (!g.unassigned) sortGroup(g); });
+  groups = groups.filter(g=>g.pageIds.length && !(g.unassigned && !g.pageIds.length));
+  return { moved, shared };
+}
+/* a drawing marked 「一覧に無い」 in a group whose list could be read is taken out of that group
+   (into 未分類 when it is in no other group) */
+function pruneToBom(){
+  let removed = 0;
+  for (const g of groups){
+    if (g.unassigned) continue;
+    const bs = bomStatus(g); if (!bs || !bs.items.length || !bs.extra.size) continue;
+    g.pageIds = g.pageIds.filter(id=>{ if (id !== g.asm && bs.extra.has(id)){ removed++; return false; } return true; });
+  }
+  if (removed){
+    const inSome = new Set(groups.filter(g=>!g.unassigned).flatMap(g=>g.pageIds));
+    const rest = pages.filter(p=>!inSome.has(p.id)).map(p=>p.id);
+    groups = groups.filter(g=>!g.unassigned);
+    if (rest.length) groups.push({ id:gid++, key:'', name:'未分類', pageIds:rest, asm:null, out:false, unassigned:true });
+  }
+  return removed;
+}
+function bomStatus(g){
+  if (g.unassigned || (!g.asm && !g.bomList)) return null;
+  const list = g.bomList || bomOf(byId(g.asm));
+  const members = g.pageIds.filter(id=>id!==g.asm).map(byId);
+  const items = [];
+  const hit = (p, key) => (g.hits && g.hits.get(p.id) && g.hits.get(p.id).has(key)) || [...pageKeys(p)].some(k=>keyMatch(k, key));
+  for (const it of list){
+    const here = members.some(p=>hit(p, it.key));
+    const elsewhere = !here && pages.some(p=>p.id!==g.asm && [...pageKeys(p)].some(k=>keyMatch(k, it.key)));
+    if (here || elsewhere || it.fits) items.push({ label:it.label, st: here?'ok':elsewhere?'away':'none' });
+  }
+  const extra = new Set(members.filter(p=>!list.some(it=>hit(p, it.key))).map(p=>p.id));
+  return { items, extra };
+}
+
+/* assemblies first: each assembly drawing becomes one group; parts follow its parts list (applied afterwards), the rest go to the nearest number */
+function asmUseful(p){ return bomOf(p).filter(it=>pages.some(q=>q!==p && [...pageKeys(q)].some(k=>keyMatch(k,it.key)))).length; }
+function computeAsmFirst(N){
+  analyse(); bomCache.clear();
+  let asms = pages.filter(p=>p.isAsmKw);
+  // one group per assembly number even when the same assembly drawing was loaded twice
+  asms = asms.filter((p,i)=>!p.own || asms.findIndex(q=>q.own===p.own)===i);
+  if (N && asms.length !== N){
+    const score = p => (p.isAsmKw?1000:0) + asmUseful(p)*20 + (p.own && /-0+$/.test(p.own)?30:0) - (p.own?0:500);
+    const ranked = pages.slice().sort((a,b)=>score(b)-score(a));
+    asms = [];
+    for (const p of ranked){ if (asms.length>=N) break; if (!asms.some(a=>inList(p, bomOf(a)))) asms.push(p); }
+    for (const p of ranked){ if (asms.length>=N) break; if (!asms.includes(p)) asms.push(p); }
+  }
+  const gs = asms.map(a=>({ id:gid++, key:a.own||a.fileName, pageIds:[a.id], asm:a.id, out:true }));
+  const unassigned = [];
+  for (const p of pages){
+    if (asms.includes(p)) continue;
+    if (asms.some(a=>inList(p, bomOf(a)))) { unassigned.push(p.id); continue; }   // placed by the parts list later
+    let best=null, bs=0;
+    for (const g of gs){
+      const a = byId(g.asm); let sc = 0;
+      if (p.own && a.own){ if (keyOf(p.own)===keyOf(a.own)) sc += 100; sc += lcp(p.own, a.own); }
+      if (sc>bs){bs=sc;best=g;}
+    }
+    if (best && (bs>=100 || (N && bs>=3))) best.pageIds.push(p.id); else unassigned.push(p.id);
+  }
+  return { gs, unassigned };
+}
+
+function realCount(r){ return r.gs.filter(g=>g.pageIds.length).length; }
+async function runGrouping(){
+  const N = Math.max(0, parseInt(($('#count').value||'').normalize('NFKC'),10) || 0);
+  S.count = N || '';
+  analyse(); bomCache.clear();
+  const kwAsm = pages.filter(p=>p.isAsmKw);
+  // assembly drawings found by keyword: one group each (their list may still need OCR, so do not require a readable list here)
+  const useAsm = kwAsm.length && (N || S.mode==='auto');
+  let keepMode = S.mode;
+  if (S.mode==='auto') S.mode = 'prefix';
+  let r, note = '';
+  if (useAsm){
+    r = computeAsmFirst(N);
+    note = N && kwAsm.length!==N ? `「組図」と書かれた図面は ${kwAsm.length} 枚でした。組数 ${N} に合わせて組図を選びました` : '';
+  } else r = computeGroups();
+  if (!useAsm && N && realCount(r) !== N){
+    // look for a rule (range / method) that gives exactly N groups
+    const keep = { k:S.k, mode:S.mode };
+    const segs = tokenizeEx(S.ex).length || 1;
+    let found = null;
+    for (const mode of ['prefix','bom']){
+      for (let k=segs; k>=1; k--){
+        S.mode = mode; S.k = k;
+        const t = computeGroups();
+        if (realCount(t) === N && (!found || t.unassigned.length < found.r.unassigned.length)) found = { r:t, mode, k };
+      }
+    }
+    if (found){
+      S.mode = found.mode; S.k = found.k; r = found.r; keepMode = found.mode;
+      syncSettingsUI();
+      note = `組数 ${N} に合うように、ルールを「${$('#segK').selectedOptions[0].textContent}」「${$('#mode').selectedOptions[0].textContent}」に変えました`;
+    } else {
+      S.mode = keep.mode; S.k = keep.k;
+      r = computeByCount(N);
+      note = `組数 ${N} に合わせて、組図らしい図面を ${realCount(r)} 枚選び、残りを図番の近いものに振り分けました。中身を確認してください`;
+    }
+  }
+  if (keepMode==='auto'){ S.mode = 'auto'; $('#mode').value = 'auto'; }
+  saveSettings();
+  groups = r.gs.filter(g=>g.pageIds.length);
+  groups.forEach(g=>{ sortGroup(g); g.name = defaultName(g); });
+  groups.sort((a,b)=> String(a.key).localeCompare(String(b.key),'ja',{numeric:true}));
+  if (r.unassigned.length) groups.push({ id:gid++, key:'', name:'未分類', pageIds:r.unassigned, asm:null, out:false, unassigned:true });
+  render();
+  setStep(2);
+  $('#resultArea').classList.remove('hidden'); $('#xlPanel').classList.remove('hidden');
+  // read every assembly's list (top right and bottom right; by OCR when it is drawn as lines), then follow it
+  const gm = $('#grpMsg');
+  if (groups.some(g=>!g.unassigned && g.asm && !findTable(byId(g.asm)))){
+    $('#regroup2').disabled = $('#regroup').disabled = true;
+    await ensureTables(gm);
+    $('#regroup2').disabled = $('#regroup').disabled = false;
+  }
+  const al = alignToBom();
+  if (al.moved) note = (note ? note+'。' : '') + `組図の一覧表どおりに ${al.moved} 枚を揃えました` + (al.shared?`(共通部品 ${al.shared} 枚は複数の組に入れました)`:'');
+  const pr = pruneToBom();
+  if (pr) note = (note ? note+'。' : '') + `一覧表に無い図面 ${pr} 枚を組から外しました`;
+  render();
+  let miss = 0; groups.forEach(g=>{ const b = bomStatus(g); if (b) miss += b.items.filter(x=>x.st!=='ok').length; });
+  gm.innerHTML = (note ? esc(note) + '。' : '') + (miss ? `<span style="color:var(--warn)">⚠ 一覧表に載っているのに図面が見つからない部品が ${miss} 点あります(各組の赤い✗を確認してください)</span>` : '');
+  const g = groups.filter(g=>!g.unassigned).length;
+  const un = groups.filter(x=>x.unassigned).reduce((n,x)=>n+x.pageIds.length,0);
+  toast((note ? note+'。' : '') + `${g} 個の組図に仕分けました` + (un?`(未分類 ${un} 枚)`:''), false, note?9000:0);
+}
+function pickAsm(ids, key){
+  const ps = ids.map(id=>byId(id));
+  const kw = ps.filter(p=>p.isAsmKw);
+  const pool = kw.length ? kw : ps;
+  // fewest segments → number exactly equal to key / ending with 0s → most numbers listed (parts list)
+  const score = p => {
+    let s = 0;
+    if (p.isAsmKw) s += 1000;
+    if (p.own){ s -= nSeg(p.own)*50; if (p.own === key) s += 40; if (/[-](0+)$/.test(p.own)) s += 30; }
+    s += Math.min(new Set(p.matches.map(normNo)).size, 30);
+    return s;
+  };
+  let best = pool[0], bs = -Infinity;
+  for (const p of pool){ const s = score(p); if (s>bs){bs=s;best=p;} }
+  if (!kw.length && ps.length===1) return ps[0].id;
+  return best ? best.id : null;
+}
+function sortGroup(g){
+  const idx = id => pages.findIndex(p=>p.id===id);
+  g.pageIds.sort((a,b)=>{
+    if (a===g.asm) return -1; if (b===g.asm) return 1;
+    if (S.sort==='dn'){
+      const pa=byId(a).own||'~', pb=byId(b).own||'~';
+      const c = pa.localeCompare(pb,'ja',{numeric:true}); if (c) return c;
+    }
+    return idx(a)-idx(b);
+  });
+}
+function defaultName(g){
+  const a = g.asm ? byId(g.asm) : byId(g.pageIds[0]);
+  if (!a) return 'グループ'+g.id;
+  const no = (g.asm ? a.own : g.key) || g.key || a.fileName.replace(/\.pdf$/i,'');
+  return a.name ? `${no}_${a.name}` : no;
+}
+function byId(id){ return pages.find(p=>p.id===id); }
+
+/* ---------- settings UI ---------- */
+function syncSettingsUI(){
+  $('#numPrefix').checked = !!S.numPrefix; $('#exNo').value = S.ex; $('#count').value = S.count||''; $('#mode').value = S.mode; $('#src').value = S.src; $('#sort').value = S.sort;
+  if (S.kw) $('#kw').value = S.kw; else S.kw = $('#kw').value;
+  fillSegK();
+}
+function fillSegK(){
+  const segs = tokenizeEx(S.ex); const sel = $('#segK'); sel.innerHTML='';
+  if (!segs.length){ sel.innerHTML = '<option value="1">(図番の例を入れてください)</option>'; return; }
+  for (let k=1;k<=segs.length;k++){
+    const o = document.createElement('option'); o.value=k;
+    o.textContent = `「${segs.slice(0,k).join('-')}」まで同じ` + (k===segs.length?'(図番が完全に同じ)':'');
+    sel.appendChild(o);
+  }
+  S.k = Math.min(Math.max(1,S.k), segs.length); sel.value = S.k;
+  showFound();
+}
+function showFound(){
+  const re = buildRegex(); const el = $('#found');
+  if (!re){ el.textContent=''; return; }
+  const set = new Set(); let hit=0;
+  for (const p of pages){ const m = matchesIn(p.text+'\n'+p.fileName.replace(/\.pdf$/i,''), re); if (m.length) hit++; m.forEach(x=>set.add(normNo(x))); }
+  const ex = [...set].slice(0,12);
+  el.innerHTML = `この図番の形が見つかった図面:<b>${hit}</b> / ${pages.length} 枚 ` + (ex.length? '<br>見つかった図番の例:'+ex.map(e=>`<code>${esc(e)}</code>`).join(''):'');
+}
+function readSettings(){
+  S.ex = $('#exNo').value.trim(); S.k = +$('#segK').value || 1; S.mode = $('#mode').value; S.src = $('#src').value; S.kw = $('#kw').value; S.sort = $('#sort').value;
+}
+function saveSettings(){ try{ const o = Object.assign({}, S); delete o.count; localStorage.setItem('kumizu-settings', JSON.stringify(o)); }catch(e){} }
+$('#exNo').addEventListener('input', ()=>{ S.ex = $('#exNo').value.trim(); const n=tokenizeEx(S.ex).length; S.k = Math.max(1,n-1); fillSegK(); });
+$('#segK').addEventListener('change', ()=>{ S.k = +$('#segK').value; showFound(); });
+$('#numPrefix').addEventListener('change', e=>{ S.numPrefix = e.target.checked; saveSettings(); render(); });
+function doRegroup(){ readSettings(); if (!S.ex){ toast('図番の例を入れてください', true); return; } runGrouping(); }
+$('#regroup').addEventListener('click', doRegroup);
+$('#regroup2').addEventListener('click', doRegroup);
+$('#count').addEventListener('keydown', e=>{ if (e.key==='Enter') doRegroup(); });
+
+/* ---------- rendering groups ---------- */
+function esc(s){ return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function render(){
+  const wrap = $('#groups'); wrap.innerHTML = '';
+  const opts = groups.map(g=>`<option value="${g.id}">${esc(g.name||'(名前なし)')}</option>`).join('');
+  for (const g of groups){
+    const el = document.createElement('div');
+    el.className = 'group' + (g.out?'':' off') + (g.unassigned?' unassigned':'');
+    el.dataset.gid = g.id;
+    el.innerHTML = `
+      <div class="ghead">
+        ${g.unassigned?'<span class="gno none">—</span>':`<span class="gno" title="${gNo(g)}組目">${gNo(g)}</span>`}
+        <label class="row" style="gap:4px;font-size:12px"><input type="checkbox" class="gout" ${g.out?'checked':''}>出力</label>
+        <input type="text" class="gname" value="${esc(g.name)}" title="保存するPDFのファイル名">
+        <span class="cnt">.pdf / ${g.pageIds.length} 枚${S.numPrefix&&!g.unassigned?`(保存名:${esc(outName(g))}.pdf)`:''}${g.unassigned?'(どの組にも入らなかった図面。部品表に無い・図番が読めない図面です。ドラッグで振り分けてください)':''}</span>
+        <button class="gsave" ${g.pageIds.length?'':'disabled'}>このPDFを保存</button>
+        ${g.pageIds.length?'':'<button class="gdel">グループを消す</button>'}
+      </div>
+      ${bomRow(g)}
+      <div class="pages"></div>`;
+    const pw = el.querySelector('.pages');
+    const bs = bomStatus(g);
+    g.pageIds.forEach((id, i)=>{
+      const p = byId(id);
+      const c = document.createElement('div');
+      const isExtra = bs && bs.items.length && bs.extra.has(id);
+      const isShared = !g.unassigned && groups.filter(x=>x.pageIds.includes(id)).length>1;
+      c.className = 'card' + (id===g.asm?' asm':'') + (isExtra?' extra':''); c.draggable = true; c.dataset.pid = id;
+      c.innerHTML = `
+        ${id===g.asm?'<span class="badge">組図</span>':isExtra?'<span class="badge ex">一覧に無い</span>':isShared?'<span class="badge sh">共通部品</span>':''}<span class="ord">${i+1}</span>
+        <div class="thumb">${p.thumb?`<img src="${p.thumb}" alt="">`:'<span class="hint">表示できません</span>'}</div>
+        <div class="meta">
+          <div class="dn">${esc(p.own||'図番なし')}</div>
+          <div class="nm" title="${esc(p.name)}">${esc(p.name||'—')}</div>
+          <div class="src" title="${esc(p.fileName)} ${p.pi}ページ">${esc(p.fileName)}${files[p.fi].pdfjs.numPages>1?' p'+p.pi:''}</div>
+        </div>
+        <div class="acts">
+          <button class="aStar" title="この図面を組図(先頭)にする">★</button>
+          <button class="aL" title="前へ">◀</button><button class="aR" title="後ろへ">▶</button>
+          <select class="aMove" title="別のグループへ移す"><option value="">移動…</option>${opts}<option value="new">+ 新しいグループ</option></select>
+        </div>`;
+      pw.appendChild(c);
+    });
+    wrap.appendChild(el);
+  }
+  updateSummary();
+}
+function bomRow(g){
+  const bs = bomStatus(g); if (!bs) return '';
+  const src = g.bomList ? `<span class="xlbadge">${g.bomSrc||'Excel'}</span>` : '';
+  if (!bs.items.length) return `<div class="bom"><span class="bomt">部品表${src}</span><span class="hint">この組図からは部品表の図番を読み取れませんでした(手で揃えてください)</span></div>`;
+  const ok = bs.items.filter(x=>x.st==='ok').length, n = bs.items.length;
+  const chip = x => `<span class="chip ${x.st}" title="${x.st==='ok'?'この組に入っています':x.st==='away'?'別の組・未分類にあります(「部品表どおりに揃える」で移せます)':'読み込んだ図面の中にありません'}">${x.st==='ok'?'✓':x.st==='away'?'↪':'✗'} ${esc(x.label)}</span>`;
+  const extra = bs.extra.size ? `<span class="chip extra">一覧に無い図面 ${bs.extra.size} 枚</span>` : '';
+  return `<div class="bom ${ok===n&&!bs.extra.size?'allok':'ng'}"><span class="bomt">部品表${src} ${ok} / ${n}</span>${g.asm?'':'<span class="chip none">組図の図面なし</span>'}${bs.items.map(chip).join('')}${extra}</div>`;
+}
+function updateSummary(){
+  const out = groups.filter(g=>g.out && g.pageIds.length);
+  const un = groups.filter(g=>g.unassigned).reduce((n,g)=>n+g.pageIds.length,0);
+  const gc = groups.filter(g=>!g.unassigned).length, N = +S.count||0;
+  let miss = 0, away = 0, ext = 0;
+  groups.forEach(g=>{ const b = bomStatus(g); if (!b) return; b.items.forEach(x=>{ if (x.st==='none') miss++; if (x.st==='away') away++; }); if (b.items.length) ext += b.extra.size; });
+  $('#summary').innerHTML = `<span>図面 <b>${pages.length}</b> 枚</span><span${N&&N!==gc?' class="mismatch"':''}>組図グループ <b${N&&N!==gc?' class="mismatch"':''}>${gc}</b>${N?` (組数 ${N})`:''}</span><span>保存対象 <b>${out.length}</b> ファイル</span>` + (un?`<span style="color:var(--warn)">未分類 <b style="color:var(--warn)">${un}</b> 枚</span>`:'') + ((miss||away||ext)?`<span style="color:var(--warn)">部品表と合わない:別の組に ${away}/図面なし ${miss}/一覧に無い ${ext}</span>`:(groups.some(g=>bomStatus(g)&&bomStatus(g).items.length)?'<span style="color:var(--accent)">✓ 部品表どおり揃っています</span>':''));
+}
+function G(id){ return groups.find(g=>g.id==id); }
+function groupOfPage(pid){ return groups.find(g=>g.pageIds.includes(pid)); }
+function movePage(pid, toG, beforePid, from){
+  from = from || groupOfPage(pid); if (!from || !toG) return;
+  if (toG.pageIds.includes(pid)){ from.pageIds = from.pageIds.filter(x=>x!==pid); if (from.asm===pid) from.asm=null; return; }
+  from.pageIds = from.pageIds.filter(x=>x!==pid);
+  if (from.asm===pid) from.asm = null;
+  let idx = beforePid ? toG.pageIds.indexOf(beforePid) : -1;
+  if (idx<0) toG.pageIds.push(pid); else toG.pageIds.splice(idx,0,pid);
+  if (toG.asm && toG.pageIds[0]!==toG.asm){ /* keep asm first */ toG.pageIds = [toG.asm, ...toG.pageIds.filter(x=>x!==toG.asm)]; }
+  if (!toG.asm && !toG.unassigned && toG.pageIds.length===1){ toG.asm = pid; if (/^(新しいグループ|グループ\d+)$/.test(toG.name)) toG.name = defaultName(toG); }
+  if (toG.unassigned) toG.asm = null;
+}
+$('#alignBom').addEventListener('click', async ()=>{
+  await ensureTables($('#grpMsg'));
+  const r = alignToBom(); const pr = pruneToBom(); render();
+  if (pr) toast(`一覧表に無い図面 ${pr} 枚を組から外しました`);
+  if (r.none) toast('組図から部品表の図番を読み取れませんでした', true);
+  else toast(r.moved ? `部品表どおりに ${r.moved} 枚を揃えました` + (r.shared?`(共通部品 ${r.shared} 枚は複数の組に入れました)`:'') : 'すでに部品表どおりです');
+});
+function newGroup(){ const g = { id:gid++, key:'', name:'新しいグループ', pageIds:[], asm:null, out:true }; const ui = groups.findIndex(x=>x.unassigned); if (ui<0) groups.push(g); else groups.splice(ui,0,g); return g; }
+$('#newGroup').addEventListener('click', ()=>{ newGroup(); render(); $('#groups').querySelectorAll('.group')[groups.filter(g=>!g.unassigned).length-1].scrollIntoView({behavior:'smooth',block:'center'}); });
+
+const groupsEl = $('#groups');
+groupsEl.addEventListener('click', e=>{
+  const card = e.target.closest('.card'); const gEl = e.target.closest('.group'); if (!gEl) return;
+  const g = G(gEl.dataset.gid);
+  if (e.target.classList.contains('gsave')){ saveGroup(g); return; }
+  if (e.target.classList.contains('gdel')){ groups = groups.filter(x=>x!==g); render(); return; }
+  if (!card) return;
+  const pid = card.dataset.pid;
+  if (e.target.classList.contains('aStar')){
+    if (g.unassigned){ toast('未分類のままでは組図にできません。先にグループへ移してください', true); return; }
+    const wasDefault = g.name === defaultName(g);
+    g.asm = pid; g.pageIds = [pid, ...g.pageIds.filter(x=>x!==pid)];
+    if (wasDefault || /^(新しいグループ)$/.test(g.name)) g.name = defaultName(g);
+    render(); return;
+  }
+  if (e.target.classList.contains('aL') || e.target.classList.contains('aR')){
+    const i = g.pageIds.indexOf(pid), j = i + (e.target.classList.contains('aL')?-1:1);
+    if (j<0 || j>=g.pageIds.length) return;
+    [g.pageIds[i], g.pageIds[j]] = [g.pageIds[j], g.pageIds[i]];
+    if (g.asm && g.pageIds[0]!==g.asm) g.asm = null;
+    render(); return;
+  }
+  if (e.target.closest('.thumb')) openPreview(pid);
+});
+groupsEl.addEventListener('change', e=>{
+  const gEl = e.target.closest('.group'); if (!gEl) return; const g = G(gEl.dataset.gid);
+  if (e.target.classList.contains('gout')){ g.out = e.target.checked; gEl.classList.toggle('off', !g.out); updateSummary(); }
+  if (e.target.classList.contains('aMove')){
+    const v = e.target.value; const pid = e.target.closest('.card').dataset.pid;
+    if (!v) return;
+    const to = v==='new' ? newGroup() : G(v);
+    if (to === g){ e.target.value=''; return; }
+    movePage(pid, to, null, g); render();
+  }
+});
+groupsEl.addEventListener('input', e=>{
+  if (e.target.classList.contains('gname')){ const g = G(e.target.closest('.group').dataset.gid); g.name = e.target.value; }
+});
+groupsEl.addEventListener('focusout', e=>{ if (e.target.classList.contains('gname')) render(); });
+
+/* drag & drop */
+let dragPid = null, dragFrom = null;
+groupsEl.addEventListener('dragstart', e=>{ const c = e.target.closest('.card'); if (!c) return; dragPid = c.dataset.pid; dragFrom = G(c.closest('.group').dataset.gid); c.classList.add('dragging'); e.dataTransfer.effectAllowed='move'; try{e.dataTransfer.setData('text/plain', dragPid);}catch(_){} });
+groupsEl.addEventListener('dragend', e=>{ dragPid = null; groupsEl.querySelectorAll('.dragging,.dropbefore,.over').forEach(x=>x.classList.remove('dragging','dropbefore','over')); });
+groupsEl.addEventListener('dragover', e=>{
+  if (!dragPid) return; const pw = e.target.closest('.group'); if (!pw) return; e.preventDefault();
+  groupsEl.querySelectorAll('.dropbefore,.over').forEach(x=>x.classList.remove('dropbefore','over'));
+  pw.querySelector('.pages').classList.add('over');
+  const c = e.target.closest('.card'); if (c && c.dataset.pid!==dragPid) c.classList.add('dropbefore');
+});
+groupsEl.addEventListener('drop', e=>{
+  if (!dragPid) return; const gEl = e.target.closest('.group'); if (!gEl) return; e.preventDefault();
+  const to = G(gEl.dataset.gid); const c = e.target.closest('.card');
+  const before = c && c.dataset.pid!==dragPid ? c.dataset.pid : null;
+  const from = dragFrom;
+  if (from === to){
+    to.pageIds = to.pageIds.filter(x=>x!==dragPid);
+    const i = before ? to.pageIds.indexOf(before) : -1;
+    if (i<0) to.pageIds.push(dragPid); else to.pageIds.splice(i,0,dragPid);
+    if (to.asm && to.pageIds[0]!==to.asm) to.asm = null;
+  } else movePage(dragPid, to, before, from);
+  dragPid = null; render();
+});
+
+/* ---------- preview ---------- */
+let mPid = null, mScale = 1;
+async function openPreview(pid){ mPid = pid; mScale = 0; $('#modal').classList.add('on'); await drawPreview(); }
+async function drawPreview(){
+  const p = byId(mPid); const page = await files[p.fi].pdfjs.getPage(p.pi);
+  const vp0 = page.getViewport({scale:1});
+  if (!mScale) mScale = Math.min((window.innerWidth*0.9)/vp0.width, (window.innerHeight*0.72)/vp0.height);
+  const dpr = window.devicePixelRatio||1;
+  const vp = page.getViewport({scale:mScale*dpr});
+  const c = $('#mCanvas'); c.width = vp.width; c.height = vp.height; c.style.width = (vp.width/dpr)+'px'; c.style.height=(vp.height/dpr)+'px';
+  const ctx = c.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,c.width,c.height);
+  await page.render({canvasContext:ctx, viewport:vp}).promise;
+  $('#mTitle').textContent = `${p.own||'図番なし'}  ${p.name||''}  (${p.fileName} ${p.pi}ページ)`;
+  $('#mText').textContent = (p.ocrLines && p.ocrLines.length ? '画像から読み取った文字(OCR):\n' + p.ocrLines.map(l=>l.s).join('\n') + '\n\n' : '') + (p.text ? '読み取った文字:\n'+p.text : '(この図面からは文字が読み取れませんでした。スキャン画像の図面はファイル名で判定するか、手で振り分けてください)');
+}
+$('#mClose').addEventListener('click', ()=>$('#modal').classList.remove('on'));
+$('#modal').addEventListener('click', e=>{ if (e.target.id==='modal') $('#modal').classList.remove('on'); });
+$('#mZoomIn').addEventListener('click', ()=>{ mScale*=1.4; drawPreview(); });
+$('#mZoomOut').addEventListener('click', ()=>{ mScale/=1.4; drawPreview(); });
+document.addEventListener('keydown', e=>{ if (e.key==='Escape') $('#modal').classList.remove('on'); });
+
+/* ---------- output ---------- */
+const libDocs = new Map();
+async function libDoc(fi){
+  if (!libDocs.has(fi)) libDocs.set(fi, await PDFLib.PDFDocument.load(files[fi].bytes, { ignoreEncryption:true }));
+  return libDocs.get(fi);
+}
+async function buildPdf(g){
+  const out = await PDFLib.PDFDocument.create();
+  for (const pid of g.pageIds){
+    const p = byId(pid); const src = await libDoc(p.fi);
+    const [cp] = await out.copyPages(src, [p.pi-1]); out.addPage(cp);
+  }
+  out.setTitle(g.name||''); out.setCreator('バラ図一括登録アプリ');
+  return new Blob([await out.save()], {type:'application/pdf'});
+}
+function gNo(g){ return groups.filter(x=>!x.unassigned).indexOf(g) + 1; }
+function outName(g){
+  const base = safeName(g.name);
+  if (!S.numPrefix || g.unassigned) return base;
+  const w = Math.max(2, String(groups.filter(x=>!x.unassigned).length).length);
+  return String(gNo(g)).padStart(w,'0') + '_' + base;
+}
+/* characters that Windows (Shift_JIS) cannot show in a ZIP are replaced with _ */
+function sjisSafe(s){
+  if (!window.Encoding) return s;
+  return [...s].map(ch=>{
+    const back = Encoding.codeToString(Encoding.convert(Encoding.convert(Encoding.stringToCode(ch), {to:'SJIS', from:'UNICODE'}), {to:'UNICODE', from:'SJIS'}));
+    return back === ch ? ch : '_';
+  }).join('');
+}
+function safeName(s){ s = cleanText(s||'', '保存名') || ''; s = (s||'').replace(/[\\/:*?"<>|\r\n\t]/g,'_').replace(/\s+/g,' ').trim(); return (s||'組図').slice(0,120); }
+async function saveGroup(g){
+  if (!g.pageIds.length) return;
+  try{ toast('PDFを作っています…'); const b = await buildPdf(g); await saveFile(outName(g)+'.pdf', b); setStep(3); }
+  catch(e){ console.error(e); toast('PDFを作れませんでした:'+e.message, true); }
+}
+$('#saveZip').addEventListener('click', async ()=>{
+  const list = groups.filter(g=>g.out && g.pageIds.length);
+  if (!list.length){ toast('保存対象のグループがありません', true); return; }
+  const btn = $('#saveZip'); btn.disabled = true;
+  try{
+    const zip = new JSZip(); const used = new Map();
+    for (let i=0;i<list.length;i++){
+      btn.textContent = `PDFを作成中… ${i+1} / ${list.length}`;
+      let n = outName(list[i]); const c = used.get(n)||0; used.set(n,c+1); if (c) n += `(${c+1})`;
+      zip.file(sjisSafe(n)+'.pdf', await buildPdf(list[i]));
+    }
+    btn.textContent = 'ZIPにまとめています…';
+    const opt = { type:'blob', compression:'STORE' };
+    if (window.Encoding) opt.encodeFileName = name => new Uint8Array(Encoding.convert(Encoding.stringToCode(name), { to:'SJIS', from:'UNICODE' }));
+    const blob = await zip.generateAsync(opt);
+    const d = new Date(); const stamp = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+    await saveFile(`バラ図一括登録_${stamp}.zip`, blob);
+    setStep(3);
+  }catch(e){ console.error(e); toast('保存できませんでした:'+e.message, true); }
+  btn.disabled = false; btn.textContent = 'すべての組図PDFをZIPで保存';
+});
+
+/* ---------- parts list ⇄ Excel ---------- */
+function bomRows(a){
+  const tb = findTable(a);
+  if (tb) return tb.rows.map(r=>{ const k = nz(r.dn); const pg = pages.find(p=>[...pageKeys(p)].some(x=>keyMatch(x,k))); return Object.assign({}, r, { name: r.name || (pg && pg.name) || '', has: pg ? 'あり' : 'なし' }); });
+  return bomRowsText(a);
+}
+function bomRowsText(a){
+  // one row per drawing number found in the assembly drawing (except its own number)
+  const re = buildRegex(); const own = nz(a.own); const seen = new Set(); const rows = [];
+  for (const line of a.lines){
+    if (NO_LABEL.test(line) && a.own && nz(line).includes(own)) continue;       // title block
+    const toks = [...(re ? matchesIn(line, re) : []), ...candidateTokens(line)];
+    for (const t of toks){
+      const k = nz(t); if (!k || k===own || seen.has(k)) continue;
+      if (re){ re.lastIndex = 0; if (!re.test(t) && !pages.some(p=>[...pageKeys(p)].some(x=>keyMatch(x,k)))) continue; }
+      seen.add(k);
+      const i = line.indexOf(t);
+      const before = line.slice(0, i).trim(), after = line.slice(i + t.length).trim();
+      const no = (before.match(/^(\d{1,3})\b/)||[])[1] || '';
+      let qty = '', name = after;
+      const qm = after.match(/^(.*?)\s+(\d{1,4})\s*(個|枚|本|ヶ|式)?$/); if (qm){ name = qm[1]; qty = qm[2]; }
+      name = name.split(/\s{2,}/)[0].trim();
+      if (isGarbled(name)) name = '';
+      const pg = pages.find(p=>[...pageKeys(p)].some(x=>keyMatch(x,k)));
+      rows.push({ no, dn: normNo(t), name: name || (pg && pg.name) || '', qty, has: pg ? 'あり' : 'なし' });
+    }
+  }
+  return rows;
+}
+function buildBomAoa(hint){
+  const gs = groups.filter(g=>!g.unassigned);
+  const aoa = [['組No','組図 図番','組図 品名','No','図番','品名','材質','板厚','数量','備考','図面']];
+  const per = [];
+  gs.forEach((g, gi)=>{
+    const a = g.asm ? byId(g.asm) : null;
+    let asmNo = a ? (a.own||'') : (g.key||'');
+    if (!asmNo || aoa.some(r=>r[1]===asmNo && r[0]!==gi+1)) asmNo = (asmNo||'組') + '(' + (gi+1) + '組目)';
+    if (hint && a) hint.set(asmNo, a.id);
+    const asmName = a ? (a.name||'') : '';
+    let rows = g.bomList ? g.bomList.map(it=>({ no:it.no||'', dn:it.label, name:it.name||'', mat:it.mat||'', thk:it.thk||'', qty:it.qty||'', note:it.note||'', has: pages.some(p=>[...pageKeys(p)].some(x=>keyMatch(x,it.key)))?'あり':'なし' })) : (a ? bomRows(a) : []);
+    if (!rows.length) rows = [{ no:'', dn:'', name:'(部品表を読み取れませんでした。ここに図番を入力してください)', qty:'', has:'' }];
+    const num = v => /^\d+$/.test(String(v)) ? +v : v;
+    rows.forEach(r=>aoa.push([gi+1, asmNo, asmName, num(r.no), r.dn, r.name, r.mat||'', r.thk||'', num(r.qty), r.note||'', r.has]));
+    per.push({ gi, asmNo, asmName, rows, table: a ? findTable(a) : null });
+  });
+  return { aoa, count: gs.length, per };
+}
+async function withBusy(btn, fn){ const t = btn.textContent; btn.disabled = true; btn.textContent = '読み取り中…'; try { await fn(); } finally { btn.disabled = false; btn.textContent = t; } }
+$('#xlApply').addEventListener('click', ()=>withBusy($('#xlApply'), async ()=>{
+  await ensureTables();
+  const hint = new Map();
+  const { aoa } = buildBomAoa(hint);
+  if (aoa.length < 2){ toast('組がありません。先に仕分けしてください', true); return; }
+  importBom(aoa, null, hint, '組図の部品表');
+}));
+$('#xlExport').addEventListener('click', ()=>withBusy($('#xlExport'), async ()=>{
+  if (!window.XLSX){ toast('Excelの部品が読み込めませんでした。ページを開き直してください', true); return; }
+  await ensureTables();
+  const { aoa, count, per } = buildBomAoa();
+  const gs = { length: count };
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [{wch:6},{wch:16},{wch:22},{wch:5},{wch:18},{wch:24},{wch:10},{wch:6},{wch:6},{wch:14},{wch:6}];
+  ws['!autofilter'] = { ref: 'A1:K' + aoa.length };
+  const help = XLSX.utils.aoa_to_sheet([
+    ['部品表の直し方'],[''],
+    ['1. 「部品表」シートの1行が、組図に入れる図面1枚です。'],
+    ['2. 「組図 図番」が同じ行が1つの組になります。組図の図番と品名は、その組のすべての行に書いてください。'],
+    ['3. 「図番」に、その組に入れる部品図の図番を書きます。足りない図面は行を追加、いらない行は削除してください。'],
+    ['4. 共通部品は、入れたいすべての組に行を作ってください(同じ図面が複数のPDFに入ります)。'],
+    ['5. 「図面」列は書き出した時点で図面が見つかったか(あり/なし)の目安です。取り込み時には使いません。'],
+    ['   「1組_〇〇」などのシートは、組図の右上の一覧表を組ごとに写したものです(確認用。取り込みでは「部品表」シートを使います)。'],
+    ['6. 「未分類の図面」シートは、どの組にも入らなかった図面の一覧です。「入れる組図 図番」に組図の図番を書くと、その組に入ります(複数の組はカンマ区切り)。'],
+    ['7. 保存したら、アプリの「Excelを取り込んで揃える」でこのファイルを選んでください。'],
+  ]);
+  help['!cols'] = [{wch:100}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, '部品表');
+  // one sheet per assembly: the list table as it is on the drawing
+  const usedNames = new Set(['部品表','未分類の図面','説明']);
+  for (const g of per){
+    const t = [['組図 図番', g.asmNo, '組図 品名', g.asmName], [g.table ? (g.table.ocr ? '組図の一覧表を画像から読み取り(OCR)。読み間違いがないか確認してください' : '組図の右上の一覧表から読み取り') : '一覧表が見つからないため、図面の文字から読み取り'], [],
+               ['No','図番','品名','材質','板厚','数量','備考','図面']];
+    const num = v => /^\d+$/.test(String(v)) ? +v : v;
+    g.rows.forEach(r=>t.push([num(r.no), r.dn, r.name, r.mat||'', r.thk||'', num(r.qty), r.note||'', r.has]));
+    const w = XLSX.utils.aoa_to_sheet(t);
+    w['!cols'] = [{wch:6},{wch:18},{wch:24},{wch:10},{wch:6},{wch:6},{wch:14},{wch:6}];
+    let nm = `${g.gi+1}組_${g.asmNo}`.replace(/[\[\]:*?\/\\]/g,'_').slice(0,31), n = nm, c = 2;
+    while (usedNames.has(n)) n = nm.slice(0,28) + '(' + (c++) + ')';
+    usedNames.add(n);
+    XLSX.utils.book_append_sheet(wb, w, n);
+  }
+  // drawings that are in no group yet: the user can write which assembly they belong to
+  const un = groups.filter(g=>g.unassigned).flatMap(g=>g.pageIds).map(byId);
+  const ua = [['ファイル名','ページ','読み取った図番','品名','入れる組図 図番(ここに入力)']];
+  un.forEach(p=>ua.push([p.fileName, p.pi, p.own||'(読めない)', p.name||'', '']));
+  if (un.length === 0) ua.push(['(未分類の図面はありません)','','','','']);
+  const ws2 = XLSX.utils.aoa_to_sheet(ua);
+  ws2['!cols'] = [{wch:34},{wch:6},{wch:18},{wch:22},{wch:26}];
+  XLSX.utils.book_append_sheet(wb, ws2, '未分類の図面');
+  XLSX.utils.book_append_sheet(wb, help, '説明');
+  const buf = XLSX.write(wb, { bookType:'xlsx', type:'array' });
+  const d = new Date(); const stamp = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+  await saveFile(`部品表_${stamp}.xlsx`, new Blob([buf], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  $('#xlMsg').textContent = `${gs.length} 組・${aoa.length-1} 行の部品表を書き出しました。Excelで確認・修正してから「Excelを取り込んで揃える」で取り込んでください。`;
+}));
+$('#xlImport').addEventListener('click', ()=>$('#xlIn').click());
+$('#xlIn').addEventListener('change', async e=>{
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  if (!window.XLSX){ toast('Excelの部品が読み込めませんでした。ページを開き直してください', true); return; }
+  try{
+    const wb = XLSX.read(new Uint8Array(await f.arrayBuffer()), { type:'array' });
+    const sh = wb.Sheets['部品表'] || wb.Sheets[wb.SheetNames[0]];
+    const aoa = XLSX.utils.sheet_to_json(sh, { header:1, defval:'', raw:false });
+    const sh2 = wb.Sheets['未分類の図面'];
+    importBom(aoa, sh2 ? XLSX.utils.sheet_to_json(sh2, { header:1, defval:'', raw:false }) : null);
+  }catch(err){ console.error(err); toast('Excelを読み込めませんでした:'+err.message, true); }
+});
+function importBom(aoa, extraAoa, asmHint, label){
+  const T = v => String(v==null?'':v).normalize('NFKC').trim();
+  // find the header row
+  let hr = aoa.findIndex(r=>r.some(c=>/組図/.test(T(c))) && r.some(c=>/^図番$|^部品図番$|^部品 図番$/.test(T(c).replace(/\s/g,''))));
+  let col = { gno:0, ano:1, aname:2, no:3, dn:4, name:5, qty:6 };
+  if (hr >= 0){
+    const h = aoa[hr].map(c=>T(c).replace(/\s/g,''));
+    const find = (f) => h.findIndex(f);
+    col = {
+      gno: find(x=>/^組No|^組番号|^組$/.test(x)),
+      ano: find(x=>/組図/.test(x) && /図番|番号/.test(x)),
+      aname: find(x=>/組図/.test(x) && /品名|名称/.test(x)),
+      no: find(x=>/^No\.?$|^番号$|^項番$/.test(x)),
+      dn: find(x=>!/組図/.test(x) && /図番|部品番号/.test(x)),
+      name: find(x=>!/組図/.test(x) && /品名|名称|部品名/.test(x)),
+      qty: find(x=>/数量|員数|個数/.test(x)),
+      mat: find(x=>/材質|材料/.test(x)), thk: find(x=>/板厚/.test(x)), note: find(x=>/備考/.test(x)),
+    };
+  } else hr = -1;
+  if (col.ano < 0 || col.dn < 0){ toast('Excelに「組図 図番」と「図番」の列が見つかりません。書き出したExcelの形のまま使ってください', true); return; }
+  const order = [], map = new Map();
+  let lastA = '', lastName = '';
+  for (let i=hr+1;i<aoa.length;i++){
+    const r = aoa[i]; if (!r) continue;
+    let ano = T(r[col.ano]), aname = col.aname>=0 ? T(r[col.aname]) : '';
+    if (!ano){ ano = lastA; if (!aname) aname = lastName; }           // blank = same as above (merged cells)
+    if (!ano) continue;
+    lastA = ano; if (aname) lastName = aname;
+    if (!map.has(ano)){ map.set(ano, { ano, aname, items:[] }); order.push(ano); }
+    const e = map.get(ano); if (aname && !e.aname) e.aname = aname;
+    const dn = T(r[col.dn]); if (!dn || /^\(/.test(dn)) continue;
+    const k = nz(dn); if (e.items.some(x=>x.key===k)) continue;
+    e.items.push({ label: dn, key: k, fits: true, no: col.no>=0?T(r[col.no]):'', name: col.name>=0?T(r[col.name]):'', qty: col.qty>=0?T(r[col.qty]):'', mat: col.mat>=0?T(r[col.mat]):'', thk: col.thk>=0?T(r[col.thk]):'', note: col.note>=0?T(r[col.note]):'' });
+  }
+  if (!order.length){ toast('Excelに部品表の行がありませんでした', true); return; }
+  // build groups exactly as written in Excel
+  const findPage = no => {
+    if (asmHint && asmHint.has(no)) return byId(asmHint.get(no));
+    const k = nz(no);
+    const c = pages.filter(p=>p.own && nz(p.own)===k);
+    const c2 = c.length ? c : pages.filter(p=>[...pageKeys(p)].some(x=>keyMatch(x,k)));
+    return c2.find(p=>p.isAsmKw) || c2.slice().sort((a,b)=>asmUseful(b)-asmUseful(a))[0];
+  };
+  const used = new Set(); const newGroups = []; let missing = 0, noAsm = 0;
+  const asmPages = new Set(order.map(findPage).filter(Boolean).map(p=>p.id));
+  const allKeys = [...new Set(order.flatMap(a=>map.get(a).items.map(it=>it.key)))];
+  const ntext = p => (p._nzt = p._nzt || nz(p.text));
+  const nfile = p => (p._nzf = p._nzf || nz(p.fileName.replace(/\.pdf$/i,'')));
+  // 1) number read from the drawing  2) number inside the file name  3) number written in the drawing (not a parts list)
+  const findParts = (key, skip) => {
+    let ps = pages.filter(p=>!skip.has(p.id) && [...pageKeys(p)].some(x=>keyMatch(x, key)));
+    if (!ps.length && key.length>=4) ps = pages.filter(p=>!skip.has(p.id) && nfile(p).includes(key));
+    if (!ps.length && key.length>=4) ps = pages.filter(p=>!skip.has(p.id) && !asmPages.has(p.id) && ntext(p).includes(key) && allKeys.filter(k=>k.length>=4 && ntext(p).includes(k)).length < 3);
+    return ps;
+  };
+  for (const ano of order){
+    const e = map.get(ano);
+    const a = findPage(ano);
+    const g = { id:gid++, key:ano, name: e.aname ? `${ano}_${e.aname}` : ano, pageIds:[], asm: a ? a.id : null, out:true, bomList: e.items, hits: new Map(), bomSrc: label ? '組図' : 'Excel' };
+    if (a){ g.pageIds.push(a.id); used.add(a.id); } else noAsm++;
+    for (const it of e.items){
+      const ps = findParts(it.key, new Set([g.asm, ...asmPages].filter(Boolean)));
+      if (!ps.length){ missing++; continue; }
+      ps.forEach(p=>{ (p._hit = p._hit || new Set()).add(it.key); if (!g.hits.has(p.id)) g.hits.set(p.id, new Set()); g.hits.get(p.id).add(it.key); });
+      for (const p of ps) if (!g.pageIds.includes(p.id)){ g.pageIds.push(p.id); used.add(p.id); }
+    }
+    newGroups.push(g);
+  }
+  // keep the order written in Excel for the parts
+  newGroups.forEach(g=>{
+    const pos = id => { const p = byId(id); const i = g.bomList.findIndex(it=>(p._hit&&p._hit.has(it.key)) || [...pageKeys(p)].some(x=>keyMatch(x,it.key))); return i<0 ? 9999 : i; };
+    g.pageIds.sort((x,y)=> x===g.asm ? -1 : y===g.asm ? 1 : pos(x)-pos(y));
+  });
+  // sheet 「未分類の図面」: drawings the user assigned by hand
+  let manual = 0;
+  if (extraAoa && extraAoa.length > 1){
+    const T = v => String(v==null?'':v).normalize('NFKC').trim();
+    const h = extraAoa[0].map(c=>T(c).replace(/\s/g,''));
+    const cf = h.findIndex(x=>/ファイル/.test(x)), cp = h.findIndex(x=>/ページ/.test(x)), ca = h.findIndex(x=>/入れる/.test(x));
+    if (cf>=0 && ca>=0){
+      for (const r of extraAoa.slice(1)){
+        const to = T(r[ca]); if (!to) continue;
+        const fn = T(r[cf]), pn = cp>=0 ? (parseInt(T(r[cp]),10)||1) : 1;
+        const p = pages.find(x=>x.fileName.normalize('NFKC')===fn && x.pi===pn); if (!p) continue;
+        for (const one of to.split(/[,、,\s]+/).filter(Boolean)){
+          let g = newGroups.find(x=>nz(x.key)===nz(one));
+          if (!g){ g = { id:gid++, key:one, name:one, pageIds:[], asm:null, out:true, bomList:[] }; newGroups.push(g); }
+          if (!g.pageIds.includes(p.id)){ g.pageIds.push(p.id); used.add(p.id); manual++; }
+        }
+      }
+    }
+  }
+  pages.forEach(p=>{ delete p._hit; });
+  const rest = pages.filter(p=>!used.has(p.id)).map(p=>p.id);
+  const nG = newGroups.length;
+  groups = newGroups.slice();
+  if (rest.length) groups.push({ id:gid++, key:'', name:'未分類', pageIds:rest, asm:null, out:false, unassigned:true });
+  S.count = nG; $('#count').value = nG;
+  render(); setStep(2);
+  const msg = `${label||'Excelの部品表'}どおりに ${nG} 組に揃えました` + (manual?`(「未分類の図面」シートから ${manual} 枚)`:'') + (missing?`。図面が見つからない図番 ${missing} 件`:'') + (noAsm?`。組図の図面が見つからない組 ${noAsm} 件`:'') + (rest.length?`。どの組にも入らない図面 ${rest.length} 枚(未分類)`:'');
+  $('#xlMsg').textContent = msg; toast(msg, !!(missing||noAsm), 9000);
+}
+
+/* ③ まとめて仕分ける・④ Excel部品表: kept in the code, switched off for now (set true to bring them back) */
+const LEGACY = false;
+/* ---------- 組図を選んで1組ずつまとめる ---------- */
+const PK = { pid:null, rows:[], busy:false, done:[] };   // done: assemblies already gathered, shown above the current one
+function pageLabel(p){ return p.fileName.replace(/\.pdf$/i,'') + (files[p.fi].pdfjs.numPages > 1 ? ' p' + p.pi : ''); }
+function looksAsm(p){ return p.isAsmKw || p.isParent || (p.own && pages.some(q=>q.own && q.own !== p.own && q.own.startsWith(p.own + '-'))) || !!findTableIn(p, p.lineObjs); }
+function renderPickGrid(){
+  if (!pages.length) return;
+  $('#pickPanel').classList.remove('hidden');
+  const f = nz($('#pickFilter').value), asmOnly = $('#pickAsmOnly').checked;
+  let list = pages.filter(p=>!f || nz(p.own||'').includes(f) || nz(p.fileName).includes(f));
+  const asmList = list.filter(looksAsm);
+  if (asmOnly && asmList.length) list = asmList;
+  $('#pickCount').textContent = `${list.length} 枚を表示(全 ${pages.length} 枚)` + (asmOnly && !asmList.length ? '。組図らしい図面が見つからないので全部表示しています' : '');
+  $('#pickGrid').innerHTML = list.map(p=>`
+    <div class="pcard${p.id===PK.pid?' sel':''}" data-pid="${p.id}">
+      <div class="thumb">${p.thumb?`<img src="${p.thumb}" alt="">`:''}</div>
+      <div class="meta"><div class="dn">${esc(p.own||'図番なし')}</div><div class="src" title="${esc(p.fileName)}">${esc(pageLabel(p))}</div></div>
+    </div>`).join('');
+}
+$('#pickFilter').addEventListener('input', renderPickGrid);
+$('#pickAsmOnly').addEventListener('change', renderPickGrid);
+$('#pickGrid').addEventListener('click', e=>{ const c = e.target.closest('.pcard'); if (c) selectAsm(c.dataset.pid); });
+
+const LINK = new Map();   // part number → page ids the user said are that part's drawing
+function partsFor(dn, aid){
+  aid = aid || PK.pid;
+  const k = nz(dn); if (!k) return [];
+  const linked = (LINK.get(k)||[]).map(byId).filter(Boolean);
+  if (linked.length) return linked;
+  const hits = pages.filter(p=>p.id!==aid && p.own && (nz(p.own)===k || keyMatch(nz(p.own), k)));
+  const exact = hits.filter(p=>nz(p.own)===k);
+  const use = exact.length ? exact : hits;
+  // the same drawing loaded twice: use it once
+  const seen = new Set(); return use.filter(p=>{ const x = nz(p.own); if (seen.has(x)) return false; seen.add(x); return true; });
+}
+/* review store: what each assembly's list is (as read, then as corrected by hand) */
+const REVIEW = new Map();  // pid → { rows:[{no,dn,name}], checked, ocr, read }
+async function readRows(p, say, force){
+  if (!force && REVIEW.has(p.id)) return REVIEW.get(p.id);
+  if (force){ p.ocrDone = false; p.ocrLines = null; p.ocrParts = null; p.tableFix = null; p.tableExtra = null; p._table = undefined; }
+  if (!findTableIn(p, p.lineObjs) && !p.ocrDone && ($('#useOcr').checked || $('#ocrTitle').checked)) await ocrListOf(p, say);
+  const t = findTable(p);
+  const rows = t ? t.rows.map(r=>({ no: /^\d{1,3}$/.test(r.no||'') ? r.no : '', dn:r.dn, name: cleanText(r.name||'', '一覧表の品名') })) : [];
+  if (rows.length && rows.every(r=>!r.no)) rows.forEach((r,i)=>r.no = String(i+1));
+  const e = { rows, checked:false, ocr: !!(t && t.ocr), read: !!t };
+  REVIEW.set(p.id, e);
+  return e;
+}
+function revStat(p){
+  const e = REVIEW.get(p.id); if (!e) return null;
+  const rows = e.rows.filter(r=>r.dn);
+  const found = rows.filter(r=>partsFor(r.dn, p.id).length).length;
+  return { rows: rows.length, found, miss: rows.length - found, missRows: rows.filter(r=>!partsFor(r.dn, p.id).length), checked: e.checked, read: e.read };
+}
+function renderRev(){
+  const L = pickList(); if (!L.length) return;
+  let read = 0, okc = 0, chk = 0, ngc = 0;
+  $('#revRows').innerHTML = L.map((p,i)=>{
+    const st = revStat(p);
+    if (st){ read++; if (st.checked) chk++; if (st.rows && !st.miss) okc++; else ngc++; }
+    const state = !st ? '<span class="yet">未読み取り</span>' : !st.rows ? '<span class="ng">⚠ 一覧表を読めない</span>' : st.miss ? `<span class="ng">⚠ ${st.miss} 点不足</span>` : '<span class="ok">✓ そろった</span>';
+    return `<tr class="r${p.id===PK.pid?' cur':''}" data-pid="${p.id}"><td>${i+1}</td><td><b>${esc(p.own||pageLabel(p))}</b></td><td><input type="text" class="revNm" value="${esc(p.name||'')}" placeholder="品名を入力" title="文字化けしていたら、ここで直せます"></td>`
+      + `<td>${st ? st.rows + ' 行' : '—'}</td><td>${st ? st.found : '—'}</td><td>${st && st.miss ? '<span class="ng">' + st.missRows.map(r=>esc(r.dn)).join(', ') + '</span>' : (st ? '0' : '—')}</td>`
+      + `<td>${state}</td><td><input type="checkbox" class="revChk" ${st && st.checked ? 'checked' : ''} ${st ? '' : 'disabled'}></td></tr>`;
+  }).join('');
+  $('#revSum').textContent = `全 ${L.length} 組:読み取り済み ${read}・そろった ${okc}・不足あり ${ngc}・確認済み ${chk}`;
+}
+$('#revRows').addEventListener('click', e=>{
+  const tr = e.target.closest('tr.r'); if (!tr) return;
+  if (e.target.classList.contains('revNm')) return;                    // typing a name: do not open the assembly
+  if (e.target.classList.contains('revChk')){ const r = REVIEW.get(tr.dataset.pid); if (r){ r.checked = e.target.checked; if (tr.dataset.pid === PK.pid) $('#pkChecked').checked = r.checked; renderRev(); } return; }
+  selectAsm(tr.dataset.pid);
+});
+$('#revRows').addEventListener('change', e=>{
+  if (!e.target.classList.contains('revNm')) return;
+  const p = byId(e.target.closest('tr.r').dataset.pid); if (!p) return;
+  p.name = e.target.value.trim(); p.nameEdited = true;
+  if (p.id === PK.pid){ $('#pkTitle').textContent = `${p.own||'図番なし'}  ${p.name||''}(${pageLabel(p)})`; $('#pkName').value = safeName(p.own ? `${p.own}${p.name ? '_' + p.name : ''}` : pageLabel(p)); }
+  const ent = REVIEW.get(p.id); if (ent) ent.fname = null;
+  renderStack(); toast('品名を直しました');
+});
+$('#pkChecked').addEventListener('change', e=>{ const r = REVIEW.get(PK.pid); if (r){ r.checked = e.target.checked; renderRev(); } });
+$('#revRead').addEventListener('click', async ()=>{
+  if (PK.busy){ toast('読み取り中です。終わるまでお待ちください', true); return; }
+  const L = pickList(); const btn = $('#revRead'); btn.disabled = true; PK.busy = true;
+  try{
+    for (let i=0;i<L.length;i++){
+      const p = L[i]; if (REVIEW.has(p.id)) continue;
+      await readRows(p, t => { $('#revSum').textContent = `${i+1} / ${L.length}(${p.own||''}):${t}…`; });
+      renderRev();
+    }
+  }catch(e){ console.error(e); toast('読み取りでエラーになりました:' + (e && e.message || e), true); }
+  PK.busy = false; btn.disabled = false; renderRev();
+  const ng = L.map(revStat).filter(x=>x && (x.miss || !x.rows)).length;
+  toast(ng ? `全 ${L.length} 組を読み取りました。不足のある組が ${ng} 組あります(表の⚠を確認してください)` : `全 ${L.length} 組を読み取りました。すべてそろっています`, !!ng, 8000);
+});
+async function selectAsm(pid, force){
+  if (PK.busy) { toast('一覧表を読み取り中です。終わるまでお待ちください', true); return; }
+  const p = byId(pid); if (!p) return;
+  if (PK.pid && PK.pid !== pid) stackAdd(PK.pid);
+  if (PK.done.includes(pid)){ PK.done = PK.done.filter(x=>x!==pid); renderStack(); }
+  PK.pid = pid; PK.rows = [];
+  renderPickGrid();
+  $('#pickWork').classList.remove('hidden');
+  $('#pkTitle').textContent = `${p.own||'図番なし'}  ${p.name||''}(${pageLabel(p)})`;
+  $('#pkName').value = (REVIEW.get(pid) && REVIEW.get(pid).fname) || safeName(p.own ? `${p.own}${p.name ? '_' + p.name : ''}` : pageLabel(p));
+  drawPk(p);
+  renderPk();
+  $('#pickWork').scrollIntoView({ behavior:'smooth', block:'start' });
+  PK.busy = true;
+  const say = t => { $('#pkMsg').textContent = t + '…(1枚10〜30秒ほどかかります)'; };
+  try{
+    const e = await readRows(p, say, force);
+    PK.rows = e.rows;                                   // the same array: corrections are kept per assembly
+    $('#pkChecked').checked = e.checked;
+    $('#pkMsg').textContent = (()=>{ const L = pickList(); const i = L.findIndex(q=>q.id===PK.pid); return i>=0 ? `${i+1}個目 / ${L.length}:` : ''; })() + (e.read ? `一覧表から ${PK.rows.length} 行を読み取りました` + (e.ocr ? '(画像から読み取り)' : '') + '。違うところは「部品図番」を直してください'
+                                : '一覧表を読み取れませんでした。「+ 行を追加」で部品図番を入力してください。');
+  }catch(e){
+    console.error(e);
+    $('#pkMsg').textContent = '一覧表の読み取りでエラーになりました:' + (e && e.message || e);
+  }
+  PK.busy = false;
+  renderPk();
+}
+async function drawPk(p){
+  const page = await files[p.fi].pdfjs.getPage(p.pi);
+  const vp0 = page.getViewport({ scale:1 });
+  const vp = page.getViewport({ scale: 900 / vp0.width });
+  const c = $('#pkCanvas'); c.width = vp.width; c.height = vp.height;
+  const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0,0,c.width,c.height);
+  await page.render({ canvasContext: ctx, viewport: vp }).promise;
+}
+$('#pkCanvas').addEventListener('click', ()=>{ if (PK.pid) openPreview(PK.pid); });
+function renderPk(){
+  renderRev(); renderStack();
+  const body = $('#pkRows');
+  if (!PK.rows.length){ body.innerHTML = `<tr><td colspan="5" class="hint">${PK.busy ? '読み取り中…' : '行がありません'}</td></tr>`; }
+  else body.innerHTML = PK.rows.map((r,i)=>{
+    const ps = partsFor(r.dn);
+    const st = ps.length ? `<span class="st ok">✓ ${esc(pageLabel(ps[0]))}</span>` : `<span class="st ng">✗ 図面なし</span> <button class="addDwg" data-pid="${PK.pid}" data-i="${i}" title="この部品の図面PDFを選んで追加します">+ 図面を入れる</button>`;
+    const name = r.name || (ps[0] && files[ps[0].fi].pdfjs.numPages === 1 ? ps[0].name : '') || '';
+    return `<tr data-i="${i}"><td><input type="text" class="pkNo" value="${esc(r.no)}" style="width:44px"></td>
+      <td><input type="text" class="pkDn" value="${esc(r.dn)}"></td><td><input type="text" class="pkNm" value="${esc(name)}" placeholder="品名" title="文字化けしていたら、ここで直せます"></td><td>${st}</td>
+      <td><button class="pkDel" title="この行を消す">×</button></td></tr>`;
+  }).join('');
+  // pages in output order
+  const a = byId(PK.pid); const out = outPagesPk();
+  const ok = PK.rows.filter(r=>partsFor(r.dn).length).length;
+  $('#pkPages').innerHTML = out.map((p,i)=>`
+    <div class="card${p===a?' asm':''}"><span class="ord">${i+1}</span>${p===a?'<span class="badge">組図</span>':''}
+      <div class="thumb">${p.thumb?`<img src="${p.thumb}" alt="">`:''}</div>
+      <div class="meta"><div class="dn">${esc(p.own||'図番なし')}</div><div class="src">${esc(pageLabel(p))}</div></div></div>`).join('');
+  $('#pkSave').textContent = `この組をPDFで保存(${out.length} 枚)`;
+  const miss = PK.busy ? [] : missingRows(), warn = $('#pkWarn');
+  if (miss.length){
+    warn.innerHTML = `⚠ <b>一覧表に載っているのに、図面が見つからない部品が ${miss.length} 点あります。</b><br>`
+      + miss.map(r=>`<code>符号${esc(r.no)}:${esc(r.dn)}</code>`).join('')
+      + '<br>このまま保存すると、この部品はPDFに入りません(ファイル名の最後に「' + MISS_TAG + '」が付きます)。図面を追加で読み込むか、部品図番が読み間違いでないか確かめてください。'
+      + `<div style="margin-top:8px"><button class="primary addDwg" data-pid="${PK.pid}">+ 足りない図面を追加する(PDFを選ぶ)</button> <span class="hint">1つずつ入れるときは、表の「+ 図面を入れる」を押します</span></div>`;
+    warn.classList.remove('hidden');
+  } else warn.classList.add('hidden');
+  $('#pkSave').disabled = !PK.pid || PK.busy;
+  $('#pkToEst').disabled = !PK.pid || PK.busy;
+  { const L = pickList(); const i = L.findIndex(p=>p.id===PK.pid); $('#pkNext').textContent = i>=0 && i < L.length-1 ? `次の組図へ ▶(${i+2} / ${L.length}:${L[i+1].own||''})` : '次の組図へ ▶'; }
+  if (PK.rows.length && !PK.busy) $('#pkMsg').dataset.sum = `${ok} / ${PK.rows.length} 行の図面が見つかりました`;
+  if (PK.rows.length && !PK.busy) $('#pkMsg').textContent = $('#pkMsg').textContent.replace(/(。)?\s*\d+ \/ \d+ 行の図面が見つかりました.*$/, '') + `。${ok} / ${PK.rows.length} 行の図面が見つかりました` + (ok < PK.rows.length ? '(✗の行は部品図番を確かめてください)' : '');
+}
+function outPagesPk(){ return outPagesFor(PK.pid, PK.rows); }
+function outPagesFor(pid, rows){
+  const a = byId(pid); if (!a) return [];
+  const out = [a], seen = new Set([a.id]);
+  for (const r of rows) for (const p of partsFor(r.dn, pid)) if (!seen.has(p.id)){ seen.add(p.id); out.push(p); }
+  return out;
+}
+/* gathered assemblies stay on screen, one under another; the one being worked on is below them */
+function stackAdd(pid){
+  if (!pid || !REVIEW.has(pid) || PK.done.includes(pid)) return;
+  PK.done.push(pid); renderStack();
+}
+function renderStack(){
+  const box = $('#pkStack'); if (!box) return;
+  box.innerHTML = PK.done.map((pid, k)=>{
+    const a = byId(pid), e = REVIEW.get(pid); if (!a || !e) return '';
+    const rows = e.rows.filter(r=>r.dn), out = outPagesFor(pid, rows);
+    const miss = rows.filter(r=>!partsFor(r.dn, pid).length);
+    const ng = !rows.length || miss.length;
+    return `<div class="done${ng?' ng':''}${e.fold?' fold':''}" data-pid="${pid}">
+      <div class="dhead">
+        <div><span class="hint">まとめ ${k+1} 組目</span><br><b>${ng?'⚠':'✓'} ${esc(a.own||pageLabel(a))}</b> ${esc(a.name||'')}
+          <span class="hint">一覧表 ${rows.length} 行・図面 ${rows.length-miss.length}・PDF ${out.length} 枚${e.checked?'・確認済み':''}</span></div>
+        <div class="row">
+          <button class="dFold">${e.fold?'開く ▼':'たたむ ▲'}</button>
+          <button class="dEdit">直す</button>
+          <button class="primary dSave">この組をPDFで保存(${out.length} 枚)</button>
+          <button class="primary dEst" title="この組図(製品)の図面を、見積計算アプリに送ります" style="background:#ea7a2c;border-color:#ea7a2c">見積計算アプリへ送る ▶</button>
+          <button class="dDel" title="この段を消す(読み取り結果は残ります)">×</button>
+        </div>
+      </div>
+      ${miss.length ? `<div class="warnbox">⚠ 図面が見つからない部品:${miss.map(r=>`<code>符号${esc(r.no)}:${esc(r.dn)}</code>`).join('')} <button class="primary addDwg" data-pid="${pid}">+ 足りない図面を追加する</button></div>` : ''}
+      <div class="dbody">
+        <div class="row" style="margin-bottom:6px"><span class="hint">PDFの名前</span><input type="text" class="dName" value="${esc(e.fname || safeName(a.own ? `${a.own}${a.name ? '_' + a.name : ''}` : pageLabel(a)))}" style="max-width:340px" title="文字化けしていたら、ここで直せます"><span class="hint">.pdf</span></div>
+        <table><thead><tr><th>符号</th><th>部品図番</th><th>品名(直せます)</th><th>図面</th></tr></thead><tbody>${rows.map((r,ri)=>{ const ps = partsFor(r.dn, pid); return `<tr><td>${esc(r.no)}</td><td>${esc(r.dn)}</td><td><input type="text" class="dNm" data-ri="${e.rows.indexOf(r)}" value="${esc(r.name || (ps[0] && ps[0].name) || '')}" placeholder="品名"></td><td>${ps.length?'<span class="st ok">✓ '+esc(pageLabel(ps[0]))+'</span>':`<span class="st ng">✗ 図面なし</span> <button class="addDwg" data-pid="${pid}" data-i="${e.rows.indexOf(r)}">+ 図面を入れる</button>`}</td></tr>`; }).join('')}</tbody></table>
+        <div class="pkpages">${out.map((p,i)=>`<div class="card${p===a?' asm':''}"><span class="ord">${i+1}</span>${p===a?'<span class="badge">組図</span>':''}<div class="thumb">${p.thumb?`<img src="${p.thumb}" alt="">`:''}</div><div class="meta"><div class="dn">${esc(p.own||'図番なし')}</div></div></div>`).join('')}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+async function savePdfFor(pid, rows, baseName){
+  const out = outPagesFor(pid, rows); if (!out.length) return;
+  const miss = rows.filter(r=>r.dn && !partsFor(r.dn, pid).length);
+  if (miss.length){
+    const ok = await askMissing(`<p><b>${esc(byId(pid).own||'')}</b> の一覧表のうち、次の ${miss.length} 点は読み込んだ図面の中にありません。</p><ul>`
+      + miss.map(r=>`<li>符号${esc(r.no)}:<b>${esc(r.dn)}</b>${r.name?' '+esc(r.name):''}</li>`).join('') + '</ul>'
+      + `<p>このまま保存すると、この部品は入らず、ファイル名の最後に「${MISS_TAG}」が付きます。</p>`);
+    if (!ok) return;
+  }
+  try{
+    const doc = await PDFLib.PDFDocument.create();
+    for (const p of out){ const src = await libDoc(p.fi); const [cp] = await doc.copyPages(src, [p.pi-1]); doc.addPage(cp); }
+    const base = safeName(baseName).replace(new RegExp(MISS_TAG + '$'), '');
+    const name = base + (miss.length ? MISS_TAG : '') + '.pdf';
+    doc.setTitle(name.replace(/\.pdf$/,''));
+    await saveFile(name, new Blob([await doc.save()], { type:'application/pdf' }));
+  }catch(e){ console.error(e); toast('PDFを作れませんでした:' + e.message, true); }
+}
+document.addEventListener('click', e=>{
+  const d = e.target.closest('#pkStack .done'); if (!d) return; const pid = d.dataset.pid; const ent = REVIEW.get(pid);
+  if (e.target.classList.contains('dFold')){ if (ent){ ent.fold = !ent.fold; renderStack(); } }
+  else if (e.target.classList.contains('dDel')){ PK.done = PK.done.filter(x=>x!==pid); renderStack(); }
+  else if (e.target.classList.contains('dEdit')){ selectAsm(pid); }
+  else if (e.target.classList.contains('dEst')){ if (ent) sendToEstimate(pid, ent.rows); }
+  else if (e.target.classList.contains('dSave')){ const a = byId(pid); savePdfFor(pid, ent.rows, ent.fname || (a.own ? `${a.own}${a.name ? '_' + a.name : ''}` : pageLabel(a))); }
+});
+document.addEventListener('change', e=>{
+  const d = e.target.closest && e.target.closest('#pkStack .done'); if (!d) return; const ent = REVIEW.get(d.dataset.pid); if (!ent) return;
+  if (e.target.classList.contains('dName')){ ent.fname = safeName(e.target.value); toast('PDFの名前を直しました'); }
+  if (e.target.classList.contains('dNm')){ const r = ent.rows[+e.target.dataset.ri]; if (r){ r.name = e.target.value.trim(); toast('品名を直しました'); } }
+});
+$('#pkRows').addEventListener('change', e=>{
+  const tr = e.target.closest('tr'); if (!tr) return; const r = PK.rows[+tr.dataset.i];
+  if (e.target.classList.contains('pkDn')) r.dn = normNo(e.target.value.normalize('NFKC').trim().toUpperCase());
+  if (e.target.classList.contains('pkNo')) r.no = e.target.value.trim();
+  if (e.target.classList.contains('pkNm')) r.name = e.target.value.trim();
+  renderPk();
+});
+$('#pkRows').addEventListener('click', e=>{ if (!e.target.classList.contains('pkDel')) return; PK.rows.splice(+e.target.closest('tr').dataset.i, 1); renderPk(); });
+$('#pkAdd').addEventListener('click', ()=>{ if (!PK.pid) return; PK.rows.push({ no:String(PK.rows.length+1), dn:'', name:'' }); renderPk(); const ins = $('#pkRows').querySelectorAll('.pkDn'); if (ins.length) ins[ins.length-1].focus(); });
+/* every assembly, one by one: read its list, gather its parts, one PDF each, all in one ZIP */
+$('#pickAll').addEventListener('click', async ()=>{
+  if (PK.busy){ toast('読み取り中です。終わるまでお待ちください', true); return; }
+  const L = pickList(); if (!L.length) return;
+  let runDir = null;
+  if (DEST.mode === 'download' && ASK_DEST && CAN_PICK && window.showDirectoryPicker){
+    try{ runDir = await window.showDirectoryPicker({ id:'kumizu-out', mode:'readwrite' }); }
+    catch(e){ if (e && e.name === 'AbortError'){ toast('保存をキャンセルしました'); return; } console.error(e); runDir = null; }
+  }
+  const useZip = DEST.mode === 'download' && !runDir;
+  const btn = $('#pickAll'), msg = $('#pickAllMsg'); btn.disabled = true; PK.busy = true;
+  const zip = new JSZip(), used = new Map(), report = [];
+  try{
+    for (let i=0;i<L.length;i++){
+      const a = L[i];
+      const say = t => { msg.textContent = `${i+1} / ${L.length}(${a.own||pageLabel(a)}):${t}…`; };
+      say('一覧表を読み取り中');
+      const rows = (await readRows(a, say)).rows.filter(r=>r.dn);     // as reviewed (corrections included)
+      renderRev();
+      const out = [a], seen = new Set([a.id]); let found = 0;
+      const missing = [];
+      for (const r of rows){ const ps = partsFor(r.dn, a.id); if (ps.length) found++; else missing.push(r); for (const p of ps) if (!seen.has(p.id)){ seen.add(p.id); out.push(p); } }
+      const doc = await PDFLib.PDFDocument.create();
+      for (const p of out){ const src = await libDoc(p.fi); const [cp] = await doc.copyPages(src, [p.pi-1]); doc.addPage(cp); }
+      let n = safeName(a.own ? `${a.own}${a.name ? '_' + a.name : ''}` : pageLabel(a));
+      const c = used.get(n)||0; used.set(n, c+1); if (c) n += `(${c+1})`;
+      if (!rows.length || missing.length) n += MISS_TAG;
+      if (runDir){ say('保存中'); await writeToDir(runDir, n + '.pdf', new Blob([await doc.save()], { type:'application/pdf' })); }
+      else if (DEST.mode !== 'download'){ say('保存中'); await writeToDest(n + '.pdf', new Blob([await doc.save()], { type:'application/pdf' })); }
+      else zip.file(sjisSafe(n) + '.pdf', await doc.save());
+      report.push({ own: a.own||pageLabel(a), rows: rows.length, found, pages: out.length, missing });
+    }
+    if (useZip){
+      msg.textContent = 'ZIPにまとめています…';
+      const opt = { type:'blob', compression:'STORE' };
+      if (window.Encoding) opt.encodeFileName = name => new Uint8Array(Encoding.convert(Encoding.stringToCode(name), { to:'SJIS', from:'UNICODE' }));
+      const blob = await zip.generateAsync(opt);
+      const d = new Date(); const stamp = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+      await saveFile(`組図ごとPDF_${stamp}.zip`, blob);
+    }
+    const ng = report.filter(r=>!r.rows || r.found < r.rows);
+    msg.innerHTML = `${report.length} 組をPDFにしました` + (runDir ? `(保存先:${esc(runDir.name)})` : DEST.mode === 'folder' ? `(保存先:${esc(DEST.dir.name)})` : DEST.mode === 'drive' ? `(保存先:ドライブの${esc(DEST.drive.name)})` : '(ZIPでダウンロード)') + '。' + (ng.length ? `<b style="color:var(--warn)">図面が足りない組:${ng.map(r=>esc(r.own)+'('+r.found+'/'+r.rows+')').join('、')}</b>。その組図を選んで確かめてください。` : 'すべての組で一覧表の図面がそろいました。')
+      + '<br>' + report.map(r=>`${esc(r.own)}:一覧 ${r.rows} 行・図面 ${r.found}・PDF ${r.pages} 枚`).join(' / ');
+    if (ng.length){
+      msg.innerHTML = '<div class="warnbox">⚠ <b>図面が足りない組が ' + ng.length + ' 組あります</b>(ファイル名の最後に「' + MISS_TAG + '」を付けて保存しました)<br>'
+        + ng.map(r=>`<b>${esc(r.own)}</b>:` + (r.rows ? r.missing.map(x=>`<code>${esc(x.dn)}</code>`).join('') : '一覧表を読み取れませんでした')).join('<br>') + '</div>' + msg.innerHTML;
+      await askMissing('<p>次の組は、一覧表に載っている部品の図面が見つからないまま保存しました。ファイル名の最後に「' + MISS_TAG + '」が付いています。</p>'
+        + ng.map(r=>`<p><b>${esc(r.own)}</b><br>` + (r.rows ? r.missing.map(x=>`符号${esc(x.no||'')}:${esc(x.dn)}`).join('<br>') : '一覧表を読み取れませんでした') + '</p>').join('')
+        + '<p>足りない図面を追加で読み込んでから、もう一度保存してください。</p>', 'わかった', true);
+    }
+  }catch(e){ console.error(e); msg.textContent = 'エラーになりました:' + (e && e.message || e); }
+  btn.disabled = false; PK.busy = false;
+});
+function askMissing(html, okLabel, infoOnly){
+  return new Promise(res=>{
+    $('#warnBody').innerHTML = html; $('#warnOk').textContent = okLabel || 'このまま保存する';
+    $('#warnCancel').classList.toggle('hidden', !!infoOnly);
+    $('#warnModal').classList.add('on');
+    const done = v => { $('#warnModal').classList.remove('on'); $('#warnOk').onclick = $('#warnCancel').onclick = null; res(v); };
+    $('#warnOk').onclick = ()=>done(true); $('#warnCancel').onclick = ()=>done(false);
+  });
+}
+function missingRows(){ return PK.rows.filter(r=>r.dn && !partsFor(r.dn).length); }
+const MISS_TAG = '_図面不足';
+function pickList(){ const asm = pages.filter(looksAsm); return (asm.length ? asm : pages).slice().sort((a,b)=>String(a.own||'').localeCompare(String(b.own||''),'ja',{numeric:true})); }
+$('#pkNext').addEventListener('click', ()=>{
+  const L = pickList(); const i = L.findIndex(p=>p.id===PK.pid);
+  const n = L[i+1]; if (!n){ toast('これが最後の組図です'); return; }
+  selectAsm(n.id);
+});
+$('#pkReread').addEventListener('click', ()=>{ if (PK.pid) selectAsm(PK.pid, true); });
+$('#pkCopy').addEventListener('click', async ()=>{
+  const a = byId(PK.pid); if (!a) return;
+  const txt = ['符号\t部品図番\t品名\t図面', ...PK.rows.map(r=>{ const ps = partsFor(r.dn); return [r.no, r.dn, r.name || (ps[0] && ps[0].name) || '', ps.length ? pageLabel(ps[0]) : 'なし'].join('\t'); })].join('\n');
+  try{ await navigator.clipboard.writeText(txt); toast('表をコピーしました(Excelに貼り付けられます)'); }catch(e){ toast('コピーできませんでした', true); }
+});
+$('#pkSave').addEventListener('click', ()=>{ if (PK.pid) savePdfFor(PK.pid, PK.rows, $('#pkName').value); });
+$('#pkToEst').addEventListener('click', ()=>{ if (PK.pid && !PK.busy) sendToEstimate(PK.pid, PK.rows); });
+/* ===== 1製品(組図)ずつ、見積計算アプリへ送る(COSMIC業務アプリの中で使うとき) ===== */
+function estHost(){
+  try{ if (window.parent && window.parent !== window && typeof window.parent.cosmicSendTo === 'function') return window.parent; }catch(e){}
+  return null;
+}
+let estBusy = false;
+async function sendToEstimate(pid, rows){
+  const a = byId(pid); if (!a || estBusy) return;
+  rows = rows || [];
+  const out = outPagesFor(pid, rows); if (!out.length) return;
+  const fname = a.own ? `${a.own}${a.name ? '_' + a.name : ''}` : pageLabel(a);
+  const host = estHost();
+  if (!host){
+    const ok = await askMissing('<p>この画面は単独で開いているので、見積計算アプリへ直接は送れません。</p><p>「COSMIC業務アプリ」の中のバラ図一括登録で使うと、このボタンで送れます。</p><p>代わりに、この組をPDFで保存しますか?(保存したPDFは、見積計算アプリの「図面を添付」で入れられます)</p>', 'PDFで保存する');
+    if (ok) savePdfFor(pid, rows, fname);
+    return;
+  }
+  const miss = rows.filter(r=>r.dn && !partsFor(r.dn, pid).length);
+  if (miss.length){
+    const ok = await askMissing(`<p><b>${esc(a.own||'')}</b> の一覧表のうち、次の ${miss.length} 点は図面がありません。</p><ul>`
+      + miss.map(r=>`<li>符号${esc(r.no)}:<b>${esc(r.dn)}</b>${r.name?' '+esc(r.name):''}</li>`).join('') + '</ul><p>図面のある分だけ、見積計算アプリへ送りますか?</p>', '図面のある分だけ送る');
+    if (!ok) return;
+  }
+  estBusy = true; toast('見積計算アプリへ送る準備をしています…');
+  try{
+    const items = [];
+    for (const p of out){
+      const src = await libDoc(p.fi); const doc = await PDFLib.PDFDocument.create();
+      const [cp] = await doc.copyPages(src, [p.pi-1]); doc.addPage(cp);
+      const isAsm = p === a;
+      const r = isAsm ? null : rows.find(x=>x.dn && partsFor(x.dn, pid).includes(p));
+      const dn = isAsm ? (a.own || '') : ((r && r.dn) || p.own || '');
+      const nm = isAsm ? (a.name || '') : ((r && r.name) || p.name || '');
+      items.push({ fileName: safeName((dn || pageLabel(p)) + (nm ? '_' + nm : '')) + '.pdf', bytes: await doc.save(), drawingNo: dn, partName: nm, no: r ? r.no : '', isAsm });
+    }
+    const ok = host.cosmicSendTo('multi', { kind:'drawings', from:'バラ図一括登録', product:{ drawingNo: a.own || '', name: a.name || '' }, items });
+    if (ok !== false) toast(`「${a.own || pageLabel(a)}」の図面 ${items.length} 枚を、見積計算アプリへ送りました`);
+  }catch(e){ console.error(e); toast('送れませんでした:' + (e && e.message || e), true); }
+  estBusy = false;
+}
+$('#pkName').addEventListener('change', ()=>{ const ent = REVIEW.get(PK.pid); if (ent) ent.fname = safeName($('#pkName').value); });
+
+/* self-test: open the page with #ocrtest to check that OCR works in this viewer */
+if (location.hash === '#ocrtest'){
+  const box = document.createElement('div');
+  box.id = 'ocrtestbox';
+  box.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99;background:#222;color:#fff;padding:10px;font:14px monospace;white-space:pre-wrap';
+  box.textContent = 'OCR test: starting…';
+  document.body.appendChild(box);
+  (async ()=>{
+    const t0 = Date.now();
+    try{
+      const c = document.createElement('canvas'); c.width = 700; c.height = 90;
+      const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0,0,700,90); x.fillStyle = '#000'; x.font = '40px sans-serif'; x.fillText('2-FCV2-85-10-01', 20, 60);
+      box.textContent = 'OCR test: loading engine… (OCR_LOCAL=' + OCR_LOCAL + ')';
+      const w = await getOcr();
+      box.textContent = 'OCR test: engine ready in ' + (Date.now()-t0) + 'ms, reading…';
+      const { data } = await w.recognize(c);
+      box.textContent = 'OCR test OK (' + (Date.now()-t0) + 'ms): ' + JSON.stringify(data.text.trim());
+    }catch(e){ box.textContent = 'OCR test FAILED: ' + (e && (e.message || e)) + '\n' + (e && e.stack || ''); }
+  })();
+  window.addEventListener('error', ev=>{ box.textContent += '\nerror: ' + ev.message; });
+  window.addEventListener('unhandledrejection', ev=>{ box.textContent += '\nrejection: ' + (ev.reason && (ev.reason.message || ev.reason)); });
+}
+
+function nextStep(t, done){ const b = document.getElementById('nextBar'); if (!b) return; document.getElementById('nextText').innerHTML = t; b.classList.toggle('done', !!done); }
+function updateNext(){
+  if (!pages.length){ nextStep('図面PDFを、下の「ここに図面PDFをドラッグ」の枠に入れてください。'); setStep(1); return; }
+  const L = pickList(); const st = L.map(revStat); const read = st.filter(Boolean).length;
+  if (read < L.length){ nextStep(`図面を ${pages.length} 枚読み込みました(組図は ${L.length} 組)。下の「<b>▶ 全部の組図を読み取る</b>」を押してください。`); setStep(2); return; }
+  const ng = st.filter(x=>x && (!x.rows || x.miss)).length;
+  if (ng){ nextStep(`<span style="color:var(--warn)">⚠ の組が ${ng} 組あります。</span>確認表のその行をクリックして、部品図番を直すか、足りない図面を追加で入れてください。直し終わったら一番下の「<b>▶ 全部の組図をPDFで保存</b>」を押します。`); setStep(2); return; }
+  nextStep(`全部の組図(${L.length} 組)がそろいました。一番下の「<b>▶ 全部の組図をPDFで保存</b>」を押してください。`, true); setStep(3);
+}
+setInterval(()=>{ try{ if (!PK.busy) updateNext(); }catch(e){} }, 1500);
+$('#guideHide').addEventListener('click', ()=>{ const g = $('#guide'); g.classList.toggle('fold'); $('#guideHide').textContent = g.classList.contains('fold') ? '開く' : 'たたむ'; });
+/* adding drawings that were missing: pick PDFs; they are read like the others and matched by number.
+   For one row, a drawing whose number does not match anything is taken as that part's drawing */
+let ADD_TARGET = null;
+document.addEventListener('click', e=>{
+  const b = e.target.closest && e.target.closest('.addDwg'); if (!b) return;
+  e.stopPropagation();
+  if (PK.busy || busy){ toast('読み取り中です。終わってから押してください', true); return; }
+  ADD_TARGET = { pid: b.dataset.pid, ri: b.dataset.i != null ? +b.dataset.i : null };
+  $('#addIn').click();
+}, true);
+$('#addIn').addEventListener('change', async e=>{
+  const list = [...e.target.files]; e.target.value = ''; const tg = ADD_TARGET; ADD_TARGET = null;
+  if (!list.length || !tg) return;
+  const ent = REVIEW.get(tg.pid);
+  const rowsOf = () => (tg.pid === PK.pid ? PK.rows : (ent ? ent.rows : [])).filter(r=>r.dn);
+  const before = rowsOf().filter(r=>!partsFor(r.dn, tg.pid).length);
+  toast('図面を読み込んでいます…');
+  const added = (await addFiles(list)) || [];
+  if (!added.length){ toast('図面を追加できませんでした', true); return; }
+  // drawings just added that no row uses yet
+  const usedIds = new Set(); REVIEW.forEach((x,pid)=>x.rows.forEach(r=>partsFor(r.dn, pid).forEach(p=>usedIds.add(p.id))));
+  PK.rows.forEach(r=>partsFor(r.dn).forEach(p=>usedIds.add(p.id)));
+  let unused = added.filter(p=>!usedIds.has(p.id) && !looksAsm(p));
+  const link = (r, p) => { LINK.set(nz(r.dn), [p.id]); unused = unused.filter(x=>x!==p); };
+  const rowsArr = tg.pid === PK.pid ? PK.rows : (ent ? ent.rows : []);
+  if (tg.ri != null){
+    // one row was chosen: the drawing that was picked is that part's drawing
+    const r = rowsArr[tg.ri];
+    if (r && !partsFor(r.dn, tg.pid).length){ const p = unused[0] || added.find(x=>!looksAsm(x)) || added[0]; if (p) link(r, p); }
+  } else {
+    // the number read from the drawing is close to a missing row (one or two letters misread): pair them
+    for (const r of rowsOf().filter(r=>!partsFor(r.dn, tg.pid).length)){
+      const k = nz(r.dn); let best = null, bd = 99, tie = false;
+      for (const p of unused){
+        const o = nz(p.own||''); if (!o || o.replace(/\D/g,'') !== k.replace(/\D/g,'')) continue;   // the digits must be the same (01-03 and 05-03 are different parts)
+        const d = editDist(k, o); if (d < bd){ bd = d; best = p; tie = false; } else if (d === bd) tie = true; }
+      if (best && !tie && bd <= 3) link(r, best);
+    }
+    // still not paired: ask which part each drawing is
+    const miss = rowsOf().filter(r=>!partsFor(r.dn, tg.pid).length);
+    if (miss.length && unused.length) await askLink(unused, miss, link);
+  }
+  const after = rowsOf().filter(r=>!partsFor(r.dn, tg.pid).length);
+  const got = before.length - after.length;
+  if (tg.pid === PK.pid) renderPk(); else { renderRev(); renderStack(); }
+  renderPickGrid();
+  if (!after.length) toast(`図面を ${added.length} 枚追加しました。この組の図面がそろいました`, false, 6000);
+  else toast(`図面を ${added.length} 枚追加しました(${got} 点がそろいました)。まだ足りない部品:${after.map(r=>r.dn).join('、')}`, true, 9000);
+});
+function editDist(a, b){
+  const D = Array.from({length:a.length+1}, (_,i)=>[i]); for (let j=1;j<=b.length;j++) D[0][j] = j;
+  for (let i=1;i<=a.length;i++) for (let j=1;j<=b.length;j++) D[i][j] = Math.min(D[i-1][j-1] + (a[i-1]===b[j-1]?0:1), D[i-1][j]+1, D[i][j-1]+1);
+  return D[a.length][b.length];
+}
+async function askLink(unused, miss, link){
+  const opts = r => `<option value="${esc(r.dn)}">符号${esc(r.no)}:${esc(r.dn)}</option>`;
+  const html = '<p>追加した図面の図番が、一覧表の図番と合いませんでした。<b>どの部品の図面か</b>を選んでください。</p>'
+    + unused.map((p,i)=>`<div class="row" style="margin:8px 0;align-items:center"><img src="${p.thumb||''}" style="width:110px;border:1px solid var(--line);border-radius:6px"><div><div><b>${esc(p.own||'図番を読めない図面')}</b></div><div class="hint">${esc(pageLabel(p))}</div>`
+      + `<select class="lkSel" data-i="${i}"><option value="">(使わない)</option>${miss.map(opts).join('')}</select></div></div>`).join('');
+  $('#warnCancel').textContent = 'やめる';
+  const p0 = askMissing(html, 'この部品の図面にする');
+  // a single drawing and a single missing part: chosen already
+  setTimeout(()=>{ const sels = document.querySelectorAll('.lkSel'); if (sels.length === 1 && miss.length === 1) sels[0].value = miss[0].dn; }, 0);
+  const sel = new Map(); document.addEventListener('change', function f(e){ if (e.target.classList && e.target.classList.contains('lkSel')) sel.set(+e.target.dataset.i, e.target.value); });
+  const ok = await p0;
+  if (!ok) return;
+  document.querySelectorAll('.lkSel').forEach(s=>sel.set(+s.dataset.i, s.value));
+  unused.slice().forEach((p,i)=>{ const dn = sel.get(i); const r = dn && miss.find(r=>r.dn===dn); if (r) link(r, p); });
+}
+$('#fixList').addEventListener('click', async ()=>{
+  $('#warnCancel').textContent = '覚えたものを消す';
+  setTimeout(()=>{}, 0);
+  const all = FIX_LEARN.map(x=>[...x, true]).concat(FIX_BASE.map(x=>[...x, false]));
+  const ok = await askMissing('<div class="fixlist"><p>読み間違いを、次のように自動で直しています。品名やPDFの名前を手で直すと、ここに増えていきます。</p><table class="revtable"><tr><th>読み間違い</th><th></th><th>直した文字</th><th></th></tr>'
+    + all.map(([a,b,l])=>`<tr><td>${esc(a)}</td><td>→</td><td><b>${esc(b)}</b></td><td class="hint">${l ? '覚えたもの' : '最初から'}</td></tr>`).join('') + '</table>'
+    + (FIX_LEARN.length ? '<p class="hint">覚えたものを全部消すときは「覚えたものを消す」を押してください。</p>' : '') + '</div>', FIX_LEARN.length ? '閉じる' : '閉じる', !FIX_LEARN.length);
+  $('#warnCancel').textContent = 'やめる';
+  if (FIX_LEARN.length && ok === false){
+    FIX_LEARN = []; try{ localStorage.removeItem('bara-fixwords'); }catch(e){} fixBtn(); toast('覚えた直し方を消しました');
+  }
+});
+fixBtn();
+watchMojibake();
+/* ---------- Google Drive (Apps Script) ---------- */
+$('#saveDrive').addEventListener('click', async ()=>{
+  if (!(window.google && google.script && google.script.run)){ toast('Googleドライブへの保存は、Apps Script のWebアプリとして開いたときだけ使えます', true); return; }
+  const list = groups.filter(g=>g.out && g.pageIds.length);
+  if (!list.length){ toast('保存対象のグループがありません', true); return; }
+  const btn = $('#saveDrive'); btn.disabled = true;
+  try{
+    const folder = DEST.mode === 'drive' ? DEST.drive : await gsRun('createOutputFolder');
+    const used = new Map();
+    for (let i=0;i<list.length;i++){
+      btn.textContent = `ドライブに保存中… ${i+1} / ${list.length}`;
+      let n = outName(list[i]); const c = used.get(n)||0; used.set(n,c+1); if (c) n += `(${c+1})`;
+      const b64 = await blobToB64(await buildPdf(list[i]));
+      await gsRun('savePdf', folder.id, n+'.pdf', b64);
+    }
+    setStep(3);
+    $('#toast').innerHTML = `ドライブのフォルダ「${esc(folder.name)}」に ${list.length} 個保存しました <a href="${esc(folder.url)}" target="_blank" style="color:#bfe9d9">開く</a>`;
+    $('#toast').className = 'toast on'; clearTimeout(toastTimer); toastTimer = setTimeout(()=>$('#toast').className='toast', 10000);
+  }catch(e){ console.error(e); toast('ドライブに保存できませんでした:'+(e&&e.message||e), true); }
+  btn.disabled = false; btn.textContent = 'Googleドライブに保存';
+});
+
+
+window.__app = { fixWords: s=>fixWords(s), learnFix: (a,b)=>learnFix(a,b),  MOJI, cleanText: (s)=>cleanText(s,'test'),  PK, REVIEW, selectAsm: (id,f)=>selectAsm(id,f), snapNo: x=>snapNo(x), findTable: p=>findTable(p), setPsm: v=>{ OCR_PSM = v; }, setRule: (h,v)=>{ OCR_RULE = [h,v]; }, pages, get groups(){return groups;}, S };
+})();
+</script>
+</body>
+</html>

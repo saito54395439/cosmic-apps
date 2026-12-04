@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>排出量算定</title>
+<style>
+:root{
+  --bg:#e9ecf0; --paper:#FFFFFF; --ink:#18202e; --sub:#6b778c; --line:#d9dee6;
+  --main:#1e4fd8; --main2:#173fae; --dark:#18202e; --accent:#f08c2e; --soft:#f5f7fa; --pril:#e7eeff; --orl:#fff1e2;
+  --s1:#1e4fd8; --s2:#f08c2e; --ok:#13865a; --err:#d0161b;
+  --c1:#1e4fd8; --c2:#8fb0ff; --c3:#f08c2e; --c4:#f6c08a; --c5:#13865a; --c6:#3d4b63; --c7:#a7b0bf;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.6}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--main2);outline-offset:2px}
+
+/* 上の帯 */
+.top{background:var(--paper);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.topin{max-width:1280px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;margin-right:auto}
+.brand .logo{width:44px;height:44px;flex:none}
+.brand .logo svg,.brand .logo img{width:100%;height:100%;display:block}
+.brand h1{font-size:22px;margin:0;letter-spacing:.04em}
+.ver{font-size:12px;color:var(--sub)}
+.ver .wip{color:var(--err);font-weight:bold;margin-left:6px}
+.yearbox{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:10px;padding:6px 10px}
+.yearbox select{border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff;font-weight:bold;font-size:16px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--main2);color:var(--main2)}
+.btn.pri{background:var(--main);border-color:var(--main);color:#fff}
+.btn.pri:hover{background:var(--main2);color:#fff}
+.btn.gold{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.gold:hover{filter:brightness(1.07);color:#fff}
+.btn.small{padding:4px 10px;font-size:13px;border-radius:8px}
+.btn.danger{color:var(--err)}
+
+.tabs{max-width:1280px;margin:0 auto;padding:0 24px;display:flex;gap:4px}
+.tab{border:none;background:none;padding:10px 18px;cursor:pointer;border-bottom:3px solid transparent;color:var(--sub);font-weight:bold}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--main)}
+
+main{max-width:1280px;margin:0 auto;padding:24px}
+.panel{display:none}
+.panel.on{display:block}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin-bottom:20px}
+.sheet h2{font-size:18px;margin:0 0 12px}
+.hint{color:var(--sub);font-size:13px;margin:0 0 12px}
+.warn{color:var(--err);font-weight:bold}
+
+/* 月の選択 */
+.months{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;margin-bottom:18px}
+.mbtn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 0 6px;cursor:pointer;text-align:center;line-height:1.3}
+.mbtn b{display:block;font-size:17px}
+.mbtn small{font-size:11px;color:var(--sub)}
+.mbtn.done small{color:var(--ok);font-weight:bold}
+.mbtn.sel{background:var(--dark);border-color:var(--dark);color:#fff}
+.mbtn.sel small{color:#fff}
+.mbtn:disabled{opacity:.35;cursor:not-allowed}
+
+.inhead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+.inhead h2{margin:0;font-size:24px}
+.inhead .total{margin-left:auto;font-size:15px;color:var(--sub)}
+.inhead .total b{font-size:26px;color:var(--ink);margin:0 4px}
+
+table{border-collapse:collapse;width:100%}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:middle}
+th{font-size:13px;color:var(--sub);font-weight:bold;background:var(--soft)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.sum td{font-weight:bold;background:var(--orl);border-top:2px solid var(--accent)}
+.inp{width:116px;text-align:right;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#FFFBF3}
+.inp:focus{background:#fff;border-color:var(--main2)}
+.inp.bad{border-color:var(--err);background:#FFF0F0}
+.tag{display:inline-block;font-size:11px;border-radius:6px;padding:1px 7px;font-weight:bold;margin-left:6px;vertical-align:1px}
+.tag.s1{background:var(--pril);color:var(--s1)}
+.tag.s2{background:var(--orl);color:#b5600f}
+.unit{color:var(--sub);font-size:13px}
+#inTable th.ctr,#inTable td.ctr{text-align:center}
+#inTable th.site,#inTable td.site{padding-right:calc(10px + 38px)}
+#inTable th.usecol{text-align:right;padding-right:calc(10px + 38px)}
+#inTable td.usecol{text-align:right}
+.ut{display:inline-block;min-width:5.5em;text-align:right;font-variant-numeric:tabular-nums}
+.unit.u{display:inline-block;width:38px;text-align:left;padding-left:6px}
+
+#inTable td,#inTable th{white-space:nowrap}
+textarea{width:100%;min-height:60px;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+
+/* 集計 */
+.kpis{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr 1fr 1fr;gap:0;border:1px solid var(--line);border-radius:14px;background:var(--paper);margin-bottom:20px;overflow:hidden}
+.kpi{padding:16px 20px;border-left:1px solid var(--line)}
+.kpi:first-child{border-left:none;background:var(--dark);color:#fff}
+.kpi span{font-size:13px;color:var(--sub);display:block}
+.kpi:first-child span{color:#aab4c4}
+.kpi b{font-size:24px;font-variant-numeric:tabular-nums}
+.kpi:first-child b{font-size:36px}
+.kpi i{font-style:normal;font-size:13px;margin-left:4px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:none;background:#fff;padding:6px 14px;cursor:pointer}
+.seg button.on{background:var(--main);color:#fff}
+.chartwrap{position:relative;width:100%;height:340px}
+canvas{display:block;width:100%;height:100%}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin-top:8px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.scroll{overflow-x:auto}
+.tbl-year th,.tbl-year td{white-space:nowrap;font-size:13px;padding:6px 8px}
+
+/* 設定 */
+.set td input[type=text],.set td input[type=number],.set td select{border:1px solid var(--line);border-radius:8px;padding:6px 8px;width:100%}
+.set td input.fac{width:110px;text-align:right}
+.chk{width:18px;height:18px}
+
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 20px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+.toast.on{opacity:1}
+.toast.bad{background:var(--err)}
+
+#printArea{display:none}
+@media print{
+  @page{size:A4 portrait;margin:12mm}
+  body{background:#fff;font-size:11px}
+  .top,.tabs,main,.toast{display:none!important}
+  #printArea{display:block}
+  #printArea h1{font-size:18px;margin:0 0 2px}
+  #printArea .meta{font-size:10px;color:#555;margin-bottom:8px}
+  #printArea table{margin-bottom:10px}
+  #printArea th,#printArea td{padding:3px 5px;font-size:9.5px;border:1px solid #bbb}
+  #printArea th{background:#f5f7fa!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #printArea tr.sum td{background:#fff1e2!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #printArea img{width:100%;max-height:85mm;object-fit:contain}
+  .phead{display:flex;align-items:center;gap:10px;border-bottom:2px solid #18202e;padding-bottom:6px;margin-bottom:8px}
+  .phead .logo{width:34px;height:34px}
+  .phead .logo svg,.phead .logo img{width:100%;height:100%}
+  .pk{display:flex;gap:6px;margin-bottom:8px}
+  .pk div{flex:1;border:1px solid #bbb;padding:4px 6px}
+  .pk b{font-size:14px;display:block}
+}
+@media (max-width:900px){
+  .months{grid-template-columns:repeat(6,1fr)}
+  .kpis{grid-template-columns:1fr 1fr}
+  .kpi{border-left:none;border-top:1px solid var(--line)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="topin">
+    <div class="brand">
+      <div class="logo" id="logoSlot" aria-hidden="true"></div>
+      <div>
+        <h1>排出量算定 <small style="font-size:11px;color:#8a93a8;letter-spacing:.14em;font-weight:normal">COSMIC</small></h1>
+        <div class="ver">v<span id="verNo"></span> ／ 作成時間 約<span id="verTime"></span> <span class="wip" id="wip">工事中</span></div>
+      </div>
+    </div>
+    <div class="yearbox">
+      <label for="yearSel">対象</label>
+      <select id="yearSel"></select>
+    </div>
+    <button class="btn" id="btnLoad">データを開く</button>
+    <button class="btn pri" id="btnSave">データを保存</button>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="input" aria-selected="true">毎月の入力</button>
+    <button class="tab" role="tab" data-tab="list" aria-selected="false">一覧・グラフ</button>
+    <button class="tab" role="tab" data-tab="years" aria-selected="false">年度の比較</button>
+    <button class="tab" role="tab" data-tab="setting" aria-selected="false">排出係数の設定</button>
+  </nav>
+</header>
+
+<main>
+  <!-- 毎月の入力 -->
+  <section class="panel on" id="p-input">
+    <div class="months" id="months"></div>
+    <div class="sheet">
+      <div class="inhead">
+        <h2 id="monthTitle"></h2>
+        <span class="hint" style="margin:0">請求書・伝票の使用量を入れてください。CO2は自動で計算します。</span>
+        <div class="total">この月の合計<b id="monthTotal">0.000</b>t-CO2</div>
+      </div>
+      <div id="elecWarn"></div>
+      <div class="scroll"><table id="inTable"></table></div>
+      <div style="margin-top:14px">
+        <label for="memo" class="hint">メモ(請求書の番号・気づいたことなど)</label>
+        <textarea id="memo"></textarea>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn" id="prevM">← 前の月</button>
+        <button class="btn" id="nextM">次の月 →</button>
+        <span class="hint" style="margin:0 0 0 auto">入力した内容はこのパソコンに自動で残ります。バックアップは「データを保存」で。</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 一覧・グラフ -->
+  <section class="panel" id="p-list">
+    <div class="kpis" id="kpis"></div>
+    <div class="sheet">
+      <div class="row">
+        <h2 style="margin:0 auto 0 0" id="chartTitle">月別の排出量</h2>
+        <div class="seg" id="siteSeg"></div>
+        <button class="btn gold" id="btnXlsx">Excelに出力</button>
+        <button class="btn" id="btnPrint">印刷・PDF</button>
+      </div>
+      <div class="chartwrap"><canvas id="chart"></canvas></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="sheet">
+      <h2>月別一覧(t-CO2)</h2>
+      <div class="scroll"><table class="tbl-year" id="yearTable"></table></div>
+    </div>
+    <div class="sheet">
+      <h2>使用量の一覧</h2>
+      <div class="scroll"><table class="tbl-year" id="useTable"></table></div>
+    </div>
+  </section>
+
+  <!-- 年度の比較 -->
+  <section class="panel" id="p-years">
+    <div class="sheet">
+      <h2>年度ごとの排出量</h2>
+      <p class="hint">入力がある年度を並べています。前の年度とくらべて増えたか減ったかがわかります。</p>
+      <div class="chartwrap" style="height:280px"><canvas id="chart2"></canvas></div>
+      <div class="legend" id="legend2"></div>
+    </div>
+    <div class="sheet">
+      <div class="scroll"><table class="tbl-year" id="cmpTable"></table></div>
+    </div>
+  </section>
+
+  <!-- 設定 -->
+  <section class="panel" id="p-setting">
+    <div class="sheet">
+      <h2>集計の区切り</h2>
+      <div class="row">
+        <label>年度の始まり
+          <select id="fyStart" style="margin-left:8px;border:1px solid var(--line);border-radius:8px;padding:6px 8px">
+            <option value="1">1月〜12月(暦年)</option>
+            <option value="4">4月〜翌3月</option>
+          </select>
+        </label>
+        <span class="hint" style="margin:0">データは2027年1月から入力できます。</span>
+      </div>
+    </div>
+    <div class="sheet">
+      <div class="row">
+        <h2 style="margin:0 auto 0 0">排出係数(<span id="facYearLbl"></span>)</h2>
+        <button class="btn small" id="btnAddItem">＋ 項目を追加</button>
+      </div>
+      <p class="hint">係数は年度ごとに持てます。新しい年度は前の年度の係数を引きつぎます。電気の係数は毎年、電力会社の公表値に変えてください。</p>
+      <div class="scroll"><table class="set" id="setTable"></table></div>
+      <p class="hint" style="margin-top:12px">燃料の係数は「温室効果ガス排出量 算定・報告・公表制度」(環境省)の値です。電気の初期値 0.421 は東京電力エナジーパートナーの公表値をもとにした仮の値です。</p>
+    </div>
+    <div class="sheet">
+      <h2>データの管理</h2>
+      <div class="row">
+        <button class="btn danger" id="btnClearYear">この年度の入力を消す</button>
+        <span class="hint" style="margin:0">消す前に「データを保存」でバックアップをとってください。</span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="printArea"></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="fileIn" accept=".json" hidden>
+
+<script>
+/* ===== 基本情報 ===== */
+const APP = {name:'排出量算定', ver:'1.05', time:'2時間', wip:false};
+const KEY = 'cosmic_emission_v1';
+const FIRST_YM = '2027-01';
+const SITES = ['本社第一工場','本社新工場','第二工場'];
+const COLORS = ['var(--c1)','var(--c2)','var(--c3)','var(--c4)','var(--c5)','var(--c6)','var(--c7)'];
+
+/* ロゴ(18番 パンチングギャラクシー) */
+const LOGO_SVG = `<svg viewBox="0 0 64 64" ><rect width="64" height="64" rx="14" fill="#0E1A3A"/><g transform="translate(9.6,9.6) scale(.7)"><circle cx="11" cy="11" r="3.6" fill="#FFFFFF"/><circle cx="32" cy="11" r="4.6" fill="#FFFFFF"/><circle cx="53" cy="11" r="5.6" fill="#FFFFFF"/><circle cx="53" cy="32" r="6.6" fill="#8FB0FF"/><circle cx="53" cy="53" r="7.6" fill="#8FB0FF"/><circle cx="32" cy="53" r="8.4" fill="#8FB0FF"/><circle cx="11" cy="53" r="3.0" fill="#FFFFFF"/><circle cx="11" cy="32" r="3.3" fill="#FFFFFF"/><circle cx="32" cy="32" r="8.4" fill="#FF8A3D"/></g></svg>`;
+
+const DEFAULT_ITEMS = [
+  {id:'elec', name:'電気(買った電気)', unit:'kWh', factor:0.421, scope:2, use:true, note:'電力会社の排出係数(kg-CO2/kWh)'},
+  {id:'gaso', name:'ガソリン', unit:'L', factor:2.32, scope:1, use:true, note:'社用車など'},
+  {id:'diesel', name:'軽油', unit:'L', factor:2.58, scope:1, use:true, note:'トラック・フォークリフトなど'},
+  {id:'kero', name:'灯油', unit:'L', factor:2.49, scope:1, use:true, note:'ストーブなど'},
+  {id:'co2gas', name:'溶接用CO2ガス', unit:'kg', factor:1.00, scope:1, use:true, note:'ボンベのCO2はそのまま排出として数える'},
+  {id:'lpg', name:'LPガス', unit:'kg', factor:3.00, scope:1, use:false, note:'m3で数えるときは係数6.6・単位m3に変更'},
+  {id:'aoil', name:'A重油', unit:'L', factor:2.71, scope:1, use:false, note:''},
+];
+
+/* ===== データ ===== */
+let S = load();
+function blank(){return {siteVer:3, fyStart:1, items:JSON.parse(JSON.stringify(DEFAULT_ITEMS)), factors:{}, elecChecked:{}, data:{}}}
+function load(){
+  try{const j=JSON.parse(localStorage.getItem(KEY)); if(j&&j.items) return migrate(Object.assign(blank(),{siteVer:j.siteVer||2},j));}catch(e){}
+  return blank();
+}
+function migrate(st){
+  if(st.siteVer===3) return st;
+  Object.values(st.data||{}).forEach(d=>{if(d&&d.v&&d.v[1]!==undefined&&d.v[2]===undefined){d.v[2]=d.v[1];delete d.v[1]}});
+  st.siteVer=3; return st;
+}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('このパソコンに残せませんでした。「データを保存」でファイルに保存してください',true)}}
+
+/* ===== 年度・月 ===== */
+function nowYM(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function fyOf(ym){const [y,m]=ym.split('-').map(Number);return m>=S.fyStart?y:y-1}
+function monthsOf(fy){const a=[];for(let i=0;i<12;i++){let m=S.fyStart+i,y=fy;if(m>12){m-=12;y++}a.push(y+'-'+String(m).padStart(2,'0'))}return a}
+function fyLabel(fy){return S.fyStart===1?`${fy}年(1月〜12月)`:`${fy}年度(${fy}年4月〜${fy+1}年3月)`}
+function fyShort(fy){return S.fyStart===1?`${fy}年`:`${fy}年度`}
+function fyList(){
+  const first=fyOf(FIRST_YM);
+  let last=Math.max(fyOf(nowYM()),first);
+  Object.keys(S.data).forEach(k=>{last=Math.max(last,fyOf(k))});
+  const a=[];for(let y=first;y<=last+1;y++)a.push(y);return a;
+}
+let curFY = fyOf(nowYM()<FIRST_YM?FIRST_YM:nowYM());
+let curYM = nowYM()<FIRST_YM?FIRST_YM:nowYM();
+let siteView = 'all';
+
+/* 係数:年度ごと */
+function factorsFor(fy){
+  if(S.factors[fy]) return S.factors[fy];
+  const ys=Object.keys(S.factors).map(Number).filter(y=>y<fy).sort((a,b)=>b-a);
+  const base = ys.length? S.factors[ys[0]] : Object.fromEntries(S.items.map(i=>[i.id,i.factor]));
+  return Object.assign({}, Object.fromEntries(S.items.map(i=>[i.id,i.factor])), base);
+}
+function setFactor(fy,id,v){ if(!S.factors[fy]) S.factors[fy]=Object.assign({},factorsFor(fy)); S.factors[fy][id]=v; }
+function activeItems(){return S.items.filter(i=>i.use)}
+
+function amt(ym,site,id){const d=S.data[ym];if(!d||!d.v||!d.v[site])return 0;const n=parseFloat(d.v[site][id]);return isFinite(n)?n:0}
+function kg(ym,site,id){return amt(ym,site,id)*(factorsFor(fyOf(ym))[id]||0)}
+function hasData(ym){const d=S.data[ym];if(!d||!d.v)return false;return Object.values(d.v).some(o=>Object.values(o).some(v=>v!==''&&v!=null))}
+const t3=n=>(n/1000).toLocaleString('ja-JP',{minimumFractionDigits:3,maximumFractionDigits:3});
+const nf=(n,d=1)=>n.toLocaleString('ja-JP',{minimumFractionDigits:0,maximumFractionDigits:d});
+
+/* ===== 画面の組み立て ===== */
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+
+function renderHeader(){
+  $('verNo').textContent=APP.ver; $('verTime').textContent=APP.time; $('wip').style.display=APP.wip?'':'none';
+  $('logoSlot').innerHTML=LOGO_SVG;
+  const sel=$('yearSel'); sel.innerHTML=fyList().map(y=>`<option value="${y}" ${y===curFY?'selected':''}>${fyShort(y)}</option>`).join('');
+  $('fyStart').value=S.fyStart;
+}
+
+function renderMonths(){
+  const ms=monthsOf(curFY);
+  if(!ms.includes(curYM)) curYM = ms.find(m=>m>=FIRST_YM)||ms[0];
+  $('months').innerHTML=ms.map(ym=>{
+    const m=+ym.slice(5), dis=ym<FIRST_YM, done=hasData(ym);
+    return `<button class="mbtn ${ym===curYM?'sel':''} ${done?'done':''}" data-ym="${ym}" ${dis?'disabled':''}>
+      <b>${m}月</b><small>${dis?'対象外':done?'入力済':'未入力'}</small></button>`}).join('');
+}
+
+function renderInput(){
+  renderMonths();
+  const [y,m]=curYM.split('-');
+  $('monthTitle').textContent=`${y}年${+m}月`;
+  const fac=factorsFor(curFY), items=activeItems();
+  const d=S.data[curYM]||{v:{}};
+  let h=`<thead><tr><th>項目</th><th class="ctr">係数</th>${SITES.map(s=>`<th class="ctr site">${s}</th>`).join('')}<th class="usecol">使用量 合計</th><th class="num">CO2(kg)</th></tr></thead><tbody>`;
+  let tot=0; const siteTot=SITES.map(()=>0);
+  items.forEach(it=>{
+    let sum=0,kgs=0;
+    const cells=SITES.map((s,si)=>{const raw=d.v&&d.v[si]?d.v[si][it.id]:'';const n=parseFloat(raw);if(isFinite(n)){sum+=n;kgs+=n*(fac[it.id]||0);siteTot[si]+=n*(fac[it.id]||0)}
+      const bad=raw!==''&&raw!=null&&(!isFinite(n)||n<0);
+      return `<td class="ctr"><input class="inp ${bad?'bad':''}" inputmode="decimal" data-site="${si}" data-id="${it.id}" value="${esc(raw??'')}" aria-label="${esc(s)} ${esc(it.name)}"><span class="unit u">${esc(it.unit)}</span></td>`}).join('');
+    tot+=kgs;
+    h+=`<tr><td>${esc(it.name)}<span class="tag s${it.scope}">Scope${it.scope}</span></td><td class="ctr unit">${fac[it.id]}</td>${cells}<td class="usecol"><span class="ut">${nf(sum)}</span><span class="unit u">${esc(it.unit)}</span></td><td class="num" data-kg="${it.id}">${nf(kgs)}</td></tr>`;
+  });
+  h+=`<tr class="sum"><td colspan="2">合計(t-CO2)</td>${siteTot.map(v=>`<td class="ctr site">${t3(v)}</td>`).join('')}<td></td><td class="num">${t3(tot)}</td></tr></tbody>`;
+  $('inTable').innerHTML=h;
+  $('monthTotal').textContent=t3(tot);
+  $('memo').value=d.memo||'';
+  $('elecWarn').innerHTML = (S.items.find(i=>i.id==='elec')?.use && !S.elecChecked[curFY])
+    ? `<p class="warn">要確認:${fyShort(curFY)}の電気の排出係数がまだ確認されていません。「排出係数の設定」で電力会社の値にして「確認済み」にチェックしてください。</p>` : '';
+  const ms=monthsOf(curFY), i=ms.indexOf(curYM);
+  $('prevM').disabled = (i<=0 && fyOf(curYM)<=fyOf(FIRST_YM)) || curYM<=FIRST_YM;
+}
+
+function onInput(e){
+  const t=e.target; if(!t.classList.contains('inp'))return;
+  const si=t.dataset.site,id=t.dataset.id;
+  let v=t.value.replace(/[０-９．，]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/,/g,'').trim();
+  if(!S.data[curYM]) S.data[curYM]={v:{}}; if(!S.data[curYM].v) S.data[curYM].v={};
+  if(!S.data[curYM].v[si]) S.data[curYM].v[si]={};
+  S.data[curYM].v[si][id]=v; persist();
+  const n=parseFloat(v); t.classList.toggle('bad', v!=='' && (!isFinite(n)||n<0||!/^-?\d*\.?\d*$/.test(v)));
+  // 合計だけ書き直す(入力中のカーソルを保つ)
+  const fac=factorsFor(curFY); let tot=0; const st=SITES.map(()=>0);
+  activeItems().forEach(it=>{let k=0;SITES.forEach((s,i)=>{const x=kg(curYM,i,it.id);k+=x;st[i]+=x});tot+=k;
+    const c=document.querySelector(`[data-kg="${it.id}"]`); if(c) c.textContent=nf(k);
+    const row=c?.parentElement; if(row){let u=0;SITES.forEach((s,i)=>u+=amt(curYM,i,it.id));row.children[SITES.length+2].innerHTML=`<span class="ut">${nf(u)}</span><span class="unit u">${esc(it.unit)}</span>`}
+  });
+  const sum=document.querySelector('#inTable tr.sum'); if(sum){const tds=sum.querySelectorAll('td');st.forEach((v,i)=>tds[i+1].textContent=t3(v));tds[tds.length-1].textContent=t3(tot)}
+  $('monthTotal').textContent=t3(tot);
+  const mb=document.querySelector(`.mbtn[data-ym="${curYM}"]`); if(mb){const d=hasData(curYM);mb.classList.toggle('done',d);mb.querySelector('small').textContent=d?'入力済':'未入力'}
+}
+
+/* ===== 集計 ===== */
+function yearCalc(fy, site){ // site: 'all' | 0 | 1
+  const ms=monthsOf(fy), items=activeItems(), sites = site==='all'?SITES.map((s,i)=>i):[+site];
+  const byItem={}; items.forEach(it=>byItem[it.id]=ms.map(ym=>sites.reduce((a,si)=>a+kg(ym,si,it.id),0)));
+  const monthTot=ms.map((ym,i)=>items.reduce((a,it)=>a+byItem[it.id][i],0));
+  const total=monthTot.reduce((a,b)=>a+b,0);
+  const scope={1:0,2:0}; items.forEach(it=>scope[it.scope]+=byItem[it.id].reduce((a,b)=>a+b,0));
+  return {ms,items,byItem,monthTot,total,scope};
+}
+
+function renderList(){
+  const all=yearCalc(curFY,'all'), ss=SITES.map((n,i)=>yearCalc(curFY,i));
+  $('kpis').innerHTML=`
+    <div class="kpi"><span>${fyLabel(curFY)} の合計</span><b>${t3(all.total)}</b><i>t-CO2</i></div>
+    <div class="kpi"><span>Scope1(燃料など)</span><b>${t3(all.scope[1])}</b><i>t</i></div>
+    <div class="kpi"><span>Scope2(電気)</span><b>${t3(all.scope[2])}</b><i>t</i></div>
+    ${ss.map((c,i)=>`<div class="kpi"><span>${SITES[i]}</span><b>${t3(c.total)}</b><i>t</i></div>`).join('')}`;
+  $('siteSeg').innerHTML=[['all','全体'],...SITES.map((n,i)=>[String(i),n])].map(([v,l])=>`<button class="${String(siteView)===v?'on':''}" data-site="${v}">${l}</button>`).join('');
+  const c=yearCalc(curFY,siteView);
+  $('chartTitle').textContent=`月別の排出量(${siteView==='all'?'全体':SITES[siteView]})`;
+  drawStack($('chart'), c.ms.map(m=>+m.slice(5)+'月'), c.items.map((it,i)=>({name:it.name,color:colorOf(i),values:c.byItem[it.id].map(v=>v/1000)})), 't-CO2');
+  $('legend').innerHTML=c.items.map((it,i)=>`<span><i style="background:${colorOf(i)}"></i>${esc(it.name)}</span>`).join('');
+
+  // 月別一覧
+  const head=`<tr><th>項目</th><th>工場</th>${all.ms.map(m=>`<th class="num">${+m.slice(5)}月</th>`).join('')}<th class="num">合計</th></tr>`;
+  let rows='';
+  all.items.forEach(it=>{
+    ss.map((c,i)=>[c,SITES[i]]).forEach(([c,sn],k)=>{
+      const v=c.byItem[it.id];rows+=`<tr><td>${k===0?esc(it.name)+`<span class="tag s${it.scope}">Scope${it.scope}</span>`:''}</td><td>${sn}</td>${v.map(x=>`<td class="num">${x?t3(x):'-'}</td>`).join('')}<td class="num"><b>${t3(v.reduce((a,b)=>a+b,0))}</b></td></tr>`});
+  });
+  [...ss.map((c,i)=>[c,SITES[i]+' 計']),[all,'全体 計']].forEach(([c,l])=>{
+    rows+=`<tr class="sum"><td colspan="2">${l}</td>${c.monthTot.map(x=>`<td class="num">${t3(x)}</td>`).join('')}<td class="num">${t3(c.total)}</td></tr>`});
+  $('yearTable').innerHTML=`<thead>${head}</thead><tbody>${rows}</tbody>`;
+
+  // 使用量
+  let u='';
+  all.items.forEach(it=>SITES.forEach((sn,si)=>{const v=all.ms.map(ym=>amt(ym,si,it.id));
+    u+=`<tr><td>${si===0?esc(it.name):''}</td><td>${sn}</td><td>${esc(it.unit)}</td>${v.map(x=>`<td class="num">${x?nf(x):'-'}</td>`).join('')}<td class="num"><b>${nf(v.reduce((a,b)=>a+b,0))}</b></td></tr>`}));
+  $('useTable').innerHTML=`<thead><tr><th>項目</th><th>工場</th><th>単位</th>${all.ms.map(m=>`<th class="num">${+m.slice(5)}月</th>`).join('')}<th class="num">合計</th></tr></thead><tbody>${u}</tbody>`;
+}
+
+function renderYears(){
+  const ys=fyList().filter(y=>monthsOf(y).some(hasData));
+  if(!ys.length){$('cmpTable').innerHTML='<tbody><tr><td>まだ入力がありません。「毎月の入力」から使用量を入れてください。</td></tr></tbody>';drawStack($('chart2'),[],[],'t-CO2');$('legend2').innerHTML='';return}
+  const cs=ys.map(y=>({y,a:yearCalc(y,'all'),ss:SITES.map((n,i)=>yearCalc(y,i)),n:monthsOf(y).filter(hasData).length}));
+  drawStack($('chart2'), ys.map(fyShort), [
+    {name:'Scope1',color:'var(--s1)',values:cs.map(c=>c.a.scope[1]/1000)},
+    {name:'Scope2',color:'var(--s2)',values:cs.map(c=>c.a.scope[2]/1000)}],'t-CO2');
+  $('legend2').innerHTML=`<span><i style="background:var(--s1)"></i>Scope1(燃料など)</span><span><i style="background:var(--s2)"></i>Scope2(電気)</span>`;
+  let r='';
+  cs.forEach((c,i)=>{const p=i?cs[i-1].a.total:0;const diff=i&&p?((c.a.total-p)/p*100):null;
+    r+=`<tr><td>${fyShort(c.y)}</td><td class="num">${c.n}/12</td>${c.ss.map(x=>`<td class="num">${t3(x.total)}</td>`).join('')}<td class="num">${t3(c.a.scope[1])}</td><td class="num">${t3(c.a.scope[2])}</td><td class="num"><b>${t3(c.a.total)}</b></td><td class="num" style="color:${diff==null?'':diff>0?'var(--err)':'var(--ok)'}">${diff==null?'-':(diff>0?'+':'')+diff.toFixed(1)+'%'}</td></tr>`});
+  $('cmpTable').innerHTML=`<thead><tr><th>年度</th><th class="num">入力した月</th>${SITES.map(n=>`<th class="num">${n}</th>`).join('')}<th class="num">Scope1</th><th class="num">Scope2</th><th class="num">合計(t-CO2)</th><th class="num">前年度比</th></tr></thead><tbody>${r}</tbody>`;
+}
+
+function renderSetting(){
+  $('facYearLbl').textContent=fyShort(curFY);
+  const fac=factorsFor(curFY);
+  let h=`<thead><tr><th>使う</th><th>項目名</th><th>単位</th><th class="num">係数(kg-CO2/単位)</th><th>区分</th><th>メモ</th><th></th></tr></thead><tbody>`;
+  S.items.forEach((it,i)=>{
+    const isE=it.id==='elec';
+    h+=`<tr data-i="${i}"><td><input type="checkbox" class="chk" data-f="use" ${it.use?'checked':''} aria-label="使う"></td>
+    <td><input type="text" data-f="name" value="${esc(it.name)}"></td>
+    <td style="width:80px"><input type="text" data-f="unit" value="${esc(it.unit)}"></td>
+    <td class="num"><input type="number" step="any" min="0" class="fac" data-f="factor" value="${fac[it.id]??it.factor}">
+      ${isE?`<div style="margin-top:4px;font-size:13px"><label><input type="checkbox" id="elecChk" ${S.elecChecked[curFY]?'checked':''}> 確認済み</label>${S.elecChecked[curFY]?'':' <span class="warn">要確認</span>'}</div>`:''}</td>
+    <td style="width:110px"><select data-f="scope"><option value="1" ${it.scope==1?'selected':''}>Scope1</option><option value="2" ${it.scope==2?'selected':''}>Scope2</option></select></td>
+    <td><input type="text" data-f="note" value="${esc(it.note)}"></td>
+    <td>${DEFAULT_ITEMS.some(d=>d.id===it.id)?'':'<button class="btn small danger" data-del>削除</button>'}</td></tr>`});
+  $('setTable').innerHTML=h+'</tbody>';
+}
+
+function colorOf(i){return COLORS[i%COLORS.length]}
+function cssColor(c){if(c.startsWith('var(')){return getComputedStyle(document.documentElement).getPropertyValue(c.slice(4,-1)).trim()}return c}
+
+/* 積み上げ棒グラフ */
+function drawStack(cv, labels, series, unit){
+  const dpr=window.devicePixelRatio||1, W=cv.clientWidth||900, H=cv.clientHeight||320;
+  cv.width=W*dpr; cv.height=H*dpr; const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  const font='"BIZ UDPGothic","BIZ UDPゴシック",sans-serif';
+  const L=64,R=16,T=16,B=34, pw=W-L-R, ph=H-T-B;
+  const tots=labels.map((_,i)=>series.reduce((a,s)=>a+(s.values[i]||0),0));
+  let max=Math.max(...tots,0);
+  g.font=`12px ${font}`; g.fillStyle='#5E6B82'; g.strokeStyle='#DCE2EC'; g.lineWidth=1;
+  if(!labels.length||max<=0){g.textAlign='center';g.font=`14px ${font}`;g.fillText('まだ入力がありません',W/2,H/2);return}
+  const step=nice(max/4); max=step*Math.ceil(max/step);
+  for(let v=0;v<=max+1e-9;v+=step){const y=T+ph-(v/max)*ph;g.beginPath();g.moveTo(L,y);g.lineTo(W-R,y);g.stroke();g.textAlign='right';g.textBaseline='middle';g.fillText(fmtAxis(v),L-8,y)}
+  g.save();g.translate(14,T+ph/2);g.rotate(-Math.PI/2);g.textAlign='center';g.fillText(unit,0,0);g.restore();
+  const bw=pw/labels.length, w=Math.min(46,bw*.6);
+  labels.forEach((lb,i)=>{
+    const x=L+bw*i+(bw-w)/2; let y=T+ph;
+    series.forEach(s=>{const v=s.values[i]||0;if(v<=0)return;const h=v/max*ph;g.fillStyle=cssColor(s.color);g.fillRect(x,y-h,w,h);y-=h});
+    g.fillStyle='#1C2740';g.textAlign='center';g.textBaseline='top';g.font=`12px ${font}`;g.fillText(lb,x+w/2,T+ph+8);
+    if(tots[i]>0){g.textBaseline='bottom';g.font=`11px ${font}`;g.fillStyle='#5E6B82';g.fillText(fmtAxis(tots[i]),x+w/2,y-3)}
+  });
+}
+function nice(x){const p=Math.pow(10,Math.floor(Math.log10(x)));const f=x/p;return (f<=1?1:f<=2?2:f<=5?5:10)*p}
+function fmtAxis(v){return v>=100?nf(v,0):v>=1?nf(v,2):nf(v,3)}
+
+/* ===== 保存・読み込み(保存先フォルダーを選ぶ) ===== */
+async function saveBlob(blob, name, desc, accept){
+  if(window.showSaveFilePicker){
+    try{
+      const h=await showSaveFilePicker({suggestedName:name,types:[{description:desc,accept}]});
+      const w=await h.createWritable(); await w.write(blob); await w.close(); return h.name;
+    }catch(e){ if(e.name==='AbortError') return null; }
+  }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); return name;
+}
+function stamp(){const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')}
+async function saveData(){
+  const n=await saveBlob(new Blob([JSON.stringify({app:APP.name,ver:APP.ver,saved:new Date().toISOString(),state:S},null,1)],{type:'application/json'}),`排出量データ_${stamp()}.json`,'排出量データ',{'application/json':['.json']});
+  if(n) toast(`保存しました:${n}`);
+}
+function loadData(file){
+  const r=new FileReader(); r.onload=()=>{try{const j=JSON.parse(r.result);const st=j.state||j; if(!st.items||!st.data) throw 0;
+    if(!confirm('いま画面にあるデータを、開いたファイルの内容に置きかえます。よろしいですか?'))return;
+    S=migrate(Object.assign({},blank(),{siteVer:st.siteVer||2},st)); persist(); renderAll(); toast('データを開きました');
+  }catch(e){toast('このファイルは排出量のデータではありません',true)}}; r.readAsText(file);
+}
+
+/* ===== Excel出力(.xlsx を自前で作る) ===== */
+function crc32(buf){let c,t=crc32.t;if(!t){t=crc32.t=new Uint32Array(256);for(let n=0;n<256;n++){c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}}c=0xFFFFFFFF;for(let i=0;i<buf.length;i++)c=t[(c^buf[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function zip(files){ // files: [{name, data(Uint8Array)}] 無圧縮
+  const enc=new TextEncoder(), parts=[], cen=[]; let off=0;
+  files.forEach(f=>{const nm=enc.encode(f.name),d=f.data,crc=crc32(d);
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);
+    parts.push(new Uint8Array(h.buffer),nm,d);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint32(16,crc,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    cen.push(new Uint8Array(c.buffer),nm); off+=30+nm.length+d.length;});
+  const cs=cen.reduce((a,b)=>a+b.length,0), e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function xesc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function colName(i){let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s}
+/* rows: 配列の配列。セルは 値 か {v, s}  s=スタイル番号 */
+function sheetXml(rows, widths){
+  const cols=widths?`<cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols>`:'';
+  const body=rows.map((r,ri)=>`<row r="${ri+1}">${r.map((c,ci)=>{if(c==null||c==='')return '';const o=typeof c==='object'?c:{v:c};const ref=colName(ci)+(ri+1);const s=o.s?` s="${o.s}"`:'';
+    return typeof o.v==='number'?`<c r="${ref}"${s}><v>${o.v}</v></c>`:`<c r="${ref}" t="inlineStr"${s}><is><t>${xesc(o.v)}</t></is></c>`}).join('')}</row>`).join('');
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews>${cols}<sheetData>${body}</sheetData></worksheet>`;
+}
+function buildXlsx(sheets){
+  const enc=new TextEncoder(), F=(n,s)=>({name:n,data:enc.encode(s)});
+  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0.0"/><numFmt numFmtId="165" formatCode="#,##0.000"/></numFmts>
+<fonts count="3"><font><sz val="11"/><name val="BIZ UDPゴシック"/><family val="3"/><charset val="128"/></font><font><b/><sz val="11"/><name val="BIZ UDPゴシック"/><family val="3"/><charset val="128"/></font><font><b/><sz val="14"/><color rgb="FF18202E"/><name val="BIZ UDPゴシック"/><family val="3"/><charset val="128"/></font></fonts>
+<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE7EEFF"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF1E2"/></patternFill></fill></fills>
+<borders count="2"><border/><border><left style="thin"><color rgb="FFB8C2CC"/></left><right style="thin"><color rgb="FFB8C2CC"/></right><top style="thin"><color rgb="FFB8C2CC"/></top><bottom style="thin"><color rgb="FFB8C2CC"/></bottom></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>
+<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
+<xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="165" fontId="1" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>
+<xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/></cellXfs>
+<cellStyles count="1"><cellStyle name="標準" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const files=[
+    F('[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`),
+    F('_rels/.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`),
+    F('xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s,i)=>`<sheet name="${xesc(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`),
+    F('xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`),
+    F('xl/styles.xml',styles),
+    ...sheets.map((s,i)=>F(`xl/worksheets/sheet${i+1}.xml`,sheetXml(s.rows,s.widths)))
+  ];
+  return zip(files);
+}
+async function exportXlsx(){
+  const fy=curFY, all=yearCalc(fy,'all'), cs=SITES.map((n,i)=>yearCalc(fy,i)), fac=factorsFor(fy);
+  const H=v=>({v,s:1}), T=v=>({v,s:2}), N3=v=>({v:Math.round(v*1000)/1000,s:4}), N1=v=>({v:Math.round(v*10)/10,s:3}), SUM=v=>({v:Math.round(v*1000)/1000,s:6}), SL=v=>({v,s:7});
+  const mh=all.ms.map(m=>H(+m.slice(5)+'月'));
+  // 1 年間集計
+  const r1=[[{v:`CO2排出量 ${fyLabel(fy)}`,s:5}],[`株式会社コスミック　出力日 ${new Date().toLocaleDateString('ja-JP')}`],[],
+    [H('区分'),...SITES.map(n=>H(n+' (t-CO2)')),H('合計 (t-CO2)')],
+    [T('Scope1(燃料など)'),...cs.map(c=>N3(c.scope[1]/1000)),N3(all.scope[1]/1000)],
+    [T('Scope2(電気)'),...cs.map(c=>N3(c.scope[2]/1000)),N3(all.scope[2]/1000)],
+    [SL('合計'),...cs.map(c=>SUM(c.total/1000)),SUM(all.total/1000)],[],
+    [H('項目'),H('工場'),...mh,H('合計')]];
+  all.items.forEach(it=>cs.forEach((c,si)=>{const v=c.byItem[it.id];r1.push([T(si?'':it.name),T(SITES[si]),...v.map(x=>N3(x/1000)),SUM(v.reduce((a,b)=>a+b,0)/1000)])}));
+  cs.forEach((c,si)=>r1.push([SL(SITES[si]+' 計'),SL(''),...c.monthTot.map(x=>SUM(x/1000)),SUM(c.total/1000)]));
+  r1.push([SL('全体 計'),SL(''),...all.monthTot.map(x=>SUM(x/1000)),SUM(all.total/1000)]);
+  // 2 使用量
+  const r2=[[{v:`エネルギー使用量 ${fyLabel(fy)}`,s:5}],[],[H('項目'),H('工場'),H('単位'),...mh,H('合計')]];
+  all.items.forEach(it=>SITES.forEach((sn,si)=>{const v=all.ms.map(ym=>amt(ym,si,it.id));r2.push([T(si?'':it.name),T(sn),T(it.unit),...v.map(N1),{v:Math.round(v.reduce((a,b)=>a+b,0)*10)/10,s:3}])}));
+  // 3 係数
+  const r3=[[{v:`排出係数 ${fyLabel(fy)}`,s:5}],[],[H('項目'),H('単位'),H('係数 (kg-CO2/単位)'),H('区分'),H('メモ')]];
+  all.items.forEach(it=>r3.push([T(it.name),T(it.unit),{v:+fac[it.id],s:4},T('Scope'+it.scope),T(it.note||'')]));
+  if(!S.elecChecked[fy]) r3.push([],['※ 電気の排出係数は未確認です(要確認)']);
+  // 4 メモ
+  const r4=[[{v:'月ごとのメモ',s:5}],[],[H('月'),H('メモ')]];
+  all.ms.forEach(ym=>r4.push([T(`${ym.slice(0,4)}年${+ym.slice(5)}月`),T((S.data[ym]&&S.data[ym].memo)||'')]));
+  const blob=buildXlsx([
+    {name:'年間集計',rows:r1,widths:[22,16,...Array(12).fill(10),12]},
+    {name:'使用量',rows:r2,widths:[22,16,8,...Array(12).fill(10),12]},
+    {name:'排出係数',rows:r3,widths:[22,8,20,10,40]},
+    {name:'メモ',rows:r4,widths:[14,80]}]);
+  const n=await saveBlob(blob,`排出量算定_${fyShort(fy)}_${stamp()}.xlsx`,'Excel',{'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx']});
+  if(n) toast(`Excelを保存しました:${n}`);
+}
+
+/* ===== 印刷・PDF ===== */
+function printReport(){
+  const fy=curFY, all=yearCalc(fy,'all'), cs=SITES.map((n,i)=>yearCalc(fy,i));
+  // 印刷用グラフ
+  const cv=document.createElement('canvas'); cv.style.cssText='width:1000px;height:340px;position:fixed;left:-9999px'; document.body.appendChild(cv);
+  drawStack(cv, all.ms.map(m=>+m.slice(5)+'月'), all.items.map((it,i)=>({name:it.name,color:colorOf(i),values:all.byItem[it.id].map(v=>v/1000)})),'t-CO2');
+  const img=cv.toDataURL('image/png'); cv.remove();
+  const mh=all.ms.map(m=>`<th>${+m.slice(5)}月</th>`).join('');
+  let rows='';
+  all.items.forEach(it=>cs.forEach((c,si)=>{const v=c.byItem[it.id];rows+=`<tr><td>${si?'':esc(it.name)}</td><td>${SITES[si]}</td>${v.map(x=>`<td class="num">${x?t3(x):'-'}</td>`).join('')}<td class="num">${t3(v.reduce((a,b)=>a+b,0))}</td></tr>`}));
+  [...cs.map((c,i)=>[c,SITES[i]+' 計']),[all,'全体 計']].forEach(([c,l])=>rows+=`<tr class="sum"><td colspan="2">${l}</td>${c.monthTot.map(x=>`<td class="num">${t3(x)}</td>`).join('')}<td class="num">${t3(c.total)}</td></tr>`);
+  const fac=factorsFor(fy);
+  $('printArea').innerHTML=`
+   <div class="phead"><div class="logo">${LOGO_SVG}</div><div><h1>CO2排出量 報告(${fyLabel(fy)})</h1><div class="meta">株式会社コスミック　出力日 ${new Date().toLocaleDateString('ja-JP')}　単位:t-CO2</div></div></div>
+   <div class="pk"><div>合計<b>${t3(all.total)} t</b></div><div>Scope1(燃料など)<b>${t3(all.scope[1])} t</b></div><div>Scope2(電気)<b>${t3(all.scope[2])} t</b></div>${cs.map((c,i)=>`<div>${SITES[i]}<b>${t3(c.total)} t</b></div>`).join('')}</div>
+   <img src="${img}" alt="">
+   <div style="font-size:9px;margin:2px 0 8px">${all.items.map((it,i)=>`<span style="margin-right:10px"><span style="display:inline-block;width:9px;height:9px;background:${cssColor(colorOf(i))};-webkit-print-color-adjust:exact;print-color-adjust:exact"></span> ${esc(it.name)}</span>`).join('')}</div>
+   <table><thead><tr><th>項目</th><th>工場</th>${mh}<th>合計</th></tr></thead><tbody>${rows}</tbody></table>
+   <table style="width:60%"><thead><tr><th>項目</th><th>単位</th><th>係数(kg-CO2/単位)</th><th>区分</th></tr></thead><tbody>${all.items.map(it=>`<tr><td>${esc(it.name)}</td><td>${esc(it.unit)}</td><td class="num">${fac[it.id]}</td><td>Scope${it.scope}</td></tr>`).join('')}</tbody></table>
+   ${S.elecChecked[fy]?'':'<p style="color:#D11F1F;font-size:10px">※ 電気の排出係数は未確認です(要確認)</p>'}`;
+  setTimeout(()=>window.print(),100);
+}
+window.addEventListener('afterprint',()=>{$('printArea').innerHTML=''});
+
+/* ===== その他 ===== */
+let tT; function toast(m,bad){const t=$('toast');t.textContent=m;t.classList.toggle('bad',!!bad);t.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('on'),3200)}
+let curTab='input';
+function showTab(t){curTab=t;document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+t));renderCur()}
+function renderCur(){({input:renderInput,list:renderList,years:renderYears,setting:renderSetting})[curTab]()}
+function renderAll(){renderHeader();renderCur()}
+
+/* イベント */
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)showTab(b.dataset.tab)});
+$('yearSel').addEventListener('change',e=>{curFY=+e.target.value;const ms=monthsOf(curFY);curYM=ms.find(m=>m>=FIRST_YM)||ms[0];renderCur()});
+$('months').addEventListener('click',e=>{const b=e.target.closest('.mbtn');if(b&&!b.disabled){curYM=b.dataset.ym;renderInput()}});
+$('inTable').addEventListener('input',onInput);
+$('inTable').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('inp')){const all=[...document.querySelectorAll('#inTable .inp')];const i=all.indexOf(e.target);(all[i+1]||all[0]).focus();e.preventDefault()}});
+$('inTable').addEventListener('focusout',e=>{const t=e.target;if(!t.classList.contains('inp'))return;const v=S.data[curYM]?.v?.[t.dataset.site]?.[t.dataset.id];if(v!=null&&t.value!==v)t.value=v;renderMonths()});
+$('memo').addEventListener('input',e=>{if(!S.data[curYM])S.data[curYM]={v:{}};S.data[curYM].memo=e.target.value;persist()});
+function moveM(d){let [y,m]=curYM.split('-').map(Number);m+=d;if(m<1){m=12;y--}if(m>12){m=1;y++}const ym=y+'-'+String(m).padStart(2,'0');if(ym<FIRST_YM)return;curYM=ym;const f=fyOf(ym);if(f!==curFY){curFY=f;renderHeader()}renderInput()}
+$('prevM').onclick=()=>moveM(-1); $('nextM').onclick=()=>moveM(1);
+$('siteSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b){siteView=b.dataset.site==='all'?'all':+b.dataset.site;renderList()}});
+$('btnSave').onclick=saveData;
+$('btnLoad').onclick=()=>$('fileIn').click();
+$('fileIn').onchange=e=>{if(e.target.files[0])loadData(e.target.files[0]);e.target.value=''};
+$('btnXlsx').onclick=exportXlsx;
+$('btnPrint').onclick=printReport;
+$('fyStart').onchange=e=>{S.fyStart=+e.target.value;persist();curFY=fyOf(curYM);renderAll();toast('年度の区切りを変えました')};
+$('setTable').addEventListener('change',e=>{
+  const tr=e.target.closest('tr[data-i]'); if(e.target.id==='elecChk'){S.elecChecked[curFY]=e.target.checked;persist();renderSetting();return}
+  if(!tr)return; const it=S.items[+tr.dataset.i], f=e.target.dataset.f;
+  if(f==='use') it.use=e.target.checked;
+  else if(f==='factor'){const v=parseFloat(e.target.value);if(!isFinite(v)||v<0){toast('係数は0以上の数字で入れてください',true);e.target.classList.add('bad');return}setFactor(curFY,it.id,v);if(it.id==='elec'){S.elecChecked[curFY]=false}}
+  else if(f==='scope') it.scope=+e.target.value;
+  else it[f]=e.target.value;
+  persist(); if(f==='factor'&&it.id==='elec')renderSetting();
+});
+$('setTable').addEventListener('click',e=>{if(e.target.hasAttribute('data-del')){const i=+e.target.closest('tr').dataset.i;if(confirm(`「${S.items[i].name}」を削除しますか?入力した使用量も集計に入らなくなります。`)){S.items.splice(i,1);persist();renderSetting()}}});
+$('btnAddItem').onclick=()=>{const id='x'+Date.now().toString(36);S.items.push({id,name:'新しい項目',unit:'L',factor:0,scope:1,use:true,note:''});setFactor(curFY,id,0);persist();renderSetting()};
+$('btnClearYear').onclick=()=>{if(!confirm(`${fyLabel(curFY)} の入力をすべて消します。元に戻せません。先に「データを保存」でバックアップしましたか?`))return;monthsOf(curFY).forEach(ym=>delete S.data[ym]);persist();renderAll();toast('消しました')};
+window.addEventListener('resize',()=>{if(curTab==='list'||curTab==='years')renderCur()});
+
+renderAll();
+</script>
+</body>
+</html>

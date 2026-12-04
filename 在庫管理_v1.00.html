@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>在庫管理</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230E1A3A'/%3E%3Cg transform='translate(9.6,9.6) scale(.7)'%3E%3Ccircle cx='11' cy='11' r='3.6' fill='%23fff'/%3E%3Ccircle cx='32' cy='11' r='4.6' fill='%23fff'/%3E%3Ccircle cx='53' cy='11' r='5.6' fill='%23fff'/%3E%3Ccircle cx='53' cy='32' r='6.6' fill='%238FB0FF'/%3E%3Ccircle cx='53' cy='53' r='7.6' fill='%238FB0FF'/%3E%3Ccircle cx='32' cy='53' r='8.4' fill='%238FB0FF'/%3E%3Ccircle cx='11' cy='53' r='3' fill='%23fff'/%3E%3Ccircle cx='11' cy='32' r='3.3' fill='%23fff'/%3E%3Ccircle cx='32' cy='32' r='8.4' fill='%23FF8A3D'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root{
+  --navy:#0E1A3A; --blue:#2B6CDF; --blue-2:#E8F0FD; --blue-3:#F4F8FD;
+  --orange:#FF8A3D; --orange-2:#FFF1E7; --red:#D6334A; --red-2:#FDECEF;
+  --green:#1F9D6B; --green-2:#E6F6EF;
+  --ink:#1B2540; --ink-2:#4A5675; --ink-3:#8290AC; --line:#DCE5F2; --white:#fff;
+  --font:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:var(--font);color:var(--ink);background:var(--blue-3);font-size:15px;line-height:1.6}
+button,input,select,textarea{font-family:var(--font);font-size:15px;color:var(--ink)}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+
+/* ===== 骨組み ===== */
+.app{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+.side{background:var(--white);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:20px 14px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:12px;padding:4px 8px 20px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.brand svg{width:46px;height:46px;flex:none;filter:drop-shadow(0 4px 10px rgba(14,26,58,.25))}
+.brand b{display:block;font-size:19px;letter-spacing:.04em}
+.brand small{display:block;font-size:11px;color:var(--ink-3);letter-spacing:.14em;font-weight:700}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;padding:11px 12px;border-radius:10px;font-weight:700;color:var(--ink-2)}
+.nav button:hover{background:var(--blue-3)}
+.nav button.on{background:var(--blue-2);color:var(--blue)}
+.nav .dot{width:10px;height:10px;border-radius:3px;flex:none}
+.nav .cnt{margin-left:auto;font-size:12px;background:var(--red);color:#fff;border-radius:99px;padding:0 8px;line-height:20px}
+.nav hr{border:0;border-top:1px solid var(--line);margin:10px 4px}
+.side-foot{margin-top:auto;padding:12px 8px 0;border-top:1px solid var(--line);font-size:12px;color:var(--ink-3)}
+.side-foot .ver{font-weight:700;color:var(--ink-2)}
+.side-foot .wip{color:var(--orange);font-weight:700}
+
+.main{padding:26px 32px 60px;min-width:0}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:20px}
+.top h1{font-size:26px;margin:0;letter-spacing:.02em}
+.top .sp{flex:1}
+.save-state{font-size:13px;color:var(--ink-3);display:flex;align-items:center;gap:6px}
+.save-state.ok::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--green)}
+
+.alert{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--red-2);border:1px solid #F3B9C3;color:var(--red);padding:14px 18px;border-radius:12px;margin-bottom:18px;font-weight:700}
+.alert .sp{flex:1}
+
+/* ボタン */
+.btn{border:1px solid var(--line);background:var(--white);padding:9px 16px;border-radius:10px;font-weight:700;color:var(--ink);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--blue);color:var(--blue)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.pri:hover{background:#1F58BE;color:#fff}
+.btn.or{background:var(--orange);border-color:var(--orange);color:#fff}
+.btn.or:hover{background:#F07422;color:#fff}
+.btn.in{background:var(--green-2);border-color:#B6E3CF;color:var(--green)}
+.btn.out{background:var(--orange-2);border-color:#FFD2B3;color:#C9581A}
+.btn.danger{color:var(--red);border-color:#F3B9C3}
+.btn.danger:hover{background:var(--red-2)}
+.btn.sm{padding:5px 10px;font-size:13px;border-radius:8px}
+.btn.big{padding:12px 22px;font-size:16px}
+
+/* ホーム */
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:22px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:0 6px 20px rgba(43,108,223,.06)}
+.cat-card{cursor:pointer;position:relative;overflow:hidden}
+.cat-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c)}
+.cat-card:hover{border-color:var(--c)}
+.cat-card h3{margin:0 0 10px;font-size:17px}
+.cat-card .nums{display:flex;gap:22px}
+.cat-card .nums div{font-size:12px;color:var(--ink-3)}
+.cat-card .nums b{display:block;font-size:24px;color:var(--ink);line-height:1.3}
+.cat-card .nums .bad b{color:var(--red)}
+.home-grid{display:grid;grid-template-columns:1.3fr 1fr;gap:16px}
+.card h2{font-size:16px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.card h2 .badge{background:var(--red);color:#fff;border-radius:99px;font-size:12px;padding:0 9px;line-height:21px}
+.empty{color:var(--ink-3);padding:22px 4px;text-align:center}
+
+/* 表 */
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.search{flex:1;min-width:220px;position:relative}
+.search input{width:100%;padding:10px 14px 10px 38px;border:1px solid var(--line);border-radius:10px;background:var(--white)}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--ink-3)}
+.chk{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--ink-2);font-size:14px;background:var(--white);border:1px solid var(--line);padding:8px 12px;border-radius:10px;cursor:pointer}
+.tbl-wrap{background:var(--white);border:1px solid var(--line);border-radius:16px;overflow:auto;box-shadow:0 6px 20px rgba(43,108,223,.06)}
+table{border-collapse:collapse;width:100%}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{background:#F7FAFE;font-size:13px;color:var(--ink-2);position:sticky;top:0;z-index:1}
+td.num,th.num{text-align:right}
+tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:#FAFCFF}
+tr.low td{background:#FFF8F9}
+.nm{font-weight:700}
+.sub{font-size:12px;color:var(--ink-3)}
+.qty{font-size:18px;font-weight:700}
+tr.low .qty{color:var(--red)}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 8px}
+.tag.red{background:var(--red);color:#fff}
+.tag.ok{background:var(--green-2);color:var(--green)}
+.tag.in{background:var(--green-2);color:var(--green)}
+.tag.out{background:var(--orange-2);color:#C9581A}
+.tag.adj{background:var(--blue-2);color:var(--blue)}
+.acts{display:flex;gap:6px}
+
+/* 在庫の量の帯(この画面の目印) */
+.gauge{width:120px;height:10px;border-radius:5px;background:#EEF2F8;position:relative;overflow:visible}
+.gauge i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:linear-gradient(90deg,#5B93F0,var(--blue))}
+.gauge.low i{background:var(--red)}
+.gauge u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--orange);border-radius:1px}
+
+/* モーダル */
+.modal-bg{position:fixed;inset:0;background:rgba(14,26,58,.42);display:none;align-items:flex-start;justify-content:center;padding:6vh 16px;z-index:50;overflow:auto}
+.modal-bg.open{display:flex}
+.modal{background:var(--white);border-radius:18px;width:min(620px,100%);box-shadow:0 30px 80px rgba(14,26,58,.35);animation:pop .18s ease-out}
+@keyframes pop{from{transform:translateY(10px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.modal{animation:none}}
+.modal header{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.modal header h3{margin:0;font-size:18px;flex:1}
+.modal .x{border:0;background:none;font-size:24px;line-height:1;color:var(--ink-3)}
+.modal .body{padding:18px 22px}
+.modal footer{padding:14px 22px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+.form .full{grid-column:1/-1}
+.form label{display:block;font-size:13px;font-weight:700;color:var(--ink-2);margin-bottom:4px}
+.form label em{color:var(--red);font-style:normal;margin-left:4px}
+.form input,.form select,.form textarea{width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--white)}
+.form textarea{min-height:60px;resize:vertical}
+.form input.err{border-color:var(--red);background:var(--red-2)}
+.err-msg{color:var(--red);font-weight:700;font-size:14px;margin-top:10px}
+.seg{display:flex;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{flex:1;border:0;background:var(--white);padding:12px;font-weight:700;font-size:16px;color:var(--ink-2)}
+.seg button.on.in{background:var(--green);color:#fff}
+.seg button.on.out{background:var(--orange);color:#fff}
+.pick-info{background:var(--blue-3);border-radius:10px;padding:10px 14px;font-size:14px;color:var(--ink-2)}
+.pick-info b{color:var(--ink);font-size:16px}
+.after{font-weight:700}
+.after.red{color:var(--red)}
+
+/* 棚卸 */
+.tana input{width:100px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;text-align:right;font-size:16px}
+.tana input.chg{border-color:var(--orange);background:var(--orange-2)}
+.diff.minus{color:var(--red);font-weight:700}
+.diff.plus{color:var(--green);font-weight:700}
+
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:var(--white);border-radius:99px;padding:7px 16px;font-weight:700;color:var(--ink-2)}
+.tabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+
+.set-sec{margin-bottom:16px}
+.set-sec p{margin:4px 0 12px;color:var(--ink-2)}
+.set-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.folder-name{font-weight:700;background:var(--blue-3);padding:8px 14px;border-radius:10px}
+.folder-name.none{color:var(--red);background:var(--red-2)}
+
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 22px;border-radius:12px;font-weight:700;box-shadow:0 10px 30px rgba(14,26,58,.3);z-index:80;display:none}
+.toast.show{display:block}
+
+/* 印刷 */
+#printArea{display:none}
+@media print{
+  @page{size:A4 portrait;margin:12mm}
+  body{background:#fff}
+  .app,.modal-bg,.toast{display:none!important}
+  #printArea{display:block}
+  #printArea h1{font-size:18px;margin:0 0 4px}
+  #printArea .pmeta{font-size:11px;color:#555;margin-bottom:8px}
+  #printArea table{font-size:11px}
+  #printArea th,#printArea td{border:1px solid #999;padding:4px 6px;white-space:normal}
+  #printArea th{background:#eee;position:static}
+  #printArea .blank{width:70px}
+}
+
+@media (max-width:900px){
+  .app{grid-template-columns:1fr}
+  .side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;padding:10px}
+  .brand{border:0;margin:0;padding:4px}
+  .nav{flex-direction:row;flex-wrap:wrap}
+  .nav hr{display:none}
+  .side-foot{border:0;margin:0;padding:4px 8px}
+  .main{padding:18px 14px 40px}
+  .cards,.home-grid{grid-template-columns:1fr}
+  .form{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <svg viewBox="0 0 64 64" role="img" aria-label="COSMIC"><rect width="64" height="64" rx="14" fill="#0E1A3A"/><g transform="translate(9.6,9.6) scale(.7)"><circle cx="11" cy="11" r="3.6" fill="#FFFFFF"/><circle cx="32" cy="11" r="4.6" fill="#FFFFFF"/><circle cx="53" cy="11" r="5.6" fill="#FFFFFF"/><circle cx="53" cy="32" r="6.6" fill="#8FB0FF"/><circle cx="53" cy="53" r="7.6" fill="#8FB0FF"/><circle cx="32" cy="53" r="8.4" fill="#8FB0FF"/><circle cx="11" cy="53" r="3.0" fill="#FFFFFF"/><circle cx="11" cy="32" r="3.3" fill="#FFFFFF"/><circle cx="32" cy="32" r="8.4" fill="#FF8A3D"/></g></svg>
+      <div><b>在庫管理</b><small>COSMIC</small></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot">
+      <div><span class="ver" id="verText"></span> <span class="wip">工事中</span></div>
+      <div id="devTime"></div>
+    </div>
+  </aside>
+  <main class="main" id="main"></main>
+</div>
+
+<div class="modal-bg" id="modalBg"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+<div id="printArea"></div>
+
+<script>
+"use strict";
+const VERSION = "v1.00";
+const DEV_TIME = "開発時間 約1時間";
+const DATA_FILE = "在庫データ.json";
+const LS_KEY = "cosmic_zaiko_v1";
+
+/* ===== 分類ごとの項目 ===== */
+const CATS = {
+  zai: { name:"材料", color:"#2B6CDF", unit:"枚",
+    fields:[
+      {k:"material", label:"材質", req:true, list:["SPCC","SPHC","SECC","SGCC","SUS304","SUS430","A5052","A1100","C1100"]},
+      {k:"thick", label:"板厚(mm)", req:true, type:"number", step:"0.1"},
+      {k:"size", label:"サイズ", req:true, list:["914×1829(3×6)","1219×2438(4×8)","1524×3048(5×10)","1000×2000","1250×2500"]},
+      {k:"supplier", label:"仕入先"},
+    ]},
+  sei: { name:"製品・部品", color:"#FF8A3D", unit:"個",
+    fields:[
+      {k:"customer", label:"取引先", req:true, list:["イトーキ","コクヨ","OTIS"]},
+      {k:"drawing", label:"図番", req:true},
+      {k:"pname", label:"品名", req:true},
+    ]},
+  hin: { name:"消耗品・副資材", color:"#1F9D6B", unit:"個",
+    fields:[
+      {k:"pname", label:"品名", req:true},
+      {k:"spec", label:"規格・サイズ"},
+      {k:"kind", label:"分類", list:["溶接","ボルト・ナット","塗装","研磨","工具","その他"]},
+      {k:"supplier", label:"仕入先"},
+    ]},
+};
+const UNITS = ["枚","個","本","箱","缶","kg","m","セット","袋","巻"];
+
+/* ===== データ ===== */
+let db = { items:[], logs:[], persons:[], savedAt:null };
+let view = { page:"home", cat:"zai", q:"", lowOnly:false, logCat:"all", logQ:"", tanaCat:"zai", tana:{} };
+let dirHandle = null;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const today = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const fmtDate = s => { if(!s) return ""; const [y,m,d]=s.split("-"); return `${y}年${+m}月${+d}日`; };
+const fmtNum = n => (Math.round((+n||0)*100)/100).toLocaleString("ja-JP");
+const yen = n => "¥" + Math.round(+n||0).toLocaleString("ja-JP");
+
+function itemName(it){
+  if(!it) return "(削除された品物)";
+  if(it.cat==="zai"){ const th=+it.thick; return `${it.material} t${Number.isInteger(th)?th.toFixed(1):fmtNum(th)} ${it.size}`; }
+  if(it.cat==="sei") return `${it.pname}`;
+  return it.spec ? `${it.pname} ${it.spec}` : it.pname;
+}
+function itemSub(it){
+  if(it.cat==="sei") return `${it.customer} / ${it.drawing}`;
+  if(it.cat==="zai") return it.supplier || "";
+  return [it.kind, it.supplier].filter(Boolean).join(" / ");
+}
+const isLow = it => (+it.min > 0 && +it.qty <= +it.min) || +it.qty <= 0;
+const lowItems = cat => db.items.filter(i => (!cat || i.cat===cat) && isLow(i));
+
+/* ===== 保存(フォルダーを指定して保存) ===== */
+function idb(){ return new Promise((res,rej)=>{ const r=indexedDB.open("cosmic_zaiko",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+async function idbSet(k,v){ try{ const d=await idb(); await new Promise((res,rej)=>{ const t=d.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=res; t.onerror=()=>rej(t.error); }); }catch(e){} }
+async function idbGet(k){ try{ const d=await idb(); return await new Promise((res)=>{ const t=d.transaction("kv","readonly"); const r=t.objectStore("kv").get(k); r.onsuccess=()=>res(r.result); r.onerror=()=>res(null); }); }catch(e){ return null; } }
+
+const fsOK = () => "showDirectoryPicker" in window;
+
+async function chooseFolder(){
+  if(!fsOK()){ alert("このブラウザではフォルダーを選べません。Google Chrome か Microsoft Edge で開いてください。"); return; }
+  try{
+    const h = await window.showDirectoryPicker({ id:"cosmic-zaiko", mode:"readwrite" });
+    dirHandle = h; await idbSet("dir", h);
+    // フォルダーに前のデータがあれば読み込むか聞く
+    let existing = null;
+    try{ const fh = await h.getFileHandle(DATA_FILE); existing = JSON.parse(await (await fh.getFile()).text()); }catch(e){}
+    if(existing && existing.items){
+      if(db.items.length===0 || confirm(`選んだフォルダーに在庫データ(${existing.items.length}件)があります。\nそのデータを読み込みますか?\n\n「キャンセル」を押すと、いま画面にあるデータでフォルダーのデータを上書きします。`)){
+        db = normalize(existing); toast("フォルダーのデータを読み込みました");
+      }
+    }
+    await saveNow(); render();
+  }catch(e){ if(e.name!=="AbortError") alert("フォルダーを選べませんでした:"+e.message); }
+}
+
+async function restoreFolder(){
+  const h = await idbGet("dir");
+  if(!h) return false;
+  try{
+    if(await h.queryPermission({mode:"readwrite"})==="granted"){ dirHandle=h; return true; }
+  }catch(e){}
+  dirHandle = null; view.pendingDir = h; return false;
+}
+async function reconnectFolder(){
+  const h = view.pendingDir; if(!h) return chooseFolder();
+  try{
+    if(await h.requestPermission({mode:"readwrite"})==="granted"){
+      dirHandle=h; view.pendingDir=null;
+      try{ const fh=await h.getFileHandle(DATA_FILE); const d=JSON.parse(await (await fh.getFile()).text()); if(d && d.items) db=normalize(d); }catch(e){}
+      toast("保存先フォルダーにつなぎました"); render(); return;
+    }
+  }catch(e){}
+  chooseFolder();
+}
+
+function normalize(d){
+  return { items:Array.isArray(d.items)?d.items:[], logs:Array.isArray(d.logs)?d.logs:[], persons:Array.isArray(d.persons)?d.persons:[], savedAt:d.savedAt||null };
+}
+
+let saveTimer=null;
+function save(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(db)); }catch(e){}
+  clearTimeout(saveTimer); saveTimer=setTimeout(saveNow, 400);
+}
+async function saveNow(){
+  db.savedAt = new Date().toISOString();
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(db)); }catch(e){}
+  if(!dirHandle){ updateSaveState(); return; }
+  try{
+    const fh = await dirHandle.getFileHandle(DATA_FILE,{create:true});
+    const w = await fh.createWritable(); await w.write(JSON.stringify(db,null,1)); await w.close();
+    view.saveErr = null;
+  }catch(e){ view.saveErr = e.message; }
+  updateSaveState();
+}
+function updateSaveState(){
+  const el = $("#saveState"); if(!el) return;
+  if(dirHandle && !view.saveErr){
+    const t = db.savedAt ? new Date(db.savedAt) : null;
+    el.className="save-state ok"; el.textContent = "フォルダーに保存済み" + (t?` ${t.getHours()}:${String(t.getMinutes()).padStart(2,"0")}`:"");
+  }else if(view.saveErr){ el.className="save-state"; el.innerHTML=`<span style="color:var(--red);font-weight:700">保存できませんでした</span>`; }
+  else { el.className="save-state"; el.textContent=""; }
+}
+
+/* ファイルの書き出し(保存先を選んでから保存) */
+async function saveFileAs(name, blob, desc, ext, mime){
+  if("showSaveFilePicker" in window){
+    try{
+      const h = await window.showSaveFilePicker({ id:"cosmic-zaiko-out", suggestedName:name, types:[{description:desc, accept:{[mime]:[ext]}}] });
+      const w = await h.createWritable(); await w.write(blob); await w.close();
+      toast("保存しました:"+h.name); return true;
+    }catch(e){ if(e.name==="AbortError") return false; alert("保存できませんでした:"+e.message); return false; }
+  }
+  alert("このブラウザでは保存先を選べません。Google Chrome か Microsoft Edge で開いてください。");
+  return false;
+}
+const stamp = () => { const d=new Date(); return d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"_"+String(d.getHours()).padStart(2,"0")+String(d.getMinutes()).padStart(2,"0"); };
+
+async function backup(){
+  await saveFileAs(`在庫データ_バックアップ_${stamp()}.json`, new Blob([JSON.stringify(db,null,1)],{type:"application/json"}), "在庫データ", ".json", "application/json");
+}
+function importData(){
+  const inp=document.createElement("input"); inp.type="file"; inp.accept=".json,application/json";
+  inp.onchange=async()=>{
+    const f=inp.files[0]; if(!f) return;
+    try{
+      const d=JSON.parse(await f.text());
+      if(!d || !Array.isArray(d.items)) throw new Error("在庫データのファイルではありません");
+      if(!confirm(`「${f.name}」の在庫データ(${d.items.length}件)を読み込みます。\nいま画面にあるデータは置きかわります。よろしいですか?`)) return;
+      db=normalize(d); save(); render(); toast("データを読み込みました");
+    }catch(e){ alert("読み込めませんでした:"+e.message); }
+  };
+  inp.click();
+}
+function csvCell(v){ v=String(v??""); return /[",\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v; }
+async function exportCSV(cat){
+  const c=CATS[cat];
+  const head=[...c.fields.map(f=>f.label),"保管場所","現在数","単位","発注点","単価","在庫金額","メモ"];
+  const rows=db.items.filter(i=>i.cat===cat).map(i=>[...c.fields.map(f=>i[f.k]),i.loc,i.qty,i.unit,i.min,i.price,Math.round((+i.qty||0)*(+i.price||0)),i.memo]);
+  const csv="﻿"+[head,...rows].map(r=>r.map(csvCell).join(",")).join("\r\n");
+  await saveFileAs(`在庫一覧_${c.name.replace("・","")}_${stamp()}.csv`, new Blob([csv],{type:"text/csv"}), "CSV(Excelで開けます)", ".csv", "text/csv");
+}
+
+/* ===== 画面 ===== */
+function renderNav(){
+  const items=[["home","ホーム(在庫の状況)",null]];
+  for(const k in CATS) items.push(["cat:"+k, CATS[k].name, CATS[k].color]);
+  const cur = view.page==="cat" ? "cat:"+view.cat : view.page;
+  let h="";
+  for(const [k,label,color] of items){
+    const low = k.startsWith("cat:") ? lowItems(k.slice(4)).length : 0;
+    h+=`<button class="${cur===k?"on":""}" data-nav="${k}">${color?`<span class="dot" style="background:${color}"></span>`:icon("home")}${label}${low?`<span class="cnt" title="発注が必要な数">${low}</span>`:""}</button>`;
+  }
+  h+=`<hr>`;
+  h+=`<button class="${cur==="logs"?"on":""}" data-nav="logs">${icon("list")}入出庫の記録</button>`;
+  h+=`<button class="${cur==="tana"?"on":""}" data-nav="tana">${icon("check")}棚卸</button>`;
+  h+=`<button class="${cur==="set"?"on":""}" data-nav="set">${icon("gear")}保存・設定</button>`;
+  $("#nav").innerHTML=h;
+}
+function icon(n){
+  const p={home:'<path d="M3 10l7-6 7 6v7H3z"/>',list:'<path d="M4 5h12M4 10h12M4 15h8"/>',check:'<path d="M4 10l4 4 8-9"/>',gear:'<circle cx="10" cy="10" r="3"/><path d="M10 2v3M10 15v3M2 10h3M15 10h3M4.3 4.3l2 2M13.7 13.7l2 2M4.3 15.7l2-2M13.7 6.3l2-2"/>',search:'<circle cx="9" cy="9" r="6"/><path d="M14 14l4 4"/>'}[n];
+  return `<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none">${p}</svg>`;
+}
+
+function topBar(title, extra=""){
+  let alert="";
+  if(!dirHandle){
+    alert = view.pendingDir
+      ? `<div class="alert">保存先フォルダーとのつながりが切れています。もう一度つないでください。<span class="sp"></span><button class="btn or" data-act="reconnect">フォルダーにつなぐ</button></div>`
+      : `<div class="alert">保存先フォルダーが選ばれていません。データを守るため、先にフォルダーを選んでください。<span class="sp"></span><button class="btn or" data-act="folder">保存先フォルダーを選ぶ</button></div>`;
+  }else if(view.saveErr){
+    alert=`<div class="alert">フォルダーに保存できませんでした(${esc(view.saveErr)})。<span class="sp"></span><button class="btn or" data-act="folder">保存先フォルダーを選び直す</button></div>`;
+  }
+  return `${alert}<div class="top"><h1>${title}</h1><span class="sp"></span><span id="saveState" class="save-state"></span>${extra}
+    <button class="btn in big" data-act="move" data-type="in">＋ 入庫</button>
+    <button class="btn out big" data-act="move" data-type="out">− 出庫</button></div>`;
+}
+
+function render(){
+  renderNav();
+  const m=$("#main");
+  if(view.page==="home") m.innerHTML=pageHome();
+  else if(view.page==="cat") m.innerHTML=pageCat();
+  else if(view.page==="logs") m.innerHTML=pageLogs();
+  else if(view.page==="tana") m.innerHTML=pageTana();
+  else if(view.page==="set") m.innerHTML=pageSet();
+  updateSaveState();
+}
+
+function pageHome(){
+  let cards="";
+  for(const k in CATS){
+    const its=db.items.filter(i=>i.cat===k);
+    const low=lowItems(k).length;
+    const amt=its.reduce((s,i)=>s+(+i.qty||0)*(+i.price||0),0);
+    cards+=`<div class="card cat-card" style="--c:${CATS[k].color}" data-nav="cat:${k}" tabindex="0" role="button">
+      <h3>${CATS[k].name}</h3>
+      <div class="nums"><div>品物の数<b>${its.length}</b></div><div class="${low?"bad":""}">発注が必要<b>${low}</b></div><div>在庫金額<b style="font-size:19px">${yen(amt)}</b></div></div></div>`;
+  }
+  const lows=lowItems();
+  let lowH = lows.length ? `<table><thead><tr><th>分類</th><th>品物</th><th class="num">現在数</th><th class="num">発注点</th><th></th></tr></thead><tbody>${
+    lows.map(i=>`<tr class="low"><td><span class="tag" style="background:${CATS[i.cat].color}22;color:${CATS[i.cat].color}">${CATS[i.cat].name}</span></td><td><div class="nm">${esc(itemName(i))}</div><div class="sub">${esc(itemSub(i))}</div></td><td class="num qty">${fmtNum(i.qty)}<span class="sub"> ${esc(i.unit)}</span></td><td class="num">${fmtNum(i.min)}</td><td><button class="btn in sm" data-act="move" data-type="in" data-id="${i.id}">入庫</button></td></tr>`).join("")
+  }</tbody></table>` : `<div class="empty">${db.items.length?"発注が必要な品物はありません。":"まだ品物が登録されていません。左の「材料」などから登録してください。"}</div>`;
+  const logs=[...db.logs].sort((a,b)=>(b.date+b.at).localeCompare(a.date+a.at)).slice(0,10);
+  const logH = logs.length ? `<table><tbody>${logs.map(l=>logRow(l,true)).join("")}</tbody></table>` : `<div class="empty">入庫・出庫をすると、ここに出ます。</div>`;
+  return topBar("在庫の状況")+`<div class="cards">${cards}</div>
+  <div class="home-grid">
+    <div class="card"><h2>発注が必要な品物 ${lows.length?`<span class="badge">${lows.length}件</span>`:""}</h2><div style="overflow:auto">${lowH}</div></div>
+    <div class="card"><h2>最近の入出庫</h2><div style="overflow:auto">${logH}</div></div>
+  </div>`;
+}
+
+function filteredItems(){
+  const q=view.q.trim().toLowerCase();
+  return db.items.filter(i=>i.cat===view.cat)
+    .filter(i=>!view.lowOnly||isLow(i))
+    .filter(i=>!q || [itemName(i),itemSub(i),i.loc,i.memo,...CATS[i.cat].fields.map(f=>i[f.k])].join(" ").toLowerCase().includes(q))
+    .sort((a,b)=>itemName(a).localeCompare(itemName(b),"ja"));
+}
+function pageCat(){
+  const c=CATS[view.cat];
+  const its=filteredItems();
+  const all=db.items.filter(i=>i.cat===view.cat);
+  let rows = its.map(i=>{
+    const low=isLow(i);
+    const max=Math.max(+i.min*2, +i.qty, 1);
+    const w=Math.min(100, (+i.qty/max)*100);
+    const mk = +i.min>0 ? `<u style="left:${(+i.min/max)*100}%" title="発注点"></u>` : "";
+    return `<tr class="${low?"low":""}">
+      <td><div class="nm">${esc(itemName(i))}</div><div class="sub">${esc(itemSub(i))}</div></td>
+      <td>${esc(i.loc)}</td>
+      <td class="num qty">${fmtNum(i.qty)}<span class="sub"> ${esc(i.unit)}</span></td>
+      <td><div class="gauge ${low?"low":""}"><i style="width:${w}%"></i>${mk}</div></td>
+      <td class="num">${+i.min?fmtNum(i.min):"−"}</td>
+      <td>${low?`<span class="tag red">${+i.qty<=0?"在庫なし":"発注が必要"}</span>`:`<span class="tag ok">足りている</span>`}</td>
+      <td class="num">${+i.price?yen(i.price):"−"}</td>
+      <td><div class="acts"><button class="btn in sm" data-act="move" data-type="in" data-id="${i.id}">入庫</button><button class="btn out sm" data-act="move" data-type="out" data-id="${i.id}">出庫</button><button class="btn sm" data-act="edit" data-id="${i.id}">編集</button></div></td>
+    </tr>`;}).join("");
+  const body = all.length===0
+    ? `<div class="empty">まだ${c.name}が登録されていません。<br><br><button class="btn pri big" data-act="add">＋ ${c.name}を登録する</button></div>`
+    : its.length===0 ? `<div class="empty">条件に合う品物がありません。</div>`
+    : `<table><thead><tr><th>品物</th><th>保管場所</th><th class="num">現在数</th><th>在庫の量</th><th class="num">発注点</th><th>状態</th><th class="num">単価</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+  const amt=all.reduce((s,i)=>s+(+i.qty||0)*(+i.price||0),0);
+  return topBar(c.name)+`<div class="toolbar">
+    <div class="search">${icon("search").replace('style="flex:none"','')}<input id="q" placeholder="さがす(${c.fields.map(f=>f.label.replace("(mm)","")).join("・")}・保管場所)" value="${esc(view.q)}"></div>
+    <label class="chk"><input type="checkbox" id="lowOnly" ${view.lowOnly?"checked":""}> 発注が必要なものだけ</label>
+    <button class="btn pri" data-act="add">＋ 新しく登録</button>
+    <button class="btn" data-act="print-list">一覧を印刷</button>
+    <button class="btn" data-act="csv">CSVで保存</button>
+  </div>
+  <div class="tbl-wrap">${body}</div>
+  <p class="sub" style="margin-top:10px">${all.length}件(表示 ${its.length}件) 在庫金額の合計 ${yen(amt)} オレンジの線は発注点です。</p>`;
+}
+
+function logRow(l, compact){
+  const it=db.items.find(i=>i.id===l.itemId) || l.snap;
+  const t = l.type==="in"?`<span class="tag in">入庫</span>`:l.type==="out"?`<span class="tag out">出庫</span>`:`<span class="tag adj">棚卸</span>`;
+  const q = l.type==="adj" ? (l.qty>=0?"+":"")+fmtNum(l.qty) : (l.type==="in"?"+":"−")+fmtNum(l.qty);
+  if(compact) return `<tr><td class="sub">${fmtDate(l.date)}</td><td>${t}</td><td><div class="nm">${esc(itemName(it))}</div></td><td class="num"><b>${q}</b></td></tr>`;
+  return `<tr><td>${fmtDate(l.date)}</td><td>${t}</td><td><span class="sub">${it&&it.cat?CATS[it.cat].name:""}</span><div class="nm">${esc(itemName(it))}</div><div class="sub">${it?esc(itemSub(it)):""}</div></td><td class="num"><b>${q}</b> <span class="sub">${esc(it?.unit||"")}</span></td><td class="num">${fmtNum(l.after)}</td><td>${esc(l.person)}</td><td style="white-space:normal;min-width:140px">${esc(l.memo)}</td><td><button class="btn danger sm" data-act="dellog" data-id="${l.id}">取り消す</button></td></tr>`;
+}
+function pageLogs(){
+  const q=view.logQ.trim().toLowerCase();
+  const logs=[...db.logs].filter(l=>{
+    const it=db.items.find(i=>i.id===l.itemId)||l.snap;
+    if(view.logCat!=="all" && (!it || it.cat!==view.logCat)) return false;
+    return !q || [itemName(it), it?itemSub(it):"", l.person, l.memo].join(" ").toLowerCase().includes(q);
+  }).sort((a,b)=>(b.date+b.at).localeCompare(a.date+a.at));
+  const tabs=`<div class="tabs"><button class="${view.logCat==="all"?"on":""}" data-logcat="all">すべて</button>${Object.keys(CATS).map(k=>`<button class="${view.logCat===k?"on":""}" data-logcat="${k}">${CATS[k].name}</button>`).join("")}</div>`;
+  return topBar("入出庫の記録")+tabs+`<div class="toolbar"><div class="search">${icon("search").replace('style="flex:none"','')}<input id="logQ" placeholder="さがす(品物・担当者・メモ)" value="${esc(view.logQ)}"></div></div>
+  <div class="tbl-wrap">${logs.length?`<table><thead><tr><th>日付</th><th>種類</th><th>品物</th><th class="num">数</th><th class="num">残り</th><th>担当者</th><th>メモ</th><th></th></tr></thead><tbody>${logs.map(l=>logRow(l)).join("")}</tbody></table>`:`<div class="empty">記録はまだありません。</div>`}</div>
+  <p class="sub" style="margin-top:10px">「取り消す」を押すと、その入庫・出庫をなかったことにして、在庫の数も元に戻します。</p>`;
+}
+
+function pageTana(){
+  const cat=view.tanaCat;
+  const its=db.items.filter(i=>i.cat===cat).sort((a,b)=>(a.loc||"").localeCompare(b.loc||"","ja")||itemName(a).localeCompare(itemName(b),"ja"));
+  const tabs=`<div class="tabs">${Object.keys(CATS).map(k=>`<button class="${cat===k?"on":""}" data-tanacat="${k}">${CATS[k].name}</button>`).join("")}</div>`;
+  const rows=its.map(i=>{
+    const v=view.tana[i.id];
+    const has = v!==undefined && v!=="";
+    const d = has ? (+v)-(+i.qty) : 0;
+    return `<tr><td>${esc(i.loc)}</td><td><div class="nm">${esc(itemName(i))}</div><div class="sub">${esc(itemSub(i))}</div></td><td class="num">${fmtNum(i.qty)} <span class="sub">${esc(i.unit)}</span></td>
+    <td class="num tana"><input type="number" min="0" step="any" data-tana="${i.id}" value="${has?esc(v):""}" class="${has&&d!==0?"chg":""}" placeholder="${fmtNum(i.qty)}"></td>
+    <td class="num diff ${d<0?"minus":d>0?"plus":""}" data-diff="${i.id}">${has&&d!==0?(d>0?"+":"")+fmtNum(d):""}</td></tr>`;}).join("");
+  const n=Object.keys(view.tana).filter(id=>{const it=db.items.find(i=>i.id===id); return it&&it.cat===cat&&view.tana[id]!==""&&+view.tana[id]!==+it.qty;}).length;
+  return topBar("棚卸")+tabs+`<p style="margin:0 0 12px;color:var(--ink-2)">数えた数を「実際の数」に入れてください。空らんのものは変えません。<br>先に「棚卸表を印刷」して、紙に書いてから入れると楽です。</p>
+  <div class="toolbar"><button class="btn" data-act="print-tana">棚卸表を印刷</button><span style="flex:1"></span><span id="tanaN" style="font-weight:700;color:var(--ink-2)">${n?`${n}件の数が変わります`:""}</span><button class="btn pri big" data-act="tana-ok">棚卸を確定する</button></div>
+  <div class="tbl-wrap">${its.length?`<table><thead><tr><th>保管場所</th><th>品物</th><th class="num">帳簿の数</th><th class="num">実際の数</th><th class="num">ちがい</th></tr></thead><tbody>${rows}</tbody></table>`:`<div class="empty">${CATS[cat].name}はまだ登録されていません。</div>`}</div>`;
+}
+
+function pageSet(){
+  const fname = dirHandle ? dirHandle.name : null;
+  return topBar("保存・設定")+`
+  <div class="card set-sec"><h2>保存先フォルダー</h2>
+    <p>在庫のデータは、選んだフォルダーの「${DATA_FILE}」に自動で保存されます。Dドライブのフォルダーを選んでください。</p>
+    <div class="set-row"><span class="folder-name ${fname?"":"none"}">${fname?esc(fname):"まだ選ばれていません"}</span><button class="btn or" data-act="folder">${fname?"フォルダーを選び直す":"保存先フォルダーを選ぶ"}</button></div></div>
+  <div class="card set-sec"><h2>バックアップ</h2>
+    <p>今のデータを、別のファイルとして保存します。保存先は選べます。</p>
+    <div class="set-row"><button class="btn pri" data-act="backup">バックアップを保存</button><button class="btn" data-act="import">バックアップから読み込む</button></div></div>
+  <div class="card set-sec"><h2>担当者</h2>
+    <p>入庫・出庫のときに選べる名前です。</p>
+    <div class="set-row" id="persons">${db.persons.map((p,i)=>`<span class="folder-name">${esc(p)} <button class="btn sm danger" data-act="delperson" data-i="${i}" aria-label="${esc(p)}を消す">消す</button></span>`).join("")||`<span class="sub">まだいません。</span>`}</div>
+    <div class="set-row" style="margin-top:10px"><input id="newPerson" placeholder="名前" style="padding:9px 12px;border:1px solid var(--line);border-radius:10px"><button class="btn" data-act="addperson">追加</button></div></div>`;
+}
+
+/* ===== モーダル ===== */
+function openModal(html){ $("#modal").innerHTML=html; $("#modalBg").classList.add("open"); const f=$("#modal").querySelector("input:not([type=hidden]),select"); if(f) setTimeout(()=>{ if(!$("#modal").contains(document.activeElement)) f.focus(); },30); }
+function closeModal(){ $("#modalBg").classList.remove("open"); }
+
+function itemForm(id){
+  const it = id ? db.items.find(i=>i.id===id) : null;
+  const cat = it ? it.cat : view.cat;
+  const c=CATS[cat];
+  const v = k => esc(it ? it[k] : "");
+  let f = c.fields.map(fd=>{
+    const lid = fd.list ? `dl_${cat}_${fd.k}` : "";
+    const opts = fd.list ? [...new Set([...fd.list, ...db.items.filter(i=>i.cat===cat).map(i=>i[fd.k]).filter(Boolean)])] : [];
+    return `<div><label>${fd.label}${fd.req?"<em>必須</em>":""}</label><input name="${fd.k}" ${fd.type?`type="${fd.type}"`:""} ${fd.step?`step="${fd.step}" min="0"`:""} ${lid?`list="${lid}"`:""} value="${v(fd.k)}" autocomplete="off">${lid?`<datalist id="${lid}">${opts.map(o=>`<option value="${esc(o)}">`).join("")}</datalist>`:""}</div>`;
+  }).join("");
+  const locs=[...new Set(db.items.map(i=>i.loc).filter(Boolean))];
+  f += `<div><label>保管場所</label><input name="loc" list="dl_loc" value="${v("loc")}" placeholder="例:本社工場 材料棚A" autocomplete="off"><datalist id="dl_loc">${locs.map(o=>`<option value="${esc(o)}">`).join("")}</datalist></div>`;
+  f += `<div><label>単位</label><select name="unit">${UNITS.map(u=>`<option ${((it?it.unit:c.unit)===u)?"selected":""}>${u}</option>`).join("")}</select></div>`;
+  f += it ? `<div><label>現在数</label><input value="${fmtNum(it.qty)}" disabled title="数は入庫・出庫・棚卸で変えます"><div class="sub">数は入庫・出庫・棚卸で変えます</div></div>`
+          : `<div><label>いまある数</label><input name="qty" type="number" min="0" step="any" value="0"></div>`;
+  f += `<div><label>発注点(これ以下になったら知らせる)</label><input name="min" type="number" min="0" step="any" value="${it?esc(it.min):""}" placeholder="0 なら知らせない"></div>`;
+  f += `<div><label>単価(円)</label><input name="price" type="number" min="0" step="any" value="${v("price")}"></div>`;
+  f += `<div class="full"><label>メモ</label><textarea name="memo">${v("memo")}</textarea></div>`;
+  openModal(`<header><h3>${c.name}を${it?"編集":"新しく登録"}</h3><button class="x" data-close aria-label="閉じる">×</button></header>
+  <div class="body"><form class="form" id="itemForm" data-id="${id||""}" data-cat="${cat}" onsubmit="return false">${f}</form><div class="err-msg" id="formErr"></div></div>
+  <footer>${it?`<button class="btn danger" data-act="delitem" data-id="${id}" style="margin-right:auto">この品物を削除</button>`:""}<button class="btn" data-close>やめる</button><button class="btn pri big" data-act="saveitem">${it?"変更を保存":"登録する"}</button></footer>`);
+}
+function saveItem(){
+  const fm=$("#itemForm"); const id=fm.dataset.id; const cat=fm.dataset.cat; const c=CATS[cat];
+  const g = n => { const el=fm.querySelector(`[name="${n}"]`); return el ? el.value.trim() : undefined; };
+  fm.querySelectorAll(".err").forEach(e=>e.classList.remove("err"));
+  const miss=c.fields.filter(f=>f.req && !g(f.k));
+  if(miss.length){ miss.forEach(f=>fm.querySelector(`[name="${f.k}"]`).classList.add("err")); $("#formErr").textContent=`「${miss.map(f=>f.label).join("」「")}」を入れてください。`; return; }
+  const data={}; c.fields.forEach(f=>data[f.k]=f.type==="number"?+g(f.k):g(f.k));
+  Object.assign(data,{loc:g("loc"),unit:g("unit"),min:g("min")===""?0:+g("min"),price:g("price")===""?0:+g("price"),memo:g("memo")});
+  // 同じ品物の重複チェック
+  const key = x => itemName({...x,cat}) + "|" + (cat==="sei"?x.customer+x.drawing:"") + "|" + (x.loc||"");
+  const dup = db.items.find(i=>i.cat===cat && i.id!==id && key(i)===key(data));
+  if(dup){ $("#formErr").textContent="同じ品物が同じ保管場所にもう登録されています。数を増やすときは「入庫」を使ってください。"; return; }
+  if(id){ Object.assign(db.items.find(i=>i.id===id), data); toast("変更を保存しました"); }
+  else {
+    const it={id:uid(),cat,...data,qty:+g("qty")||0,created:today()}; db.items.push(it);
+    if(it.qty>0) db.logs.push({id:uid(),itemId:it.id,type:"in",qty:it.qty,after:it.qty,date:today(),at:new Date().toISOString(),person:"",memo:"登録したときの数",snap:{...it}});
+    toast("登録しました");
+  }
+  save(); closeModal(); render();
+}
+function delItem(id){
+  const it=db.items.find(i=>i.id===id);
+  if(!confirm(`「${itemName(it)}」を削除します。\n入出庫の記録は残ります。よろしいですか?`)) return;
+  db.items=db.items.filter(i=>i.id!==id); save(); closeModal(); render(); toast("削除しました");
+}
+
+let moveState={};
+function moveForm(type,id){
+  if(db.items.length===0){ alert("先に品物を登録してください。"); return; }
+  moveState={type, id:id||""};
+  const it = id ? db.items.find(i=>i.id===id) : null;
+  const defCat = it ? it.cat : (view.page==="cat"?view.cat:"zai");
+  const persons=db.persons;
+  openModal(`<header><h3>入庫・出庫</h3><button class="x" data-close aria-label="閉じる">×</button></header>
+  <div class="body">
+    <div class="seg" style="margin-bottom:14px"><button class="in ${type==="in"?"on":""}" data-mtype="in">＋ 入庫(ふえる)</button><button class="out ${type==="out"?"on":""}" data-mtype="out">− 出庫(へる)</button></div>
+    <form class="form" id="moveForm" onsubmit="return false">
+      <div><label>分類</label><select id="mCat">${Object.keys(CATS).map(k=>`<option value="${k}" ${k===defCat?"selected":""}>${CATS[k].name}</option>`).join("")}</select></div>
+      <div><label>しぼりこみ</label><input id="mFilter" placeholder="材質・図番・品名など" autocomplete="off"></div>
+      <div class="full"><label>品物<em>必須</em></label><select id="mItem" size="5" style="height:auto"></select></div>
+      <div class="full pick-info" id="mInfo"></div>
+      <div><label>数<em>必須</em></label><input id="mQty" type="number" min="0" step="any" inputmode="decimal"></div>
+      <div><label>日付</label><input id="mDate" type="date" value="${today()}"></div>
+      <div><label>担当者</label><input id="mPerson" list="dl_person" value="${esc(localStorage.getItem("cosmic_zaiko_person")||"")}" autocomplete="off"><datalist id="dl_person">${persons.map(p=>`<option value="${esc(p)}">`).join("")}</datalist></div>
+      <div><label>メモ(取引先・工事名・注文番号など)</label><input id="mMemo" autocomplete="off"></div>
+    </form>
+    <div class="err-msg" id="moveErr"></div>
+  </div>
+  <footer><button class="btn" data-close>やめる</button><button class="btn big ${type==="in"?"in":"or"}" id="mOk" data-act="savemove">${type==="in"?"入庫する":"出庫する"}</button></footer>`);
+  fillMoveItems(id);
+  setTimeout(()=>{ const el=$("#"+(id?"mQty":"mFilter")); if(el && document.activeElement!==el && !["mQty","mFilter","mPerson","mMemo","mDate"].includes(document.activeElement.id)) el.focus(); },40);
+}
+function fillMoveItems(selId){
+  const cat=$("#mCat").value; const q=$("#mFilter").value.trim().toLowerCase();
+  const its=db.items.filter(i=>i.cat===cat).filter(i=>!q||[itemName(i),itemSub(i),i.loc].join(" ").toLowerCase().includes(q)).sort((a,b)=>itemName(a).localeCompare(itemName(b),"ja"));
+  const sel=$("#mItem");
+  sel.innerHTML = its.map(i=>`<option value="${i.id}">${esc(itemName(i))}${itemSub(i)?" ("+esc(itemSub(i))+")":""}${i.loc?" ["+esc(i.loc)+"]":""} 在庫 ${fmtNum(i.qty)}${esc(i.unit)}</option>`).join("");
+  if(selId && its.some(i=>i.id===selId)) sel.value=selId;
+  else if(its.length===1) sel.value=its[0].id;
+  updateMoveInfo();
+}
+function updateMoveInfo(){
+  const it=db.items.find(i=>i.id===$("#mItem").value);
+  const info=$("#mInfo");
+  if(!it){ info.innerHTML=`<span class="sub">${$("#mItem").options.length?"上の一覧から品物を選んでください。":"この分類に合う品物がありません。"}</span>`; return; }
+  const q=+$("#mQty").value||0;
+  const after = moveState.type==="in" ? +it.qty+q : +it.qty-q;
+  const bad = after<0;
+  info.innerHTML=`<b>${esc(itemName(it))}</b> <span class="sub">${esc(itemSub(it))}</span><br>いまの在庫 <b>${fmtNum(it.qty)}</b> ${esc(it.unit)}${q?` → ${moveState.type==="in"?"入庫後":"出庫後"} <span class="after ${bad||(+it.min>0&&after<=+it.min)?"red":""}">${fmtNum(after)} ${esc(it.unit)}</span>${bad?` <span class="after red">在庫が足りません</span>`:(+it.min>0&&after<=+it.min&&moveState.type==="out"?` <span class="after red">発注点以下になります</span>`:"")}`:""}`;
+}
+function saveMove(){
+  const it=db.items.find(i=>i.id===$("#mItem").value);
+  const q=+$("#mQty").value;
+  $("#mQty").classList.remove("err");
+  if(!it){ $("#moveErr").textContent="品物を選んでください。"; return; }
+  if(!(q>0)){ $("#mQty").classList.add("err"); $("#moveErr").textContent="数を入れてください(0より大きい数)。"; return; }
+  if(moveState.type==="out" && q>+it.qty){ $("#mQty").classList.add("err"); $("#moveErr").textContent=`在庫が足りません。いまの在庫は ${fmtNum(it.qty)} ${it.unit} です。`; return; }
+  it.qty = Math.round((moveState.type==="in" ? +it.qty+q : +it.qty-q)*1000)/1000;
+  const person=$("#mPerson").value.trim();
+  if(person){ localStorage.setItem("cosmic_zaiko_person",person); if(!db.persons.includes(person)) db.persons.push(person); }
+  db.logs.push({id:uid(),itemId:it.id,type:moveState.type,qty:q,after:it.qty,date:$("#mDate").value||today(),at:new Date().toISOString(),person,memo:$("#mMemo").value.trim(),snap:{...it}});
+  save(); closeModal(); render();
+  toast(`${itemName(it)} を ${fmtNum(q)}${it.unit} ${moveState.type==="in"?"入庫":"出庫"}しました`);
+}
+function delLog(id){
+  const l=db.logs.find(x=>x.id===id); const it=db.items.find(i=>i.id===l.itemId);
+  const label=l.type==="in"?"入庫":l.type==="out"?"出庫":"棚卸";
+  if(!confirm(`${fmtDate(l.date)} の${label}(${itemName(it||l.snap)} ${fmtNum(l.qty)})を取り消します。${it?"\n在庫の数も元に戻します。":""}\nよろしいですか?`)) return;
+  if(it){
+    const back = l.type==="in" ? -l.qty : l.type==="out" ? +l.qty : -l.qty;
+    const nq = Math.round((+it.qty+back)*1000)/1000;
+    if(nq<0 && !confirm(`取り消すと在庫が ${fmtNum(nq)} になります(マイナス)。それでも取り消しますか?`)) return;
+    it.qty=nq;
+  }
+  db.logs=db.logs.filter(x=>x.id!==id); save(); render(); toast("取り消しました");
+}
+function tanaOk(){
+  const cat=view.tanaCat;
+  const ch=db.items.filter(i=>i.cat===cat && view.tana[i.id]!==undefined && view.tana[i.id]!=="" && +view.tana[i.id]!==+i.qty);
+  if(!ch.length){ alert("数が変わった品物がありません。"); return; }
+  if(ch.some(i=>+view.tana[i.id]<0)){ alert("マイナスの数は入れられません。"); return; }
+  if(!confirm(`${ch.length}件の在庫の数を、実際の数に直します。よろしいですか?`)) return;
+  const at=new Date().toISOString();
+  ch.forEach(i=>{ const nv=+view.tana[i.id]; const d=nv-(+i.qty); i.qty=nv; db.logs.push({id:uid(),itemId:i.id,type:"adj",qty:d,after:nv,date:today(),at,person:localStorage.getItem("cosmic_zaiko_person")||"",memo:"棚卸",snap:{...i}}); delete view.tana[i.id]; });
+  save(); render(); toast(`棚卸を確定しました(${ch.length}件)`);
+}
+
+/* ===== 印刷 ===== */
+function printTable(title, head, rows, note){
+  const d=new Date();
+  $("#printArea").innerHTML=`<h1>${esc(title)}</h1><div class="pmeta">株式会社コスミック 印刷日 ${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 ${note||""}</div>
+  <table><thead><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map((c,i)=>`<td class="${c===""&&head[i].includes("実際")?"blank":""}">${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  setTimeout(()=>window.print(),50);
+}
+function printList(){
+  const c=CATS[view.cat]; const its=filteredItems();
+  printTable(`在庫一覧(${c.name})`, ["品物","保管場所","現在数","発注点","状態","単価"],
+    its.map(i=>[esc(itemName(i))+`<br><small>${esc(itemSub(i))}</small>`, esc(i.loc), fmtNum(i.qty)+" "+esc(i.unit), +i.min?fmtNum(i.min):"−", isLow(i)?"<b>発注が必要</b>":"", +i.price?yen(i.price):"−"]), `${its.length}件`);
+}
+function printTana(){
+  const c=CATS[view.tanaCat];
+  const its=db.items.filter(i=>i.cat===view.tanaCat).sort((a,b)=>(a.loc||"").localeCompare(b.loc||"","ja")||itemName(a).localeCompare(itemName(b),"ja"));
+  printTable(`棚卸表(${c.name})`, ["保管場所","品物","帳簿の数","実際の数","メモ"],
+    its.map(i=>[esc(i.loc), esc(itemName(i))+`<br><small>${esc(itemSub(i))}</small>`, fmtNum(i.qty)+" "+esc(i.unit), "", ""]), "担当者:");
+}
+
+/* ===== 操作 ===== */
+function toast(t){ const el=$("#toast"); el.textContent=t; el.classList.add("show"); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.remove("show"),2600); }
+
+document.addEventListener("click", e=>{
+  const nav=e.target.closest("[data-nav]");
+  if(nav){ const k=nav.dataset.nav; if(k.startsWith("cat:")){ view.page="cat"; if(view.cat!==k.slice(4)){view.cat=k.slice(4); view.q=""; view.lowOnly=false;} } else view.page=k; render(); window.scrollTo(0,0); return; }
+  if(e.target.closest("[data-close]") || e.target.id==="modalBg"){ closeModal(); return; }
+  const mt=e.target.closest("[data-mtype]");
+  if(mt){ moveState.type=mt.dataset.mtype; document.querySelectorAll("[data-mtype]").forEach(b=>b.classList.toggle("on",b===mt)); const ok=$("#mOk"); ok.textContent=moveState.type==="in"?"入庫する":"出庫する"; ok.className="btn big "+(moveState.type==="in"?"in":"or"); updateMoveInfo(); return; }
+  const lc=e.target.closest("[data-logcat]"); if(lc){ view.logCat=lc.dataset.logcat; render(); return; }
+  const tc=e.target.closest("[data-tanacat]"); if(tc){ view.tanaCat=tc.dataset.tanacat; render(); return; }
+  const a=e.target.closest("[data-act]"); if(!a) return;
+  const id=a.dataset.id;
+  switch(a.dataset.act){
+    case "folder": chooseFolder(); break;
+    case "reconnect": reconnectFolder(); break;
+    case "add": itemForm(null); break;
+    case "edit": itemForm(id); break;
+    case "saveitem": saveItem(); break;
+    case "delitem": delItem(id); break;
+    case "move": moveForm(a.dataset.type, id); break;
+    case "savemove": saveMove(); break;
+    case "dellog": delLog(id); break;
+    case "tana-ok": tanaOk(); break;
+    case "print-list": printList(); break;
+    case "print-tana": printTana(); break;
+    case "csv": exportCSV(view.cat); break;
+    case "backup": backup(); break;
+    case "import": importData(); break;
+    case "addperson": { const v=$("#newPerson").value.trim(); if(v && !db.persons.includes(v)){ db.persons.push(v); save(); render(); } break; }
+    case "delperson": db.persons.splice(+a.dataset.i,1); save(); render(); break;
+  }
+});
+document.addEventListener("input", e=>{
+  const t=e.target;
+  if(t.id==="q"){ view.q=t.value; const pos=t.selectionStart; render(); const n=$("#q"); n.focus(); n.setSelectionRange(pos,pos); }
+  else if(t.id==="logQ"){ view.logQ=t.value; const pos=t.selectionStart; render(); const n=$("#logQ"); n.focus(); n.setSelectionRange(pos,pos); }
+  else if(t.id==="mFilter"){ fillMoveItems($("#mItem").value); }
+  else if(t.id==="mQty"){ t.classList.remove("err"); $("#moveErr").textContent=""; updateMoveInfo(); }
+  else if(t.closest && t.closest("#itemForm")){ t.classList.remove("err"); }
+  else if(t.dataset.tana){
+    const id=t.dataset.tana; view.tana[id]=t.value;
+    const it=db.items.find(i=>i.id===id); const has=t.value!==""; const d=has?(+t.value)-(+it.qty):0;
+    t.classList.toggle("chg", has&&d!==0);
+    const dc=document.querySelector(`[data-diff="${id}"]`); dc.className="num diff "+(d<0?"minus":d>0?"plus":""); dc.textContent=has&&d!==0?(d>0?"+":"")+fmtNum(d):"";
+    const n=db.items.filter(i=>i.cat===view.tanaCat&&view.tana[i.id]!==undefined&&view.tana[i.id]!==""&&+view.tana[i.id]!==+i.qty).length;
+    $("#tanaN").textContent=n?`${n}件の数が変わります`:"";
+  }
+});
+document.addEventListener("change", e=>{
+  if(e.target.id==="lowOnly"){ view.lowOnly=e.target.checked; render(); }
+  else if(e.target.id==="mCat"){ $("#mFilter").value=""; fillMoveItems(); }
+  else if(e.target.id==="mItem"){ updateMoveInfo(); $("#mQty").focus(); }
+});
+document.addEventListener("keydown", e=>{
+  if(e.key==="Escape" && $("#modalBg").classList.contains("open")) closeModal();
+  if(e.key==="Enter" && $("#modalBg").classList.contains("open") && e.target.tagName==="INPUT"){
+    e.preventDefault();
+    if($("#moveForm")) saveMove(); else if($("#itemForm")) saveItem();
+  }
+  if(e.key==="Enter" && e.target.classList.contains("cat-card")) e.target.click();
+});
+
+/* ===== 起動 ===== */
+(async function init(){
+  $("#verText").textContent=VERSION; $("#devTime").textContent=DEV_TIME;
+  try{ const s=localStorage.getItem(LS_KEY); if(s) db=normalize(JSON.parse(s)); }catch(e){}
+  if(fsOK() && await restoreFolder()){
+    try{ const fh=await dirHandle.getFileHandle(DATA_FILE); const d=JSON.parse(await (await fh.getFile()).text()); if(d && d.items) db=normalize(d); }catch(e){}
+  }
+  render();
+})();
+</script>
+</body>
+</html>

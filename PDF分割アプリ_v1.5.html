@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF分割アプリ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<style>
+  :root{
+    --navy:#14213d; --navy2:#1f3266; --accent:#2f6bff; --accent-soft:#e8efff;
+    --bg:#f4f6fb; --card:#fff; --line:#dde3ee; --text:#1c2333; --muted:#6b7488;
+    --red:#e5484d; --red-soft:#fdecec; --green:#16a34a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Noto Sans JP",system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:15px}
+  header{background:linear-gradient(120deg,var(--navy),var(--navy2));color:#fff;padding:18px 24px;display:flex;align-items:center;gap:14px}
+  header .logo{width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,.12);display:grid;place-items:center;font-size:22px}
+  header h1{font-size:20px;margin:0;font-weight:700;letter-spacing:.04em}
+  header p{margin:2px 0 0;font-size:12.5px;opacity:.75}
+  main{max-width:1400px;margin:0 auto;padding:20px;display:grid;grid-template-columns:1fr 440px;gap:20px;align-items:start}
+  @media (max-width:980px){main{grid-template-columns:1fr}}
+  .drop{display:block;border:2.5px dashed #b7c3dc;border-radius:16px;background:#fff;padding:34px 20px;text-align:center;cursor:pointer;transition:.15s}
+  .drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+  .drop .big{font-size:40px}
+  .drop strong{display:block;font-size:17px;margin:6px 0 4px}
+  .drop span{color:var(--muted);font-size:13px}
+  .drop.compact{padding:14px;display:flex;align-items:center;justify-content:center;gap:10px}
+  .drop.compact .big{font-size:22px}.drop.compact strong{margin:0;font-size:14.5px}.drop.compact span{display:none}
+  .doc{background:var(--card);border-radius:16px;box-shadow:0 1px 3px rgba(20,33,61,.08);margin-top:18px;overflow:hidden}
+  .doc-head{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+  .doc-title{font-weight:700;font-size:15.5px;flex:1;min-width:200px;word-break:break-all}
+  .doc-title small{font-weight:400;color:var(--muted);margin-left:6px}
+  .tools{padding:12px 18px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fafbfe;border-bottom:1px solid var(--line)}
+  .tools .lbl{font-size:12.5px;color:var(--muted);margin-right:2px}
+  .sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+  button{font-family:inherit;font-size:13.5px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--text);padding:7px 12px;cursor:pointer;transition:.12s;white-space:nowrap}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+  button.primary:hover{background:#1f57e6;color:#fff}
+  button.danger{color:var(--red)} button.danger:hover{border-color:var(--red);background:var(--red-soft)}
+  button:disabled{opacity:.45;cursor:default}
+  input[type=number],input[type=text]{font-family:inherit;font-size:13.5px;border:1px solid var(--line);border-radius:9px;padding:7px 9px;color:var(--text)}
+  input:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+  .n-input{width:58px}
+  .range-input{width:170px}
+  .hint{padding:8px 18px;font-size:12.5px;color:var(--muted)}
+  .grid{padding:6px 14px 18px;display:flex;flex-wrap:wrap;align-items:stretch;row-gap:14px}
+  .page{width:150px;position:relative;border-radius:10px;background:#fff;border:2px solid var(--line);padding:6px 6px 4px;transition:.12s}
+  .page .bar{position:absolute;left:-2px;right:-2px;top:-2px;height:6px;border-radius:10px 10px 0 0}
+  .page canvas,.page .ph{width:100%;display:block;border-radius:4px;background:#eef1f6;box-shadow:0 0 0 1px #e3e7ef}
+  .page .ph{aspect-ratio:1/1.414}
+  .page .meta{display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:12px}
+  .page .gno{font-weight:700;border-radius:20px;padding:0 7px;font-size:11.5px;color:#fff}
+  .page .x{position:absolute;top:10px;right:10px;width:24px;height:24px;padding:0;border-radius:50%;font-size:13px;line-height:22px;background:rgba(255,255,255,.92);opacity:0;}
+  .page:hover .x{opacity:1}
+  .page.excluded{opacity:.42;border-style:dashed}
+  .page.excluded .x{opacity:1;background:var(--red);color:#fff;border-color:var(--red)}
+  .page.excluded canvas{filter:grayscale(1)}
+  .cut{width:26px;flex:none;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;border:none;background:none;padding:0;border-radius:6px}
+  .cut::before{content:"";position:absolute;top:8px;bottom:8px;left:50%;border-left:2px dashed transparent;transform:translateX(-50%)}
+  .cut .sc{position:relative;z-index:1;font-size:13px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;color:#aab3c5;background:var(--bg);transition:.12s}
+  .cut:hover .sc{color:var(--accent);background:var(--accent-soft)}
+  .cut.on::before{border-left-color:var(--red)}
+  .cut.on .sc{color:#fff;background:var(--red)}
+  aside{position:sticky;top:16px}
+  .panel{background:var(--card);border-radius:16px;box-shadow:0 1px 3px rgba(20,33,61,.08);overflow:hidden}
+  .panel h2{margin:0;font-size:15px;padding:14px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+  .panel h2 .count{background:var(--accent-soft);color:var(--accent);border-radius:20px;padding:1px 10px;font-size:13px}
+  .outs{max-height:calc(100vh - 230px);overflow:auto}
+  .out{display:flex;align-items:center;gap:8px;padding:9px 14px;border-bottom:1px solid #eef1f6}
+  .out .dot{width:10px;height:10px;border-radius:50%;flex:none}
+  .out .info{flex:1;min-width:0}
+  .out input{width:100%;padding:5px 7px;font-size:12px}
+  .out .pg{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .out button{padding:6px 10px;font-size:12.5px}
+  .empty{padding:28px 16px;text-align:center;color:var(--muted);font-size:13.5px;line-height:1.8}
+  .panel .foot{padding:14px 16px;display:grid;gap:8px;background:#fafbfe;border-top:1px solid var(--line)}
+  .panel .foot button.primary{padding:11px;font-size:15px}
+  .panel .foot button.print{background:var(--green);border-color:var(--green)}
+  .panel .foot button.print:hover{background:#12873d}
+  .out button.pr{color:var(--green)} .out button.pr:hover{border-color:var(--green);background:#eafaf0}
+  .ver{margin-left:auto;font-size:12px;background:rgba(255,255,255,.14);border-radius:20px;padding:4px 12px;white-space:nowrap}
+  .page input.zb{width:100%;margin-top:4px;font-size:11px;padding:3px 4px;border-radius:6px;border:1px solid var(--line);font-weight:500;letter-spacing:-.2px;color:var(--navy)}
+  .zb.none{color:var(--red);border-color:#f3b4b6;background:var(--red-soft);font-weight:400}
+  .zb.none::placeholder{color:#d9676b}
+  .zb.ocr{border-color:#f5b94a;background:#fff8e8}
+  .opt{display:flex;align-items:center;gap:8px;font-size:13.5px;padding:10px 16px;border-bottom:1px solid var(--line);background:#fafbfe}
+  .opt input{width:18px;height:18px;accent-color:var(--accent);vertical-align:-4px}
+  .opt label{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+  .page input.hb{font-weight:400;color:var(--text)}
+  .panel .foot button.folder{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700;padding:11px;font-size:15px}
+  .panel .foot button.folder:hover{background:var(--navy2)}
+  .page .zoom{position:absolute;top:10px;left:10px;width:26px;height:26px;padding:0;border-radius:50%;font-size:13px;line-height:24px;background:rgba(255,255,255,.95);opacity:0}
+  .page:hover .zoom{opacity:1}
+  .page canvas{cursor:zoom-in}
+  .needchk{background:#fff4e5;border-color:#f5b94a;color:#9a5b00;font-weight:700}
+  .vw{position:fixed;inset:0;background:rgba(10,16,32,.72);z-index:60;display:none}
+  .vw.on{display:flex}
+  .vw-main{flex:1;display:flex;flex-direction:column;min-width:0}
+  .vw-bar{display:flex;gap:8px;align-items:center;padding:10px 14px;background:var(--navy);color:#fff;flex-wrap:wrap}
+  .vw-bar button{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.25)}
+  .vw-bar button:hover{background:rgba(255,255,255,.25);color:#fff;border-color:#fff}
+  .vw-bar .zl{min-width:58px;text-align:center;font-weight:700}
+  .vw-scroll{flex:1;overflow:auto;cursor:grab;background:#525a6b;display:flex}
+  .vw-scroll.drag{cursor:grabbing}
+  .vw-scroll canvas{margin:auto;display:block;background:#fff;box-shadow:0 4px 30px rgba(0,0,0,.4)}
+  .vw-side{width:330px;background:#fff;padding:18px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+  .vw-side h3{margin:0;font-size:17px}
+  .vw-side label{font-size:13px;color:var(--muted);font-weight:700}
+  .vw-side input[type=text]{width:100%;font-size:17px;padding:10px 12px;margin-top:4px}
+  .vw-side input.none{border-color:#f3b4b6;background:var(--red-soft)}
+  .vw-side input.ocr{border-color:#f5b94a;background:#fff8e8}
+  .vw-side .nav{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .vw-side .big{padding:11px;font-size:15px}
+  .vw-side small{color:var(--muted);line-height:1.6}
+  .panel .foot small{color:var(--muted);font-size:12px;text-align:center}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:11px 20px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:50;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .toast.err{background:var(--red)}
+  .busy{position:fixed;inset:0;background:rgba(244,246,251,.7);display:none;place-items:center;z-index:40;font-weight:700;color:var(--navy)}
+  .busy.show{display:grid}
+  .spinner{width:38px;height:38px;border:4px solid var(--accent-soft);border-top-color:var(--accent);border-radius:50%;animation:sp 0.8s linear infinite;margin:0 auto 10px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">✂️</div>
+  <div>
+    <h1>PDF分割アプリ</h1>
+    <p>まとまったPDFを、1ページずつ・好きな区切りで別々のPDFに分けます(ファイルは外部に送られません)</p>
+  </div>
+  <div class="ver">v1.5 ・ 制作時間 約2時間</div>
+</header>
+
+<main>
+  <section>
+    <label class="drop" id="drop">
+      <div class="big">📄</div>
+      <strong>ここにPDFをドラッグ&ドロップ</strong>
+      <span>またはクリックしてファイルを選択(複数OK)</span>
+      <input type="file" id="file" accept="application/pdf,.pdf" multiple hidden>
+    </label>
+    <div id="docs"></div>
+  </section>
+
+  <aside>
+    <div class="panel">
+      <h2>できあがるファイル <span class="count" id="count">0</span></h2>
+      <div class="opt">ファイル名に使う: <label><input type="checkbox" id="useZuban" checked> <b>図番</b></label> <label><input type="checkbox" id="useHinmei" checked> <b>品名</b></label> <span style="color:var(--muted);font-size:12px">(図番_品名)</span></div>
+      <div class="outs" id="outs"><div class="empty">PDFを入れると、ここに<br>分割後のファイルが並びます。</div></div>
+      <div class="foot">
+        <button class="primary print" id="printAllBtn" disabled>🖨 すべて印刷</button>
+        <button class="folder" id="folderBtn" disabled>📁 フォルダーを選んで すべて保存</button>
+        <button id="zipBtn" disabled>📦 すべてZIPでまとめて保存</button>
+        <small>図番・品名は図面から自動で読み取ります。違うときは各ページの図番欄を直してください。ファイル名もクリックして書き換えできます</small>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<div class="vw" id="vw">
+  <div class="vw-main">
+    <div class="vw-bar">
+      <b id="vwTitle" style="margin-right:auto">図面</b>
+      <button id="vwOut" title="縮小">－</button><span class="zl" id="vwZl">100%</span><button id="vwIn" title="拡大">＋</button>
+      <button id="vwFit">全体を見る</button><button id="vwTb">図番・品名の欄を拡大</button>
+    </div>
+    <div class="vw-scroll" id="vwScroll"><canvas id="vwCv"></canvas></div>
+  </div>
+  <div class="vw-side">
+    <h3 id="vwPage">P.1</h3>
+    <div><label>図番</label><input type="text" id="vwZ" placeholder="図番を入力"></div>
+    <div><label>品名</label><input type="text" id="vwH" placeholder="品名を入力"></div>
+    <small>図面を見ながら入力できます。Enter で次のページへ進みます。<br>マウスのホイールで上下、Ctrl+ホイールで拡大・縮小、ドラッグで移動できます。</small>
+    <div class="nav"><button id="vwPrev">◀ 前のページ</button><button id="vwNext">次のページ ▶</button></div>
+    <button class="primary big" id="vwNextNeed">次の「未入力・要確認」へ ▶</button>
+    <button class="big" id="vwClose" style="margin-top:auto">閉じる (Esc)</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="busy" id="busy"><div><div class="spinner"></div><span id="busyMsg">作成中…</span></div></div>
+
+<script>
+const PDFJS_BASE = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+const COLORS = ["#2f6bff","#f59e0b","#10b981","#e5484d","#8b5cf6","#0ea5e9","#ec4899","#84cc16"];
+const docs = [];
+let uid = 0;
+const nameOverrides = {}; // key -> custom name
+
+// ---------- save (download) ----------
+const dlPromise = (window.claude && typeof window.claude.use === "function")
+  ? window.claude.use("downloads").catch(() => null) : Promise.resolve(null);
+
+async function saveFile(filename, blob){
+  const dl = await dlPromise;
+  if (dl){
+    try{
+      await dl.save({filename, data: blob});
+      toast("保存しました:" + filename);
+    }catch(e){
+      const c = e && e.code;
+      if (c === "declined") toast("保存をキャンセルしました");
+      else if (c === "rate_limited") toast("少し待ってからもう一度押してください", true);
+      else toast("保存できませんでした(" + (c || "エラー") + ")", true);
+    }
+    return;
+  }
+  // 単体のHTMLファイルとして開いた場合
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  toast("保存しました:" + filename);
+}
+
+// ---------- UI helpers ----------
+let toastTimer;
+function toast(msg, err){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.className = "toast show" + (err ? " err" : "");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = "toast", 2600);
+}
+function busy(on, msg){
+  document.getElementById("busy").classList.toggle("show", on);
+  if (msg) document.getElementById("busyMsg").textContent = msg;
+}
+function el(tag, attrs = {}, ...kids){
+  const e = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs)){
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  }
+  kids.flat().forEach(k => e.append(k));
+  return e;
+}
+function baseName(n){ return n.replace(/\.pdf$/i, ""); }
+function safeName(n){ return n.replace(/[\\/:*?"<>|]/g, "_").trim() || "分割"; }
+
+// ---------- file loading ----------
+const drop = document.getElementById("drop");
+const fileInput = document.getElementById("file");
+fileInput.addEventListener("change", e => { addFiles(e.target.files); fileInput.value = ""; });
+["dragenter","dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => addFiles(e.dataTransfer.files));
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", e => { e.preventDefault(); if (!drop.contains(e.target)) addFiles(e.dataTransfer.files); });
+
+async function addFiles(list){
+  const files = [...list].filter(f => /\.pdf$/i.test(f.name) || f.type === "application/pdf");
+  if (!files.length){ toast("PDFファイルを選んでください", true); return; }
+  for (const f of files){
+    busy(true, "読み込み中… " + f.name);
+    try{
+      const bytes = await f.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({data: new Uint8Array(bytes.slice(0)), cMapUrl: PDFJS_BASE + "cmaps/", cMapPacked: true, standardFontDataUrl: PDFJS_BASE + "standard_fonts/"}).promise;
+      const doc = { id: ++uid, name: f.name, bytes, pdf, n: pdf.numPages, cuts: new Set(), excluded: new Set(), src: null, zuban: [], hinmei: [] };
+      doc.zuban = new Array(doc.n).fill(""); doc.hinmei = new Array(doc.n).fill(""); doc.zbox = [];
+      for (let i = 0; i < doc.n - 1; i++) doc.cuts.add(i); // 初期値:1ページずつ
+      docs.push(doc);
+      renderDoc(doc);
+      readAllZuban(doc);
+    }catch(err){
+      console.error(err);
+      toast("読み込めませんでした:" + f.name, true);
+    }
+  }
+  busy(false);
+  drop.classList.toggle("compact", docs.length > 0);
+  refreshAll();
+}
+
+// ---------- groups ----------
+function groupsOf(doc){
+  const groups = []; let cur = [];
+  for (let i = 0; i < doc.n; i++){
+    if (!doc.excluded.has(i)) cur.push(i);
+    if (doc.cuts.has(i) || i === doc.n - 1){ if (cur.length) groups.push(cur); cur = []; }
+  }
+  return groups;
+}
+function pageLabel(g){
+  const parts = []; let s = g[0], p = g[0];
+  for (let k = 1; k <= g.length; k++){
+    if (k < g.length && g[k] === p + 1){ p = g[k]; continue; }
+    parts.push(s === p ? `${s+1}` : `${s+1}-${p+1}`);
+    if (k < g.length){ s = p = g[k]; }
+  }
+  return parts.join(",");
+}
+function defaultName(doc, g){
+  const parts = [];
+  if (document.getElementById("useZuban").checked && (doc.zuban[g[0]] || "").trim()) parts.push(doc.zuban[g[0]].trim());
+  if (document.getElementById("useHinmei").checked && (doc.hinmei[g[0]] || "").trim()) parts.push(doc.hinmei[g[0]].trim());
+  if (parts.length) return parts.join("_");
+  return `${baseName(doc.name)}_p${pageLabel(g).replace(/,/g, "_")}`;
+}
+
+// ---------- render a document ----------
+function renderDoc(doc){
+  const nInput = el("input", {type:"number", class:"n-input", min:"1", value:"2"});
+  const rangeInput = el("input", {type:"text", class:"range-input", placeholder:"例: 1-3, 4, 5-8"});
+  const head = el("div", {class:"doc-head"},
+    el("div", {class:"doc-title"}, "📄 " + doc.name, el("small", {}, `${doc.n}ページ`)),
+    el("button", {class:"danger", onclick: () => removeDoc(doc)}, "× 閉じる")
+  );
+  const tools = el("div", {class:"tools"},
+    el("span", {class:"lbl"}, "区切り方:"),
+    el("button", {onclick: () => setCuts(doc, i => true)}, "1ページずつ"),
+    nInput, el("button", {onclick: () => {
+      const n = Math.max(1, parseInt(nInput.value) || 1);
+      setCuts(doc, i => (i + 1) % n === 0);
+    }}, "ページごと"),
+    el("button", {onclick: () => setCuts(doc, i => false)}, "区切りなし"),
+    el("span", {class:"sep"}),
+    el("span", {class:"lbl"}, "範囲で指定:"),
+    rangeInput, el("button", {onclick: () => applyRange(doc, rangeInput.value)}, "適用"),
+    el("span", {class:"sep"}),
+    el("button", {onclick: () => { doc.excluded.clear(); refreshDoc(doc); }}, "除外を全部戻す"),
+    el("span", {class:"sep"}),
+    doc.chkBtn = el("button", {class:"needchk", onclick: () => { const i = nextNeed(doc, -1); openViewer(doc, i < 0 ? 0 : i, "tb"); }}, "🔍 図面を見て確認")
+  );
+  rangeInput.addEventListener("keydown", e => { if (e.key === "Enter") applyRange(doc, rangeInput.value); });
+  const hint = el("div", {class:"hint"}, "✂ ページの間をクリックすると区切りを付けたり外したりできます。ページの × で、そのページを出力から外せます。");
+  const grid = el("div", {class:"grid"});
+  doc.cards = []; doc.cutEls = [];
+  for (let i = 0; i < doc.n; i++){
+    const ph = el("div", {class:"ph"});
+    const gno = el("span", {class:"gno"});
+    const card = el("div", {class:"page"},
+      el("div", {class:"bar"}), ph,
+      el("button", {class:"x", title:"このページを除外/戻す", onclick: () => {
+        doc.excluded.has(i) ? doc.excluded.delete(i) : doc.excluded.add(i); refreshDoc(doc);
+      }}, "×"),
+      el("div", {class:"meta"}, el("span", {}, `P.${i+1}`), gno)
+    );
+    const zb = el("input", {type:"text", class:"zb none", placeholder:"図番 読み取り中…", title:"図番(直せます)"});
+    zb.addEventListener("input", () => { zb.dataset.user = "1"; doc.zuban[i] = zb.value.trim(); zb.classList.toggle("none", !zb.value.trim()); zb.classList.remove("ocr"); refreshOutputs(); });
+    const hb = el("input", {type:"text", class:"zb hb none", placeholder:"品名 読み取り中…", title:"品名(直せます)"});
+    hb.addEventListener("focus", () => { hb.dataset.before = hb.value; });
+    hb.addEventListener("change", () => { if (hb.dataset.before && hb.classList.contains("ocr-was")) learnFix(hb.dataset.before, hb.value); });
+    hb.addEventListener("input", () => { hb.dataset.user = "1"; doc.hinmei[i] = hb.value.trim(); hb.classList.toggle("none", !hb.value.trim()); hb.classList.remove("ocr"); refreshOutputs(); });
+    card.append(zb, hb); card._zb = zb; card._hb = hb;
+    card.append(el("button", {class:"zoom", title:"図面を大きく見る", onclick: () => openViewer(doc, i)}, "🔍"));
+    card.addEventListener("click", e => { if (e.target.tagName === "CANVAS") openViewer(doc, i); });
+    card._ph = ph; card._gno = gno; card._bar = card.querySelector(".bar");
+    doc.cards.push(card); grid.append(card);
+    if (i < doc.n - 1){
+      const c = el("button", {class:"cut", title:"ここで区切る", onclick: () => {
+        doc.cuts.has(i) ? doc.cuts.delete(i) : doc.cuts.add(i); refreshDoc(doc);
+      }}, el("span", {class:"sc"}, "✂"));
+      doc.cutEls.push(c); grid.append(c);
+    }
+  }
+  doc.root = el("div", {class:"doc"}, head, tools, hint, grid);
+  document.getElementById("docs").append(doc.root);
+  observeThumbs(doc);
+}
+
+function setCuts(doc, fn){
+  doc.cuts.clear();
+  for (let i = 0; i < doc.n - 1; i++) if (fn(i)) doc.cuts.add(i);
+  refreshDoc(doc);
+}
+function applyRange(doc, text){
+  const parts = text.split(/[,、，\s]+/).filter(Boolean);
+  if (!parts.length){ toast("範囲を入力してください(例: 1-3, 4, 5-8)", true); return; }
+  const ranges = [];
+  for (const p of parts){
+    const m = p.replace(/[〜~ー−–]/g, "-").match(/^(\d+)(?:-(\d+))?$/);
+    if (!m){ toast("読み取れない範囲があります:" + p, true); return; }
+    let a = +m[1], b = m[2] ? +m[2] : a;
+    if (a > b) [a, b] = [b, a];
+    if (a < 1 || b > doc.n){ toast(`ページは1〜${doc.n}で指定してください`, true); return; }
+    ranges.push([a-1, b-1]);
+  }
+  ranges.sort((x, y) => x[0] - y[0]);
+  for (let k = 1; k < ranges.length; k++){
+    if (ranges[k][0] <= ranges[k-1][1]){ toast("範囲が重なっています", true); return; }
+  }
+  doc.cuts.clear(); doc.excluded.clear();
+  const used = new Set();
+  ranges.forEach(([a, b]) => { for (let i = a; i <= b; i++) used.add(i); if (a > 0) doc.cuts.add(a - 1); if (b < doc.n - 1) doc.cuts.add(b); });
+  for (let i = 0; i < doc.n; i++) if (!used.has(i)) doc.excluded.add(i);
+  refreshDoc(doc);
+  toast(`${ranges.length}個のファイルに分けます`);
+}
+
+function refreshDoc(doc){
+  const groups = groupsOf(doc);
+  const gIndex = {};
+  groups.forEach((g, k) => g.forEach(i => gIndex[i] = k));
+  doc.cards.forEach((card, i) => {
+    const ex = doc.excluded.has(i);
+    card.classList.toggle("excluded", ex);
+    if (ex){ card._bar.style.background = "transparent"; card._gno.textContent = "除外"; card._gno.style.background = "#9aa3b5"; card.style.borderColor = ""; }
+    else {
+      const col = COLORS[gIndex[i] % COLORS.length];
+      card._bar.style.background = col; card._gno.style.background = col;
+      card._gno.textContent = `#${gIndex[i] + 1}`; card.style.borderColor = col + "55";
+    }
+  });
+  doc.cutEls.forEach((c, i) => c.classList.toggle("on", doc.cuts.has(i)));
+  refreshOutputs();
+}
+function refreshAll(){ docs.forEach(refreshDoc); refreshOutputs(); }
+
+function removeDoc(doc){
+  const i = docs.indexOf(doc); if (i >= 0) docs.splice(i, 1);
+  doc.root.remove(); try{ doc.pdf.destroy(); }catch(e){}
+  drop.classList.toggle("compact", docs.length > 0);
+  refreshOutputs();
+}
+
+// ---------- outputs ----------
+function allOutputs(){
+  const outs = [];
+  docs.forEach(doc => groupsOf(doc).forEach((g, k) => {
+    const key = `${doc.id}:${g.join(".")}`;
+    outs.push({doc, g, k, key, name: nameOverrides[key] ?? defaultName(doc, g)});
+  }));
+  // 同じ名前の重複を避ける
+  const seen = {};
+  outs.forEach(o => { let n = safeName(o.name); if (seen[n]){ seen[n]++; n = `${n}(${seen[n]})`; } else seen[n] = 1; o.file = n + ".pdf"; });
+  return outs;
+}
+function refreshOutputs(){
+  const box = document.getElementById("outs");
+  const outs = allOutputs();
+  document.getElementById("count").textContent = outs.length;
+  document.getElementById("zipBtn").disabled = !outs.length;
+  document.getElementById("printAllBtn").disabled = !outs.length;
+  document.getElementById("folderBtn").disabled = !outs.length;
+  docs.forEach(updateChk);
+  box.innerHTML = "";
+  if (!outs.length){
+    box.append(el("div", {class:"empty"}, docs.length ? "出力するページがありません。" : "PDFを入れると、ここに", docs.length ? "" : el("br"), docs.length ? "" : "分割後のファイルが並びます。"));
+    return;
+  }
+  outs.forEach(o => {
+    const inp = el("input", {type:"text", value: o.name});
+    inp.addEventListener("change", () => { nameOverrides[o.key] = inp.value; refreshOutputs(); });
+    box.append(el("div", {class:"out"},
+      el("span", {class:"dot", style:`background:${COLORS[o.k % COLORS.length]}`}),
+      el("div", {class:"info"}, inp, el("div", {class:"pg"}, `${docs.length > 1 ? o.doc.name + " / " : ""}P.${pageLabel(o.g)}(${o.g.length}枚)`)),
+      el("button", {onclick: async () => {
+        busy(true, "作成中…");
+        try{ const bytes = await buildPdf(o.doc, o.g); busy(false); await saveFile(o.file, new Blob([bytes], {type:"application/pdf"})); }
+        catch(e){ console.error(e); busy(false); toast("PDFを作れませんでした", true); }
+      }}, "保存"),
+      el("button", {class:"pr", title:"このファイルを印刷", onclick: async () => {
+        busy(true, "印刷の準備中…");
+        try{ const bytes = await buildPdf(o.doc, o.g); busy(false); printPdf(bytes); }
+        catch(e){ console.error(e); busy(false); toast("印刷できませんでした", true); }
+      }}, "印刷")
+    ));
+  });
+}
+
+async function srcOf(doc){
+  if (!doc.src) doc.src = await PDFLib.PDFDocument.load(doc.bytes.slice(0), {ignoreEncryption: true});
+  return doc.src;
+}
+async function buildPdf(doc, g){
+  const src = await srcOf(doc);
+  const out = await PDFLib.PDFDocument.create();
+  const pages = await out.copyPages(src, g);
+  pages.forEach(p => out.addPage(p));
+  return await out.save();
+}
+
+document.getElementById("zipBtn").addEventListener("click", async () => {
+  const outs = allOutputs(); if (!outs.length) return;
+  try{
+    const zip = new JSZip();
+    for (let i = 0; i < outs.length; i++){
+      busy(true, `作成中… ${i + 1} / ${outs.length}`);
+      zip.file(outs[i].file, await buildPdf(outs[i].doc, outs[i].g));
+    }
+    busy(true, "ZIPにまとめています…");
+    const blob = await zip.generateAsync({type:"blob"});
+    busy(false);
+    const zipName = docs.length === 1 ? `${safeName(baseName(docs[0].name))}_分割.zip` : "PDF分割.zip";
+    await saveFile(zipName, blob);
+  }catch(e){ console.error(e); busy(false); toast("ZIPを作れませんでした", true); }
+});
+
+// ---------- 図番の読み取り ----------
+const LABEL_RE = /(図\s*面?\s*番\s*号?|図\s*番|DWG\.?\s*No\.?|DRAWING\s*No\.?|図面NO\.?)/i;
+const STOP_RE = /(品\s*名|名\s*称|尺\s*度|材\s*質|日\s*付|設\s*計|製\s*図|検\s*図|承\s*認|数\s*量|SCALE|TITLE|DATE)/i;
+function cleanZ(v){
+  return v.replace(/^[\s:：.。、,|｜]+/, "").replace(/[\s:：.。、,|｜]+$/, "").replace(/\s+/g, "");
+}
+function okZ(v){ return v.length >= 2 && v.length <= 40 && /[0-9A-Za-z]/.test(v) && !LABEL_RE.test(v); }
+
+function findZuban(rawItems, vp){
+  const items = [];
+  for (const it of rawItems){
+    if (!it.str || !it.str.trim()) continue;
+    const [x, y] = vp.convertToViewportPoint(it.transform[4], it.transform[5]);
+    const h = Math.max(4, Math.hypot(it.transform[2], it.transform[3]));
+    const w = it.width || it.str.length * h * 0.6;
+    items.push({s: it.str, x, y, h, w});
+  }
+  if (!items.length) return null; // 文字のない(スキャンの)ページ
+  // 同じ行ごとにまとめる
+  items.sort((a, b) => a.y - b.y || a.x - b.x);
+  const lines = [];
+  for (const it of items){
+    const ln = lines.find(l => Math.abs(l.y - it.y) < Math.max(l.h, it.h) * 0.5);
+    if (ln){ ln.items.push(it); ln.h = Math.max(ln.h, it.h); } else lines.push({y: it.y, h: it.h, items: [it]});
+  }
+  lines.forEach(l => l.items.sort((a, b) => a.x - b.x));
+  // 1) 「図番」などの見出しを探す
+  for (const l of lines){
+    for (let k = 0; k < l.items.length; k++){
+      // 見出しが複数の文字に分かれている場合も考えて、最大4つまでつなげて調べる
+      let joined = "", endK = k;
+      for (let m = k; m < Math.min(l.items.length, k + 4); m++){
+        joined += l.items[m].s; endK = m;
+        const mm = joined.replace(/\s+/g, " ").match(LABEL_RE);
+        if (!mm) continue;
+        const lab = l.items[k];
+        // 見出しと同じ文字の中に値がある(例:図番:ABC-123)
+        let rest = joined.slice(joined.indexOf(mm[0]) + mm[0].length);
+        rest = rest.split(STOP_RE)[0];
+        let val = cleanZ(rest);
+        // 右にある文字
+        if (!okZ(val)){
+          let prevX = l.items[endK].x + l.items[endK].w; val = "";
+          for (let n = endK + 1; n < l.items.length; n++){
+            const it = l.items[n];
+            if (it.x - prevX > l.h * 6 && val) break;
+            if (STOP_RE.test(it.s) || LABEL_RE.test(it.s)) break;
+            val += it.s; prevX = it.x + it.w;
+            if (it.x - (lab.x + lab.w) > l.h * 25) break;
+          }
+          val = cleanZ(val);
+        }
+        // 下にある文字
+        if (!okZ(val)){
+          const lx = lab.x, rx = l.items[endK].x + l.items[endK].w;
+          const below = items.filter(it => it.y > l.y + l.h * 0.4 && it.y < l.y + l.h * 5 &&
+            it.x + it.w > lx - l.h * 3 && it.x < rx + l.h * 10 && okZ(cleanZ(it.s)) && !STOP_RE.test(it.s))
+            .sort((a, b) => (a.y - b.y) || Math.abs(a.x - lx) - Math.abs(b.x - lx));
+          if (below.length) val = cleanZ(below[0].s);
+        }
+        if (okZ(val)) return val;
+        break;
+      }
+    }
+  }
+  // 2) 見出しがないとき:右下にある「図番らしい」文字(英数字とハイフン)
+  let best = null, bestScore = 0;
+  for (const it of items){
+    for (const tok of it.s.split(/\s+/)){
+      const t = cleanZ(tok);
+      if (!/^[A-Za-z0-9][A-Za-z0-9\-_.\/()]{3,30}$/.test(t)) continue;
+      if ((t.match(/\d/g) || []).length < 2) continue;
+      if (/^\d{2,4}[.\/-]\d{1,2}[.\/-]\d{1,2}$/.test(t)) continue;   // 日付
+      if (/^\d+(\.\d+)?$/.test(t) && t.length < 6) continue;       // ただの数字(寸法)
+      if (!/[-_]/.test(t) && !/[A-Za-z]/.test(t)) continue;
+      const sc = it.x / vp.width + it.y / vp.height + Math.min(t.length, 15) / 30 + it.h / 60;
+      if (sc > bestScore){ bestScore = sc; best = t; }
+    }
+  }
+  return bestScore > 1.3 ? best : "";
+}
+
+// 画像の図面は文字読み取り(OCR)で図番を探す
+let ocrWorker = null, jpnWorker = null, tailWorker = null;
+const OCR_OPT = (lang, ver) => ({
+  workerPath: "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js",
+  corePath: "https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/",
+  langPath: `https://cdn.jsdelivr.net/npm/@tesseract.js-data/${lang}@1.0.0/${ver}/`
+});
+async function getOcr(){
+  if (!window.Tesseract) throw new Error("OCRを読み込めませんでした(インターネット接続を確認してください)");
+  if (!ocrWorker) ocrWorker = Tesseract.createWorker("eng", 1, OCR_OPT("eng", "4.0.0"));
+  return ocrWorker;
+}
+async function getJpn(){
+  if (!jpnWorker) jpnWorker = (async () => {
+    const w = await Tesseract.createWorker("jpn", 1, OCR_OPT("jpn", "4.0.0_best_int"));
+    await w.setParameters({tessedit_pageseg_mode: "7", preserve_interword_spaces: "1"});
+    return w;
+  })();
+  return jpnWorker;
+}
+function scoreZ(tok){
+  tok = tok.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9)]+$/g, "");
+  if (!/^[A-Za-z0-9][A-Za-z0-9\-_.\/()]{4,30}$/.test(tok)) return [0, tok];
+  const digits = (tok.match(/\d/g) || []).length, letters = (tok.match(/[A-Za-z]/g) || []).length;
+  const hy = (tok.match(/-/g) || []).length;
+  if (digits < 2 || hy < 1) return [0, tok];
+  if (/[a-z]/.test(tok)) return [0, tok];   // 読み取りが崩れたもの
+  if (/^\d{2,4}[.\/-]\d{1,2}[.\/-]\d{1,2}$/.test(tok)) return [0, tok];
+  return [hy * 2 + (letters ? 3 : 0) + Math.min(tok.length, 20) / 4, tok];
+}
+function zubanFromText(text){
+  let best = "", bestSc = 0;
+  for (const t of text.split(/[\s|｜\[\]{}<>]+/)){ const [sc, tok] = scoreZ(t); if (sc > bestSc){ bestSc = sc; best = tok; } }
+  return best;
+}
+// 単語の位置つきで図番を探す
+function zubanWord(data){
+  let best = null, bestSc = 0;
+  for (const b of data.blocks || []) for (const p of b.paragraphs || []) for (const l of p.lines || []) for (const w of l.words || []){
+    const [sc, tok] = scoreZ(w.text || "");
+    if (sc > bestSc){ bestSc = sc; best = {text: tok, bbox: w.bbox}; }
+  }
+  return best;
+}
+function renderCanvas(page, scale){
+  const vp = page.getViewport({scale});
+  const cv = document.createElement("canvas");
+  cv.width = Math.ceil(vp.width); cv.height = Math.ceil(vp.height);
+  const ctx = cv.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+  return page.render({canvasContext: ctx, viewport: vp}).promise.then(() => cv);
+}
+// 品名の最後の英字(表面板A の A など)だけを、英数字に限って読み直す
+async function readTail(cv, bb){
+  const h = bb.y1 - bb.y0;
+  const x0 = bb.x0 + 2.6 * h, x1 = Math.min(cv.width, bb.x0 + 3.6 * h);
+  const y0 = bb.y1 + 0.75 * h, y1 = Math.min(cv.height, bb.y1 + 2.5 * h);
+  const k = 46 / h;
+  const c = document.createElement("canvas"); c.width = Math.ceil((x1 - x0) * k); c.height = Math.ceil((y1 - y0) * k);
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(cv, x0, y0, x1 - x0, y1 - y0, 0, 0, c.width, c.height);
+  if (!tailWorker) tailWorker = (async () => {
+    const tw = await Tesseract.createWorker("eng", 1, OCR_OPT("eng", "4.0.0"));
+    await tw.setParameters({tessedit_pageseg_mode: "7", tessedit_char_whitelist: "ABCDGH"});   // 末尾の記号に使われる英字だけ(E・R などとの読み違いを防ぐ)
+    return tw;
+  })();
+  const r = await (await tailWorker).recognize(c);
+  const m = (r.data.text || "").trim().match(/([A-Z])$/);
+  return m ? m[1] : "";
+}
+// 表の罫線(長い直線)を消して、文字だけにする(バラ図一括登録と同じ処理)
+function removeRules(c, minRun, minRunV){
+  const ctx = c.getContext("2d"); const W = c.width, H = c.height;
+  const img = ctx.getImageData(0, 0, W, H); const d = img.data;
+  const dark = new Uint8Array(W * H);
+  for (let i = 0, j = 0; i < d.length; i += 4, j++) dark[j] = (d[i] * 0.3 + d[i+1] * 0.59 + d[i+2] * 0.11) < 150 ? 1 : 0;
+  const kill = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++){ let run = 0; for (let x = 0; x <= W; x++){ const v = x < W && dark[y*W+x]; if (v) run++; else { if (run >= minRun) for (let k = x - run; k < x; k++) kill[y*W+k] = 1; run = 0; } } }
+  for (let x = 0; x < W; x++){ let run = 0; for (let y = 0; y <= H; y++){ const v = y < H && dark[y*W+x]; if (v) run++; else { if (run >= minRunV) for (let k = y - run; k < y; k++) kill[k*W+x] = 1; run = 0; } } }
+  for (let j = 0; j < W * H; j++) if (kill[j]){ const i = j * 4; d[i] = d[i+1] = d[i+2] = 255; }
+  ctx.putImageData(img, 0, 0);
+}
+// 図番の下の段(品名欄)を切り出して日本語で読む
+async function readHinmei(cv, bb, xr = 3.45){
+  const h = bb.y1 - bb.y0;
+  const x0 = Math.max(0, bb.x0 - 9.8 * h), x1 = Math.min(cv.width, bb.x0 + xr * h);
+  const y0 = Math.min(cv.height - 1, bb.y1 + 0.75 * h), y1 = Math.min(cv.height, bb.y1 + 2.5 * h);
+  if (x1 - x0 < 10 || y1 - y0 < 5) return "";
+  const w = await getJpn();
+  let best = "", bestSc = -1;
+  for (const target of [46, 40, 56]){
+    const k = Math.max(1, target / h);   // 文字の大きさを変えて読み直す
+    const c = document.createElement("canvas");
+    c.width = Math.ceil((x1 - x0) * k); c.height = Math.ceil((y1 - y0) * k);
+    const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+    g.imageSmoothingQuality = "high";
+    g.drawImage(cv, x0, y0, x1 - x0, y1 - y0, 0, 0, c.width, c.height);
+    const r = await w.recognize(c);
+    const t = fixWordsLearned(fixHinWords(cleanOcrHin(r.data.text || "")));
+    const sc = hinScore(t);
+    if (sc > bestSc){ bestSc = sc; best = t; }
+    if (sc >= 0.999) break;
+  }
+  return best;
+}
+// 図面の品名らしさ(よく使う文字・言葉がどれだけ入っているか)
+const HIN_CHARS = new Set(("防火戸子親扉窓先吊元補強上下中縦横右左表裏面板錠座縁枠金具受材取付用額方立見切召合沓摺框胴化粧押側前後内外"
+  + "ドアチェックガラスパネルカバープレートブラケットアングルチャンネルヒンジ" + "SCFBAHLRDEGKMNPTUVW0123456789()").split(""));
+function hinScore(t){
+  if (!t) return 0;
+  let ok = 0; for (const ch of t) if (HIN_CHARS.has(ch)) ok++;
+  return ok / t.length;
+}
+// バラ図一括登録で覚えた直し方も使う(同じ記録を共有)
+const FIX_BASE = [["廟面板", "表面板"], ["廟面", "表面"]];
+function fixLearnList(){ try{ return JSON.parse(localStorage.getItem("bara-fixwords") || "[]") || []; }catch(e){ return []; } }
+function fixWordsLearned(t){
+  if (!t) return t;
+  for (const [a, b] of fixLearnList().concat(FIX_BASE)) if (a && t.includes(a)) t = t.split(a).join(b);
+  return t;
+}
+// 品名を手で直したら、その直し方を覚える(バラ図一括登録と同じ覚え方)
+function learnFix(before, after){
+  before = (before || "").trim(); after = (after || "").trim();
+  if (!before || !after || before === after) return;
+  let p = 0; while (p < before.length && p < after.length && before[p] === after[p]) p++;
+  let q = 0; while (q < before.length - p && q < after.length - p && before[before.length-1-q] === after[after.length-1-q]) q++;
+  let a = before.slice(p, before.length - q), b = after.slice(p, after.length - q);
+  if (!a || !/[^\x00-\x7F]/.test(a) || a.length > 4 || b.length > 6 || p + q < 1 || a.length > before.length * 0.6) return;
+  if (a.length === 1){ const nx = before[before.length - q]; if (nx && /[^\x00-\x7F]/.test(nx)){ a += nx; b += nx; } }
+  let L = fixLearnList();
+  if (L.some(([x, y]) => x === a && y === b)) return;
+  L = L.filter(([x]) => x !== a); L.unshift([a, b]); L = L.slice(0, 300);
+  try{ localStorage.setItem("bara-fixwords", JSON.stringify(L)); }catch(e){}
+  // ほかのページにもすぐ使う
+  docs.forEach(d => d.cards.forEach((c, i) => {
+    if (c._hb.dataset.user || !d.hinmei[i]) return;
+    const f = fixWordsLearned(d.hinmei[i]);
+    if (f !== d.hinmei[i]){ d.hinmei[i] = f; c._hb.value = f; }
+  }));
+  refreshOutputs();
+  toast(`覚えました:「${a}」は今後「${b}」に直します`);
+}
+// 図面によく出る言葉で、読み違いを直す(例:子度→子扉、戸先宏→戸先窓)
+const HIN_WORDS = ["防火戸窓縁", "防火戸子扉", "防火戸親扉", "ドアチェック", "表面板", "裏面板", "戸先窓", "錠座板",
+  "縦補強", "上補強", "下補強", "中補強", "補強板", "戸先", "吊元", "補強", "窓縁", "子扉", "親扉", "防火戸", "縦枠", "上枠", "下枠", "方立", "額縁"];
+const HIN_SURE = "上下中右左補強板面表裏()（）ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ドアチェック";
+function fixHinWords(t){
+  if (!t) return t;
+  let out = "", p = 0;
+  while (p < t.length){
+    let best = null;
+    for (const wd of HIN_WORDS){
+      const L = wd.length;
+      if (p + L > t.length) continue;
+      const win = t.slice(p, p + L);
+      let diff = 0, bad = false;
+      for (let k = 0; k < L; k++) if (win[k] !== wd[k]){ diff++; if (HIN_SURE.includes(win[k])) bad = true; }
+      if (bad) continue;   // 読み取りやすい文字(上・下・右など)は直さない
+      const allow = L >= 5 ? 2 : 1;
+      if (diff > allow || diff >= L - 1 && diff > 0) continue;
+      if (L === 2 && diff && win[0] !== wd[0]) continue;   // 2文字は1文字目が合うときだけ
+      const sc = (L - diff) * 10 - diff;                    // 合っている文字が多いもの、同じなら直しが少ないもの
+      if (!best || sc > best.sc) best = {wd, L, sc};
+    }
+    if (best){ out += best.wd; p += best.L; } else { out += t[p]; p++; }
+  }
+  return out.replace(/[々]先/g, "戸先").replace(/先[宏客容家安穴]/g, "先窓")
+    .replace(/戸[宏客容家安穴窟窯](?=[綴紀経縁絆繧胃組縦上下])/g, "戸窓").replace(/窓[綴紀経絆繧胃組]/g, "窓縁").replace(/防火戸[窟窯宏客]上補強/g, "防火戸窓上補強").replace(/S所先/g, "S戸先")
+    .replace(/縁[終綴経]補強/g, "縁縦補強").replace(/防火戸窓(上|下|縦)補強/g, "防火戸窓縁$1補強")
+    .replace(/([表裏])?[未大燕面][面画血]?[板概孤久要]/g, (m, a) => m.length >= 2 ? (a === "裏" ? "裏面板" : "表面板") : m)
+    .replace(/窓\(?[CFH下]{0,2}B\(右\)/g, "窓CFB(右)").replace(/窓\(?[CFH下]{0,2}B\(左\)/g, "窓CFB(左)")
+    .replace(/補強[上土]B([右左])/g, "補強FB$1").replace(/扉戸先窓/g, "扉S戸先窓")
+    .replace(/[《》«»]/g, "").replace(/[\/,.、。'"|]+$/, "");
+}
+function cleanOcrHin(t){
+  t = t.replace(/\s+/g, "");
+  t = t.replace(/^[|｜\[\]【】「」()（）_\-—ー=:：.・'"`]+/, "").replace(/^(品名|品|名)(?=.{2,})/, "");
+  t = t.replace(/^[|｜\[\]【】「」_\-—=:：.・'"`]+|[|｜\[\]【】「」_\-—=:：.・'"`]+$/g, "");
+  // 全角英数字・かっこを半角に
+  t = t.replace(/[Ａ-Ｚａ-ｚ０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/（/g, "(").replace(/）/g, ")");
+  return t.length >= 2 ? t : "";
+}
+async function ocrPage(doc, i, wantHin){
+  const page = await doc.pdf.getPage(i + 1);
+  const vp0 = page.getViewport({scale: 1});
+  const w = await getOcr();
+  const tries = [Math.min(2.8, 4200 / Math.max(vp0.width, vp0.height)), Math.min(4.5, 6000 / Math.max(vp0.width, vp0.height))];
+  for (let t = 0; t < tries.length; t++){
+    const cv = await renderCanvas(page, tries[t]);
+    const bands = t === 0 ? [[0, 1]] : [[0, 0.16], [0.75, 1]];   // 2回目は表題欄がありそうな帯を拡大
+    for (const [y0, y1] of bands){
+      let src = cv, off = 0;
+      if (y0 > 0 || y1 < 1){
+        src = document.createElement("canvas"); src.width = cv.width; src.height = Math.ceil(cv.height * (y1 - y0));
+        off = cv.height * y0; src.getContext("2d").drawImage(cv, 0, -off);
+      }
+      const r = await w.recognize(src, {}, {text: true, blocks: true});
+      const zw = zubanWord(r.data);
+      if (zw){
+        const bb = {x0: zw.bbox.x0, x1: zw.bbox.x1, y0: zw.bbox.y0 + off, y1: zw.bbox.y1 + off};
+        let hin = "";
+        if (wantHin){ try{
+          hin = await readHinmei(cv, bb);
+          // 「表面板A」などの最後の英字が切れたときは、少し右まで読み直す
+          if (/面板$/.test(hin)){
+            const t = await readTail(cv, bb);
+            if (t) hin += t;
+          }
+        }catch(e){ console.warn(e); } }
+        return {z: zw.text, hin, box: {x0: bb.x0 / tries[t], y0: bb.y0 / tries[t], x1: bb.x1 / tries[t], y1: bb.y1 / tries[t]}};
+      }
+    }
+  }
+  return {z: "", hin: ""};
+}
+function lev(a, b){
+  const d = Array.from({length: a.length + 1}, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+// OCRの読み違い(C→O など見間違えやすい文字だけ)を、ほかのページと比べて直す
+const LOOKALIKE = ["CO", "O0", "DO", "D0", "Q0", "QO", "I1", "L1", "S5", "B8", "Z2", "G6", "T7"];
+function lookalike(a, b){
+  if (a.length !== b.length || a === b) return false;
+  for (let k = 0; k < a.length; k++){
+    if (a[k] === b[k]) continue;
+    if (!LOOKALIKE.some(p => p.includes(a[k]) && p.includes(b[k]))) return false;
+  }
+  return true;
+}
+function fixOcr(doc, ocrIdx){
+  const pre = v => v.includes("-") ? v.slice(0, v.lastIndexOf("-")) : "";
+  const count = {};
+  ocrIdx.forEach(i => { const p = pre(doc.zuban[i]); if (p) count[p] = (count[p] || 0) + 1; });
+  ocrIdx.forEach(i => {
+    const v = doc.zuban[i], p = pre(v); if (!p) return;
+    let best = null;
+    for (const [r, n] of Object.entries(count)){
+      if (n > (count[p] || 0) && lookalike(r, p) && (!best || n > count[best])) best = r;
+    }
+    if (best) doc.zuban[i] = best + v.slice(p.length);
+  });
+}
+
+// 文字データのPDFから「品名」を探す
+const HIN_LABEL = /(部\s*品\s*名|品\s*名|名\s*称|PART\s*NAME|TITLE)/i;
+const HIN_STOP = /(図\s*番|図面\s*番号|尺\s*度|材\s*質|日\s*付|数\s*量|管理\s*番号|DWG|SCALE|DATE|MATERIAL)/i;
+function cleanH(v){ return v.replace(/^[\s:：.。、,|｜]+/, "").replace(/[\s:：、,|｜]+$/, "").replace(/\s{2,}/g, " ").trim(); }
+function okH(v){ return v.length >= 1 && v.length <= 60 && !HIN_LABEL.test(v) && /[^\s\d.\-]/.test(v); }
+function findHinmei(rawItems, vp){
+  const items = [];
+  for (const it of rawItems){
+    if (!it.str || !it.str.trim()) continue;
+    const [x, y] = vp.convertToViewportPoint(it.transform[4], it.transform[5]);
+    const h = Math.max(4, Math.hypot(it.transform[2], it.transform[3]));
+    items.push({s: it.str, x, y, h, w: it.width || it.str.length * h * 0.6});
+  }
+  if (!items.length) return null;
+  items.sort((a, b) => a.y - b.y || a.x - b.x);
+  const lines = [];
+  for (const it of items){
+    const ln = lines.find(l => Math.abs(l.y - it.y) < Math.max(l.h, it.h) * 0.5);
+    if (ln){ ln.items.push(it); ln.h = Math.max(ln.h, it.h); } else lines.push({y: it.y, h: it.h, items: [it]});
+  }
+  lines.forEach(l => l.items.sort((a, b) => a.x - b.x));
+  for (const l of lines){
+    for (let k = 0; k < l.items.length; k++){
+      let joined = "", endK = k;
+      for (let m = k; m < Math.min(l.items.length, k + 4); m++){
+        joined += l.items[m].s; endK = m;
+        const mm = joined.match(HIN_LABEL);
+        if (!mm) continue;
+        const lab = l.items[k];
+        let val = cleanH(joined.slice(joined.indexOf(mm[0]) + mm[0].length).split(HIN_STOP)[0]);
+        if (!okH(val)){
+          let prevX = l.items[endK].x + l.items[endK].w; val = "";
+          for (let n = endK + 1; n < l.items.length; n++){
+            const it = l.items[n];
+            if (it.x - prevX > l.h * 6 && val) break;
+            if (HIN_STOP.test(it.s) || HIN_LABEL.test(it.s)) break;
+            val += (val && it.x - prevX > l.h * 0.6 ? " " : "") + it.s; prevX = it.x + it.w;
+          }
+          val = cleanH(val);
+        }
+        if (!okH(val)){
+          const lx = lab.x, rx = l.items[endK].x + l.items[endK].w;
+          const below = items.filter(it => it.y > l.y + l.h * 0.4 && it.y < l.y + l.h * 5 &&
+            it.x + it.w > lx - l.h * 3 && it.x < rx + l.h * 10 && okH(cleanH(it.s)) && !HIN_STOP.test(it.s))
+            .sort((a, b) => (a.y - b.y) || Math.abs(a.x - lx) - Math.abs(b.x - lx));
+          if (below.length) val = cleanH(below[0].s);
+        }
+        if (okH(val)) return val;
+        break;
+      }
+    }
+  }
+  return "";
+}
+
+async function readAllZuban(doc){
+  let found = 0, foundH = 0, ocrFail = false;
+  const needOcr = [], ocrIdx = [];
+  const showZ = (i, z, isOcr) => {
+    const zb = doc.cards[i]._zb;
+    if (zb.dataset.user) return;
+    doc.zuban[i] = z; zb.value = z;
+    zb.classList.toggle("none", !z);
+    zb.classList.toggle("ocr", !!z && isOcr);
+    zb.title = isOcr ? "図面の画像から読み取りました。違っていたら直してください" : "図番(直せます)";
+    zb.placeholder = "図番を入力";
+  };
+  const showH = (i, h, isOcr) => {
+    const hb = doc.cards[i]._hb;
+    if (hb.dataset.user) return;
+    doc.hinmei[i] = h; hb.value = h;
+    hb.classList.toggle("none", !h);
+    hb.classList.toggle("ocr", !!h && isOcr);
+    hb.classList.toggle("ocr-was", !!h && isOcr);
+    hb.title = isOcr ? "図面の画像から読み取りました。違っていたら直してください" : "品名(直せます)";
+    hb.placeholder = "品名を入力";
+  };
+  // 1) 文字データから
+  for (let i = 0; i < doc.n; i++){
+    if (!docs.includes(doc)) return;
+    let r = null, h = null;
+    try{
+      const page = await doc.pdf.getPage(i + 1);
+      const tc = await page.getTextContent();
+      const vp = page.getViewport({scale: 1});
+      r = findZuban(tc.items, vp);
+      h = findHinmei(tc.items, vp);
+    }catch(e){ console.warn(e); }
+    if (r){ showZ(i, r, false); showH(i, h || "", false); } else needOcr.push(i);
+  }
+  refreshOutputs();
+  // 2) 画像の図面は文字読み取り
+  for (let k = 0; k < needOcr.length; k++){
+    const i = needOcr[k];
+    if (!docs.includes(doc)) return;
+    const zb = doc.cards[i]._zb, hb = doc.cards[i]._hb;
+    if (!zb.dataset.user) zb.placeholder = `画像から読み取り中… (${k + 1}/${needOcr.length})`;
+    if (!hb.dataset.user) hb.placeholder = "読み取り中…";
+    try{
+      const r = await ocrPage(doc, i, !hb.dataset.user);
+      if (r.z){ ocrIdx.push(i); if (!zb.dataset.user) doc.zuban[i] = r.z; doc.zbox[i] = r.box; }
+      showZ(i, doc.zuban[i] || "", true);
+      showH(i, r.hin || "", true);
+    }catch(e){
+      console.warn(e); ocrFail = true; showZ(i, "", false); showH(i, "", false);
+      if (k === 0){ toast(e.message || "画像の文字を読み取れませんでした", true); break; }
+    }
+    refreshOutputs();
+  }
+  // 「…表面板」の最後の英字が読めなかったとき、同じ品名の「…表面板A」があれば、まだ使っていない次の英字にする
+  for (const i of ocrIdx){
+    const v = doc.hinmei[i];
+    if (!v || !/面板$/.test(v) || doc.cards[i]._hb.dataset.user) continue;
+    const used = doc.hinmei.filter(x => x && x.startsWith(v) && x.length === v.length + 1).map(x => x.slice(-1));
+    if (!used.length) continue;
+    const nx = "ABCDEFGH".split("").find(ch => !used.includes(ch));
+    if (nx){ doc.hinmei[i] = v + nx; showH(i, v + nx, true); }
+  }
+  if (ocrIdx.length){
+    fixOcr(doc, ocrIdx.filter(i => !doc.cards[i]._zb.dataset.user));
+    ocrIdx.forEach(i => showZ(i, doc.zuban[i], true));
+  }
+  doc.cards.forEach((c, i) => {
+    if (!doc.zuban[i]) showZ(i, "", false); else found++;
+    if (!doc.hinmei[i]) showH(i, "", false); else foundH++;
+  });
+  refreshOutputs();
+  if (ocrFail && !ocrIdx.length) return;
+  const extra = ocrIdx.length ? "(黄色の欄は画像から読み取り。念のため確認してください)" : "";
+  if (found === doc.n && foundH === doc.n) toast(`全${doc.n}ページの図番・品名を読み取りました` + extra);
+  else toast(`${doc.n}ページ中 図番${found}・品名${foundH}ページを読み取りました。赤い欄は入力してください` + extra);
+}
+document.getElementById("useZuban").addEventListener("change", refreshOutputs);
+document.getElementById("useHinmei").addEventListener("change", refreshOutputs);
+
+// ---------- フォルダーを選んで保存 ----------
+document.getElementById("folderBtn").addEventListener("click", async () => {
+  const outs = allOutputs(); if (!outs.length) return;
+  if (!window.showDirectoryPicker){
+    toast("このブラウザではフォルダーを選べません。ZIPで保存します(Chrome・Edgeならフォルダーを選べます)", true);
+    document.getElementById("zipBtn").click(); return;
+  }
+  let dir;
+  try{ dir = await window.showDirectoryPicker({id: "pdf-split", mode: "readwrite"}); }
+  catch(e){
+    if (e && e.name === "AbortError") return;
+    toast("フォルダーを開けませんでした。ZIPで保存します", true);
+    document.getElementById("zipBtn").click(); return;
+  }
+  try{
+    // 同じ名前のファイルがあるか確認
+    const exists = [];
+    for (const o of outs){ try{ await dir.getFileHandle(o.file); exists.push(o.file); }catch(e){} }
+    let overwrite = true;
+    if (exists.length){
+      overwrite = confirm(`「${dir.name}」に同じ名前のファイルが ${exists.length} 個あります。\n(${exists.slice(0, 3).join("、")}${exists.length > 3 ? " など" : ""})\n\nOK → 上書きして保存\nキャンセル → 名前の後ろに (2) などを付けて保存`);
+    }
+    let saved = 0;
+    for (let i = 0; i < outs.length; i++){
+      busy(true, `保存中… ${i + 1} / ${outs.length}`);
+      let name = outs[i].file;
+      if (!overwrite && exists.includes(name)){
+        const base = name.replace(/\.pdf$/i, "");
+        for (let k = 2; ; k++){
+          const cand = `${base}(${k}).pdf`;
+          try{ await dir.getFileHandle(cand); }catch(e){ name = cand; break; }
+        }
+      }
+      const fh = await dir.getFileHandle(name, {create: true});
+      const w = await fh.createWritable();
+      await w.write(await buildPdf(outs[i].doc, outs[i].g));
+      await w.close(); saved++;
+    }
+    busy(false);
+    toast(`${saved}個のファイルを「${dir.name}」に保存しました`);
+  }catch(e){
+    console.error(e); busy(false);
+    toast("保存の途中で止まりました:" + (e.message || e.name), true);
+  }
+});
+
+// ---------- 図面ビューワー ----------
+const VW = {doc: null, i: 0, zoom: 1, fit: 1, task: 0};
+const vwEl = id => document.getElementById(id);
+function needsCheck(doc, i){
+  if (doc.excluded.has(i)) return false;
+  const c = doc.cards[i];
+  return !doc.zuban[i] || !doc.hinmei[i] || c._zb.classList.contains("ocr") || c._hb.classList.contains("ocr");
+}
+function nextNeed(doc, from){
+  for (let k = from + 1; k < doc.n; k++) if (needsCheck(doc, k) && (!doc.zuban[k] || !doc.hinmei[k])) return k;
+  for (let k = from + 1; k < doc.n; k++) if (needsCheck(doc, k)) return k;
+  return -1;
+}
+function updateChk(doc){
+  if (!doc.chkBtn) return;
+  let empty = 0;
+  for (let i = 0; i < doc.n; i++) if (!doc.excluded.has(i) && (!doc.zuban[i] || !doc.hinmei[i])) empty++;
+  doc.chkBtn.textContent = empty ? `🔍 未入力の図面を見て入力 (${empty})` : "🔍 図面を見て確認";
+}
+async function openViewer(doc, i, mode){
+  VW.doc = doc; vwEl("vw").classList.add("on");
+  await showViewerPage(i, mode || "fit");
+}
+function closeViewer(){ vwEl("vw").classList.remove("on"); VW.doc = null; refreshOutputs(); }
+async function showViewerPage(i, mode){
+  const doc = VW.doc; if (!doc) return;
+  VW.i = Math.max(0, Math.min(doc.n - 1, i));
+  const c = doc.cards[VW.i];
+  vwEl("vwTitle").textContent = doc.name;
+  vwEl("vwPage").textContent = `P.${VW.i + 1} / ${doc.n}` + (doc.excluded.has(VW.i) ? "(除外中)" : "");
+  for (const [id, src] of [["vwZ", c._zb], ["vwH", c._hb]]){
+    const v = vwEl(id); v.value = src.value;
+    v.classList.toggle("none", !src.value.trim()); v.classList.toggle("ocr", src.classList.contains("ocr"));
+  }
+  const page = await doc.pdf.getPage(VW.i + 1);
+  const vp1 = page.getViewport({scale: 1});
+  const sc = vwEl("vwScroll");
+  VW.fit = Math.min((sc.clientWidth - 30) / vp1.width, (sc.clientHeight - 30) / vp1.height);
+  if (mode === "fit") VW.zoom = VW.fit;
+  if (mode === "tb" && !doc.zbox[VW.i]){ mode = "fit"; VW.zoom = VW.fit; }
+  if (mode === "tb"){
+    // 図番・品名の欄(表題欄)を大きく表示
+    VW.zoom = Math.max(VW.fit * 2.5, Math.min(6, (sc.clientWidth - 40) / (vp1.width * 0.45)));
+  }
+  await renderViewer();
+  if (mode === "tb"){
+    const b = doc.zbox[VW.i];
+    if (b){ sc.scrollLeft = Math.max(0, (b.x0 - (b.y1 - b.y0) * 11) * VW.zoom); sc.scrollTop = Math.max(0, (b.y0 - (b.y1 - b.y0) * 2.5) * VW.zoom); }
+    else { sc.scrollLeft = 0; sc.scrollTop = 0; }
+  }
+  setTimeout(() => { const t = !doc.zuban[VW.i] ? vwEl("vwZ") : vwEl("vwH"); t.focus(); t.select(); }, 30);
+}
+async function renderViewer(keep){
+  const doc = VW.doc; if (!doc) return;
+  const my = ++VW.task;
+  const page = await doc.pdf.getPage(VW.i + 1);
+  const vp = page.getViewport({scale: VW.zoom * (window.devicePixelRatio || 1)});
+  const cv = document.createElement("canvas");
+  cv.width = Math.ceil(vp.width); cv.height = Math.ceil(vp.height);
+  const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height);
+  await page.render({canvasContext: g, viewport: vp}).promise;
+  if (my !== VW.task) return;
+  const old = vwEl("vwCv");
+  cv.id = "vwCv";
+  cv.style.width = (vp.width / (window.devicePixelRatio || 1)) + "px";
+  cv.style.height = (vp.height / (window.devicePixelRatio || 1)) + "px";
+  old.replaceWith(cv);
+  vwEl("vwZl").textContent = Math.round(VW.zoom / VW.fit * 100) + "%";
+}
+async function zoomBy(f, cx, cy){
+  const sc = vwEl("vwScroll");
+  const px = (sc.scrollLeft + (cx ?? sc.clientWidth / 2)) / VW.zoom, py = (sc.scrollTop + (cy ?? sc.clientHeight / 2)) / VW.zoom;
+  VW.zoom = Math.max(VW.fit * 0.5, Math.min(VW.fit * 12, VW.zoom * f));
+  await renderViewer();
+  sc.scrollLeft = px * VW.zoom - (cx ?? sc.clientWidth / 2); sc.scrollTop = py * VW.zoom - (cy ?? sc.clientHeight / 2);
+}
+function vwSet(kind, val){
+  const doc = VW.doc; if (!doc) return;
+  const c = doc.cards[VW.i];
+  const box = kind === "z" ? c._zb : c._hb;
+  const before = box.value;
+  box.value = val; box.dispatchEvent(new Event("input"));
+  if (kind === "h" && box.classList.contains("ocr-was") && before && val.trim()) learnFix(before, val);
+  const v = vwEl(kind === "z" ? "vwZ" : "vwH");
+  v.classList.toggle("none", !val.trim()); v.classList.remove("ocr");
+  updateChk(doc);
+}
+vwEl("vwZ").addEventListener("change", e => vwSet("z", e.target.value));
+vwEl("vwH").addEventListener("change", e => vwSet("h", e.target.value));
+for (const id of ["vwZ", "vwH"]) vwEl(id).addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  e.target.dispatchEvent(new Event("change"));
+  if (id === "vwZ"){ vwEl("vwH").focus(); vwEl("vwH").select(); return; }
+  const k = nextNeed(VW.doc, VW.i);
+  if (k >= 0) showViewerPage(k, "tb"); else if (VW.i < VW.doc.n - 1) showViewerPage(VW.i + 1, "tb"); else { toast("最後のページです"); }
+});
+vwEl("vwIn").onclick = () => zoomBy(1.4);
+vwEl("vwOut").onclick = () => zoomBy(1 / 1.4);
+vwEl("vwFit").onclick = () => showViewerPage(VW.i, "fit");
+vwEl("vwTb").onclick = () => showViewerPage(VW.i, "tb");
+vwEl("vwPrev").onclick = () => showViewerPage(VW.i - 1, "keep");
+vwEl("vwNext").onclick = () => showViewerPage(VW.i + 1, "keep");
+vwEl("vwNextNeed").onclick = () => { const k = nextNeed(VW.doc, VW.i); if (k >= 0) showViewerPage(k, "tb"); else toast("未入力・要確認の図面はもうありません"); };
+vwEl("vwClose").onclick = closeViewer;
+document.addEventListener("keydown", e => { if (e.key === "Escape" && VW.doc) closeViewer(); });
+(() => {
+  const sc = vwEl("vwScroll"); let d = null;
+  sc.addEventListener("mousedown", e => { d = {x: e.clientX, y: e.clientY, l: sc.scrollLeft, t: sc.scrollTop}; sc.classList.add("drag"); });
+  window.addEventListener("mousemove", e => { if (!d) return; sc.scrollLeft = d.l - (e.clientX - d.x); sc.scrollTop = d.t - (e.clientY - d.y); });
+  window.addEventListener("mouseup", () => { d = null; sc.classList.remove("drag"); });
+  sc.addEventListener("wheel", e => {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    const r = sc.getBoundingClientRect();
+    zoomBy(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX - r.left, e.clientY - r.top);
+  }, {passive: false});
+})();
+
+// ---------- 印刷 ----------
+const inClaude = !!(window.claude && typeof window.claude.use === "function");
+let printFrame = null, printUrl = null;
+function printPdf(bytes){
+  if (inClaude){
+    toast("claude.ai上では印刷できません。HTML版(PDF分割アプリ.html)で印刷してください", true);
+    return;
+  }
+  if (printUrl) URL.revokeObjectURL(printUrl);
+  if (printFrame) printFrame.remove();
+  printUrl = URL.createObjectURL(new Blob([bytes], {type:"application/pdf"}));
+  printFrame = document.createElement("iframe");
+  printFrame.style.cssText = "position:fixed;right:0;bottom:0;width:1px;height:1px;border:0;opacity:0";
+  printFrame.onload = () => {
+    setTimeout(() => {
+      try{ printFrame.contentWindow.focus(); printFrame.contentWindow.print(); }
+      catch(e){
+        // ブラウザが直接印刷を許さない場合は、新しいタブで開く(Ctrl+P で印刷)
+        window.open(printUrl, "_blank");
+        toast("新しいタブで開きました。Ctrl+P で印刷してください");
+      }
+    }, 300);
+  };
+  printFrame.src = printUrl;
+  document.body.appendChild(printFrame);
+}
+// 分割したファイルをすべて、並び順どおりに1回で印刷
+document.getElementById("printAllBtn").addEventListener("click", async () => {
+  const outs = allOutputs(); if (!outs.length) return;
+  if (inClaude){ printPdf(null); return; }
+  try{
+    busy(true, "印刷の準備中…");
+    const all = await PDFLib.PDFDocument.create();
+    for (const o of outs){
+      const src = await srcOf(o.doc);
+      (await all.copyPages(src, o.g)).forEach(p => all.addPage(p));
+    }
+    const bytes = await all.save();
+    busy(false);
+    printPdf(bytes);
+  }catch(e){ console.error(e); busy(false); toast("印刷できませんでした", true); }
+});
+
+// ---------- thumbnails (表示された分だけ描画) ----------
+const queue = []; let rendering = false;
+const io = new IntersectionObserver(entries => {
+  entries.forEach(en => { if (en.isIntersecting){ io.unobserve(en.target); queue.push(en.target._job); pump(); } });
+}, {rootMargin: "400px"});
+function observeThumbs(doc){
+  doc.cards.forEach((card, i) => { card._job = {doc, i, card}; io.observe(card); });
+}
+async function pump(){
+  if (rendering) return; rendering = true;
+  while (queue.length){
+    const {doc, i, card} = queue.shift();
+    if (!docs.includes(doc)) continue;
+    try{
+      const page = await doc.pdf.getPage(i + 1);
+      const vp0 = page.getViewport({scale: 1});
+      const scale = (240 / Math.max(vp0.width, vp0.height));
+      const vp = page.getViewport({scale});
+      const cv = document.createElement("canvas");
+      cv.width = Math.ceil(vp.width); cv.height = Math.ceil(vp.height);
+      await page.render({canvasContext: cv.getContext("2d"), viewport: vp}).promise;
+      card._ph.replaceWith(cv); card._ph = cv;
+    }catch(e){ console.warn(e); }
+  }
+  rendering = false;
+}
+</script>
+</body>
+</html>

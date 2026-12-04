@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<style>
+  :root {
+    --navy: #14213d; --blue: #2b59c3; --blue-l: #e8eefb; --line: #d9dee8;
+    --text: #1d2433; --sub: #5d6676; --ok: #1e8a4c; --warn: #b5590a; --bg: #f5f7fb;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; color: var(--text); background: var(--bg); font-size: 14px; }
+  header { background: var(--navy); color: #fff; padding: 14px 24px; display: flex; align-items: baseline; gap: 14px; }
+  header h1 { margin: 0; font-size: 18px; letter-spacing: .05em; }
+  header span { font-size: 12px; opacity: .7; }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  .card.wide { grid-column: 1 / -1; }
+  h2 { font-size: 15px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+  h2 .no { background: var(--blue); color: #fff; width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
+  label.f { display: block; font-size: 12px; color: var(--sub); margin: 10px 0 4px; }
+  input[type=text], input[type=date], select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; font: inherit; }
+  input:focus, select:focus { outline: 2px solid var(--blue-l); border-color: var(--blue); }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > * { flex: 1; }
+  .row > .auto { flex: 0 0 auto; }
+  .hint { font-size: 11px; color: var(--sub); margin-top: 3px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips label { border: 1px solid var(--line); border-radius: 20px; padding: 4px 10px; cursor: pointer; font-size: 13px; user-select: none; }
+  .chips input { margin-right: 4px; }
+  .chips label:has(input:checked) { background: var(--blue-l); border-color: var(--blue); }
+  .checks label { display: block; margin: 6px 0; cursor: pointer; }
+  button { font: inherit; border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 7px 12px; cursor: pointer; white-space: nowrap; }
+  button:hover { border-color: var(--blue); }
+  button.primary { background: var(--blue); color: #fff; border-color: var(--blue); font-weight: bold; }
+  button.primary:hover { filter: brightness(1.08); }
+  button.big { padding: 11px 22px; font-size: 15px; }
+  button:disabled { opacity: .5; cursor: default; }
+  .folder-path { background: var(--blue-l); border-radius: 6px; padding: 8px 10px; font-size: 13px; word-break: break-all; }
+  .folder-list { border: 1px solid var(--line); border-radius: 6px; height: 190px; overflow-y: auto; margin-top: 8px; }
+  .folder-list div { padding: 7px 10px; border-bottom: 1px solid #eef1f6; cursor: pointer; }
+  .folder-list div:hover { background: var(--blue-l); }
+  .folder-list .empty { color: var(--sub); cursor: default; }
+  .selected { margin-top: 10px; padding: 10px; border: 2px solid var(--ok); border-radius: 8px; font-size: 13px; }
+  .selected.none { border-color: var(--warn); color: var(--warn); }
+  .actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .stat { display: flex; gap: 24px; margin: 12px 0; flex-wrap: wrap; }
+  .stat div b { font-size: 22px; display: block; }
+  .stat div span { font-size: 12px; color: var(--sub); }
+  .bar { height: 8px; background: #e6e9f0; border-radius: 4px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--blue); transition: width .3s; }
+  .log { background: #0f1626; color: #cfe0ff; font-family: Consolas, monospace; font-size: 12px; border-radius: 6px; padding: 10px; height: 220px; overflow-y: auto; white-space: pre-wrap; margin-top: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+  th, td { text-align: left; padding: 6px; border-bottom: 1px solid #eef1f6; vertical-align: top; }
+  th { color: var(--sub); font-weight: normal; }
+  .query { font-family: Consolas, monospace; font-size: 12px; background: #f1f3f8; padding: 6px 8px; border-radius: 4px; word-break: break-all; }
+  .msg { font-size: 13px; margin-top: 8px; }
+  .msg.err { color: #c0392b; }
+  .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid #ccd; border-top-color: var(--blue); border-radius: 50%; animation: s 0.8s linear infinite; vertical-align: middle; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Gmail添付ファイル保存</h1><span>株式会社コスミック</span>
+</header>
+
+<main>
+  <!-- よく使う条件 -->
+  <section class="card wide">
+    <h2>よく使う条件</h2>
+    <div class="row">
+      <select id="presetSel"></select>
+      <button class="auto" onclick="loadPreset()">呼び出す</button>
+      <input type="text" id="presetName" placeholder="今の条件と保存先を名前を付けて保存">
+      <button class="auto" onclick="doSavePreset()">保存</button>
+      <button class="auto" onclick="doDeletePreset()">削除</button>
+    </div>
+  </section>
+
+  <!-- 1. 条件 -->
+  <section class="card">
+    <h2><span class="no">1</span>探すメールの条件</h2>
+
+    <label class="f">相手のアドレス・ドメイン(差出人・宛先・CCのどこかに含む)</label>
+    <input type="text" id="address" placeholder="例:itoki.jp / tanaka@itoki.jp">
+
+    <label class="f">件名に含む文字</label>
+    <input type="text" id="subject" placeholder="例:株式会社イトーキ「注文/納品書」">
+    <div class="hint">全角・半角の違いは同じとみなします。Re: や Fwd: が付いたメールも対象です。</div>
+
+    <label class="f">期間</label>
+    <div class="row">
+      <input type="date" id="from"><span class="auto">〜</span><input type="date" id="to">
+    </div>
+    <div class="hint">空欄なら全期間です。</div>
+
+    <label class="f">ファイルの種類(選ばなければすべて)</label>
+    <div class="chips" id="types">
+      <label><input type="checkbox" value="pdf">PDF</label>
+      <label><input type="checkbox" value="tif">TIF</label>
+      <label><input type="checkbox" value="excel">Excel・CSV</label>
+      <label><input type="checkbox" value="word">Word</label>
+      <label><input type="checkbox" value="image">画像(JPG・PNG)</label>
+      <label><input type="checkbox" value="cad">CAD(DXF・DWG等)</label>
+      <label><input type="checkbox" value="zip">圧縮(ZIP等)</label>
+    </div>
+
+    <label class="f">その他のGmail検索条件(上級者向け・任意)</label>
+    <input type="text" id="keyword" placeholder="例:-in:sent / filename:図面">
+  </section>
+
+  <!-- 2. 保存先 -->
+  <section class="card">
+    <h2><span class="no">2</span>保存先のフォルダ(Googleドライブ)</h2>
+    <div class="folder-path" id="curPath">読み込み中…</div>
+    <div class="row" style="margin-top:8px">
+      <button class="auto" onclick="openFolder('')">マイドライブ</button>
+      <button class="auto" id="upBtn" onclick="goUp()">↑ 上へ</button>
+      <button class="auto primary" onclick="chooseCurrent()">このフォルダに保存する</button>
+    </div>
+    <div class="folder-list" id="folderList"></div>
+    <div class="row" style="margin-top:8px">
+      <input type="text" id="newFolder" placeholder="ここに新しいフォルダを作る">
+      <button class="auto" onclick="makeFolder()">作成</button>
+    </div>
+    <div class="row" style="margin-top:6px">
+      <input type="text" id="folderUrl" placeholder="フォルダのURLを貼り付けて開く">
+      <button class="auto" onclick="openUrl()">開く</button>
+    </div>
+    <div class="selected none" id="selected">保存先がまだ選ばれていません</div>
+
+    <div class="checks" style="margin-top:10px">
+      <label><input type="checkbox" id="monthFolder" checked> 年月別のフォルダに分ける(例:2026-11)</label>
+      <label><input type="checkbox" id="datePrefix" checked> ファイル名の頭に受信日時を付ける(例:20261110_0851_図面.pdf)</label>
+      <label><input type="checkbox" id="skipSmallImages" checked> 署名ロゴなど小さい画像(30KB未満)は保存しない</label>
+      <label><input type="checkbox" id="useLabel"> 保存したメールにGmailのラベルを付ける
+        <input type="text" id="labelName" value="添付保存済" style="width:140px;padding:3px 6px;margin-left:4px"></label>
+    </div>
+  </section>
+
+  <!-- 3. 実行 -->
+  <section class="card wide">
+    <h2><span class="no">3</span>確認して保存</h2>
+    <div class="actions">
+      <button class="big" id="previewBtn" onclick="doPreview()">件数を確認</button>
+      <button class="big primary" id="saveBtn" onclick="startSave()">保存開始</button>
+      <button class="big" id="stopBtn" onclick="stopSave()" disabled>止める</button>
+      <span id="status"></span>
+    </div>
+    <div class="hint">同じフォルダに同じ名前のファイルがあれば保存しません。何度実行しても二重になりません。新しく届いた分だけ保存したいときも、そのまま「保存開始」を押してください。</div>
+
+    <div id="previewArea"></div>
+
+    <div id="progressArea" style="display:none">
+      <div class="stat">
+        <div><b id="sSaved">0</b><span>保存したファイル</span></div>
+        <div><b id="sSkipped">0</b><span>保存済みで飛ばした</span></div>
+        <div><b id="sThreads">0</b><span>確認したメール(スレッド)</span></div>
+      </div>
+      <div class="bar"><i id="barFill"></i></div>
+      <div class="log" id="log"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+  let presets = [];
+  let cur = null;          // 今開いているフォルダ
+  let target = null;       // 保存先に選んだフォルダ {id, path, url}
+  let totalThreads = 0;
+  let running = false, stopReq = false;
+  let total = { saved: 0, skipped: 0, threads: 0 };
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const call = (fn, ...args) => new Promise((ok, ng) =>
+    google.script.run.withSuccessHandler(ok).withFailureHandler(e => ng(e))[fn](...args));
+  const status = (html, err) => { $('status').innerHTML = html; $('status').className = err ? 'msg err' : 'msg'; };
+
+  /* ---------- 条件 ---------- */
+  function getCond() {
+    return {
+      address: $('address').value.trim(),
+      subject: $('subject').value.trim(),
+      keyword: $('keyword').value.trim(),
+      from: $('from').value,
+      to: $('to').value,
+      types: [...document.querySelectorAll('#types input:checked')].map(i => i.value),
+      skipSmallImages: $('skipSmallImages').checked,
+      monthFolder: $('monthFolder').checked,
+      datePrefix: $('datePrefix').checked,
+      labelName: $('useLabel').checked ? $('labelName').value.trim() : '',
+    };
+  }
+  function setCond(c) {
+    $('address').value = c.address || '';
+    $('subject').value = c.subject || '';
+    $('keyword').value = c.keyword || '';
+    $('from').value = c.from || '';
+    $('to').value = c.to || '';
+    document.querySelectorAll('#types input').forEach(i => i.checked = (c.types || []).includes(i.value));
+    $('skipSmallImages').checked = c.skipSmallImages !== false;
+    $('monthFolder').checked = c.monthFolder !== false;
+    $('datePrefix').checked = c.datePrefix !== false;
+    $('useLabel').checked = !!c.labelName;
+    if (c.labelName) $('labelName').value = c.labelName;
+  }
+
+  /* ---------- プリセット ---------- */
+  function renderPresets() {
+    $('presetSel').innerHTML = presets.map(p => `<option>${esc(p.name)}</option>`).join('');
+  }
+  function loadPreset() {
+    const p = presets.find(x => x.name === $('presetSel').value);
+    if (!p) return;
+    setCond(p.cond);
+    $('presetName').value = p.name;
+    if (p.folderId) setTarget({ id: p.folderId, path: p.folderPath });
+    $('previewArea').innerHTML = '';
+    status('「' + esc(p.name) + '」を呼び出しました');
+  }
+  async function doSavePreset() {
+    const name = $('presetName').value.trim();
+    if (!name) return status('名前を入れてください', true);
+    try {
+      presets = await call('savePreset', { name, cond: getCond(), folderId: target ? target.id : '', folderPath: target ? target.path : '' });
+      renderPresets(); $('presetSel').value = name;
+      status('「' + esc(name) + '」として保存しました');
+    } catch (e) { status(esc(e.message), true); }
+  }
+  async function doDeletePreset() {
+    const name = $('presetSel').value;
+    if (!name || !confirm('「' + name + '」を削除しますか?')) return;
+    presets = await call('deletePreset', name);
+    renderPresets(); status('削除しました');
+  }
+
+  /* ---------- フォルダ ---------- */
+  function renderFolder(info) {
+    cur = info;
+    $('curPath').textContent = '📁 ' + info.path;
+    $('upBtn').disabled = !info.parentId;
+    $('folderList').innerHTML = info.children.length
+      ? info.children.map(c => `<div data-id="${esc(c.id)}">📁 ${esc(c.name)}</div>`).join('')
+      : '<div class="empty">(この中にフォルダはありません)</div>';
+    $('folderList').querySelectorAll('div[data-id]').forEach(d => d.onclick = () => openFolder(d.dataset.id));
+  }
+  async function openFolder(id) {
+    $('folderList').innerHTML = '<div class="empty"><span class="spin"></span> 読み込み中…</div>';
+    try { renderFolder(await call('getFolderInfo', id)); }
+    catch (e) { status(esc(e.message), true); }
+  }
+  function goUp() { if (cur && cur.parentId) openFolder(cur.parentId); }
+  async function makeFolder() {
+    const name = $('newFolder').value.trim();
+    if (!name) return;
+    try { const info = await call('createFolder', cur ? cur.id : '', name); $('newFolder').value = ''; renderFolder(info); }
+    catch (e) { status(esc(e.message), true); }
+  }
+  async function openUrl() {
+    try { renderFolder(await call('resolveFolder', $('folderUrl').value)); }
+    catch (e) { status(esc(e.message), true); }
+  }
+  function chooseCurrent() { if (cur) setTarget({ id: cur.id, path: cur.path, url: cur.url }); }
+  function setTarget(t) {
+    target = t;
+    $('selected').className = 'selected';
+    $('selected').innerHTML = '✅ 保存先:<b>' + esc(t.path || t.id) + '</b>' +
+      (t.url ? ` <a href="${esc(t.url)}" target="_blank">ドライブで開く</a>` : '');
+  }
+
+  /* ---------- 確認 ---------- */
+  async function doPreview() {
+    $('previewBtn').disabled = true;
+    status('<span class="spin"></span> Gmailを確認しています…');
+    try {
+      const r = await call('preview', getCond());
+      totalThreads = r.threads;
+      let html = `<p class="msg">見つかったメール(スレッド):<b>${r.threads}${r.capped ? '件以上' : '件'}</b></p>
+        <div class="query">Gmail検索:${esc(r.query)}</div>`;
+      if (r.samples.length) {
+        html += `<table><tr><th>受信日時</th><th>件名</th><th>差出人</th><th>添付ファイル</th></tr>` +
+          r.samples.map(s => `<tr><td>${esc(s.date)}</td><td>${esc(s.subject)}</td><td>${esc(s.from)}</td><td>${s.files.map(esc).join('<br>')}</td></tr>`).join('') +
+          `</table><div class="hint">最初の${r.samples.length}通の例です。</div>`;
+      } else {
+        html += '<p class="msg err">条件に合う添付ファイルが見つかりませんでした。条件を見直してください。</p>';
+      }
+      $('previewArea').innerHTML = html;
+      status('');
+    } catch (e) { status(esc(e.message), true); }
+    $('previewBtn').disabled = false;
+  }
+
+  /* ---------- 保存 ---------- */
+  async function startSave() {
+    if (!target) return status('先に「2 保存先のフォルダ」で保存先を選んでください', true);
+    const c = getCond();
+    if (!c.address && !c.subject && !c.keyword && !c.from && !c.to &&
+        !confirm('条件が空なので、Gmailの「すべて」の添付ファイルが対象になります。よろしいですか?')) return;
+
+    running = true; stopReq = false;
+    total = { saved: 0, skipped: 0, threads: 0 };
+    $('saveBtn').disabled = $('previewBtn').disabled = true;
+    $('stopBtn').disabled = false;
+    $('progressArea').style.display = '';
+    $('log').textContent = '';
+    addLog('保存を始めます → ' + target.path);
+    updateStat();
+
+    let start = 0;
+    try {
+      while (!stopReq) {
+        status('<span class="spin"></span> 保存しています…(画面は開いたままにしてください)');
+        const r = await call('saveBatch', c, target.id, start);
+        total.saved += r.saved; total.skipped += r.skipped; total.threads += r.threadsDone;
+        r.log.forEach(addLog);
+        updateStat();
+        start = r.next;
+        if (r.done) { addLog('✅ 完了しました(保存 ' + total.saved + ' 件/飛ばした ' + total.skipped + ' 件)'); status('✅ 完了しました'); $('barFill').style.width = '100%'; break; }
+      }
+      if (stopReq) { addLog('⏸ 止めました。もう一度「保存開始」で続きから保存されます(保存済みは飛ばします)'); status('止めました'); }
+    } catch (e) {
+      addLog('⚠ エラー:' + e.message);
+      status('エラーが出ました:' + esc(e.message) + '(もう一度「保存開始」を押すと、保存済みを飛ばして続けます)', true);
+    }
+    running = false;
+    $('saveBtn').disabled = $('previewBtn').disabled = false;
+    $('stopBtn').disabled = true;
+  }
+  function stopSave() { stopReq = true; status('<span class="spin"></span> 今の区切りが終わったら止めます…'); }
+  function addLog(s) { const l = $('log'); l.textContent += s + '\n'; l.scrollTop = l.scrollHeight; }
+  function updateStat() {
+    $('sSaved').textContent = total.saved;
+    $('sSkipped').textContent = total.skipped;
+    $('sThreads').textContent = total.threads + (totalThreads ? ' / ' + totalThreads : '');
+    if (totalThreads) $('barFill').style.width = Math.min(100, total.threads / totalThreads * 100) + '%';
+  }
+  window.onbeforeunload = () => running ? '保存中です' : undefined;
+
+  /* ---------- 起動 ---------- */
+  (async () => {
+    try {
+      presets = await call('getPresets');
+      renderPresets();
+      await openFolder('');
+    } catch (e) { status(esc(e.message), true); }
+  })();
+</script>
+</body>
+</html>

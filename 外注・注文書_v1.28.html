@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>外注・注文書</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --ink:#18202e;--steel:#3d4b63;--mute:#6b778c;--line:#d9dee6;--line2:#c3cad6;
+  --bg:#e9ecf0;--surf:#fff;--soft:#f5f7fa;
+  --pri:#1e4fd8;--pri-d:#173fae;--pri-l:#e7eeff;
+  --or:#f08c2e;--or-l:#fff1e2;--red:#d0161b;--red-l:#fdecec;--ok:#13865a;--ok-l:#e3f5ec;
+  --r:10px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #8fb0ff;outline-offset:1px}
+.app{display:grid;grid-template-columns:84px 1fr;min-height:100vh}
+.rail{background:var(--ink);color:#c9d1de;display:flex;flex-direction:column;align-items:stretch;padding:12px 8px;gap:4px;position:sticky;top:0;height:100vh}
+.logo{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 0 14px;color:#fff;font-size:10px;letter-spacing:.08em}
+.logo svg{width:34px;height:34px}
+.rail button{border:0;background:none;border-radius:10px;padding:10px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:#aab4c4;font-size:11.5px;position:relative}
+.rail button svg{width:22px;height:22px}
+.rail button:hover{background:#263044;color:#fff}
+.rail button.on{background:var(--pri);color:#fff}
+.rail .badge{position:absolute;top:4px;right:8px;background:var(--red);color:#fff;font-size:10px;border-radius:9px;padding:0 5px;min-width:17px;line-height:17px;text-align:center}
+.rail .spacer{flex:1}
+.rail .store{font-size:10px;text-align:center;color:#8e9ab0;padding:4px 2px;line-height:1.3}
+.rail .store i{display:block;width:8px;height:8px;border-radius:50%;background:#8e9ab0;margin:0 auto 3px}
+.rail .store.cloud i{background:#4ade80}
+.main{min-width:0;padding:22px 26px 120px}
+.ph{display:flex;align-items:center;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+.ph h1{font-size:22px;margin:0;font-weight:700;letter-spacing:.02em}
+.ph .sub{color:var(--mute);font-size:13px}
+.ph .act{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.panel{background:var(--surf);border-radius:var(--r);border:1px solid var(--line);padding:18px}
+.panel+.panel{margin-top:14px}
+.ptitle{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:15px;font-weight:700}
+.step{width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex:none}
+.step.done{background:var(--ok)}
+.ptitle .hint{font-weight:400;color:var(--mute);font-size:12.5px;margin-left:4px}
+.btn{border:1px solid var(--line2);background:#fff;border-radius:8px;padding:9px 16px;cursor:pointer;font-weight:700;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;transition:background .12s}
+.btn svg{width:17px;height:17px}
+.btn:hover{background:var(--soft)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}.btn.pri:hover{background:var(--pri-d)}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}.btn.ok:hover{filter:brightness(.92)}
+.btn.ghost{border-color:transparent;background:transparent}.btn.ghost:hover{background:var(--soft)}
+.btn.sm{padding:5px 10px;font-size:12.5px;border-radius:7px}
+.btn.sm svg{width:14px;height:14px}
+.btn.danger{color:var(--red)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.icon-btn{border:0;background:none;width:30px;height:30px;border-radius:7px;cursor:pointer;color:var(--mute);display:inline-flex;align-items:center;justify-content:center}
+.icon-btn:hover{background:var(--red-l);color:var(--red)}
+.icon-btn svg{width:16px;height:16px}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--steel);font-weight:700}
+.in{border:1px solid var(--line2);border-radius:8px;padding:8px 10px;background:#fff;width:100%;min-width:0;font-weight:400;color:var(--ink)}
+.in:focus{border-color:var(--pri);outline:3px solid #cbd9ff;outline-offset:0}
+textarea.in{resize:vertical}
+.grid{display:grid;gap:12px}
+.seg{display:inline-flex;background:var(--soft);border:1px solid var(--line);border-radius:9px;padding:3px}
+.seg button{border:0;background:none;border-radius:7px;padding:7px 18px;cursor:pointer;font-weight:700;color:var(--steel)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(24,32,46,.18)}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.chip{border:1.5px solid var(--line);border-radius:9px;background:#fff;padding:9px 12px;text-align:left;cursor:pointer}
+.chip b{display:block;font-size:14px}
+.chip span{display:block;font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip:hover{border-color:var(--line2);background:var(--soft)}
+.chip.on{border-color:var(--pri);background:var(--pri-l);box-shadow:inset 0 0 0 1px var(--pri)}
+.faxrow{display:flex;align-items:center;gap:6px;margin-top:3px;flex-wrap:wrap}
+.chip .faxrow .fx,.faxrow .fx{display:inline;font-size:12px;color:var(--steel);white-space:nowrap;overflow:visible}
+.cpy{border:1px solid var(--line2);background:#fff;border-radius:6px;padding:2px 7px;font-size:11.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;color:var(--steel);white-space:nowrap}
+.cpy svg{width:12px;height:12px}
+.cpy:hover{border-color:var(--pri);color:var(--pri)}
+.cpy.done{border-color:var(--ok);color:var(--ok);background:var(--ok-l)}
+.faxcell{display:flex;gap:6px;align-items:center}
+.placechips{display:flex;flex-wrap:wrap;gap:6px}
+.placechips button{border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:6px 14px;cursor:pointer;font-size:13px}
+.placechips button.on{border-color:var(--ok);background:var(--ok-l);color:#0b5c3d;font-weight:700}
+.placechips .cx{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;margin:0 -6px 0 6px;color:var(--mute);font-weight:700}
+.placechips .cx:hover{background:var(--red-l);color:var(--red)}
+.placechips .none{color:var(--mute);font-size:12.5px;padding:6px 2px}
+.make{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:18px;align-items:start}
+.side{position:sticky;top:18px;display:flex;flex-direction:column;gap:12px}
+.paper{background:#59647a;border-radius:var(--r);padding:12px;cursor:zoom-in;overflow:hidden}
+.paper .scale{transform-origin:top left}
+.sumbox{background:var(--ink);color:#fff;border-radius:var(--r);padding:16px 18px}
+.sumbox .row1{display:flex;justify-content:space-between;align-items:baseline}
+.sumbox .lab{color:#aab4c4;font-size:12.5px}
+.sumbox .big{font-size:30px;font-weight:700;letter-spacing:.01em}
+.sumbox .meta{font-size:12px;color:#aab4c4;margin-top:2px}
+.sumbox .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.sumbox .acts .btn{justify-content:center}
+.sumbox .acts .btn:not(.pri):not(.ok){color:var(--ink)}
+.sumbox .acts .wide{grid-column:1/-1}
+.btn.fax{background:var(--or);border-color:var(--or);color:#fff}.btn.fax:hover{filter:brightness(.93)}
+.faxguide{position:fixed;right:20px;bottom:20px;width:380px;background:#fff;border-radius:14px;box-shadow:0 18px 50px rgba(18,24,36,.35);border:1px solid var(--line);z-index:80;overflow:hidden}
+.faxguide .hd{background:var(--or);color:#fff;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;font-weight:700}
+.faxguide .hd button{border:0;background:rgba(255,255,255,.2);color:#fff;border-radius:6px;width:26px;height:26px;cursor:pointer}
+.faxguide .num{display:flex;align-items:center;gap:10px;padding:14px;border-bottom:1px solid var(--line)}
+.faxguide .num b{font-size:24px;letter-spacing:.04em;flex:1}
+.faxguide ol{margin:0;padding:12px 14px 12px 34px;font-size:13px;line-height:1.7}
+.faxguide ol li.now{font-weight:700;color:var(--pri)}
+.faxguide kbd{background:var(--soft);border:1px solid var(--line2);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-family:inherit;font-size:12px}
+.faxguide .ft{padding:0 14px 14px;display:flex;gap:8px}
+.state{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:3px 10px;border-radius:20px;font-weight:700}
+.state svg{width:14px;height:14px}
+.state.saved{background:var(--ok-l);color:var(--ok)}.state.unsaved{background:var(--or-l);color:#a35400}
+.lines{width:100%;border-collapse:separate;border-spacing:0}
+.lines th{font-size:12px;color:var(--mute);font-weight:700;text-align:left;padding:0 6px 6px;border-bottom:1px solid var(--line)}
+.lines td{padding:5px 4px;border-bottom:1px solid #eef1f5;vertical-align:middle}
+.lines td.n{color:var(--mute);width:24px;text-align:center;font-size:12px}
+.lines .in{padding:7px 8px}
+.lines .num{text-align:right}
+.lines .amt{text-align:right;font-weight:700;width:96px;padding-right:8px;white-space:nowrap}
+.lines tr.empty .in{background:var(--soft)}
+.lines tr.warn .due{border-color:var(--or);background:var(--or-l)}
+.addrow{margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tier{display:flex;align-items:center;gap:10px;background:var(--or-l);border:1px solid #f6cf9f;border-radius:9px;padding:8px 12px;margin-bottom:12px;font-size:13px;flex-wrap:wrap}
+.tier select{width:auto}
+.picker{border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-bottom:14px}
+.picker .ph2{display:flex;gap:10px;padding:8px;background:var(--soft);border-bottom:1px solid var(--line);align-items:center}
+.picker .ph2 .in{flex:1}
+.picker ul{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto}
+.picker li{display:grid;grid-template-columns:1fr 150px 80px;gap:10px;padding:8px 12px;cursor:pointer;border-bottom:1px solid #f0f2f6;align-items:center}
+.picker li:hover,.picker li.kb{background:var(--pri-l)}
+.picker li .d{color:var(--mute);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.picker li .p{text-align:right;font-weight:700}
+.picker li .o{font-size:11px;color:var(--mute);font-weight:400}
+.picker li.empty{display:block;cursor:default;color:var(--mute);font-size:13px;padding:14px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px}
+.filters .fld{min-width:150px}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-size:12px;color:var(--mute);text-align:left;font-weight:700;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:10px;border-bottom:1px solid #eef1f5;vertical-align:middle}
+.tbl tr.click{cursor:pointer}
+.tbl tr.click:hover td{background:var(--soft)}
+.tbl .r{text-align:right}
+.tbl .in{padding:6px 8px}
+.tag{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.tag.g{background:var(--pri-l);color:var(--pri)}.tag.m{background:var(--or-l);color:#a35400}
+.tag.ok{background:var(--ok-l);color:var(--ok)}.tag.ng{background:var(--red-l);color:var(--red)}.tag.n{background:var(--soft);color:var(--steel)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.kpi .k{font-size:12px;color:var(--mute)}
+.kpi .v{font-size:20px;font-weight:700}
+.emptyst{text-align:center;padding:40px 10px;color:var(--mute)}
+.emptyst b{display:block;color:var(--ink);font-size:15px;margin-bottom:6px}
+.zgroup+.zgroup{margin-top:18px}
+.zgroup h3{font-size:14px;margin:0 0 6px;display:flex;gap:10px;align-items:center}
+.over{color:var(--red);font-weight:700}
+.hidden{display:none!important}
+.modal{position:fixed;inset:0;background:rgba(18,24,36,.55);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal .box{background:#fff;border-radius:14px;padding:22px;max-width:440px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.modal .box.wide{max-width:1040px;display:flex;flex-direction:column;max-height:94vh}
+.modal h3{margin:0 0 10px;font-size:17px}
+.modal .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;flex-wrap:wrap;align-items:center}
+.pdfview{flex:1;overflow:auto;background:#59647a;border-radius:10px;padding:14px;min-height:200px}
+.pdfview img{display:block;width:100%;max-width:1123px;margin:0 auto 12px;box-shadow:0 3px 12px rgba(0,0,0,.35);background:#fff}
+.savebar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:end;margin-top:14px}
+.folderline{font-size:12.5px;color:var(--steel);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.folderline svg{width:16px;height:16px;color:var(--or)}
+.note{font-size:12.5px;color:var(--mute)}
+.toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,10px);background:var(--ink);color:#fff;padding:11px 20px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;z-index:99;font-weight:700}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.cfg{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.foldercard{display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--line);border-radius:9px;margin-bottom:10px;flex-wrap:wrap}
+.foldercard .fi{width:40px;height:40px;border-radius:9px;background:var(--or-l);color:var(--or);display:flex;align-items:center;justify-content:center;flex:none}
+.foldercard .fi svg{width:22px;height:22px}
+.foldercard .tx{flex:1;min-width:200px}
+.foldercard .tx b{display:block}
+.foldercard .tx span{font-size:12.5px;color:var(--mute)}
+label.chk{display:flex;gap:8px;align-items:center;font-size:13px;cursor:pointer;white-space:nowrap}
+@media (max-width:1180px){.make{grid-template-columns:1fr}.side{position:static}}
+@media (max-width:760px){
+  .app{grid-template-columns:1fr}
+  .rail{position:fixed;bottom:0;top:auto;height:auto;width:100%;flex-direction:row;z-index:40;padding:4px;justify-content:space-around}
+  .rail .logo,.rail .spacer,.rail .store{display:none}
+  .rail button{flex:1;font-size:10px;padding:6px 2px}
+  .main{padding:14px 12px 100px}
+  .lines thead{display:none}
+  .lines tr{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .lines td{border:0;padding:0}.lines td.n{display:none}
+  .lines td.wn{grid-column:1/-1}
+  .picker li{grid-template-columns:1fr 70px}.picker li .d{display:none}
+  .savebar{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ===== 明るいテーマ ===== */
+:root{--ink:#14213d;--steel:#42526b;--mute:#7a879c;--line:#e3e9f3;--line2:#cfd8e6;--bg:#f3f7fd;--surf:#fff;--soft:#f5f8fd;
+  --pri:#2b6bff;--pri-d:#1f56d8;--pri-l:#eaf1ff;--or:#ff8a1f;--or-l:#fff3e4;--red:#e5384a;--red-l:#ffecef;--ok:#12a36d;--ok-l:#e2f8ef;--r:16px;
+  --sh:0 1px 2px rgba(20,33,61,.04),0 10px 28px rgba(20,33,61,.06)}
+body{font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;font-weight:500;
+  background:radial-gradient(900px 500px at 100% -10%,#dfeaff 0,transparent 60%),radial-gradient(700px 420px at -10% 110%,#ffeeda 0,transparent 60%),var(--bg);background-attachment:fixed}
+.rail{background:rgba(255,255,255,.86);backdrop-filter:blur(12px);border-right:1px solid var(--line);color:var(--steel);padding:14px 10px}
+.logo{color:var(--ink);font-weight:700}
+.rail button{color:var(--mute);border-radius:14px;font-weight:700}
+.rail button:hover{background:var(--soft);color:var(--ink)}
+.rail button.on{background:var(--pri-l);color:var(--pri)}
+.rail .store{color:var(--mute)}
+.rail .store i{background:#c3cddc}.rail .store.cloud i{background:var(--ok)}
+.app{grid-template-columns:92px 1fr}
+.main{padding:28px 32px 120px}
+.ph{margin-bottom:20px}
+.ph h1{font-size:26px;letter-spacing:.01em}
+.panel{border:1px solid var(--line);box-shadow:var(--sh);padding:22px 24px}
+.panel+.panel{margin-top:16px}
+.ptitle{font-size:16px;margin-bottom:16px}
+.step{background:var(--pri-l);color:var(--pri);width:28px;height:28px;font-weight:700}
+.step.done{background:var(--ok);color:#fff}
+.btn{border-radius:11px;border-color:var(--line2);padding:10px 18px;box-shadow:0 1px 2px rgba(20,33,61,.05)}
+.btn.sm{border-radius:9px;padding:6px 11px}
+.btn.pri{background:linear-gradient(180deg,#4a85ff,#2b6bff);border-color:#2b6bff;box-shadow:0 6px 16px rgba(43,107,255,.28)}
+.btn.pri:hover{background:linear-gradient(180deg,#3f7bff,#1f56d8)}
+.btn.ok{background:linear-gradient(180deg,#1fb880,#12a36d);border-color:#12a36d;box-shadow:0 6px 16px rgba(18,163,109,.25)}
+.btn.fax{background:linear-gradient(180deg,#ffa043,#ff8a1f);border-color:#ff8a1f;box-shadow:0 6px 16px rgba(255,138,31,.3)}
+.btn.ghost{box-shadow:none}
+.in{border-radius:10px;border-color:var(--line2);padding:9px 12px}
+.in:focus{outline:3px solid #d5e3ff}
+.seg{border-radius:12px;padding:4px;background:#eef3fb;border-color:transparent}
+.seg button{border-radius:9px;padding:8px 20px}
+.seg button.on{color:var(--pri);box-shadow:0 2px 6px rgba(20,33,61,.12)}
+.chip{border-radius:14px;padding:12px 14px;border-color:var(--line);transition:box-shadow .15s,border-color .15s}
+.chip:hover{background:#fff;border-color:#b9cdfb;box-shadow:0 6px 16px rgba(43,107,255,.12)}
+.chip.on{background:linear-gradient(180deg,#f2f7ff,#e6efff);border-color:var(--pri);box-shadow:inset 0 0 0 1px var(--pri),0 6px 16px rgba(43,107,255,.16)}
+.chip.on b{color:var(--pri-d)}
+.placechips button{border-radius:22px;padding:8px 16px;font-weight:500}
+.picker{border-radius:14px}
+.picker .ph2{background:#f6f9fe;padding:10px}
+.picker li{padding:10px 14px}
+.lines th{padding-bottom:8px}
+.lines tr.empty .in{background:#f8fafd;border-style:dashed}
+.tier{border-radius:12px}
+.paper{background:linear-gradient(180deg,#e9f0fc,#dbe6f8);padding:14px;border:1px solid var(--line)}
+.paper .sheet{box-shadow:0 8px 24px rgba(20,33,61,.18)}
+.sumbox{background:linear-gradient(135deg,#2b6bff 0%,#4f86ff 55%,#7cabff 100%);box-shadow:0 16px 34px rgba(43,107,255,.3);padding:20px 22px;border-radius:18px}
+.sumbox .lab,.sumbox .meta{color:rgba(255,255,255,.85)}
+.sumbox .big{font-size:36px;letter-spacing:0}
+.sumbox .acts{margin-top:16px}
+.sumbox .acts .btn.pri{background:#fff;border-color:#fff;color:var(--pri);box-shadow:0 6px 16px rgba(10,40,120,.25)}
+.sumbox .acts .btn.pri:hover{background:#f2f6ff}
+.sumbox .acts .btn:not(.pri):not(.ok):not(.fax){background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.55);color:#fff;box-shadow:none}
+.sumbox .acts .btn:not(.pri):not(.ok):not(.fax):hover{background:rgba(255,255,255,.26)}
+.sumbox .acts .btn.fax{color:#fff}
+.kpi{box-shadow:var(--sh);border-radius:14px;padding:14px 16px}
+.kpi .v{font-size:22px}
+.kpi.hero{background:linear-gradient(135deg,#2b6bff,#6c9dff);border-color:transparent;color:#fff;box-shadow:0 12px 26px rgba(43,107,255,.28)}
+.kpi.hero .k{color:rgba(255,255,255,.85)}
+.tbl th{background:#f6f9fe;padding:10px}
+.tbl th:first-child{border-radius:10px 0 0 0}.tbl th:last-child{border-radius:0 10px 0 0}
+.tbl td{padding:12px 10px}
+.tbl tr.click:hover td{background:#f4f8ff}
+.tag{padding:3px 10px}
+.modal{background:rgba(20,33,61,.32);backdrop-filter:blur(5px)}
+.modal .box{border-radius:20px;padding:26px;box-shadow:0 30px 70px rgba(20,33,61,.28)}
+.pdfview{background:linear-gradient(180deg,#e9f0fc,#dbe6f8);border-radius:14px}
+.pdfview img{box-shadow:0 8px 24px rgba(20,33,61,.2)}
+.toast{border-radius:14px;padding:12px 22px;box-shadow:0 12px 30px rgba(20,33,61,.3)}
+.faxguide{border-radius:18px;box-shadow:0 24px 60px rgba(20,33,61,.28)}
+.faxguide .hd{background:linear-gradient(180deg,#ffa043,#ff8a1f)}
+.foldercard{border-radius:14px;padding:14px 16px}
+.emptyst{padding:48px 10px}
+@media (max-width:760px){.app{grid-template-columns:1fr}.rail{border-right:0;border-top:1px solid var(--line);padding:4px}.main{padding:16px 12px 100px}}
+/* ===== 帳票 (A4横 1123x794) ===== */
+.sheet{width:1123px;height:794px;background:#fff;color:#161c2b;position:relative;font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;line-height:1.3;--nv:#1f2f55;--ln:#c5ccd9;--lo:#7d879b;--ac:#f08c2e;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sheet .brand{position:absolute;left:49px;top:28px;display:flex;align-items:center;gap:10px}
+.sheet .brand svg{width:44px;height:44px}
+.sheet .brand b{display:block;font-size:17px;letter-spacing:.22em;color:var(--nv);line-height:1.1}
+.sheet .brand span{display:block;font-size:10px;color:#4a556b;letter-spacing:.08em;margin-top:3px}
+.sheet .title{position:absolute;left:0;right:0;top:24px;text-align:center;font-size:30px;font-weight:700;letter-spacing:.2em;color:var(--nv)}
+.sheet .title small{display:block;font-size:10px;font-weight:500;letter-spacing:.42em;color:#6a7488;margin-top:4px}
+.sheet .meta{position:absolute;right:49px;top:46px;font-size:12px;border-collapse:collapse}
+.sheet .meta.l{right:auto;left:49px}
+.sheet .meta.l td:first-child{padding-left:0}
+.sheet .meta td{padding:2px 0 2px 12px;text-align:right}
+.sheet .meta td:first-child{color:#6a7488;font-size:11px}
+.sheet .meta td:last-child{font-weight:700;font-size:13px}
+.sheet .rule{position:absolute;left:49px;top:92px;width:1025px;height:3px;background:var(--nv);border-radius:2px}
+.sheet .rule i{position:absolute;left:0;top:0;width:120px;height:3px;background:var(--ac);border-radius:2px}
+.sheet .to{position:absolute;left:60px;top:114px;width:400px}
+.sheet .to .co{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--nv);padding:0 4px 6px 8px;font-size:23px;font-weight:700}
+.sheet .to small{font-size:14px;font-weight:500;color:#333c50}
+.sheet .to .pe{display:flex;justify-content:flex-end;gap:10px;align-items:flex-end;border-bottom:1px solid var(--lo);padding:10px 4px 5px;font-size:16px;font-weight:700}
+.sheet .greet{position:absolute;left:60px;top:192px;font-size:11px;line-height:1.65;white-space:pre-line;color:#333c50}
+.sheet .grand{position:absolute;left:60px;top:236px;width:400px;height:38px;display:flex;border:1.5px solid var(--nv);border-radius:8px;overflow:hidden}
+.sheet .grand span{background:var(--nv);color:#fff;font-size:12px;font-weight:500;display:flex;align-items:center;padding:0 16px;letter-spacing:.08em;white-space:nowrap}
+.sheet .grand b{flex:1;display:flex;align-items:center;justify-content:flex-end;padding:0 16px;font-size:22px;letter-spacing:.02em}
+.sheet .grand b em{font-style:normal;font-size:11px;font-weight:500;color:#4a556b;margin-left:8px}
+.sheet .stamp{position:absolute;right:49px;top:114px;width:330px;border:1px solid var(--lo);border-left:5px solid var(--ac);border-radius:10px;padding:10px 16px 10px 14px;font-size:12.5px;line-height:1.55;white-space:nowrap;color:#161c2b}
+.sheet .stamp b{display:flex;align-items:center;gap:9px;font-size:17px;color:var(--nv);letter-spacing:.04em;margin-bottom:3px}
+.sheet .stamp b .cmark{width:30px;height:30px;flex:none}
+.sheet .stamp .od{display:flex;gap:12px;align-items:center;margin-top:7px;padding-top:7px;border-top:1px solid var(--ln)}
+.sheet .stamp .od i{font-style:normal;font-size:10.5px;background:var(--nv);color:#fff;border-radius:9px;padding:1px 10px}
+.sheet .stamp .od span{font-weight:700;font-size:14px}
+.sheet .tw{position:absolute;left:49px;top:286px;width:1025px;border:1.5px solid var(--nv);border-radius:10px;overflow:hidden}
+.sheet table.ft{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+.sheet table.ft th{background:var(--nv);color:#fff;font-weight:500;height:24px;font-size:12px;padding:0;border-right:1px solid #55638a;letter-spacing:.06em}
+.sheet table.ft td{height:21px;padding:0 8px;text-align:center;font-weight:700;white-space:nowrap;overflow:hidden;border-bottom:1px solid var(--ln);border-right:1px solid var(--ln)}
+.sheet table.ft tr:nth-child(odd) td{background:#f6f8fc}
+.sheet table.ft tr:last-child td{border-bottom:0}
+.sheet table.ft th:last-child,.sheet table.ft td:last-child{border-right:0}
+.sheet table.ft td.r{text-align:right}
+.sheet table.ft td.hl,.sheet table.ft tr:nth-child(odd) td.hl{background:#fff0e0}
+.sheet table.ft td.n{color:#6a7488;font-weight:500;font-size:10.5px;padding:0}
+.sheet .sum{position:absolute;right:49px;top:532px;display:flex;align-items:stretch;border:1.5px solid var(--nv);border-radius:8px;overflow:hidden;font-size:13px;height:30px}
+.sheet .sum span{padding:0 18px;background:var(--nv);color:#fff;display:flex;align-items:center;letter-spacing:.2em}
+.sheet .sum b{padding:0 14px;min-width:150px;display:flex;align-items:center;justify-content:flex-end;font-size:16px}
+.sheet .bikou{position:absolute;left:49px;top:576px;width:1025px;border:1px solid var(--lo);border-radius:10px;display:flex;overflow:hidden}
+.sheet .bikou .bl{width:74px;flex:none;background:#edf1f8;color:var(--nv);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;border-right:1px solid var(--ln);letter-spacing:.3em}
+.sheet .bikou .bc{flex:1;padding:8px 16px}
+.sheet .bikou .place{color:#d0161b;font-size:20px;font-weight:700;display:flex;gap:18px;align-items:center}
+.sheet .bikou .place i{font-style:normal;font-size:12px;font-weight:700;color:#fff;background:#d0161b;border-radius:10px;padding:2px 10px}
+.sheet .bikou .msg{font-size:16px;font-weight:700;margin-top:6px;padding-top:6px;border-top:1px dashed var(--ln)}
+.sheet .bikou .bt{font-size:14px;font-weight:700;margin-top:4px;white-space:pre-line;color:#161c2b}
+.sheet .uke{position:absolute;right:49px;bottom:26px;display:flex;font-size:11px;gap:6px;align-items:stretch}
+.sheet .uke div{border:1px solid var(--lo);border-radius:8px;width:82px;text-align:center;overflow:hidden}
+.sheet .uke div b{display:block;font-weight:500;padding:2px;background:var(--nv);color:#fff;letter-spacing:.1em}
+.sheet .uke div span{display:block;height:54px}
+.sheet .uke .ttl{border:0;width:auto;padding:0 2px;line-height:1.25;display:flex;align-items:center;color:var(--nv);font-weight:700;border-radius:0}
+.sheet .foot{position:absolute;left:49px;bottom:26px;font-size:10px;color:#6a7488;letter-spacing:.06em}
+.sheet .refax{position:absolute;right:192px;top:26px;border:3px solid #d0161b;color:#d0161b;border-radius:8px;padding:1px 14px 3px;font-size:25px;font-weight:700;letter-spacing:.12em;text-align:center;line-height:1.15;background:#fff}
+.sheet .refax small{display:block;font-size:10px;font-weight:700;letter-spacing:.02em}
+.sheet table.ft td.chg{color:#d0161b}
+.sheet .chgnote{position:absolute;left:53px;top:538px;font-size:12px;font-weight:700;color:#d0161b}
+.zdue{width:150px}
+.zold{display:block;font-size:11.5px;color:var(--mute);margin-top:2px}
+.attdrop{border:2px dashed var(--line2);border-radius:14px;padding:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--soft);transition:.15s}
+.attdrop.over{border-color:var(--pri);background:var(--pri-l)}
+.attdrop .tx{flex:1;min-width:200px;color:var(--steel);font-size:13px}
+.attdrop .tx b{display:block;color:var(--ink);font-size:14px}
+.attlist{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.attlist li{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:9px 12px;background:#fff}
+.attlist li .nm{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.attlist li .nm small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.attlist li.miss{border-color:var(--red);background:var(--red-l)}
+.attlist li.miss small{color:var(--red);font-weight:700}
+.attlist .pi{width:34px;height:34px;border-radius:9px;background:var(--red-l);color:var(--red);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex:none}
+.atterr{color:var(--red);font-weight:700;font-size:13px;margin-top:10px;white-space:pre-line}
+.attsum{margin-top:8px;font-size:13px;opacity:.92}
+.pdfview .cap{max-width:1123px;margin:4px auto 6px;font-size:13px;font-weight:700;color:var(--ink)}
+.pdfview .cap.ng{color:var(--red);background:#fff;border-radius:8px;padding:8px 12px}
+.pdfview img.att{width:auto;max-width:min(100%,1123px)}
+.sheet .attnote{position:absolute;left:53px;top:536px;font-size:11.5px;font-weight:700;color:var(--nv);border:1px solid var(--ln);border-radius:999px;padding:2px 11px;background:#fff}
+.sheet .chgnote+.attnote,.sheet .attnote.sh{left:400px}
+#printArea{display:none}
+@media print{
+  @page{size:A4 landscape;margin:0}
+  body{background:#fff}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block}
+  #printArea .sheet{page-break-after:always}
+  #printArea .attpg{width:297mm;height:209.5mm;display:flex;align-items:center;justify-content:center;overflow:hidden;page-break-after:always;break-inside:avoid}
+  #printArea .attpg:last-child{page-break-after:auto}
+  #printArea .attpg img{max-width:289mm;max-height:202mm;display:block}
+}
+</style><style>
+/* ---- 担当者タブ ---- */
+.stabs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:-6px 0 18px;padding:6px;background:#fff;border:1px solid #e2e6ef;border-radius:14px;box-shadow:0 4px 14px rgba(20,33,61,.05)}
+.stabs .lbl{font-size:12px;font-weight:700;color:#6b7690;padding:0 6px 0 8px;letter-spacing:.06em}
+.stab{position:relative;border:1px solid transparent;background:transparent;border-radius:10px;padding:7px 16px;font:inherit;font-weight:700;font-size:14px;color:#4a5470;cursor:pointer;display:flex;align-items:center;gap:6px}
+.stab:hover{background:#f2f5fb}
+.stab.on{background:linear-gradient(180deg,#2f6df0,#1e56d9);color:#fff;box-shadow:0 4px 12px rgba(30,86,217,.28)}
+.stab .cnt{font-size:11px;font-weight:700;border-radius:999px;padding:0 7px;background:#eef2f9;color:#4a5470}
+.stab.on .cnt{background:rgba(255,255,255,.25);color:#fff}
+.stab .x{display:none;margin-left:2px;font-size:12px;opacity:.7;padding:0 2px}
+.stab:hover .x{display:inline}
+.stab.add{color:#1e56d9;border:1px dashed #b9c8ea}
+.stabs input{border:1px solid #b9c8ea;border-radius:9px;padding:6px 10px;font:inherit;font-size:14px;width:150px}
+@media print{.stabs{display:none!important}}
+.btn.danger-o{color:#c62f45;border-color:#f0c4cb;background:#fff}.btn.danger-o:hover:not(:disabled){background:#fff0f2;border-color:#e29aa6}.btn.danger-o:disabled{opacity:.45;cursor:default}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-new" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v6M9 15h6"/></symbol>
+  <symbol id="i-hist" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></symbol>
+  <symbol id="i-truck" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+  <symbol id="i-sheet" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 15l9 4 9-4M3 11l9 4 9-4M12 3L3 7l9 4 9-4-9-4z"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V7l6-4 6 4v14M15 11h6v10M7 11h4M7 15h4"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></symbol>
+  <symbol id="i-pdf" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></symbol>
+</svg>
+<div class="app">
+  <nav class="rail" id="nav">
+    
+    <button data-v="make" class="on"><svg><use href="#i-new"/></svg>作成</button>
+    <button data-v="hist"><svg><use href="#i-hist"/></svg>履歴</button>
+    <button data-v="zan"><svg><use href="#i-truck"/></svg>注残<span class="badge hidden" id="zanBadge"></span></button>
+    <button data-v="prods"><svg><use href="#i-box"/></svg>製品</button>
+    <button data-v="mats"><svg><use href="#i-sheet"/></svg>材料</button>
+    <button data-v="items"><svg><use href="#i-hist"/></svg>単価表</button>
+    <button data-v="sups"><svg><use href="#i-users"/></svg>取引先</button>
+    <button data-v="conf"><svg><use href="#i-gear"/></svg>設定</button>
+    <div class="spacer"></div>
+    <div class="store" id="storeState"><i></i>確認中</div>
+    <div class="store" style="opacity:.7">版 11/26 11:45</div>
+  </nav>
+  <div class="main">
+<div class="stabs" id="staffTabs"></div>
+
+<section id="v-make">
+  <div class="ph">
+    <h1 id="makeTitle">注文書を作る</h1>
+    <span class="state unsaved" id="editState">未保存</span>
+    <div class="act"><button class="btn" id="btnNew"><svg><use href="#i-plus"/></svg>新しく作る</button></div>
+  </div>
+  <div class="make">
+    <div>
+      <div class="panel">
+        <div class="ptitle"><span class="step" id="st1">1</span>注文先を選ぶ</div>
+        <div style="margin-bottom:12px"><div class="seg" id="kindSeg"><button data-k="外注" class="on">外注(加工)</button><button data-k="材料">材料(鋼板)</button></div></div>
+        <div class="chips" id="supChips"></div>
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:14px">
+          <label class="fld">ご担当者<input class="in" id="fPerson"></label>
+          <label class="fld">発行日<input class="in" type="date" id="fDate"></label>
+          <label class="fld"><span id="lblOrderer">発注者</span><input class="in" id="fOrderer"></label>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="ptitle"><span class="step" id="st2">2</span>品物を入れる<span class="hint" id="pickHint"></span></div>
+        <div class="tier hidden" id="tierBox"><b>田中金属の単価帯</b><select class="in" id="fTier"></select><span class="note">FZR枠など変動単価の品は、この単価帯の値になります</span></div>
+        <div class="picker">
+          <div class="ph2"><input class="in" id="pickQ" placeholder="品名・図番で探す(例: FZR、WPF-12)" autocomplete="off">
+            <label class="chk" id="pickAllWrap"><input type="checkbox" id="pickAll">他社の品目も表示</label></div>
+          <ul id="pickList"></ul>
+        </div>
+        <table class="lines">
+          <thead><tr><th></th><th id="hDno" style="width:22%">図番</th><th>品名</th><th style="width:104px">数量</th><th style="width:84px">単価</th><th style="text-align:right;width:92px">金額</th><th style="width:146px" id="hDue">納期</th><th></th></tr></thead>
+          <tbody id="lineBody"></tbody>
+        </table>
+        <div class="addrow">
+          <button class="btn sm" id="btnAddLine"><svg><use href="#i-plus"/></svg>空の行を足す</button>
+          <span class="note" id="lineCount"></span>
+          <span style="flex:1"></span>
+          <span class="note">納期をまとめて</span><input class="in" type="date" id="fBulkDue" style="width:160px">
+          <button class="btn sm" id="btnBulkDue">全行に入れる</button>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="ptitle"><span class="step" id="st3">3</span>備考<span class="hint">注文書の備考欄に、上段・下段の順で入ります</span></div>
+        <div class="fld" style="margin-bottom:6px">上段:納入場所</div>
+        <div class="placechips" id="placeChips"></div>
+        <div class="fld" style="margin:14px 0 6px">下段:お願いの一文</div>
+        <div class="placechips" id="msgChips"></div>
+        <div class="fld" style="margin:14px 0 6px">コメント<span style="font-weight:400;color:var(--mute)">(保存しておくと次から選べます。お願いの一文の下に入ります)</span></div>
+        <div class="placechips" id="cmtChips"></div>
+        <div style="display:flex;gap:8px;align-items:flex-start;margin-top:8px">
+          <textarea class="in" id="fNote" rows="2" placeholder="コメントを入力(必要なときだけ)" aria-label="コメント" style="flex:1"></textarea>
+          <button type="button" class="btn sm" id="btnCmtSave" style="margin-top:2px"><svg><use href="#i-save"/></svg>コメントを保存</button>
+        </div>
+      </div>
+      <div class="panel" id="attPanel">
+        <div class="ptitle"><span class="step" id="st4">4</span>添付PDF<span class="hint">図面など。必要なときだけ。注文書の後ろに付いて、PDF保存・印刷・FAXで一緒に出ます</span></div>
+        <div class="attdrop" id="attDrop">
+          <div class="tx"><b>ここにPDFをドラッグして入れる</b>または右のボタンで選びます(複数OK)</div>
+          <label class="btn pri"><svg><use href="#i-plus"/></svg>PDFを選ぶ<input type="file" id="attFile" accept="application/pdf,.pdf" multiple hidden></label>
+        </div>
+        <div class="atterr hidden" id="attErr"></div>
+        <ul class="attlist" id="attList"></ul>
+      </div>
+    </div>
+    <aside class="side">
+      <div class="paper" id="paper" title="クリックで大きく表示"><div class="scale" id="previewScale"></div></div>
+      <div class="sumbox">
+        <div class="row1"><span class="lab">合計(税抜)</span><span class="lab" id="sumNo"></span></div>
+        <div class="big" id="fTotal">¥0</div>
+        <div class="meta" id="sumMeta"></div>
+        <div class="attsum hidden" id="attSum"></div>
+        <div class="acts">
+          <button class="btn pri wide" id="btnSave" title="保存して、発行した注文書をPDFで確認します"><svg><use href="#i-save"/></svg>発行する(保存してPDF確認)</button>
+          <button class="btn ok" id="btnPdf"><svg><use href="#i-pdf"/></svg>PDFを確認</button>
+          <button class="btn" id="btnPrint"><svg><use href="#i-print"/></svg>印刷</button>
+          <button class="btn fax wide" id="btnFax"><svg><use href="#i-print"/></svg>FAX送信</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section id="v-hist" class="hidden">
+  <div class="ph"><h1>発注履歴</h1><span class="sub">行をクリックすると開きます</span>
+    <div class="act"><button class="btn" id="hCsv"><svg><use href="#i-copy"/></svg>Excel用にコピー</button></div></div>
+  <div class="panel">
+    <div class="filters">
+      <label class="fld">取引先<select class="in" id="hSup"></select></label>
+      <label class="fld">月<input class="in" type="month" id="hMonth"></label>
+      <label class="fld">区分<select class="in" id="hKind"><option value="">すべて</option><option>外注</option><option>材料</option></select></label>
+      <label class="fld" style="flex:1;min-width:200px">品名・図番で探す<input class="in" id="hQ"></label>
+      <button class="btn ghost" id="hClear">条件をクリア</button>
+    </div>
+    <div class="kpis" id="hSum"></div>
+    <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>注文No</th><th>発行日</th><th>区分</th><th>取引先</th><th>内容</th><th class="r">合計(税抜)</th><th>納品</th><th></th></tr></thead><tbody id="hBody"></tbody></table></div>
+  </div>
+</section>
+
+<section id="v-zan" class="hidden">
+  <div class="ph"><h1>注残(まだ届いていない品)</h1><span class="sub">「PDF」で注文書を見て保存、納期は日付を押して変更、「再FAX」で送り直し。届いたら「届いた」、取り消しは「削除」</span></div>
+  <div class="kpis" id="zKpi"></div>
+  <div class="panel" id="zBody"></div>
+</section>
+
+<section id="v-prods" class="hidden">
+  <div class="ph"><h1>製品マスター</h1><span class="sub">外注に出す製品の品名・図番・単価(担当者別)。上の担当者タブで切り替わります。変更は自動で保存されます</span>
+    <div class="act"><button class="btn ok hidden" id="iUndo">削除を元に戻す</button><select class="in" id="iMoveTo" disabled style="width:auto" title="チェックした製品の担当者をまとめて変えます"></select><button class="btn danger-o" id="iDelSel" disabled>選んだ製品を削除</button><button class="btn danger-o" id="iDelAll">全削除</button><button class="btn pri" id="iAdd"><svg><use href="#i-plus"/></svg>製品を追加</button></div></div>
+  <div class="panel">
+    <div class="filters">
+      <label class="fld">外注先<select class="in" id="iSup"></select></label>
+      <label class="fld" style="flex:1;min-width:200px">探す<input class="in" id="iQ" placeholder="品名・図番・材質"></label>
+      <span class="sub" id="iCnt"></span><span class="tag g" id="iWho"></span>
+    </div>
+    <div style="overflow-x:auto"><table class="tbl"><thead><tr><th style="width:36px"><input type="checkbox" id="iChkAll" title="表示中をすべて選ぶ"></th><th style="min-width:220px">品名</th><th style="min-width:150px">図番</th><th style="width:110px">単価</th><th style="width:200px">外注先</th><th style="width:130px">担当者</th><th style="width:110px">材質</th><th style="width:80px">板厚</th><th style="width:120px">処理</th><th style="min-width:140px">メモ</th><th></th></tr></thead><tbody id="iBody"></tbody></table></div>
+  </div>
+</section>
+
+<section id="v-mats" class="hidden">
+  <div class="ph"><h1>材料マスター</h1><span class="sub">鋼板などの材料(定尺サイズ・材質・単価)。変更は自動で保存されます</span>
+    <div class="act"><button class="btn pri" id="mAdd"><svg><use href="#i-plus"/></svg>材料を追加</button></div></div>
+  <div class="panel">
+    <div class="filters">
+      <label class="fld">材料屋<select class="in" id="mSup"></select></label>
+      <label class="fld" style="flex:1;min-width:200px">探す<input class="in" id="mQ" placeholder="板厚・サイズ・材質"></label>
+      <span class="sub" id="mCnt"></span>
+    </div>
+    <div style="overflow-x:auto"><table class="tbl"><thead><tr><th style="min-width:200px">品名(板厚×サイズ)</th><th style="width:130px">材質</th><th style="width:110px">単価</th><th style="width:90px">単位</th><th style="width:200px">材料屋</th><th style="min-width:140px">メモ</th><th></th></tr></thead><tbody id="mBody"></tbody></table></div>
+  </div>
+</section>
+
+<section id="v-items" class="hidden">
+  <div class="ph"><h1>単価表</h1><span class="sub">変更は自動で保存されます</span></div>
+  <div class="panel">
+    <div class="ptitle">田中金属 変動単価表<span class="hint">鋼材単価帯ごとの単価</span></div>
+    <div style="overflow-x:auto"><table class="tbl"><thead><tr id="vHead"></tr></thead><tbody id="vBody"></tbody></table></div>
+    <button class="btn sm" id="vAdd" style="margin-top:10px"><svg><use href="#i-plus"/></svg>行を追加</button>
+  </div>
+</section>
+
+<section id="v-sups" class="hidden">
+  <div class="ph"><h1>取引先</h1><span class="sub">変更は自動で保存されます</span>
+    <div class="act"><button class="btn pri" id="sAdd"><svg><use href="#i-plus"/></svg>取引先を追加</button></div></div>
+  <div class="panel" style="overflow-x:auto"><table class="tbl"><thead><tr><th style="width:96px">区分</th><th>会社名(注文書の宛名)</th><th style="width:140px">略称</th><th style="width:140px">ご担当者</th><th style="width:230px">FAX</th><th></th></tr></thead><tbody id="sBody"></tbody></table></div>
+</section>
+
+<section id="v-conf" class="hidden">
+  <div class="ph"><h1>設定</h1></div>
+  <div class="panel"><div class="ptitle">保存先フォルダ</div><div id="folderArea"></div></div>
+  <div class="panel">
+    <div class="ptitle">自社情報<span class="hint">注文書右上の赤枠に入ります</span></div>
+    <div class="cfg">
+      <label class="fld">会社名<input class="in" id="cName"></label><label class="fld">郵便番号<input class="in" id="cZip"></label>
+      <label class="fld">住所<input class="in" id="cAddr"></label><label class="fld">TEL<input class="in" id="cTel"></label>
+      <label class="fld">FAX<input class="in" id="cFax"></label><label class="fld">発注者(初期値)<input class="in" id="cOrderer"></label>
+    </div>
+    <label class="fld" style="margin-top:12px">あいさつ文<textarea class="in" id="cGreet" rows="2"></textarea></label>
+    <label class="fld" style="margin-top:12px">納入場所の候補(1行に1つ)<textarea class="in" id="cPlaces" rows="2"></textarea></label>
+    <label class="fld" style="margin-top:12px">備考 下段の一文の候補(1行に1つ)<textarea class="in" id="cMsgs" rows="3"></textarea></label>
+    <label class="fld" style="margin-top:12px">ご注文数量の候補(1行に1つ)<textarea class="in" id="cQtys" rows="3"></textarea></label>
+    <div style="margin-top:14px"><button class="btn pri" id="cSave"><svg><use href="#i-save"/></svg>設定を保存</button></div>
+  </div>
+  <div class="panel">
+    <div class="ptitle">データのバックアップ</div>
+    <p class="note" style="margin-top:0">注文書・品目・取引先・設定をまとめて1つのファイルにします。別のPCへ移すときにも使えます。</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="bExport"><svg><use href="#i-save"/></svg>バックアップを保存</button>
+    <label class="btn"><svg><use href="#i-folder"/></svg>バックアップから戻す<input type="file" id="bImport" accept=".json" hidden></label></div>
+  </div>
+</section>
+  </div>
+</div>
+
+<div class="modal hidden" id="pdfModal"><div class="box wide">
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px"><h3 id="pdfTitle" style="margin:0">PDFの確認</h3><span class="faxrow" id="pdfFax" style="margin:0"></span></div>
+  <div class="pdfview" id="pdfView"></div>
+  <div class="savebar">
+    <div>
+      <label class="fld">ファイル名<input class="in" id="pdfName"></label>
+      <div class="folderline" id="pdfFolder" style="margin-top:6px"></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+      <button class="btn" id="pdfCancel">閉じる</button>
+      <button class="btn" id="pdfPrint"><svg><use href="#i-print"/></svg>印刷</button>
+      <button class="btn fax" id="pdfFaxBtn"><svg><use href="#i-print"/></svg>FAX送信</button>
+      <button class="btn pri" id="pdfDesk"><svg><use href="#i-save"/></svg>デスクトップに保存</button>
+      <button class="btn" id="pdfPick"><svg><use href="#i-folder"/></svg>場所を選んで保存</button>
+      <button class="btn ok" id="pdfSave"><svg><use href="#i-save"/></svg>保存する</button>
+    </div>
+  </div>
+</div></div>
+<div class="modal hidden" id="modal"><div class="box"><h3 id="mTitle">確認</h3><div id="mMsg" style="white-space:pre-line;color:var(--steel)"></div><div class="foot"><button class="btn" id="mNo">やめる</button><button class="btn pri" id="mYes">OK</button></div></div></div>
+<div class="modal hidden" id="zoomModal"><div class="box wide" style="padding:14px"><div class="pdfview" id="zoomView" style="padding:10px"></div><div class="foot"><button class="btn" id="zoomClose">閉じる</button></div></div></div>
+<div class="faxguide hidden" id="faxGuide"></div>
+<div class="modal hidden" id="bkModal" style="z-index:70"><div class="box" style="max-width:480px;border-top:6px solid var(--or)">
+  <h3>⚠ FAXを送ったらバックアップ</h3>
+  <div id="bkMsg" style="color:var(--steel)"></div>
+  <div class="folderline" id="bkFolder" style="margin-top:10px"></div>
+  <div class="foot"><button class="btn" id="bkLater">今回はしない</button><button class="btn pri" id="bkDo"><svg><use href="#i-save"/></svg>バックアップする</button></div>
+</div></div>
+<div id="printArea"></div>
+<datalist id="dlName"></datalist><datalist id="dlDno"></datalist><datalist id="dlQty"></datalist>
+<div class="toast" id="toast"></div>
+
+<script>
+const DEFAULTS = {"suppliers":[{"kind":"外注","name":"有限会社田中金属","short":"田中金属","person":"田中社長","tel":"","id":"s1","fax":"043-308-7513"},{"kind":"外注","name":"有限会社岡製作所","short":"岡製作所","person":"岡社長","tel":"","id":"s2","fax":"0475-55-1941"},{"kind":"外注","name":"株式会社インスメタル","short":"インスメタル","person":"福井専務","tel":"","id":"s3","fax":"043-312-7477"},{"kind":"外注","name":"有限会社 宇野澤鉄工","short":"宇野澤鉄工","person":"社長","tel":"","id":"s4","fax":"0479-62-2628"},{"kind":"材料","name":"(株)西山鋼業","short":"西山鋼業","person":"和田","tel":"","id":"s5","fax":"03-3892-1156"},{"kind":"材料","name":"(株)キヨシゲ","short":"キヨシゲ","person":"前田","tel":"","id":"s6","fax":"047-351-8692"},{"kind":"材料","name":"関包スチール(株)","short":"関包スチール","person":"池元","tel":"","id":"s7","fax":"03-6228-7718"},{"kind":"材料","name":"(株)マテックス","short":"マテックス","person":"原田","tel":"","id":"s8","fax":"0283-24-1145"},{"kind":"材料","name":"(株)京江シャーリング","short":"京江シャーリング","person":"澤田","tel":"","id":"s9","fax":"047-351-1204"}],"items":[{"id":"i1","name":"PWPF-KGDロックケースR(LA76)(AL)","dno":"WPF-27-061","price":1320.0,"supplier":"有限会社岡製作所"},{"id":"i2","name":"PWPF-KGDロックケースL(LA76)(AL)","dno":"WPF-27-062","price":1320.0,"supplier":"有限会社岡製作所"},{"id":"i3","name":"PWPF-ヨコザイ","dno":"WPF-12-011","price":420.0,"supplier":"有限会社田中金属"},{"id":"i4","name":"PWPF-ヨコザイH","dno":"WPF-12-012","price":430.0,"supplier":"有限会社田中金属"},{"id":"i5","name":"PWPF-ヨコザイH-L","dno":"WPF-12-091","price":430.0,"supplier":""},{"id":"i6","name":"PWPF-ヨコザイ H506.5","dno":"WPF-12-011","price":380.0,"supplier":"有限会社田中金属"},{"id":"i7","name":"PWPF-ヨコザイD H1286.5","dno":"WPF-12-034","price":580.0,"supplier":""},{"id":"i8","name":"PWPF-ヨコザイ214H H986.5","dno":"WPF-12-035","price":460.0,"supplier":""},{"id":"i9","name":"PWPF-ヨコザイ214HW H986.5","dno":"WPF-12-036","price":520.0,"supplier":""},{"id":"i10","name":"天井パネル-AC補強一式込み込み","dno":"WPF-11-110,004,111","price":3600.0,"supplier":""},{"id":"i11","name":"天井パネル-AC補強一式","dno":"WPF-11-110,004,111","price":2100.0,"supplier":""},{"id":"i12","name":"LAケース BS=76(L) 裏板仕様","dno":"VT-27-091","price":1630.0,"supplier":""},{"id":"i13","name":"LAケース BS=76(R) 裏板仕様","dno":"VT-27-087","price":1630.0,"supplier":""},{"id":"i14","name":"PWPF-カジュウブンサンバン W350 H1420","dno":"WPF-11-007","price":0,"supplier":"株式会社インスメタル"},{"id":"i15","name":"FTV フックLL","dno":"2-FTV-43-13","price":0,"supplier":"株式会社インスメタル"},{"id":"i16","name":"FFW両面ベース W1800","dno":"FFWP-GFF-0200-A","price":2060.0,"supplier":"有限会社田中金属"},{"id":"i17","name":"PWPF-天井パネル21/24R/L補強一式","dno":"WPF-11-030.31","price":1300.0,"supplier":"有限会社田中金属"},{"id":"i18","name":"PWPF-テンバンホキョウN H986","dno":"WPF-12-014S","price":7300.0,"supplier":"有限会社 宇野澤鉄工"},{"id":"i19","name":"PWPF-テンバンホキョウ214 H986","dno":"WPF-12-037S","price":7300.0,"supplier":"有限会社 宇野澤鉄工"},{"id":"i20","name":"新WGウエワク R W1008.2","dno":"WGD05-11-01","price":4500.0,"supplier":"有限会社 宇野澤鉄工"},{"id":"i21","name":"新WGウエワク L W1008.2","dno":"WGD05-11-01-L","price":4500.0,"supplier":"有限会社 宇野澤鉄工"},{"id":"i22","name":"WGシタワク R W1008.2","dno":"WGD05-12-01","price":3070.0,"supplier":"有限会社 宇野澤鉄工"},{"id":"i23","name":"WGシタワク L W1008.2","dno":"WGD05-12-01-L","price":3070.0,"supplier":"有限会社 宇野澤鉄工"},{"id":"i24","name":"支給有 WGウエワク R W1008.2","dno":"S-WGD05-11-01","price":3900.0,"supplier":"有限会社田中金属"},{"id":"i25","name":"支給有 WGウエワク L W1008.2","dno":"S-WGD05-11-01-L","price":3900.0,"supplier":"有限会社田中金属"},{"id":"i26","name":"支給有 WGシタワク R W1008.2","dno":"S-WGD05-12-01","price":2500.0,"supplier":"有限会社田中金属"},{"id":"i27","name":"支給有 WGシタワク L W1008.2","dno":"S-WGD05-12-01-L","price":2500.0,"supplier":"有限会社田中金属"},{"id":"i28","name":"ラダー連結金具W1200用","dno":"F-BFP-LDRK12","price":730.0,"supplier":"有限会社田中金属"},{"id":"i29","name":"ラダー連結金具W1000用","dno":"F-BFP-LDRK10","price":700.0,"supplier":"有限会社田中金属"},{"id":"i30","name":"4CMブラケット取付金具 W274","dno":"BFP-24CPK-0001","price":330.0,"supplier":"有限会社田中金属"},{"id":"i31","name":"4CM脚固定金具（脚固定）","dno":"BFP-24CPK-0003","price":290.0,"supplier":"有限会社田中金属"},{"id":"i32","name":"上カバーW1200用 W1048","dno":"BFP-24CPC-0101","price":600.0,"supplier":"有限会社田中金属"},{"id":"i33","name":"ルーフレール W1450","dno":"BFP-18ARKT-0003","price":950.0,"supplier":"有限会社田中金属"},{"id":"i34","name":"サイドカバー穴有 W280","dno":"BFP-ACSS-0101","price":430.0,"supplier":"有限会社田中金属"},{"id":"i35","name":"サイドカバー穴無 W280","dno":"BFP-ACSS-0001","price":430.0,"supplier":"有限会社田中金属"},{"id":"i36","name":"ＢＦファ下補強 W737","dno":"BF-FS-0103","price":680.0,"supplier":"有限会社田中金属"},{"id":"i37","name":"ＢＦファ上補強 W748","dno":"BF-FS-0102","price":810.0,"supplier":"有限会社田中金属"},{"id":"i38","name":"天井パネルL補強一式","dno":"WPF-11-003.004.005","price":1500.0,"supplier":""},{"id":"i39","name":"天井パネルR補強一式","dno":"WPF-11-011.004.005","price":1500.0,"supplier":""},{"id":"i40","name":"PWPF-ファンベース W150 H688","dno":"WPF-13-019S","price":1710.0,"supplier":"有限会社田中金属"},{"id":"i41","name":"PWPF-ファンベース21 W238 H668","dno":"WPF-13-034","price":1780.0,"supplier":"有限会社田中金属"},{"id":"i42","name":"PWPF-ファンベース24 W238 H968","dno":"WPF-13-035","price":2200.0,"supplier":"有限会社田中金属"},{"id":"i43","name":"PWPF-デンソウベース W150 H662","dno":"WPF-13-022","price":1500.0,"supplier":"有限会社田中金属"},{"id":"i44","name":"PWPF-デンソウベース21 W150 H662","dno":"WPF-13-038","price":1500.0,"supplier":"有限会社田中金属"},{"id":"i45","name":"PWPF-デンソウベース24 W150 H962","dno":"WPF-13-039","price":1700.0,"supplier":"有限会社田中金属"},{"id":"i46","name":"PWPF-ヨコザイB-LY H986.5","dno":"","price":420.0,"supplier":""},{"id":"i47","name":"ＦＺＲドア上枠０９","dno":"FZRP-DF-0300","price":1690.0,"supplier":"有限会社田中金属"},{"id":"i48","name":"ＦＺＲドア縦枠引手側１９","dno":"FZRP-DF-0200","price":2250.0,"supplier":"有限会社田中金属"},{"id":"i49","name":"ＦＺＲドア縦枠引手側２１","dno":"FZRP-DF-0200","price":2290.0,"supplier":"有限会社田中金属"},{"id":"i50","name":"ＦＺＲドア縦枠吊元側１９","dno":"FZRP-DF-0100","price":2250.0,"supplier":"有限会社田中金属"},{"id":"i51","name":"ＦＺＲドア縦枠吊元側２１","dno":"FZRP-DF-0100","price":2290.0,"supplier":"有限会社田中金属"},{"id":"i52","name":"ＦＺＲＳＤ上枠０９","dno":"FZRP-SDF-0300","price":2140.0,"supplier":"有限会社田中金属"},{"id":"i53","name":"ＦＺＲＳＤ上枠１２","dno":"FZRP-SDF-0300","price":2360.0,"supplier":"有限会社田中金属"},{"id":"i54","name":"ＦＺＲ スライド 縦枠引手側１９","dno":"FZRP-SDF-0400","price":2440.0,"supplier":"有限会社田中金属"},{"id":"i55","name":"ＦＺＲ スライド 縦枠引手側２１","dno":"FZRP-SDF-0400","price":2490.0,"supplier":"有限会社田中金属"},{"id":"i56","name":"ＦＺＲ スライド 縦枠吊元側１９","dno":"FZRP-SDF-0500","price":2490.0,"supplier":"有限会社田中金属"},{"id":"i57","name":"ＦＺＲ スライド 縦枠吊元側２１","dno":"FZRP-SDF-0500","price":2540.0,"supplier":"有限会社田中金属"},{"id":"i58","name":"背面パネル縦補強 H1318","dno":"PLH-02-01(C)-03","price":700.0,"supplier":"有限会社田中金属"},{"id":"i59","name":"上ビーム 両 W435","dno":"PLH-01-02(B)-03","price":610.0,"supplier":"有限会社田中金属"},{"id":"i60","name":"アジャスタ補強 H1295","dno":"PLH-01-01(A)-06","price":1100.0,"supplier":"有限会社田中金属"},{"id":"i61","name":"アジャスタ補強 H1445","dno":"PLH-01-01(A)-06","price":1200.0,"supplier":"有限会社田中金属"},{"id":"i62","name":"アジャスタ補強 H1745","dno":"PLH-01-01(A)-06","price":1300.0,"supplier":"有限会社田中金属"},{"id":"i63","name":"アジャスタ補強 H2045","dno":"PLH-01-01(A)-06","price":1340.0,"supplier":"有限会社田中金属"},{"id":"i64","name":"背面パネルビーム W861","dno":"PLH-02-01(C)-02","price":530.0,"supplier":"有限会社田中金属"},{"id":"i65","name":"背面パネル縦補強 H2068","dno":"PLH-02-01(C)-03","price":990.0,"supplier":"有限会社田中金属"},{"id":"i66","name":"中補強 両 H2045","dno":"PLH-01-02(B)-04","price":1930.0,"supplier":"有限会社田中金属"},{"id":"i67","name":"中補強 H2048","dno":"PLH-01-01(A)-07","price":780.0,"supplier":"有限会社田中金属"},{"id":"i68","name":"中補強 両 H1350","dno":"PLH-01-02(B)-04","price":1470.0,"supplier":"有限会社田中金属"},{"id":"i69","name":"縦連結材A H2070","dno":"2-FBF-01-07","price":1040.0,"supplier":"有限会社田中金属"},{"id":"i70","name":"縦連結材B右  H2070","dno":"2-FBF-01-08 右","price":1430.0,"supplier":"有限会社田中金属"},{"id":"i71","name":"縦連結材B左  H2070","dno":"2-FBF-01-08 左","price":1430.0,"supplier":"有限会社田中金属"},{"id":"i72","name":"天井パネルL補強一式","dno":"WPF-11-011.004.005","price":1500.0,"supplier":"有限会社田中金属"},{"id":"i73","name":"天井パネルR補強一式","dno":"WPF-11-010.004.005","price":1500.0,"supplier":"有限会社田中金属"},{"id":"i74","name":"WGウエワク R W1008.2","dno":"WGD05-11-01","price":4500.0,"supplier":"有限会社田中金属"},{"id":"i75","name":"WGウエワク L W1008.2","dno":"WGD05-11-01-L","price":4500.0,"supplier":"有限会社田中金属"}],"materials":[{"id":"m1","name":"t0.8*1219*2438","material":"SECC"},{"id":"m2","name":"t0.8*1219*3048","material":"SECC"},{"id":"m3","name":"t1.0*1219*2438","material":"SECC"},{"id":"m4","name":"t1.0*1219*3048","material":"SECC"},{"id":"m5","name":"t1.2*1219*2438","material":"SECC"},{"id":"m6","name":"t1.2*1219*3048","material":"SECC"},{"id":"m7","name":"t1.2*1524*3048","material":"SECC"},{"id":"m8","name":"t0.6*1219*2438","material":"SECC"},{"id":"m9","name":"t1.6*1219*2438","material":"SEHC"},{"id":"m10","name":"t1.6*1219*3048","material":"SEHC"},{"id":"m11","name":"t1.6*1524*3048","material":"SEHC"},{"id":"m12","name":"t2.0*1219*2438","material":"SEHC"},{"id":"m13","name":"t2.0*1219*3048","material":"SEHC"},{"id":"m14","name":"t2.0*1524*3048","material":"SEHC"},{"id":"m15","name":"t2.3*1219*2438","material":"SEHC"},{"id":"m16","name":"t2.3*1524*3048","material":"SEHC"},{"id":"m17","name":"t3.2*1219*2438","material":"SECC"},{"id":"m18","name":"t1.6*1524*730","material":"SEHC"},{"id":"m19","name":"t2.3*1219*2600","material":"SEHC"},{"id":"m20","name":"t1.6*1219*2600","material":"SECC"}],"tiers":["80円～100円","100円～120円","120円～140円","140円～160円","160円～180円","180円～200円"],"variable":[{"name":"ＦＺＲＳＤ上枠０９","dno":"FZRP-SDF-0300","prices":[1880.0,1940.0,2000.0,2080.0,2140.0,2210.0]},{"name":"ＦＺＲＳＤ上枠１２","dno":"FZRP-SDF-0300","prices":[2020.0,2110.0,2200.0,2280.0,2360.0,2450.0]},{"name":"ＦＺＲドア上枠０９","dno":"FZRP-DF-0300","prices":[1460.0,1510.0,1570.0,1640.0,1690.0,1760.0]},{"name":"ＦＺＲ スライド 縦枠引手側１９","dno":"FZRP-SDF-0400","prices":[1930.0,2120.0,2220.0,2330.0,2440.0,2550.0]},{"name":"ＦＺＲ スライド 縦枠引手側２１","dno":"FZRP-SDF-0400","prices":[2050.0,2160.0,2270.0,2370.0,2490.0,2600.0]},{"name":"ＦＺＲ スライド 縦枠吊元側１９","dno":"FZRP-SDF-0500","prices":[1970.0,2170.0,2280.0,2380.0,2490.0,2610.0]},{"name":"ＦＺＲ スライド 縦枠吊元側２１","dno":"FZRP-SDF-0500","prices":[2090.0,2210.0,2320.0,2430.0,2540.0,2650.0]},{"name":"ＦＺＲドア縦枠引手側１９","dno":"FZRP-DF-0200","prices":[1740.0,1930.0,2030.0,2140.0,2250.0,2350.0]},{"name":"ＦＺＲドア縦枠引手側２１","dno":"FZRP-DF-0200","prices":[1860.0,1970.0,2080.0,2180.0,2290.0,2400.0]},{"name":"ＦＺＲドア縦枠吊元側１９","dno":"FZRP-DF-0100","prices":[1740.0,1930.0,2030.0,2140.0,2250.0,2350.0]},{"name":"ＦＺＲドア縦枠吊元側２１","dno":"FZRP-DF-0100","prices":[1860.0,1970.0,2080.0,2180.0,2290.0,2400.0]}],"tier":"140円～160円","places":["本社工場  千葉県八街市沖752-2","第二工場  千葉県八街市沖1344-3"],"company":{"name":"株式会社コスミック","zip":"〒289-1126","addr":"千葉県八街市沖752-2","tel":"043-445-0295","fax":"043-445-6572"},"orderer":"齋藤聡","greeting":"毎度お世話になっています。下記の品物を発注致しますので、\n御手配方宜しく御願い申し上げます。","msgs":["納入日が決まりましたらFAXで連絡お願いします。","スキットの回収をお願いします。","朝の納入時間は7:45以降から受け入れします。"],"pv":3,"qtys":["2t","4t","6t","8t","10t","160枚"],"comments":[]};
+const MAXL = 10;
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const yen = n => n == null || n === '' ? '' : Number(n).toLocaleString('ja-JP');
+const num = v => { const n = parseFloat(String(v ?? '').replace(/[,，円¥\s]/g, '')); return isNaN(n) ? null : n; };
+const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+const mdY = s => { if (!s) return ''; const [y, m, d] = s.split('-'); return `${+m}/${+d}/${y}`; };
+const md = s => { if (!s) return ''; const [, m, d] = s.split('-'); return `${+m}/${+d}`; };
+const ymdJ = s => { if (!s) return ''; const [y, m, d] = s.split('-'); return `${y}年${+m}月${+d}日`; };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const clone = o => JSON.parse(JSON.stringify(o));
+const icon = n => `<svg><use href="#i-${n}"/></svg>`;
+const TOP = (() => { try { return window.self === window.top; } catch (e) { return false; } })();
+function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 2600); }
+function ask(msg, title = '確認', yes = 'OK') { return new Promise(res => { $('#mTitle').textContent = title; $('#mMsg').textContent = msg; $('#mYes').textContent = yes; $('#modal').classList.remove('hidden'); $('#mYes').focus(); $('#mYes').onclick = () => { $('#modal').classList.add('hidden'); res(true); }; $('#mNo').onclick = () => { $('#modal').classList.add('hidden'); res(false); }; }); }
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('#modal').classList.contains('hidden')) return $('#mNo').click(); if (!$('#bkModal').classList.contains('hidden')) return; ['#pdfModal', '#zoomModal'].forEach(s => $(s).classList.add('hidden')); });
+
+const cpyBtn = v => `<button type="button" class="cpy" data-copy-text="${esc(v)}" title="FAX番号をコピー">${icon('copy')}コピー</button>`;
+async function copyText(v) {
+  try { await navigator.clipboard.writeText(v); return true; } catch (e) {
+    try { const ta = document.createElement('textarea'); ta.value = v; ta.style.cssText = 'position:fixed;left:-9999px'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch (e2) { return false; }
+  }
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('.cpy'); if (!b) return; e.preventDefault(); e.stopPropagation();
+  const v = b.dataset.copyText || (b.closest('.faxcell') && b.closest('.faxcell').querySelector('input').value) || '';
+  if (!v) return toast('FAX番号が入っていません');
+  if (await copyText(v)) { b.classList.add('done'); b.innerHTML = icon('check') + 'コピー済'; toast(`FAX ${v} をコピーしました`); setTimeout(() => { b.classList.remove('done'); b.innerHTML = icon('copy') + 'コピー'; }, 1800); }
+  else toast('コピーできませんでした');
+}, true);
+
+/* ===== データ保存(共有 / このPC) ===== */
+let master = clone(DEFAULTS), orders = [], db = null, dl = null;
+const LS = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } } };
+function setStore(t, cloud) { const e = $('#storeState'); e.innerHTML = `<i></i>${t}`; e.classList.toggle('cloud', !!cloud); }
+function fromSaved(m) { const x = Object.assign(clone(DEFAULTS), m); (x.suppliers || []).forEach(s => { if (s.tel && !s.fax) { s.fax = s.tel; s.tel = ''; } if (s.person) s.person = s.person.replace(/\s*様$/, ''); }); if (m.pv !== DEFAULTS.pv) { x.places = clone(DEFAULTS.places); x.msgs = clone(DEFAULTS.msgs); x.pv = DEFAULTS.pv; } if (!m.qtys) x.qtys = clone(DEFAULTS.qtys); normItems(x); return x; }
+/* 製品マスターは担当者別。担当者が決まっていない(これまでの)製品は齋藤聡さんの製品にする。空欄('')は共通(全員) */
+function normItems(m) { (m.items || []).forEach(it => { if (it.staff === undefined) it.staff = '齋藤聡'; }); return m; }
+function loadLocal() { const m = LS.get('gaichu_master'); if (m) master = fromSaved(m); orders = LS.get('gaichu_orders') || []; }
+async function saveMaster() {
+  if (db) { try { await db.doc('settings/master').set(clone(master)); } catch (e) { toast('保存できませんでした(' + (e.code || e) + ')'); return false; } }
+  else LS.set('gaichu_master', master);
+  autoBackup(); return true;
+}
+async function putOrder(o) {
+  const i = orders.findIndex(x => x.id === o.id); if (i >= 0) orders[i] = o; else orders.push(o);
+  if (db) { try { await db.collection('orders').doc(o.id).set(clone(o)); } catch (e) { toast('保存できませんでした(' + (e.code || e) + ')'); return false; } }
+  else LS.set('gaichu_orders', orders);
+  autoBackup(); updateBadge(); return true;
+}
+async function delOrder(id) {
+  orders = orders.filter(x => x.id !== id);
+  if (db) { try { await db.collection('orders').doc(id).delete(); } catch (e) { toast('削除できませんでした'); } }
+  else LS.set('gaichu_orders', orders);
+  autoBackup(); updateBadge(); attGc();
+}
+async function connectDb() {
+  if (!window.claude || !window.claude.use) { setStore('このPCに保存'); return; }
+  try { db = await window.claude.use('db'); } catch (e) { db = null; }
+  try { dl = await window.claude.use('downloads'); } catch (e) { dl = null; }
+  if (!db) { setStore('このPCに保存'); return; }
+  setStore('接続中');
+  const timer = setTimeout(() => setStore('接続できません'), 10000);
+  db.doc('settings/master').onSnapshot(s => { if (s.exists) master = fromSaved(clone(s.data())); refreshAll(false); }, () => setStore('エラー'));
+  db.collection('orders').onSnapshot(s => {
+    if (!s.metadata.fromCache) { clearTimeout(timer); setStore('共有で保存', true); }
+    orders = s.docs.map(d => clone(d.data())); updateBadge(); refreshAll(false);
+  }, () => { clearTimeout(timer); setStore('エラー'); });
+}
+
+/* ===== 保存先フォルダ(PCで直接開いたとき) ===== */
+const FS_OK = 'showDirectoryPicker' in window && TOP;
+const IDB = {
+  d: null,
+  open() { return this.d ? Promise.resolve(this.d) : new Promise((res, rej) => { const r = indexedDB.open('gaichu_fs', 1); r.onupgradeneeded = () => r.result.createObjectStore('h'); r.onsuccess = () => res(this.d = r.result); r.onerror = () => rej(r.error); }); },
+  async get(k) { try { const d = await this.open(); return await new Promise(res => { const q = d.transaction('h').objectStore('h').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch (e) { return null; } },
+  async set(k, v) { try { const d = await this.open(); await new Promise(res => { const t = d.transaction('h', 'readwrite'); t.objectStore('h').put(v, k); t.oncomplete = res; t.onerror = res; }); } catch (e) { } }
+};
+const dirs = { pdf: null, data: null };
+let fsOpt = Object.assign({ perSupplier: true, autoData: true }, LS.get('gaichu_fsopt') || {});
+async function loadDirs() { if (!FS_OK) return; dirs.pdf = await IDB.get('pdf'); dirs.data = await IDB.get('data'); if (view === 'conf') renderConf(); }
+async function ensurePerm(h) { if (!h) return false; try { if (await h.queryPermission({ mode: 'readwrite' }) === 'granted') return true; return await h.requestPermission({ mode: 'readwrite' }) === 'granted'; } catch (e) { return false; } }
+async function chooseDir(kind) {
+  try {
+    const h = await window.showDirectoryPicker({ id: 'gaichu-' + kind, mode: 'readwrite', startIn: dirs[kind] || 'documents' });
+    dirs[kind] = h; await IDB.set(kind, h); if (view === 'conf') renderConf(); toast(`「${h.name}」を保存先にしました`);
+    if (kind === 'data') autoBackup(true);
+    return true;
+  } catch (e) { if (e.name !== 'AbortError') toast('フォルダを選べませんでした'); return false; }
+}
+const safe = s => String(s).replace(/[\\/:*?"<>|]/g, '_');
+async function writeFile(dir, name, blob, sub) {
+  let d = dir; if (sub) d = await dir.getDirectoryHandle(safe(sub), { create: true });
+  const fh = await d.getFileHandle(safe(name), { create: true }); const w = await fh.createWritable(); await w.write(blob); await w.close();
+}
+function backupJSON() { return JSON.stringify({ app: 'gaichu-order', exported: new Date().toISOString(), master, orders }, null, 1); }
+let abTimer = null;
+function autoBackup(now) {
+  if (!FS_OK || !fsOpt.autoData || !dirs.data) return;
+  clearTimeout(abTimer);
+  abTimer = setTimeout(async () => { try { if (await dirs.data.queryPermission({ mode: 'readwrite' }) !== 'granted') return; await writeFile(dirs.data, '外注注文書_データ.json', new Blob([backupJSON()], { type: 'application/json' })); } catch (e) { } }, now ? 0 : 1200);
+}
+async function saveAs(blob, name, kind) {
+  if (FS_OK && window.showSaveFilePicker) {
+    try {
+      const pdf = /\.pdf$/i.test(name);
+      const h = await window.showSaveFilePicker({ suggestedName: safe(name), startIn: dirs[kind] || 'documents', id: 'gaichu-save-' + kind,
+        types: [pdf ? { description: 'PDF', accept: { 'application/pdf': ['.pdf'] } } : { description: 'データ', accept: { 'application/json': ['.json'] } }] });
+      const w = await h.createWritable(); await w.write(blob); await w.close(); return h.name;
+    } catch (e) { if (e.name === 'AbortError') return false; }
+  }
+  if (dl) { try { await dl.save({ filename: name, data: blob }); return name; } catch (e) { if (e.code !== 'declined') toast('保存できませんでした(' + e.code + ')'); return false; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return name;
+}
+
+/* ===== 注文書 ===== */
+let cur = null;
+const blankLine = () => ({ due: '', dno: '', name: '', qty: '', price: '', done: false });
+const used = l => !!(l.name || l.dno);
+const usedLines = o => o.lines.filter(used);
+const supById = id => master.suppliers.find(s => s.id === id);
+const shortOf = o => (supById(o.supplierId) || {}).short || o.supplier;
+const isTanaka = n => /田中金属/.test(n || '');
+const lineAmt = l => { const q = num(l.qty), p = num(l.price); return q != null && p != null ? Math.round(q * p) : null; };
+const total = o => o.lines.reduce((a, l) => a + (lineAmt(l) || 0), 0);
+function nextNo() {
+  const ym = today().slice(2, 7).replace('-', ''); let max = 0;
+  orders.forEach(o => { const m = String(o.no || '').match(/^(\d{4})-(\d+)$/); if (m && m[1] === ym) max = Math.max(max, +m[2]); });
+  return `${ym}-${String(max + 1).padStart(3, '0')}`;
+}
+/* ===== 担当者タブ ===== */
+let ST = (LS.get('gaichu_staff') || '');
+function staffList() {
+  const set = []; const add = n => { n = String(n || '').trim(); if (n && !set.includes(n)) set.push(n); };
+  (master.staff || []).forEach(add); add(master.orderer); orders.forEach(o => add(o.orderer)); (master.items || []).forEach(i => add(i.staff));
+  return set;
+}
+const mine = o => !ST || String(o.orderer || '').trim() === ST;
+const pvis = it => !ST || !it.staff || it.staff === ST;   // 製品:選んでいる担当者の分と共通の分だけ
+function renderStaff() {
+  const list = staffList(); if (ST && !list.includes(ST)) list.push(ST);
+  const cnt = n => orders.filter(o => !n || String(o.orderer || '').trim() === n).length;
+  $('#staffTabs').innerHTML = `<span class="lbl">担当者</span><button class="stab ${!ST ? 'on' : ''}" data-st="">全員<span class="cnt">${cnt('')}</span></button>` +
+    list.map(n => `<button class="stab ${ST === n ? 'on' : ''}" data-st="${esc(n)}">${esc(n)}<span class="cnt">${cnt(n)}</span>${(master.staff || []).includes(n) ? `<span class="x" data-rm="${esc(n)}" title="タブから外す">✕</span>` : ''}</button>`).join('') +
+    `<button class="stab add" id="stAdd">＋ 担当者を追加</button>`;
+}
+function setStaff(n) {
+  ST = n; LS.set('gaichu_staff', n); try { iSel.clear(); } catch (e) { }
+  if (cur && !cur.no && !usedLines(cur).length && n) { cur.orderer = n; }
+  updateBadge(); refreshAll(true);
+}
+$('#staffTabs').onclick = async e => {
+  const rm = e.target.closest('[data-rm]');
+  if (rm) { e.stopPropagation(); const n = rm.dataset.rm; if (!await ask(`「${n}」をタブから外しますか?(注文書は消えません)`, '担当者タブ', '外す')) return;
+    master.staff = (master.staff || []).filter(x => x !== n); await saveMaster(); if (ST === n) { ST = ''; LS.set('gaichu_staff', ''); } updateBadge(); refreshAll(true); return; }
+  if (e.target.closest('#stAdd')) {
+    const b = $('#stAdd'); const inp = document.createElement('input'); inp.placeholder = '名前を入れてEnter'; b.replaceWith(inp); inp.focus();
+    let fin = false;
+    const done = async ok => { if (fin) return; fin = true; const n = inp.value.trim(); if (ok && n) { master.staff = [...new Set([...(master.staff || []), n])]; await saveMaster(); setStaff(n); toast(`担当者「${n}」のタブを作りました`); } else renderStaff(); };
+    inp.onkeydown = ev => { if (ev.key === 'Enter') done(true); if (ev.key === 'Escape') done(false); }; inp.onblur = () => done(true); return;
+  }
+  const t = e.target.closest('[data-st]'); if (t) setStaff(t.dataset.st);
+};
+function newOrder(kind) {
+  cur = { id: uid(), no: '', kind, date: today(), supplierId: '', supplier: '', person: '', orderer: ST || master.orderer, lines: [], note: '', place: master.places[0] || '', msg: (master.msgs || [])[0] || '', tier: master.tier, saved: false };
+  $('#pickQ').value = ''; renderMake();
+}
+function varPrice(name, tier) { const ti = master.tiers.indexOf(tier); const v = master.variable.find(v => v.name === name); return v && ti >= 0 && num(v.prices[ti]) != null ? num(v.prices[ti]) : null; }
+function priceFor(it) { const p = isTanaka(cur.supplier) ? varPrice(it.name, cur.tier) : null; return p != null ? p : (it.price || ''); }
+function lookup(field, val) {
+  if (!val) return null;
+  if (cur.kind === '材料') return field === 'name' ? master.materials.find(m => m.name === val) : null;
+  const all = master.items.filter(i => i[field] === val), list = all.filter(pvis).length ? all.filter(pvis) : all;
+  return list.find(i => i.supplier === cur.supplier) || list[0] || null;
+}
+function dirty() { cur.saved = false; paintState(); }
+function paintState() {
+  const s = $('#editState');
+  if (cur.saved) { s.className = 'state saved'; s.innerHTML = icon('check') + '保存済み'; }
+  else { s.className = 'state unsaved'; s.textContent = cur.no ? '変更あり(未保存)' : '未保存'; }
+  $('#makeTitle').textContent = cur.no ? `注文書 No.${cur.no}` : '注文書を作る';
+  $('#sumNo').textContent = cur.no ? `注文No. ${cur.no}` : '注文Noは保存時に付きます';
+  $('#st1').classList.toggle('done', !!cur.supplier);
+  $('#st2').classList.toggle('done', usedLines(cur).length > 0);
+  $('#st3').classList.toggle('done', !!cur.place);
+  $('#st4').classList.toggle('done', attN(cur) > 0);
+}
+function renderMake() {
+  $$('#kindSeg button').forEach(b => b.classList.toggle('on', b.dataset.k === cur.kind));
+  const mat = cur.kind === '材料';
+  const sups = master.suppliers.filter(s => s.kind === cur.kind);
+  $('#supChips').innerHTML = sups.map(s => `<div class="chip ${s.id === cur.supplierId ? 'on' : ''}" data-id="${s.id}" role="button" tabindex="0"><b>${esc(s.short || s.name)}</b><span>${esc(s.person)}</span>${s.fax ? `<div class="faxrow"><span class="fx">FAX ${esc(s.fax)}</span>${cpyBtn(s.fax)}</div>` : ''}</div>`).join('')
+    + (cur.supplier && !sups.find(s => s.id === cur.supplierId) ? `<button class="chip on"><b>${esc(cur.supplier)}</b><span>取引先一覧にない宛先</span></button>` : '');
+  $('#fPerson').value = cur.person; $('#fDate').value = cur.date; $('#fOrderer').value = cur.orderer;
+  $('#lblOrderer').textContent = mat ? '担当者' : '発注者';
+  $('#hDno').textContent = mat ? '材質' : '図番'; $('#hDue').textContent = mat ? '希望納期' : '納期';
+  $('#tierBox').classList.toggle('hidden', !(!mat && isTanaka(cur.supplier)));
+  $('#fTier').innerHTML = master.tiers.map(t => `<option>${esc(t)}</option>`).join(''); $('#fTier').value = cur.tier;
+  $('#pickAllWrap').classList.toggle('hidden', mat);
+  const places = master.places.concat(cur.place && !master.places.includes(cur.place) ? [cur.place] : []);
+  $('#placeChips').innerHTML = places.map(p => `<button data-p="${esc(p)}" class="${p === cur.place ? 'on' : ''}">${esc(p.replace(/\s+/g, ' '))}${master.places.includes(p) ? '' : '(以前の納入場所)'}</button>`).join('');
+  const msgs = (master.msgs || []).concat(cur.msg && !(master.msgs || []).includes(cur.msg) ? [cur.msg] : []);
+  $('#msgChips').innerHTML = msgs.map(m => `<button data-m="${esc(m)}" class="${m === (cur.msg || '') ? 'on' : ''}">${esc(m)}</button>`).join('') + `<button data-m="" class="${cur.msg ? '' : 'on'}">入れない</button>`;
+  $('#fNote').value = cur.note; renderCmts(); renderAtts();
+  renderPicker(); renderLines(); paintState();
+}
+function pickSource() {
+  if (cur.kind === '材料') { const all = master.materials.map(m => ({ name: m.name, dno: m.material, price: m.price ?? '', supplier: m.supplier || '' })); const own = all.filter(m => !m.supplier || m.supplier === cur.supplier); return ($('#pickAll').checked || !cur.supplier) ? own.concat(all.filter(m => !own.includes(m))) : own; }
+  const base = master.items.filter(pvis), mine = base.filter(i => i.supplier === cur.supplier);
+  return ($('#pickAll').checked || !cur.supplier) ? mine.concat(base.filter(i => i.supplier !== cur.supplier)) : mine;
+}
+let kbIdx = -1;
+function renderPicker() {
+  const q = $('#pickQ').value.trim().toLowerCase();
+  const src = pickSource().filter(i => !q || (i.name + ' ' + i.dno).toLowerCase().includes(q)).slice(0, 100);
+  $('#pickHint').textContent = !cur.supplier ? '先に注文先を選ぶと、その会社の品目だけが並びます' : '一覧をクリック(または↑↓とEnter)で行に入ります';
+  kbIdx = -1;
+  const sname = s => s.replace(/(有限会社|株式会社|\(株\)|\(有\))\s?/g, '');
+  $('#pickList').innerHTML = src.length ? src.map((it, i) => `<li data-i="${i}"><span>${esc(it.name)}${it.supplier && it.supplier !== cur.supplier ? ` <span class="o">${esc(sname(it.supplier))}</span>` : ''}</span><span class="d">${esc(it.dno)}</span><span class="p">${cur.kind === '材料' && priceFor(it) === '' ? '' : (priceFor(it) !== '' ? '¥' + yen(priceFor(it)) : '<span class="o">単価なし</span>')}</span></li>`).join('')
+    : `<li class="empty">${q ? `「${esc(q)}」は見つかりません。下の行に直接入力できます(品目タブで登録すると次から出てきます)。` : 'この会社の品目はまだ登録がありません。「他社の品目も表示」にチェックするか、下の行に直接入力してください。'}</li>`;
+  $('#pickList')._src = src;
+}
+function addFromPick(i) {
+  const it = $('#pickList')._src[i]; if (!it) return;
+  let l = cur.lines.find(l => !used(l));
+  if (!l) { if (cur.lines.length >= MAXL) return toast('1枚に入るのは10行までです。保存して新しく作ってください'); l = blankLine(); cur.lines.push(l); }
+  l.name = it.name; l.dno = it.dno; l.price = priceFor(it);
+  const prev = cur.lines.filter(x => used(x) && x !== l).pop(); if (!l.due && prev && prev.due) l.due = prev.due;
+  dirty(); renderLines();
+  const q = $(`#lineBody tr[data-i="${cur.lines.indexOf(l)}"] [data-f=qty]`); if (q) { q.focus(); q.select(); }
+}
+function renderLines() {
+  if (cur.lines.length < MAXL && (!cur.lines.length || cur.lines.every(used))) cur.lines.push(blankLine());
+  $('#lineBody').innerHTML = cur.lines.map((l, i) => `<tr data-i="${i}" class="${used(l) ? '' : 'empty'} ${used(l) && !l.due ? 'warn' : ''}">
+    <td class="n">${i + 1}</td>
+    <td><input class="in" data-f="dno" list="dlDno" value="${esc(l.dno)}" aria-label="${cur.kind === '材料' ? '材質' : '図番'}"></td>
+    <td class="wn"><input class="in" data-f="name" list="dlName" value="${esc(l.name)}" placeholder="${used(l) ? '' : '直接入力もできます'}" aria-label="品名"></td>
+    <td><input class="in num" data-f="qty" list="dlQty" value="${esc(l.qty)}" aria-label="数量" placeholder="${used(l) ? '選ぶ/入力' : ''}" autocomplete="off"></td>
+    <td><input class="in num" data-f="price" value="${esc(l.price)}" inputmode="decimal" aria-label="単価"></td>
+    <td class="amt" data-amt></td>
+    <td><input class="in due" type="date" data-f="due" value="${esc(l.due)}" aria-label="納期" title="${used(l) && !l.due ? '納期が未入力です' : ''}"></td>
+    <td>${used(l) ? `<button class="icon-btn" data-del="${i}" title="この行を消す">${icon('x')}</button>` : ''}</td></tr>`).join('');
+  const dlN = cur.kind === '材料' ? master.materials.map(m => m.name) : master.items.map(i => i.name);
+  const dlD = cur.kind === '材料' ? master.materials.map(m => m.material) : master.items.map(i => i.dno).filter(Boolean);
+  $('#dlName').innerHTML = [...new Set(dlN)].map(n => `<option value="${esc(n)}">`).join('');
+  $('#dlDno').innerHTML = [...new Set(dlD)].map(n => `<option value="${esc(n)}">`).join('');
+  $('#dlQty').innerHTML = (master.qtys || []).map(q => `<option value="${esc(q)}">`).join('');
+  $('#btnAddLine').disabled = cur.lines.length >= MAXL;
+  updateTotals();
+}
+function updateTotals() {
+  $$('#lineBody tr').forEach(tr => { const a = lineAmt(cur.lines[+tr.dataset.i]); tr.querySelector('[data-amt]').textContent = a != null ? '¥' + yen(a) : ''; });
+  const n = usedLines(cur).length, noDue = usedLines(cur).filter(l => !l.due).length;
+  $('#fTotal').textContent = '¥' + yen(total(cur));
+  $('#sumMeta').textContent = `明細 ${n} / 10行` + (noDue ? `(納期が未入力 ${noDue}行)` : '');
+  $('#lineCount').textContent = `${n} / 10行`;
+  paintState(); renderPreview();
+}
+$('#kindSeg').onclick = async e => { const k = e.target.dataset.k; if (!k || k === cur.kind) return; if (!cur.saved && usedLines(cur).length && !await ask('入力中の注文書は保存されていません。切り替えると消えます。', '切り替えますか', '切り替える')) return; newOrder(k); };
+$('#supChips').onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('chip')) { e.preventDefault(); e.target.click(); } };
+$('#supChips').onclick = e => { if (e.target.closest('.cpy')) return; const b = e.target.closest('.chip'); if (!b || !b.dataset.id) return; const s = supById(b.dataset.id); cur.supplierId = s.id; cur.supplier = s.name; cur.person = s.person;
+  if (isTanaka(s.name)) cur.lines.forEach(l => { const p = varPrice(l.name, cur.tier); if (p != null) l.price = p; });
+  dirty(); renderMake(); $('#pickQ').focus(); };
+$('#fPerson').oninput = e => { cur.person = e.target.value; dirty(); renderPreview(); };
+$('#fDate').onchange = e => { cur.date = e.target.value; dirty(); renderPreview(); };
+$('#fOrderer').oninput = e => { cur.orderer = e.target.value; dirty(); renderPreview(); };
+$('#fNote').oninput = e => { cur.note = e.target.value; dirty(); renderCmts(); renderPreview(); };
+function renderCmts() {
+  const cs = master.comments || [];
+  $('#cmtChips').innerHTML = cs.length ? cs.map((c, i) => `<button type="button" data-c="${i}" class="${c === (cur.note || '').trim() ? 'on' : ''}" title="クリックで選ぶ・もう一度クリックで外す">${esc(c)}<span class="cx" data-cx="${i}" title="このコメントを一覧から消す">×</span></button>`).join('') : '<span class="none">保存したコメントはまだありません。下に入力して「コメントを保存」を押すと、ここに並びます。</span>';
+}
+$('#cmtChips').onclick = async e => {
+  const x = e.target.closest('[data-cx]'), b = e.target.closest('button[data-c]'); if (!b) return;
+  const cs = master.comments || [], c = cs[+b.dataset.c];
+  if (x) { if (!await ask(`保存したコメント「${c}」を一覧から消します。`, 'コメントを消しますか', '消す')) return; cs.splice(+x.dataset.cx, 1); await saveMaster(); renderCmts(); toast('コメントを一覧から消しました'); return; }
+  cur.note = (cur.note || '').trim() === c ? '' : c; $('#fNote').value = cur.note; dirty(); renderCmts(); renderPreview();
+};
+$('#btnCmtSave').onclick = async () => {
+  const v = $('#fNote').value.trim(); if (!v) { $('#fNote').focus(); return toast('先にコメントを入力してください'); }
+  master.comments = master.comments || [];
+  if (master.comments.includes(v)) return toast('同じコメントがもう保存されています');
+  master.comments.push(v); if (await saveMaster()) { renderCmts(); toast('コメントを保存しました。次から選べます'); }
+};
+$('#msgChips').onclick = e => { const b = e.target.closest('button'); if (!b) return; cur.msg = b.dataset.m; dirty(); $$('#msgChips button').forEach(x => x.classList.toggle('on', x === b)); renderPreview(); };
+$('#placeChips').onclick = e => { const b = e.target.closest('button'); if (!b) return; cur.place = b.dataset.p; dirty(); $$('#placeChips button').forEach(x => x.classList.toggle('on', x === b)); renderPreview(); };
+$('#fTier').onchange = e => { cur.tier = e.target.value; let n = 0; cur.lines.forEach(l => { const p = varPrice(l.name, cur.tier); if (p != null) { l.price = p; n++; } }); dirty(); renderPicker(); renderLines(); if (n) toast(`${n}行の単価を変えました`); };
+$('#pickQ').oninput = renderPicker; $('#pickAll').onchange = renderPicker;
+$('#pickQ').onkeydown = e => {
+  const lis = $$('#pickList li[data-i]'); if (!lis.length) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); kbIdx = Math.max(0, Math.min(lis.length - 1, kbIdx + (e.key === 'ArrowDown' ? 1 : -1))); lis.forEach((li, i) => li.classList.toggle('kb', i === kbIdx)); lis[kbIdx].scrollIntoView({ block: 'nearest' }); }
+  if (e.key === 'Enter') { e.preventDefault(); addFromPick(kbIdx >= 0 ? kbIdx : 0); }
+};
+$('#pickList').onclick = e => { const li = e.target.closest('li[data-i]'); if (li) addFromPick(+li.dataset.i); };
+$('#lineBody').addEventListener('input', e => { const f = e.target.dataset.f; if (!f) return; cur.lines[+e.target.closest('tr').dataset.i][f] = e.target.value; dirty(); updateTotals(); });
+$('#lineBody').addEventListener('change', e => {
+  const f = e.target.dataset.f; const tr = e.target.closest('tr'); if (!tr) return; const i = +tr.dataset.i, l = cur.lines[i];
+  if (f === 'name' || f === 'dno') {
+    const it = lookup(f, l[f]);
+    if (it) { if (cur.kind === '材料') { if (!l.dno) l.dno = it.material; } else { if (f === 'name' && it.dno) l.dno = it.dno; if (f === 'dno' && !l.name) l.name = it.name; l.price = priceFor(it); } }
+    const prev = cur.lines.slice(0, i).filter(used).pop(); if (used(l) && !l.due && prev && prev.due) l.due = prev.due;
+    renderLines(); const nx = $(`#lineBody tr[data-i="${i}"] [data-f=${f === 'name' ? 'qty' : 'name'}]`); if (nx) nx.focus();
+  } else if (f === 'due') { tr.classList.toggle('warn', used(l) && !l.due); updateTotals(); }
+});
+$('#lineBody').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !e.target.dataset.f) return; e.preventDefault();
+  const f = e.target.dataset.f, tr = e.target.closest('tr');
+  if (f === 'qty') { const d = tr.querySelector('[data-f=due]'); if (d && !d.value) return d.focus(); }
+  if (f === 'qty' || f === 'due' || f === 'price') { $('#pickQ').focus(); $('#pickQ').select(); return; }
+  const ins = $$('#lineBody input'); const k = ins.indexOf(e.target); if (ins[k + 1]) ins[k + 1].focus();
+});
+$('#lineBody').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (!b) return; cur.lines.splice(+b.dataset.del, 1); dirty(); renderLines(); });
+$('#btnAddLine').onclick = () => { if (cur.lines.length < MAXL) { cur.lines.push(blankLine()); renderLines(); $('#lineBody tr:last-child [data-f=name]').focus(); } };
+$('#btnBulkDue').onclick = () => { const d = $('#fBulkDue').value; if (!d) { $('#fBulkDue').focus(); return toast('先に日付を選んでください'); } let n = 0; cur.lines.forEach(l => { if (used(l)) { l.due = d; n++; } }); if (!n) return toast('品物がまだ入っていません'); dirty(); renderLines(); toast(`${n}行に納期を入れました`); };
+$('#btnNew').onclick = async () => { if (!cur.saved && usedLines(cur).length && !await ask('入力中の注文書は保存されていません。新しく作ると消えます。', '新しく作りますか', '新しく作る')) return; newOrder(cur.kind); window.scrollTo(0, 0); };
+$('#btnSave').onclick = async () => { if (!await saveCur(true)) return; toast(`発行しました(No.${cur.no})`); openPdf([cur], true); };
+async function saveCur(silent) {
+  if (!cur.supplier) { toast('注文先を選んでください'); $('#supChips').scrollIntoView({ block: 'center', behavior: 'smooth' }); return false; }
+  if (!usedLines(cur).length) { toast('品物を1行以上入れてください'); $('#pickQ').focus(); return false; }
+  if (!cur.no) cur.no = nextNo();
+  const o = clone(cur); o.lines = usedLines(o); o.saved = true; o.updated = new Date().toISOString();
+  if (!await putOrder(o)) return false;
+  cur.saved = true; paintState(); if (!silent) toast(`保存しました(No.${cur.no})`);
+  return true;
+}
+window.addEventListener('beforeunload', e => { if (cur && !cur.saved && usedLines(cur).length) { e.preventDefault(); e.returnValue = ''; } });
+
+
+/* ===== 添付PDF(図面など) ===== */
+const ATT_MAX = 30 * 1024 * 1024, ATT_MAXN = 10;
+const LIBU = {
+  pdfjs: ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'],
+  pdfwk: ['https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js', 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'],
+  pdflib: ['https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js', 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js'],
+  cmap: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/', sfont: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/'
+};
+const libP = {};
+function loadJs(u) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = u; s.onload = res; s.onerror = () => { s.remove(); rej(new Error('lib')); }; document.head.appendChild(s); }); }
+function loadLib(k) { return libP[k] || (libP[k] = (async () => { for (const u of LIBU[k]) { try { await loadJs(u); return; } catch (e) { } } delete libP[k]; throw new Error('lib'); })()); }
+async function pdfjs() { await loadLib('pdfjs'); await loadLib('pdfwk'); const L = window.pdfjsLib; if (!L) throw new Error('lib'); L.GlobalWorkerOptions.workerSrc = LIBU.pdfwk[0]; return L; }
+const ATT = {
+  d: null, mem: new Map(),
+  open() { return this.d ? Promise.resolve(this.d) : new Promise((res, rej) => { const r = indexedDB.open('gaichu_att', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => res(this.d = r.result); r.onerror = () => rej(r.error); }); },
+  async put(rec) { try { const d = await this.open(); await new Promise((res, rej) => { const t = d.transaction('f', 'readwrite'); t.objectStore('f').put(rec, rec.id); t.oncomplete = res; t.onerror = t.onabort = () => rej(t.error); }); return true; } catch (e) { this.mem.set(rec.id, rec); return false; } },
+  async get(id) { if (this.mem.has(id)) return this.mem.get(id); try { const d = await this.open(); return await new Promise(res => { const q = d.transaction('f').objectStore('f').get(id); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch (e) { return null; } },
+  async keys() { try { const d = await this.open(); return await new Promise(res => { const out = []; const q = d.transaction('f').objectStore('f').openCursor(); q.onsuccess = () => { const c = q.result; if (c) { out.push({ id: c.key, at: (c.value || {}).at || 0 }); c.continue(); } else res(out); }; q.onerror = () => res(out); }); } catch (e) { return []; } },
+  async del(id) { this.mem.delete(id); try { const d = await this.open(); await new Promise(res => { const t = d.transaction('f', 'readwrite'); t.objectStore('f').delete(id); t.oncomplete = res; t.onerror = res; }); } catch (e) { } }
+};
+const attN = o => ((o && o.atts) || []).length;
+const attPg = o => ((o && o.atts) || []).reduce((a, x) => a + (x.pages || 0), 0);
+const kb = n => n >= 1048576 ? (n / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(n / 1024)) + 'KB';
+const attCache = new Map();
+async function attPages(a) {
+  if (attCache.has(a.id)) return attCache.get(a.id);
+  const rec = await ATT.get(a.id); if (!rec || !rec.data) throw new Error('missing');
+  const L = await pdfjs();
+  const doc = await L.getDocument({ data: new Uint8Array(rec.data.slice(0)), cMapUrl: LIBU.cmap, cMapPacked: true, standardFontDataUrl: LIBU.sfont }).promise;
+  const out = [];
+  try {
+    for (let p = 1; p <= doc.numPages; p++) {
+      const pg = await doc.getPage(p), v1 = pg.getViewport({ scale: 1 }), sc = Math.min(3, 2600 / Math.max(v1.width, v1.height)), vp = pg.getViewport({ scale: sc });
+      const cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+      const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+      await pg.render({ canvasContext: cx, viewport: vp }).promise;
+      out.push({ url: cv.toDataURL('image/jpeg', 0.9), w: v1.width, h: v1.height }); cv.width = cv.height = 0;
+    }
+  } finally { try { doc.destroy(); } catch (e) { } }
+  attCache.set(a.id, out); while (attCache.size > 8) attCache.delete(attCache.keys().next().value);
+  return out;
+}
+function rot90(url) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => { const cv = document.createElement('canvas'); cv.width = im.height; cv.height = im.width; const cx = cv.getContext('2d'); cx.translate(cv.width, 0); cx.rotate(Math.PI / 2); cx.drawImage(im, 0, 0); res(cv.toDataURL('image/jpeg', 0.9)); }; im.onerror = rej; im.src = url; }); }
+function attErr(list) { const e = $('#attErr'); e.textContent = list.join('\n'); e.classList.toggle('hidden', !list.length); }
+async function addAtts(files) {
+  const errs = []; cur.atts = cur.atts || []; let n = 0, memOnly = false;
+  for (const f of files) {
+    if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') { errs.push(`「${f.name}」はPDFではないので添付できません。`); continue; }
+    if (f.size > ATT_MAX) { errs.push(`「${f.name}」は大きすぎます(${kb(f.size)})。${kb(ATT_MAX)}までのPDFにしてください。`); continue; }
+    if (cur.atts.length >= ATT_MAXN) { errs.push(`添付は1つの注文書に${ATT_MAXN}件までです。「${f.name}」は入れていません。`); continue; }
+    if (cur.atts.some(a => a.name === f.name && a.size === f.size)) { errs.push(`「${f.name}」はもう添付されています。`); continue; }
+    let buf, pages = 0;
+    try { buf = await f.arrayBuffer(); const L = await pdfjs(); const d = await L.getDocument({ data: new Uint8Array(buf.slice(0)) }).promise; pages = d.numPages; try { d.destroy(); } catch (e) { } }
+    catch (e) { errs.push(e && e.message === 'lib' ? `「${f.name}」を確認できませんでした。インターネットにつながっているか確認して、もう一度入れてください。` : e && e.name === 'PasswordException' ? `「${f.name}」はパスワード付きのPDFなので添付できません。` : `「${f.name}」は読み込めないPDFです(こわれているか、PDFではありません)。`); continue; }
+    const a = { id: uid(), name: f.name, size: f.size, pages };
+    if (!await ATT.put({ id: a.id, name: f.name, size: f.size, pages, at: Date.now(), data: buf })) memOnly = true;
+    cur.atts.push(a); n++;
+  }
+  if (memOnly) errs.push('添付PDFをこのパソコンに保存できませんでした。この画面を閉じると添付が消えます。閉じる前にPDFを保存してください。');
+  attErr(errs); if (n) { dirty(); renderAtts(); renderPreview(); toast(`PDFを${n}件 添付しました`); }
+}
+function renderAtts() {
+  const as = cur.atts || [];
+  $('#attList').innerHTML = as.map((a, i) => `<li data-ai="${i}"><span class="pi">PDF</span><span class="nm" title="${esc(a.name)}">${esc(a.name)}<small>${a.pages || '?'}ページ ・ ${kb(a.size || 0)}</small></span><button type="button" class="btn sm" data-av="${i}">${icon('pdf')}見る</button><button type="button" class="btn sm ghost danger" data-ax="${i}">外す</button></li>`).join('');
+  const s = $('#attSum'); s.classList.toggle('hidden', !as.length); s.textContent = as.length ? `添付PDF ${as.length}件(${attPg(cur)}ページ)を一緒に出します` : '';
+  $('#st4').classList.toggle('done', as.length > 0);
+  // このパソコンに中身が残っているか確かめる(別のパソコンで作った注文書など)
+  as.forEach(async (a, i) => { const rec = await ATT.get(a.id); if (rec) return; const li = $(`#attList li[data-ai="${i}"]`); if (li && cur.atts && cur.atts[i] === a) { li.classList.add('miss'); li.querySelector('small').textContent = 'このパソコンに中身がありません。外して、もう一度添付してください'; } });
+}
+$('#attFile').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) addAtts(fs); };
+(function () { const z = $('#attPanel'); let dep = 0;
+  z.addEventListener('dragenter', e => { e.preventDefault(); dep++; $('#attDrop').classList.add('over'); });
+  z.addEventListener('dragover', e => e.preventDefault());
+  z.addEventListener('dragleave', () => { if (--dep <= 0) { dep = 0; $('#attDrop').classList.remove('over'); } });
+  z.addEventListener('drop', e => { e.preventDefault(); dep = 0; $('#attDrop').classList.remove('over'); const fs = [...(e.dataTransfer.files || [])]; if (fs.length) addAtts(fs); });
+})();
+$('#attList').onclick = async e => {
+  const v = e.target.closest('[data-av]'), x = e.target.closest('[data-ax]');
+  if (x) { const a = cur.atts[+x.dataset.ax]; if (!a) return; cur.atts.splice(+x.dataset.ax, 1); attErr([]); dirty(); renderAtts(); renderPreview(); toast(`「${a.name}」を外しました`); return; }
+  if (v) { const a = cur.atts[+v.dataset.av]; if (!a) return;
+    $('#zoomView').innerHTML = '<div style="color:var(--steel);padding:40px;text-align:center">PDFを開いています…</div>'; $('#zoomModal').classList.remove('hidden');
+    try { const pg = await attPages(a); $('#zoomView').innerHTML = pg.map((g, k) => `<div class="cap">${esc(a.name)}(${k + 1}/${pg.length}ページ)</div><img src="${g.url}" class="att" alt="添付PDF">`).join(''); }
+    catch (er) { $('#zoomView').innerHTML = `<div class="cap ng">${er && er.message === 'lib' ? 'インターネットにつながっていないため、PDFを表示できません。' : 'このPDFを開けませんでした。外して、もう一度添付してください。'}</div>`; }
+  }
+};
+// どの注文書からも使われなくなった添付を片づける(1日以上たったものだけ)
+async function attGc() { try { const use = new Set(); orders.forEach(o => (o.atts || []).forEach(a => use.add(a.id))); ((cur && cur.atts) || []).forEach(a => use.add(a.id)); const lim = Date.now() - 86400000; for (const k of await ATT.keys()) if (!use.has(k.id) && k.at < lim) await ATT.del(k.id); } catch (e) { } }
+
+/* ===== 帳票 ===== */
+function sheetHTML(o) {
+  const c = master.company, mat = o.kind === '材料';
+  const ls = usedLines(o).concat(Array.from({ length: MAXL }, blankLine)).slice(0, MAXL);
+  const rows = ls.map((l, i) => `<tr><td class="n">${used(l) ? i + 1 : ''}</td><td class="${l.dueChanged ? 'chg' : ''}">${l.dueChanged ? '※' : ''}${ymdJ(l.due)}</td><td class="hl">${esc(l.dno)}</td><td>${esc(l.name)}</td><td>${esc(l.qty)}</td><td class="r hl">${num(l.price) != null ? '¥' + yen(num(l.price)) : ''}</td><td class="r">${lineAmt(l) != null ? '¥' + yen(lineAmt(l)) : ''}</td></tr>`).join('');
+  return `<div class="sheet">
+    <div class="title">${mat ? 'ご注文書' : 'ご注文書/注文請書'}<small>Purchase Order</small></div>
+    ${o.refax ? `<div class="refax">再FAX<small>${o.lines.some(l => l.dueChanged) ? '納期変更 ' : ''}${ymdJ(o.refaxAt)} 再送</small></div>` : ''}
+    <table class="meta l"><tr><td>発行日</td><td>${ymdJ(o.date)}</td></tr></table>
+    <table class="meta"><tr><td>注文No.</td><td>${esc(o.no || '')}</td></tr></table>
+    <div class="rule"><i></i></div>
+    ${attN(o) ? `<div class="attnote${o.lines.some(l => l.dueChanged) ? ' sh' : ''}">添付資料 ${attPg(o)}枚あり(この注文書と合わせて ${attPg(o) + 1}枚)</div>` : ''}
+    <div class="to"><div class="co"><span>${esc(o.supplier)}</span><small>御中</small></div><div class="pe"><span>${esc(String(o.person || '').replace(/\s*様$/, ''))}</span><small>様</small></div></div>
+    <div class="greet">${esc(master.greeting)}</div>
+    <div class="grand"><span>ご注文金額</span><b>${total(o) ? '¥' + yen(total(o)) : ''}<em>(税抜)</em></b></div>
+    <div class="stamp"><b><svg class="cmark" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="8" cy="8" r="3.58" fill="#0E1A3A"/><circle cx="8" cy="20" r="2.96" fill="#0E1A3A"/><circle cx="8" cy="32" r="2.57" fill="#0E1A3A"/><circle cx="8" cy="44" r="2.56" fill="#0E1A3A"/><circle cx="8" cy="56" r="2.90" fill="#0E1A3A"/><circle cx="20" cy="8" r="3.24" fill="#0E1A3A"/><circle cx="20" cy="20" r="2.43" fill="#0E1A3A"/><circle cx="20" cy="32" r="4.46" fill="#2F5BEA"/><circle cx="20" cy="44" r="4.46" fill="#2F5BEA"/><circle cx="20" cy="56" r="4.99" fill="#2F5BEA"/><circle cx="32" cy="8" r="3.25" fill="#0E1A3A"/><circle cx="32" cy="20" r="2.44" fill="#0E1A3A"/><circle cx="32" cy="32" r="5.2" fill="#FF8A3D"/><circle cx="32" cy="44" r="3.79" fill="#0E1A3A"/><circle cx="32" cy="56" r="4.59" fill="#2F5BEA"/><circle cx="44" cy="8" r="3.64" fill="#0E1A3A"/><circle cx="44" cy="20" r="3.11" fill="#0E1A3A"/><circle cx="44" cy="32" r="3.11" fill="#0E1A3A"/><circle cx="44" cy="44" r="3.78" fill="#0E1A3A"/><circle cx="44" cy="56" r="4.59" fill="#2F5BEA"/><circle cx="56" cy="8" r="4.25" fill="#2F5BEA"/><circle cx="56" cy="20" r="3.91" fill="#2F5BEA"/><circle cx="56" cy="32" r="3.92" fill="#2F5BEA"/><circle cx="56" cy="44" r="4.31" fill="#2F5BEA"/><circle cx="56" cy="56" r="4.93" fill="#2F5BEA"/></svg><span>${esc(c.name)}</span></b>${esc(c.zip)}　${esc(c.addr)}<br>TEL ${esc(c.tel)}　／　FAX ${esc(c.fax)}<div class="od"><i>${mat ? '担当者' : '発注者'}</i><span>${esc(o.orderer)}</span></div></div>
+    <div class="tw"><table class="ft"><colgroup><col style="width:28px"><col style="width:122px"><col style="width:150px"><col style="width:210px"><col style="width:88px"><col style="width:85px"><col style="width:105px"></colgroup>
+      <tr><th>No</th><th>${mat ? '希望納期' : '納　期'}</th><th>${mat ? '材　質' : '図　　番'}</th><th>品　名</th><th>ご注文数量</th><th>単　価</th><th>金　額</th></tr>${rows}</table></div>
+    ${o.lines.some(l => l.dueChanged) ? '<div class="chgnote">※印の納期を変更しました。ご確認をお願いします。</div>' : ''}
+    <div class="sum"><span>合計</span><b>${total(o) ? '¥' + yen(total(o)) : ''}</b></div>
+    <div class="bikou"><div class="bl">備考</div><div class="bc"><div class="place"><i>納入場所</i><span>${esc(o.place)}</span></div>${o.msg ? `<div class="msg">${esc(o.msg)}</div>` : ''}${o.note ? `<div class="bt">${esc(o.note)}</div>` : ''}</div></div>
+    ${mat ? '' : '<div class="uke"><div class="ttl">注<br>文<br>請<br>書</div><div><b>受領日</b><span></span></div><div><b>受領印</b><span></span></div></div>'}
+    <div class="foot">${esc(c.name)}　${esc(c.zip)} ${esc(c.addr)}</div>
+  </div>`;
+}
+let pvT = null;
+function renderPreview() { clearTimeout(pvT); pvT = setTimeout(() => {
+  if ($('#v-make').classList.contains('hidden')) return;
+  const w = $('#paper').clientWidth - 24, sc = w / 1123, s = $('#previewScale');
+  s.style.transform = `scale(${sc})`; s.style.width = '1123px'; s.style.height = '794px';
+  $('#paper').style.height = (794 * sc + 24) + 'px'; s.innerHTML = sheetHTML(cur);
+}, 50); }
+window.addEventListener('resize', renderPreview);
+$('#paper').onclick = () => { $('#zoomView').innerHTML = `<div style="width:1123px;margin:0 auto">${sheetHTML(cur)}</div>`; $('#zoomModal').classList.remove('hidden'); };
+$('#zoomClose').onclick = () => $('#zoomModal').classList.add('hidden');
+
+/* ===== PDF:確認してから保存 ===== */
+let pdfCtx = null;
+async function buildPdf(list) {
+  if (!window.html2canvas || !window.jspdf) throw new Error('lib');
+  const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-20000px;top:0'; document.body.appendChild(host);
+  const pdf = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' }); const imgs = [];
+  try { await document.fonts.ready;
+    for (let i = 0; i < list.length; i++) { host.innerHTML = sheetHTML(list[i]); const cv = await html2canvas(host.firstElementChild, { scale: 2, backgroundColor: '#fff' }); const url = cv.toDataURL('image/jpeg', 0.92); imgs.push(url); if (i) pdf.addPage(); pdf.addImage(url, 'JPEG', 0, 0, 297, 210); }
+  } finally { host.remove(); }
+  let blob = pdf.output('blob'); const views = [], miss = [], per = [];
+  // 添付PDFを、それぞれの注文書のすぐ後ろに付ける
+  for (let i = 0; i < list.length; i++) {
+    views.push({ url: imgs[i] }); const ps = [];
+    for (const a of (list[i].atts || [])) {
+      try { const pg = await attPages(a); ps.push({ a, pg }); pg.forEach((g, k) => views.push({ url: g.url, att: true, cap: `添付:${a.name}(${k + 1}/${pg.length}ページ)` })); }
+      catch (e) { miss.push(a.name); }
+    }
+    per.push(ps);
+  }
+  if (per.some(p => p.length)) blob = await mergePdf(blob, imgs, per);
+  return { blob, imgs, views, miss };
+}
+async function mergePdf(orderBlob, imgs, per) {
+  let PL = null; try { await loadLib('pdflib'); PL = window.PDFLib; } catch (e) { }
+  if (PL) {
+    try {
+      const src = await PL.PDFDocument.load(await orderBlob.arrayBuffer()), out = await PL.PDFDocument.create();
+      for (let i = 0; i < per.length; i++) {
+        const [p] = await out.copyPages(src, [i]); out.addPage(p);
+        for (const x of per[i]) {
+          let ok = false;
+          try { const rec = await ATT.get(x.a.id); const ad = await PL.PDFDocument.load(rec.data.slice(0)); (await out.copyPages(ad, ad.getPageIndices())).forEach(q => out.addPage(q)); ok = true; } catch (e) { }
+          if (!ok) for (const g of x.pg) { const im = await out.embedJpg(g.url); out.addPage([g.w, g.h]).drawImage(im, { x: 0, y: 0, width: g.w, height: g.h }); }
+        }
+      }
+      return new Blob([await out.save()], { type: 'application/pdf' });
+    } catch (e) { }
+  }
+  // 部品が読み込めないときは、画像にして付ける
+  const K = 25.4 / 72, pdf = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  for (let i = 0; i < per.length; i++) {
+    if (i) pdf.addPage('a4', 'landscape'); pdf.addImage(imgs[i], 'JPEG', 0, 0, 297, 210);
+    for (const x of per[i]) for (const g of x.pg) { const w = g.w * K, h = g.h * K; pdf.addPage([w, h], w > h ? 'landscape' : 'portrait'); pdf.addImage(g.url, 'JPEG', 0, 0, w, h); }
+  }
+  return pdf.output('blob');
+}
+const pdfName = o => safe(`注文書_${o.no || '未保存'}_${shortOf(o)}.pdf`);
+async function openPdf(list, issued) {
+  $('#pdfView').innerHTML = `<div style="color:var(--steel);padding:40px;text-align:center">PDFを作っています…${list.some(o => attN(o)) ? '<br>(添付PDFも一緒にまとめています)' : ''}</div>`;
+  $('#pdfName').value = list.length > 1 ? `注文書_${list.length}件.pdf` : pdfName(list[0]);
+  $('#pdfTitle').textContent = list.length > 1 ? `PDFの確認(${list.length}枚)` : `${issued ? '発行した注文書の確認' : 'PDFの確認'}(No.${list[0].no || '-'} ${list[0].supplier} 御中)`;
+  $$('#pdfPrint,#pdfFaxBtn').forEach(b => b.classList.toggle('hidden', list.length !== 1));
+  const fs = list.length === 1 ? (supById(list[0].supplierId) || master.suppliers.find(s => s.name === list[0].supplier) || {}).fax : '';
+  $('#pdfFax').innerHTML = fs ? `<span class="fx" style="font-size:13px">FAX ${esc(fs)}</span>${cpyBtn(fs)}` : '';
+  $('#pdfModal').classList.remove('hidden');
+  pdfCtx = { list, sub: list.length === 1 ? shortOf(list[0]) : '' };
+  $$('#pdfSave,#pdfPick,#pdfDesk').forEach(b => b.disabled = true);
+  paintPdfFolder();
+  try { const r = await buildPdf(list); pdfCtx.blob = r.blob;
+    $('#pdfView').innerHTML = (r.miss.length ? `<div class="cap ng">添付PDF「${esc(r.miss.join('」「'))}」を読み込めませんでした。このPDFには入っていません。「作成」の画面で添付し直してください。</div>` : '')
+      + r.views.map(v => (v.cap ? `<div class="cap">${esc(v.cap)}</div>` : '') + `<img src="${v.url}" class="${v.att ? 'att' : ''}" alt="${v.att ? '添付PDFのプレビュー' : '注文書のプレビュー'}">`).join('');
+    $$('#pdfSave,#pdfPick,#pdfDesk').forEach(b => b.disabled = false); }
+  catch (e) { $('#pdfView').innerHTML = '<div style="color:var(--steel);padding:40px;text-align:center">PDFを作れませんでした。インターネットにつながっているか確認して、もう一度「PDFを確認」を押してください。</div>'; }
+}
+function paintPdfFolder() {
+  const f = $('#pdfFolder'), sv = $('#pdfSave'), pk = $('#pdfPick');
+  if (FS_OK && dirs.pdf) {
+    f.innerHTML = `${icon('folder')}保存先:<b>${esc(dirs.pdf.name)}${fsOpt.perSupplier && pdfCtx.sub ? ' / ' + esc(pdfCtx.sub) : ''}</b><button class="btn sm ghost" id="pdfChg">フォルダを変える</button>`;
+    sv.classList.remove('hidden'); sv.innerHTML = icon('save') + 'このフォルダに保存'; pk.innerHTML = icon('folder') + '別の場所に保存'; pk.classList.remove('ok');
+    $('#pdfChg').onclick = async () => { if (await chooseDir('pdf')) paintPdfFolder(); };
+  } else if (FS_OK) {
+    f.innerHTML = `${icon('folder')}いつもの保存先フォルダを決めておくと、次から1クリックで保存できます。<button class="btn sm" id="pdfSetDir">保存先フォルダを決める</button>`;
+    sv.classList.add('hidden'); pk.innerHTML = icon('folder') + '場所を選んで保存'; pk.classList.add('ok');
+    $('#pdfSetDir').onclick = async () => { if (await chooseDir('pdf')) paintPdfFolder(); };
+  } else {
+    f.innerHTML = '保存を押すと、保存場所を確認する画面が出ます。';
+    sv.classList.add('hidden'); pk.innerHTML = icon('save') + 'PDFを保存'; pk.classList.add('ok');
+  }
+}
+$('#pdfCancel').onclick = () => $('#pdfModal').classList.add('hidden');
+$('#pdfPrint').onclick = () => { const o = pdfCtx && pdfCtx.list[0]; if (!o) return; $('#pdfModal').classList.add('hidden'); if (!TOP) return toast('この画面からは直接印刷できません。PDFを保存してから印刷してください'); printOrder(o); };
+$('#pdfFaxBtn').onclick = () => { const o = pdfCtx && pdfCtx.list[0]; if (!o) return; $('#pdfModal').classList.add('hidden'); faxSend(o); };
+async function saveDesktop(blob, name) {
+  // 保存画面をデスクトップで開く。統合ツールの中で開いているときは、外側の画面の保存画面を使う
+  const cands = []; try { if (window.showSaveFilePicker) cands.push(window); } catch (e) { }
+  try { if (window.parent && window.parent !== window && window.parent.showSaveFilePicker) cands.push(window.parent); } catch (e) { }
+  for (const W of cands) {
+    try {
+      const h = await W.showSaveFilePicker({ suggestedName: safe(name), startIn: 'desktop', types: [{ description: 'PDF', accept: { 'application/pdf': ['.pdf'] } }] });
+      const w = await h.createWritable(); await w.write(blob); await w.close(); return { name: h.name, picked: true };
+    } catch (e) { if (e && e.name === 'AbortError') return null; }
+  }
+  if (dl) { try { await dl.save({ filename: name, data: blob }); return { name, picked: false }; } catch (e) { return null; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = safe(name); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  return { name, picked: false };
+}
+$('#pdfDesk').onclick = async () => {
+  if (!pdfCtx || !pdfCtx.blob) return;
+  const r = await saveDesktop(pdfCtx.blob, $('#pdfName').value || '注文書.pdf'); if (!r) return;
+  $('#pdfModal').classList.add('hidden');
+  toast(r.picked ? `「${r.name}」を保存しました` : `「${r.name}」をダウンロードフォルダに保存しました(この画面ではデスクトップを直接選べません)`);
+};
+$('#pdfPick').onclick = async () => { if (!pdfCtx || !pdfCtx.blob) return; const r = await saveAs(pdfCtx.blob, $('#pdfName').value || '注文書.pdf', 'pdf'); if (r) { $('#pdfModal').classList.add('hidden'); toast(`「${r}」を保存しました`); } };
+$('#pdfSave').onclick = async () => {
+  if (!pdfCtx || !pdfCtx.blob) return;
+  if (!await ensurePerm(dirs.pdf)) return toast('フォルダへの保存が許可されませんでした。もう一度押して「許可」を選んでください');
+  const sub = fsOpt.perSupplier ? pdfCtx.sub : '';
+  try { await writeFile(dirs.pdf, $('#pdfName').value || '注文書.pdf', pdfCtx.blob, sub); $('#pdfModal').classList.add('hidden'); toast(`「${dirs.pdf.name}${sub ? '/' + sub : ''}」に保存しました`); }
+  catch (e) { toast('保存できませんでした。フォルダを選び直してください'); }
+};
+$('#btnPdf').onclick = async () => { if (!cur.saved && !await saveCur(true)) return; openPdf([cur]); };
+/* ===== FAX送信 ===== */
+const FAX_PRINTER = 'C3070 FAX';
+function faxOf(o) { const s = supById(o.supplierId) || master.suppliers.find(x => x.name === o.supplier) || {}; return s.fax || ''; }
+function showFaxGuide(o, fax, copied, step) {
+  const g = $('#faxGuide');
+  const steps = TOP ? [
+    `印刷画面でプリンターを「<b>${FAX_PRINTER}</b>」にする(2回目からは自動で選ばれています)`,
+    '「印刷」を押す',
+    `ファクス送信の画面で、宛先番号の欄をクリックして <kbd>Ctrl</kbd>+<kbd>V</kbd> で貼り付け`,
+    '番号を確かめて「送信開始」を押す'
+  ] : [
+    'PDFを保存して開く(この画面からは直接印刷できません)',
+    `PDFの印刷でプリンターを「<b>${FAX_PRINTER}</b>」にして「印刷」を押す`,
+    `ファクス送信の画面で、宛先番号の欄をクリックして <kbd>Ctrl</kbd>+<kbd>V</kbd> で貼り付け`,
+    '番号を確かめて「送信開始」を押す'
+  ];
+  g.innerHTML = `<div class="hd"><span>${o.refax ? '再FAX' : 'FAX送信'}:${esc(shortOf(o))}</span><button type="button" id="fgClose" title="閉じる">✕</button></div>
+    <div class="num"><b>${esc(fax)}</b>${cpyBtn(fax)}</div>
+    <div class="note" style="padding:8px 14px 0">${copied ? 'FAX番号をコピーしました。' : 'FAX番号を自動でコピーできませんでした。右のボタンでコピーしてください。'}</div>
+    <ol>${steps.map((s, i) => `<li class="${i === step ? 'now' : ''}">${s}</li>`).join('')}</ol>
+    <div class="ft">${TOP ? '<button type="button" class="btn sm" id="fgAgain">' + icon('print') + 'もう一度印刷画面を開く</button>' : ''}<button type="button" class="btn sm ghost" id="fgDone">閉じる</button></div>`;
+  g.classList.remove('hidden');
+  $('#fgClose').onclick = $('#fgDone').onclick = () => g.classList.add('hidden');
+  const again = $('#fgAgain'); if (again) again.onclick = () => printOrder(o);
+}
+async function printOrder(o) {
+  // 添付PDFは、注文書の後ろのページとして一緒に印刷する
+  let extra = ''; const miss = [];
+  if (attN(o)) {
+    toast('添付PDFを準備しています…');
+    for (const a of o.atts) { try { const pg = await attPages(a); for (const g of pg) extra += `<div class="attpg"><img src="${g.h > g.w ? await rot90(g.url) : g.url}" alt=""></div>`; } catch (e) { miss.push(a.name); } }
+    if (miss.length && !await ask(`添付PDF「${miss.join('」「')}」を読み込めませんでした。\nこの添付は印刷されません。注文書だけ(読み込めた分だけ)印刷しますか?`, '添付PDFを読み込めません', '印刷する')) return false;
+  }
+  // 印刷の間は注文書以外をすべて画面から外す(案内やお知らせが写り込まないように)
+  $('#printArea').innerHTML = sheetHTML(o) + extra;
+  await Promise.all([...$('#printArea').querySelectorAll('img')].map(im => im.decode ? im.decode().catch(() => { }) : 0));
+  const hide = [...document.body.children].filter(el => el.id !== 'printArea' && el.tagName !== 'SCRIPT');
+  const prev = hide.map(el => el.style.display);
+  hide.forEach(el => el.style.setProperty('display', 'none', 'important'));
+  const pa = $('#printArea'); pa.style.display = 'block';
+  const t = document.title; document.title = pdfName(o).replace(/\.pdf$/, '');
+  try { window.print(); } finally {
+    document.title = t; pa.style.display = ''; hide.forEach((el, i) => { el.style.display = prev[i]; });
+  }
+  return true;
+}
+async function faxSend(o, refax) {
+  if (!o.supplier) { toast('注文先を選んでください'); return; }
+  const fax = faxOf(o);
+  if (!fax) { toast('この取引先のFAX番号が登録されていません。「取引先」で入れてください'); return; }
+  const copied = await copyText(fax);           // クリック直後にコピー
+  if (o === cur && !cur.saved && !await saveCur(true)) return;
+  { // 送った記録を残す。2回目以降・納期変更後は「再FAX」と記載する
+    const src = orders.find(x => x.id === o.id);
+    if (src) {
+      const s = clone(src), isCur = o === cur;
+      if (refax || s.faxedAt) { s.refax = (s.refax || 0) + 1; s.refaxAt = today(); s.refaxPending = false; }
+      s.faxedAt = s.faxedAt || today();
+      await putOrder(s);
+      if (isCur || (cur && cur.id === s.id && cur.saved)) { cur = clone(s); cur.saved = true; if (view === 'make') renderMake(); }
+      o = isCur ? cur : s;
+    }
+  }
+  if (!TOP) { showFaxGuide(o, fax, copied, 0); bkPending = o; openPdf([o]); return; }
+  if (await printOrder(o) === false) return;
+  showFaxGuide(o, fax, copied, 2);               // 印刷画面を閉じたら「貼り付け」の手順を強調
+  askBackup(o);
+}
+/* ===== FAX後のバックアップ ===== */
+let bkOrder = null, bkPending = null;
+function paintBkFolder() {
+  const f = $('#bkFolder');
+  if (FS_OK && dirs.data) { f.innerHTML = `${icon('folder')}保存先:<b>${esc(dirs.data.name)}</b><button type="button" class="btn sm ghost" id="bkChg">フォルダを変える</button>`; $('#bkChg').onclick = async () => { if (await chooseDir('data')) paintBkFolder(); }; }
+  else if (FS_OK) f.innerHTML = `${icon('folder')}保存先フォルダがまだ決まっていません。「バックアップする」を押すとフォルダを選べます。`;
+  else f.innerHTML = '「バックアップする」を押すと、保存場所を確認する画面が出ます。';
+}
+function askBackup(o) {
+  bkOrder = o;
+  $('#bkMsg').innerHTML = `<b>${esc(o.supplier)}</b> あて(注文No.${esc(o.no || '')})のFAXを送り終わったら、「バックアップする」を押してください。注文書・品目・取引先のデータをフォルダに保存します。`;
+  paintBkFolder(); $('#bkModal').classList.remove('hidden'); $('#bkDo').disabled = false; $('#bkDo').focus();
+}
+async function doBackup() {
+  const o = bkOrder, d = new Date(), stamp = today();
+  const blob = new Blob([backupJSON()], { type: 'application/json' }), name = `外注注文書_バックアップ_${stamp}.json`;
+  if (!FS_OK) { const r = await saveAs(blob, name, 'data'); if (r) { $('#bkModal').classList.add('hidden'); toast(`バックアップ「${r}」を保存しました`); } return; }
+  if (!dirs.data && !await chooseDir('data')) return;
+  if (!await ensurePerm(dirs.data)) return toast('フォルダへの保存が許可されませんでした。もう一度押して「許可」を選んでください');
+  $('#bkDo').disabled = true;
+  try { await writeFile(dirs.data, name, blob); await writeFile(dirs.data, '外注注文書_データ.json', blob); }
+  catch (e) { $('#bkDo').disabled = false; paintBkFolder(); return toast('バックアップできませんでした。フォルダを選び直してください'); }
+  let pdfMsg = '';
+  if (o && dirs.pdf && await ensurePerm(dirs.pdf)) {
+    try { const r = await buildPdf([o]); await writeFile(dirs.pdf, pdfName(o), r.blob, fsOpt.perSupplier ? shortOf(o) : ''); pdfMsg = '、注文書PDFも保存'; } catch (e) { }
+  }
+  if (o && attN(o)) { let n = 0; for (const a of o.atts) { try { const rec = await ATT.get(a.id); if (rec) { await writeFile(dirs.data, `${o.no || '未保存'}_${a.name}`, new Blob([rec.data], { type: 'application/pdf' }), '添付PDF'); n++; } } catch (e) { } } if (n) pdfMsg += `、添付PDF ${n}件も保存`; }
+  LS.set('gaichu_lastbk', d.toISOString());
+  $('#bkModal').classList.add('hidden'); toast(`「${dirs.data.name}」にバックアップしました${pdfMsg}`);
+}
+$('#bkDo').onclick = doBackup;
+$('#bkLater').onclick = () => { $('#bkModal').classList.add('hidden'); toast('バックアップしていません。設定の「バックアップを保存」からいつでもできます'); };
+new MutationObserver(() => { if (bkPending && $('#pdfModal').classList.contains('hidden')) { const o = bkPending; bkPending = null; askBackup(o); } }).observe($('#pdfModal'), { attributes: true, attributeFilter: ['class'] });
+$('#btnFax').onclick = () => faxSend(cur);
+
+$('#btnPrint').onclick = async () => {
+  if (!cur.saved && !await saveCur(true)) return;
+  if (!TOP) { toast('この画面からは直接印刷できません。PDFを保存してから印刷してください'); openPdf([cur]); return; }
+  printOrder(cur);
+};
+
+/* ===== 履歴 ===== */
+function fillSel(sel, list) { const v = sel.value; sel.innerHTML = '<option value="">すべて</option>' + list.map(n => `<option>${esc(n)}</option>`).join(''); sel.value = list.includes(v) ? v : ''; }
+function filtered() {
+  const s = $('#hSup').value, m = $('#hMonth').value, k = $('#hKind').value, q = $('#hQ').value.trim().toLowerCase();
+  return orders.filter(o => mine(o) && (!s || o.supplier === s) && (!m || (o.date || '').startsWith(m)) && (!k || o.kind === k) && (!q || o.lines.some(l => (l.name + ' ' + l.dno).toLowerCase().includes(q))))
+    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(b.no).localeCompare(String(a.no)));
+}
+function renderHist() {
+  fillSel($('#hSup'), [...new Set(orders.filter(mine).map(o => o.supplier))]);
+  const list = filtered(), sum = {};
+  list.forEach(o => { sum[o.supplier] = (sum[o.supplier] || 0) + total(o); });
+  const all = list.reduce((a, o) => a + total(o), 0);
+  $('#hSum').innerHTML = list.length ? `<div class="kpi hero"><div class="k">${$('#hMonth').value ? $('#hMonth').value.replace('-', '年') + '月' : '全期間'}の合計(${list.length}件)</div><div class="v">¥${yen(all)}</div></div>` + Object.entries(sum).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="kpi"><div class="k">${esc(k)}</div><div class="v">¥${yen(v)}</div></div>`).join('') : '';
+  $('#hBody').innerHTML = list.map(o => {
+    const u = usedLines(o), done = u.filter(l => l.done).length;
+    return `<tr class="click" data-open="${o.id}"><td><b>${esc(o.no)}</b></td><td>${esc(o.date)}</td><td><span class="tag ${o.kind === '外注' ? 'g' : 'm'}">${esc(o.kind)}</span></td><td>${esc(o.supplier)}</td>
+      <td>${esc(u[0] ? u[0].name : '')}${u.length > 1 ? ` <span class="note">ほか${u.length - 1}件</span>` : ''}${attN(o) ? ` <span class="tag n" title="${esc(o.atts.map(a => a.name).join('、'))}">添付${attN(o)}</span>` : ''}</td><td class="r"><b>¥${yen(total(o))}</b></td>
+      <td>${done === u.length ? '<span class="tag ok">完了</span>' : done ? `<span class="tag n">${done}/${u.length}届いた</span>` : '<span class="tag ng">未納品</span>'}</td>
+      <td style="white-space:nowrap" class="r"><button class="btn sm" data-copy="1" title="同じ内容で新しく作る">${icon('copy')}複製</button> <button class="btn sm" data-pdf="1">${icon('pdf')}PDF</button> <button class="btn sm ${o.refaxPending ? 'fax' : ''}" data-fax="1">${icon('print')}${o.faxedAt || o.refaxPending ? '再FAX' : 'FAX'}</button> <button class="btn sm ghost danger" data-del="1">削除</button></td></tr>`;
+  }).join('') || `<tr><td colspan="8"><div class="emptyst"><b>${orders.length ? '条件に合う注文書がありません' : 'まだ注文書がありません'}</b>${orders.length ? '条件をクリアしてみてください' : '左の「作成」から最初の注文書を作れます'}</div></td></tr>`;
+}
+['#hSup', '#hMonth', '#hKind'].forEach(s => $(s).onchange = renderHist); $('#hQ').oninput = renderHist;
+$('#hClear').onclick = () => { ['#hSup', '#hMonth', '#hKind', '#hQ'].forEach(s => $(s).value = ''); renderHist(); };
+async function leaveOk() { return !(cur && !cur.saved && usedLines(cur).length) || await ask('作成中の注文書は保存されていません。開くと消えます。', '開きますか', '開く'); }
+$('#hBody').onclick = async e => {
+  const b = e.target.closest('button'), tr = e.target.closest('tr[data-open]'); if (!tr) return;
+  const o = orders.find(x => x.id === tr.dataset.open); if (!o) return;
+  if (b && b.dataset.copy) { if (!await leaveOk()) return; cur = clone(o); Object.assign(cur, { id: uid(), no: '', date: today(), saved: false }); cur.lines.forEach(l => { l.done = false; l.due = ''; delete l.doneAt; delete l.dueOrig; delete l.dueChanged; }); delete cur.refax; delete cur.refaxAt; delete cur.refaxPending; delete cur.faxedAt; if (!master.places.includes(cur.place)) cur.place = master.places[0] || ''; if (cur.msg === undefined) cur.msg = (master.msgs || [])[0] || ''; show('make'); toast('複製しました。納期を入れて保存してください'); return; }
+  if (b && b.dataset.pdf) return openPdf([o]);
+  if (b && b.dataset.fax) { await faxSend(o, !!(o.faxedAt || o.refaxPending)); renderHist(); return; }
+  if (b && b.dataset.del) { if (await ask(`注文No.${o.no}(${o.supplier})を削除します。元に戻せません。`, '削除しますか', '削除する')) { await delOrder(o.id); renderHist(); toast('削除しました'); } return; }
+  if (!await leaveOk()) return; cur = clone(o); cur.saved = true; show('make');
+};
+$('#hCsv').onclick = async () => {
+  const rows = [['注文No', '発行日', '区分', '取引先', '納期', '図番/材質', '品名', '数量', '単価', '金額', '納品']];
+  filtered().forEach(o => usedLines(o).forEach(l => rows.push([o.no, o.date, o.kind, o.supplier, l.due, l.dno, l.name, l.qty, l.price, lineAmt(l) ?? '', l.done ? '済' : ''])));
+  const tsv = rows.map(r => r.map(v => String(v ?? '').replace(/[\t\n]/g, ' ')).join('\t')).join('\n');
+  try { await navigator.clipboard.writeText(tsv); toast(`${rows.length - 1}行をコピーしました。Excelに貼り付けできます`); } catch (e) { toast('コピーできませんでした'); }
+};
+
+/* ===== 注残 ===== */
+function zanRows() { const r = []; orders.filter(mine).forEach(o => o.lines.forEach((l, i) => { if (used(l) && !l.done) r.push({ o, l, i }); })); return r; }
+function updateBadge() { const t = today(), r = zanRows(), over = r.filter(x => x.l.due && x.l.due < t).length; const b = $('#zanBadge'); b.textContent = over || r.length; b.classList.toggle('hidden', !r.length); b.style.background = over ? 'var(--red)' : 'var(--or)'; b.title = over ? `納期遅れ ${over}件` : `注残 ${r.length}件`; }
+function renderZan(force) {
+  if (!force && document.activeElement && document.activeElement.matches && document.activeElement.matches('[data-zdue]')) return;
+  const t = today(), rows = zanRows().sort((a, b) => (a.l.due || '9999').localeCompare(b.l.due || '9999'));
+  const wk = new Date(); wk.setDate(wk.getDate() + 7); const w = wk.toISOString().slice(0, 10);
+  const over = rows.filter(r => r.l.due && r.l.due < t).length, soon = rows.filter(r => r.l.due && r.l.due >= t && r.l.due <= w).length;
+  $('#zKpi').innerHTML = `<div class="kpi"><div class="k">まだ届いていない</div><div class="v">${rows.length}件</div></div><div class="kpi" style="${over ? 'border-color:var(--red);background:var(--red-l)' : ''}"><div class="k">納期を過ぎている</div><div class="v ${over ? 'over' : ''}">${over}件</div></div><div class="kpi"><div class="k">1週間以内に納期</div><div class="v">${soon}件</div></div>`;
+  if (!rows.length) { $('#zBody').innerHTML = '<div class="emptyst"><b>すべて届いています</b>注文書を保存すると、届く予定の品がここに並びます</div>'; return; }
+  const g = {}; rows.forEach(r => (g[r.o.supplier] = g[r.o.supplier] || []).push(r));
+  $('#zBody').innerHTML = Object.entries(g).map(([s, rs]) => `<div class="zgroup"><h3>${esc(s)}<span class="tag n">${rs.length}件</span></h3>
+    <div style="overflow-x:auto"><table class="tbl"><thead><tr><th style="width:230px">納期(変更できます)</th><th>品名</th><th>図番</th><th class="r">数量</th><th class="r">金額</th><th>注文No</th><th></th></tr></thead><tbody>
+    ${rs.map(r => `<tr><td><input type="date" class="in zdue" data-zdue="${r.o.id}:${r.i}" value="${esc(r.l.due)}" title="納期を変更できます" aria-label="納期">${r.l.due && r.l.due < t ? ' <span class="tag ng">遅れ</span>' : ''}${r.l.dueChanged ? `<span class="zold">変更前 ${r.l.dueOrig ? md(r.l.dueOrig) : '未定'}</span>` : ''}</td><td>${esc(r.l.name)}</td><td class="note">${esc(r.l.dno)}</td><td class="r">${esc(r.l.qty)}</td><td class="r">${lineAmt(r.l) != null ? '¥' + yen(lineAmt(r.l)) : ''}</td><td>${esc(r.o.no)}${attN(r.o) ? ` <span class="tag n" title="${esc(r.o.atts.map(a => a.name).join('、'))}">添付${attN(r.o)}</span>` : ''}${r.o.refaxPending ? ' <span class="tag m">再FAX待ち</span>' : r.o.refax ? ' <span class="tag n">再FAX済</span>' : ''}</td>
+      <td class="r" style="white-space:nowrap"><button class="btn sm" data-zpdf="${r.o.id}" title="発行した注文書をPDFで見る・保存する">${icon('pdf')}PDF</button> <button class="btn sm ${r.o.refaxPending ? 'fax' : ''}" data-refax="${r.o.id}" title="注文書に「再FAX」と記載して送り直します">${icon('print')}再FAX</button> <button class="btn sm ok" data-done="${r.o.id}:${r.i}">${icon('check')}届いた</button> <button class="btn sm ghost danger" data-zdel="${r.o.id}:${r.i}">削除</button></td></tr>`).join('')}</tbody></table></div></div>`).join('');
+}
+$('#zBody').addEventListener('change', async e => {
+  const inp = e.target.closest('[data-zdue]'); if (!inp) return;
+  const [id, i] = inp.dataset.zdue.split(':'); const src = orders.find(o => o.id === id); if (!src) return;
+  const o = clone(src), l = o.lines[+i]; if (!l || l.due === inp.value) return;
+  if (l.dueOrig === undefined) l.dueOrig = l.due || '';
+  l.due = inp.value; l.dueChanged = l.due !== l.dueOrig;
+  o.refaxPending = o.lines.some(x => x.dueChanged); o.updated = new Date().toISOString();
+  await putOrder(o); if (cur && cur.id === id && cur.saved) { cur = clone(o); cur.saved = true; }
+  renderZan(true); toast(l.dueChanged ? `納期を ${l.due ? md(l.due) : '未定'} に変更しました。「再FAX」で相手に知らせてください` : '納期を元に戻しました');
+});
+$('#zBody').onclick = async e => {
+  const zp = e.target.closest('[data-zpdf]');
+  if (zp) { const o = orders.find(x => x.id === zp.dataset.zpdf); if (o) openPdf([o]); return; }
+  const rf = e.target.closest('[data-refax]');
+  if (rf) { const o = orders.find(x => x.id === rf.dataset.refax); if (o) { await faxSend(o, true); renderZan(true); } return; }
+  const x = e.target.closest('[data-zdel]');
+  if (x) {
+    const [id, i] = x.dataset.zdel.split(':'); const src = orders.find(o => o.id === id); if (!src) return; const l = src.lines[+i]; if (!l) return;
+    const last = usedLines(src).length <= 1;
+    if (!await ask(`注文No.${src.no}(${src.supplier})の「${l.name || l.dno}」${l.qty ? ' ' + l.qty : ''} を注残から削除します。元に戻せません。` + (last ? '\nこの注文書の品物はこれだけなので、注文書ごと削除されます。' : '\n注文書からもこの行が消えます。'), '注残を削除しますか', '削除する')) return;
+    if (last) { await delOrder(id); if (cur && cur.id === id) newOrder(cur.kind); }
+    else { const o = clone(src); o.lines.splice(+i, 1); o.updated = new Date().toISOString(); await putOrder(o); if (cur && cur.id === id && cur.saved) { cur = clone(o); cur.saved = true; } }
+    renderZan(true); toast(`「${l.name || l.dno}」を削除しました`); return;
+  }
+  const b = e.target.closest('[data-done]'); if (!b) return;
+  const [id, i] = b.dataset.done.split(':'); const src = orders.find(x => x.id === id); if (!src) return; const o = clone(src);
+  o.lines[+i].done = true; o.lines[+i].doneAt = today(); b.disabled = true;
+  await putOrder(o); renderZan(true); toast(`「${o.lines[+i].name}」を届いたにしました`);
+};
+
+/* ===== 品目・取引先 ===== */
+let mTimer = null;
+function queueMaster() { clearTimeout(mTimer); mTimer = setTimeout(async () => { if (await saveMaster()) toast('保存しました'); }, 700); }
+let iSel = new Set(), iRowsShown = [];
+function paintISel() {
+  const n = iSel.size; $('#iDelSel').disabled = !n; $('#iDelSel').textContent = n ? `選んだ製品を削除(${n}件)` : '選んだ製品を削除';
+  const vis = iRowsShown.filter(x => x.id); $('#iChkAll').checked = vis.length > 0 && vis.every(x => iSel.has(x.id));
+  const mineN = master.items.filter(x => !ST || x.staff === ST).length;
+  $('#iDelAll').disabled = !mineN; $('#iDelAll').textContent = ST ? `${ST}さんの製品を全削除(${mineN}件)` : `全員分を全削除(${mineN}件)`;
+  $('#iMoveTo').disabled = !n;
+  const tr = LS.get('gaichu_items_trash'); $('#iUndo').classList.toggle('hidden', !(tr && tr.items && tr.items.length)); if (tr && tr.items) $('#iUndo').textContent = `削除を元に戻す(${tr.items.length}件)`;
+}
+function renderItems() {
+  const gs = master.suppliers.filter(s => s.kind === '外注'), iv = $('#iSup').value;
+  $('#iSup').innerHTML = '<option value="">すべて</option>' + gs.map(s => `<option>${esc(s.name)}</option>`).join('') + '<option value="-">外注先が未設定の品目</option>'; $('#iSup').value = iv;
+  const q = $('#iQ').value.trim().toLowerCase();
+  const sel = v => `<select class="in" data-f="supplier"><option value="">(未設定)</option>${gs.map(s => `<option ${s.name === v ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>`;
+  const rows = master.items.map((it, i) => ({ it, i })).filter(({ it }) => (!iv || (iv === '-' ? !it.supplier : it.supplier === iv)) && (!q || [it.name, it.dno, it.zai, it.ita, it.shori, it.memo].join(' ').toLowerCase().includes(q)) && pvis(it));
+  $('#iCnt').textContent = `${rows.length}件 / 全${master.items.length}件`;
+  $('#iWho').textContent = ST ? `${ST}さんの製品と共通の製品を表示中` : '全員の製品を表示中';
+  const stl = staffList(), ssel = v => `<select class="in" data-f="staff"><option value="">共通(全員)</option>${stl.concat(v && !stl.includes(v) ? [v] : []).map(n => `<option ${n === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
+  $('#iMoveTo').innerHTML = '<option value="-">選んだ製品の担当者を変える…</option><option value="">共通(全員)にする</option>' + stl.map(n => `<option value="${esc(n)}">${esc(n)}さんの製品にする</option>`).join('');
+  iRowsShown = rows.map(r => r.it);
+  iSel.forEach(id => { if (!master.items.some(x => x.id === id)) iSel.delete(id); });
+  $('#iBody').innerHTML = rows.map(({ it, i }) => `<tr data-i="${i}"><td><input type="checkbox" class="ick" data-id="${esc(it.id || '')}" ${iSel.has(it.id) ? 'checked' : ''}></td><td><input class="in" data-f="name" value="${esc(it.name)}"></td><td><input class="in" data-f="dno" value="${esc(it.dno)}"></td><td><input class="in" style="text-align:right" data-f="price" value="${esc(it.price)}"></td><td>${sel(it.supplier)}</td><td>${ssel(it.staff || '')}</td><td><input class="in" data-f="zai" value="${esc(it.zai || '')}" list="dlZai"></td><td><input class="in" data-f="ita" value="${esc(it.ita || '')}"></td><td><input class="in" data-f="shori" value="${esc(it.shori || '')}"></td><td><input class="in" data-f="memo" value="${esc(it.memo || '')}"></td><td><button class="btn sm danger-o" data-x title="この製品を削除">削除</button></td></tr>`).join('') || `<tr><td colspan="11"><div class="emptyst"><b>${ST ? esc(ST) + 'さんの製品はまだありません' : '該当する製品がありません'}</b>${ST ? '「製品を追加」で、' + esc(ST) + 'さんの製品として登録されます' : ''}</div></td></tr>`;
+  const zs = [...new Set(master.materials.map(m => m.material).concat(master.items.map(i => i.zai)).filter(Boolean))];
+  let dl = $('#dlZai'); if (!dl) { dl = document.createElement('datalist'); dl.id = 'dlZai'; document.body.appendChild(dl); } dl.innerHTML = zs.map(z => `<option value="${esc(z)}">`).join('');
+  $('#vHead').innerHTML = '<th>品名</th><th>図番</th>' + master.tiers.map(t => `<th>${esc(t)}</th>`).join('') + '<th></th>';
+  $('#vBody').innerHTML = master.variable.map((v, i) => `<tr data-i="${i}"><td><input class="in" data-f="name" value="${esc(v.name)}"></td><td><input class="in" data-f="dno" value="${esc(v.dno)}"></td>${master.tiers.map((t, j) => `<td><input class="in" style="width:80px;text-align:right" data-p="${j}" value="${esc(v.prices[j])}"></td>`).join('')}<td><button class="icon-btn" data-x>${icon('x')}</button></td></tr>`).join('');
+  const ms = master.suppliers.filter(s => s.kind === '材料'), mv = $('#mSup').value, mq = $('#mQ').value.trim().toLowerCase();
+  $('#mSup').innerHTML = '<option value="">すべて</option>' + ms.map(s => `<option>${esc(s.name)}</option>`).join('') + '<option value="-">材料屋が未設定</option>'; $('#mSup').value = mv;
+  const msel = v => `<select class="in" data-f="supplier"><option value="">(未設定)</option>${ms.map(s => `<option ${s.name === v ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>`;
+  const mrows = master.materials.map((m, i) => ({ m, i })).filter(({ m }) => (!mv || (mv === '-' ? !m.supplier : m.supplier === mv)) && (!mq || [m.name, m.material, m.memo].join(' ').toLowerCase().includes(mq)));
+  $('#mCnt').textContent = `${mrows.length}件 / 全${master.materials.length}件`;
+  $('#mBody').innerHTML = mrows.map(({ m, i }) => `<tr data-i="${i}"><td><input class="in" data-f="name" value="${esc(m.name)}"></td><td><input class="in" data-f="material" value="${esc(m.material)}"></td><td><input class="in" style="text-align:right" data-f="price" value="${esc(m.price ?? '')}"></td><td><input class="in" data-f="unit" value="${esc(m.unit || '枚')}"></td><td>${msel(m.supplier)}</td><td><input class="in" data-f="memo" value="${esc(m.memo || '')}"></td><td><button class="icon-btn" data-x title="削除">${icon('x')}</button></td></tr>`).join('') || '<tr><td colspan="7"><div class="emptyst"><b>該当する材料がありません</b></div></td></tr>';
+}
+(function () { const r0 = renderItems; renderItems = function () { normItems(master); (master.items || []).forEach(x => { if (!x.id) x.id = uid(); }); r0(); paintISel(); }; })();
+normItems(master);
+master.items.forEach(x => { if (!x.id) x.id = uid(); });
+$('#iBody').addEventListener('change', e => { const c = e.target.closest('.ick'); if (!c) return; if (c.checked) iSel.add(c.dataset.id); else iSel.delete(c.dataset.id); paintISel(); });
+$('#iChkAll').onchange = e => { iRowsShown.forEach(x => { if (!x.id) return; if (e.target.checked) iSel.add(x.id); else iSel.delete(x.id); }); renderItems(); };
+$('#iDelSel').onclick = async () => {
+  const n = iSel.size; if (!n) return;
+  if (!await ask(`選んだ製品 ${n}件 を製品マスターから削除します。元に戻せません。`, '製品の削除', `${n}件を削除する`)) return;
+  await keepTrash(master.items.filter(x => iSel.has(x.id)));
+  master.items = master.items.filter(x => !iSel.has(x.id)); iSel.clear(); await saveMaster(); renderItems(); toast(`${n}件の製品を削除しました。「削除を元に戻す」で戻せます`);
+};
+/* 一括削除の前に、消す製品を控えておく(間違えたときに戻せるように)。データの保存先フォルダがあればファイルにも残す */
+async function keepTrash(removed) {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  LS.set('gaichu_items_trash', { at: d.toISOString(), staff: ST, items: clone(removed) });
+  try { if (FS_OK && dirs.data && await dirs.data.queryPermission({ mode: 'readwrite' }) === 'granted') await writeFile(dirs.data, `外注注文書_製品削除前_${today()}_${p(d.getHours())}${p(d.getMinutes())}.json`, new Blob([backupJSON()], { type: 'application/json' })); } catch (e) { }
+}
+$('#iUndo').onclick = async () => {
+  const tr = LS.get('gaichu_items_trash'); if (!tr || !tr.items || !tr.items.length) return;
+  const have = new Set(master.items.map(x => x.id)), back = tr.items.filter(x => !have.has(x.id));
+  master.items = back.concat(master.items); normItems(master); LS.set('gaichu_items_trash', null); await saveMaster(); renderItems(); renderStaff(); toast(`${back.length}件の製品を元に戻しました`);
+};
+$('#iMoveTo').onchange = async e => {
+  const v = e.target.value; e.target.value = '-'; const n = iSel.size; if (v === '-' || !n) return;
+  master.items.forEach(x => { if (iSel.has(x.id)) x.staff = v; }); iSel.clear(); await saveMaster(); renderItems(); renderStaff(); toast(`${n}件を${v ? v + 'さんの製品' : '共通(全員)の製品'}にしました`);
+};
+$('#iBody').addEventListener('change', e => { if (e.target.dataset && e.target.dataset.f === 'staff') setTimeout(() => { renderItems(); renderStaff(); }, 0); });
+$('#iDelAll').onclick = async () => {
+  const del = master.items.filter(x => !ST || x.staff === ST), n = del.length; if (!n) return;
+  const who = ST ? `${ST}さんの製品` : '全員分の製品';
+  if (!await ask(`製品マスターから、${who} ${n}件 をすべて削除します。` + (ST ? '\nほかの担当者の製品と、共通(全員)の製品は消えません。' : '\n担当者に関係なく、すべての製品が消えます。'), '全削除', `${n}件を削除する`)) return;
+  if (!ST && !await ask(`本当に全員分 ${n}件 を削除しますか?`, '最後の確認', 'はい、全削除する')) return;
+  await keepTrash(del); const ids = new Set(del.map(x => x.id));
+  master.items = master.items.filter(x => !ids.has(x.id)); iSel.clear(); await saveMaster(); renderItems(); toast(`${who} ${n}件を削除しました。「削除を元に戻す」で戻せます`);
+};
+$('#iSup').onchange = renderItems; $('#iQ').oninput = renderItems; $('#mSup').onchange = renderItems; $('#mQ').oninput = renderItems;
+function bindTable(sel, arr, after) {
+  $(sel).addEventListener('change', e => { const tr = e.target.closest('tr[data-i]'); if (!tr) return; const o = arr()[+tr.dataset.i];
+    if (e.target.dataset.p != null) o.prices[+e.target.dataset.p] = num(e.target.value) ?? '';
+    else if (e.target.dataset.f) o[e.target.dataset.f] = e.target.dataset.f === 'price' ? (num(e.target.value) ?? '') : e.target.value;
+    queueMaster(); });
+  $(sel).addEventListener('click', async e => { if (!e.target.closest('[data-x]')) return; const i = +e.target.closest('tr').dataset.i; const o = arr()[i];
+    if (!await ask(`「${o.name || '(名前なし)'}」を削除します。`, '削除しますか', '削除する')) return; arr().splice(i, 1); queueMaster(); (after || renderItems)(); });
+}
+bindTable('#iBody', () => master.items); bindTable('#vBody', () => master.variable); bindTable('#mBody', () => master.materials);
+$('#iAdd').onclick = () => { $('#iQ').value = ''; const sv = $('#iSup').value; master.items.unshift({ id: uid(), name: '', dno: '', price: '', supplier: sv && sv !== '-' ? sv : '', staff: ST || '' }); renderItems(); $('#iBody [data-f=name]').focus(); };
+$('#vAdd').onclick = () => { master.variable.push({ name: '', dno: '', prices: master.tiers.map(() => '') }); renderItems(); };
+$('#mAdd').onclick = () => { $('#mQ').value = ''; const sv = $('#mSup').value; master.materials.unshift({ id: uid(), name: '', material: 'SECC', price: '', unit: '枚', supplier: sv && sv !== '-' ? sv : '' }); renderItems(); $('#mBody [data-f=name]').focus(); };
+function renderSups() {
+  $('#sBody').innerHTML = master.suppliers.map((s, i) => `<tr data-i="${i}"><td><select class="in" data-f="kind"><option ${s.kind === '外注' ? 'selected' : ''}>外注</option><option ${s.kind === '材料' ? 'selected' : ''}>材料</option></select></td>
+    <td><input class="in" data-f="name" value="${esc(s.name)}"></td><td><input class="in" data-f="short" value="${esc(s.short)}"></td><td><input class="in" data-f="person" value="${esc(s.person)}"></td>
+    <td><div class="faxcell"><input class="in" data-f="fax" value="${esc(s.fax)}"><button type="button" class="cpy" title="FAX番号をコピー">${icon('copy')}コピー</button></div></td><td><button class="icon-btn" data-x>${icon('x')}</button></td></tr>`).join('');
+}
+bindTable('#sBody', () => master.suppliers, renderSups);
+$('#sAdd').onclick = () => { master.suppliers.push({ id: uid(), kind: '外注', name: '', short: '', person: '', tel: '', fax: '' }); renderSups(); $('#sBody tr:last-child [data-f=name]').focus(); };
+
+/* ===== 設定 ===== */
+function renderConf() {
+  const c = master.company;
+  $('#cName').value = c.name; $('#cZip').value = c.zip; $('#cAddr').value = c.addr; $('#cTel').value = c.tel; $('#cFax').value = c.fax;
+  $('#cOrderer').value = master.orderer; $('#cGreet').value = master.greeting; $('#cPlaces').value = master.places.join('\n'); $('#cMsgs').value = (master.msgs || []).join('\n'); $('#cQtys').value = (master.qtys || []).join('\n');
+  if (!FS_OK) {
+    $('#folderArea').innerHTML = `<div class="foldercard"><div class="fi">${icon('folder')}</div><div class="tx"><b>この画面では保存先フォルダを決めておけません</b><span>claude.ai の中では、PDFやバックアップを保存するたびに確認画面が出ます。決まったフォルダに保存したいときは、PCに保存した「外注注文書.html」を Chrome か Edge で開いてください。そちらでは保存先フォルダを決めておけます。</span></div></div>`;
+    return;
+  }
+  const card = (k, t, d) => `<div class="foldercard"><div class="fi">${icon('folder')}</div><div class="tx"><b>${t}</b><span>${dirs[k] ? `今の保存先:<b style="display:inline;color:var(--ink)">${esc(dirs[k].name)}</b>` : 'まだ決まっていません'}<br>${d}</span></div><button class="btn ${dirs[k] ? '' : 'pri'}" data-dir="${k}">${icon('folder')}${dirs[k] ? 'フォルダを変える' : 'フォルダを選ぶ'}</button></div>`;
+  $('#folderArea').innerHTML = card('pdf', 'PDFの保存先', 'PDFを確認したあと「このフォルダに保存」でここに入ります')
+    + `<label class="chk" style="margin:-2px 0 16px 4px"><input type="checkbox" id="optSub" ${fsOpt.perSupplier ? 'checked' : ''}>取引先ごとにフォルダを分ける(例:保存先/田中金属/注文書_2611-001_田中金属.pdf)</label>`
+    + card('data', 'データの保存先', '注文書・品目などのデータとバックアップを入れるフォルダです')
+    + `<label class="chk" style="margin:-2px 0 4px 4px"><input type="checkbox" id="optAuto" ${fsOpt.autoData ? 'checked' : ''}>保存するたびに「外注注文書_データ.json」をこのフォルダへ自動で書き出す</label>`;
+}
+$('#folderArea').onclick = e => { const b = e.target.closest('[data-dir]'); if (b) chooseDir(b.dataset.dir); };
+$('#folderArea').onchange = e => { if (e.target.id === 'optSub') fsOpt.perSupplier = e.target.checked; if (e.target.id === 'optAuto') { fsOpt.autoData = e.target.checked; autoBackup(true); } LS.set('gaichu_fsopt', fsOpt); toast('保存しました'); };
+$('#cSave').onclick = async () => {
+  Object.assign(master.company, { name: $('#cName').value, zip: $('#cZip').value, addr: $('#cAddr').value, tel: $('#cTel').value, fax: $('#cFax').value });
+  master.orderer = $('#cOrderer').value; master.greeting = $('#cGreet').value; master.places = $('#cPlaces').value.split('\n').map(s => s.trim()).filter(Boolean); master.msgs = $('#cMsgs').value.split('\n').map(s => s.trim()).filter(Boolean); master.qtys = $('#cQtys').value.split('\n').map(s => s.trim()).filter(Boolean);
+  if (await saveMaster()) toast('設定を保存しました');
+};
+$('#bExport').onclick = async () => {
+  const blob = new Blob([backupJSON()], { type: 'application/json' }), name = `外注注文書_バックアップ_${today()}.json`;
+  if (FS_OK && dirs.data && await ensurePerm(dirs.data)) { try { await writeFile(dirs.data, name, blob); return toast(`「${dirs.data.name}」に保存しました`); } catch (e) { } }
+  const r = await saveAs(blob, name, 'data'); if (r) toast(`「${r}」を保存しました`);
+};
+$('#bImport').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return; e.target.value = '';
+  let d; try { d = JSON.parse(await f.text()); } catch (er) { return toast('このファイルは読み込めません'); }
+  if (!d.master || !Array.isArray(d.orders)) return toast('このアプリのバックアップではありません');
+  if (!await ask(`注文書${d.orders.length}件と、品目・取引先・設定を読み込みます。同じ注文書は上書きされます。`, 'バックアップから戻す', '読み込む')) return;
+  master = fromSaved(d.master); await saveMaster(); for (const o of d.orders) await putOrder(o);
+  refreshAll(true); toast(`注文書${d.orders.length}件を読み込みました`);
+};
+
+/* ===== 画面切替 ===== */
+let view = 'make';
+function show(v) {
+  view = v; $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  $$('.main > section').forEach(s => s.classList.toggle('hidden', s.id !== 'v-' + v));
+  window.scrollTo(0, 0); refreshAll(true);
+}
+$('#nav').onclick = e => { const b = e.target.closest('button[data-v]'); if (b) show(b.dataset.v); };
+function refreshAll(force) {
+  renderStaff();
+  const ae = document.activeElement, busy = !force && ae && ae.closest && ae.closest('.main') && ae.matches('input,select,textarea');
+  if (view === 'make' && !busy) renderMake();
+  if (view === 'hist') renderHist();
+  if (view === 'zan') renderZan();
+  if (['items', 'prods', 'mats'].includes(view) && !busy) renderItems();
+  if (view === 'sups' && !busy) renderSups();
+  if (view === 'conf' && !busy) renderConf();
+}
+loadLocal(); newOrder('外注'); renderStaff(); updateBadge(); setTimeout(attGc, 4000);
+// 同じパソコンで開いている、ほかの外注・注文書(統合ツール・受注出荷アプリの中)と内容を合わせる
+window.addEventListener('storage', e => { if (db || !['gaichu_master', 'gaichu_orders'].includes(e.key)) return; loadLocal(); updateBadge(); refreshAll(false); }); loadDirs(); connectDb();
+</script>
+<div id="cosmicVer" title="作成時間はチャットのやりとり回数からの目安です(1往復 約6分で計算)" style="position:fixed;left:8px;bottom:6px;z-index:2147483000;font:11px/1.5 'BIZ UDPGothic','BIZ UDPゴシック',sans-serif;color:#334155;background:rgba(255,255,255,.92);border:1px solid #d5dbe2;border-radius:999px;padding:1px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);user-select:none">Ver.1.28 ・ 作成時間 約3時間45分(2026/11/26時点)</div><style>@media print{#cosmicVer{display:none!important}}</style></body>
+</html>

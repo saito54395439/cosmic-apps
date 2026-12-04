@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>宛名ラベル印刷(A-one 28171)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+<style>
+:root{
+  --ink:#1b1b1b; --sub:#555; --line:#c9c9c9; --bg:#f4f1ea; --card:#fff;
+  --main:#0b5cad; --mainDark:#084a8c; --sel:#fff4c2; --selLine:#e0a800; --red:#c0392b;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"BIZ UDPGothic","BIZ UDPゴシック","Meiryo","メイリオ",sans-serif;font-size:20px;line-height:1.5}
+header{background:var(--main);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:20px}
+header h1{margin:0;font-size:28px}
+header .sub{font-size:18px;opacity:.9}
+header .spacer{flex:1}
+button{font-family:inherit;cursor:pointer}
+.small-btn{background:#fff;color:var(--main);border:2px solid #fff;border-radius:10px;font-size:18px;padding:8px 14px;font-weight:700}
+.small-btn:hover{background:#e8f0fa}
+main{display:grid;grid-template-columns:var(--lw,1fr) 22px minmax(380px,1fr);gap:0;padding:20px 24px;align-items:start}
+.splitter{align-self:stretch;cursor:col-resize;display:flex;align-items:center;justify-content:center;touch-action:none;min-height:400px}
+.splitter span{width:10px;height:90px;border-radius:6px;background:#b8c4d2;box-shadow:inset 0 0 0 2px #fff}
+.splitter:hover span,.splitter.drag span{background:var(--main)}
+body.dragging{cursor:col-resize;user-select:none}
+.panel{background:var(--card);border-radius:16px;padding:18px 20px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.step{display:flex;align-items:center;gap:12px;margin:0 0 12px;font-size:24px;font-weight:700}
+.num{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;background:var(--main);color:#fff;font-size:24px;flex:none}
+.search{width:100%;font-size:24px;padding:12px 16px;border:3px solid var(--line);border-radius:12px;font-family:inherit}
+.search:focus{outline:none;border-color:var(--main)}
+.hint{color:var(--sub);font-size:18px;margin:8px 0}
+.list{margin-top:10px;max-height:calc(100vh - 290px);min-height:300px;overflow-y:auto;border-top:1px solid var(--line)}
+.item{display:flex;align-items:center;gap:16px;padding:14px 10px;border-bottom:1px solid var(--line);cursor:pointer;user-select:none}
+.item:hover{background:#f7f9fc}
+.item.on{background:var(--sel)}
+.box{width:40px;height:40px;border:3px solid #888;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;color:#fff;background:#fff}
+.item.on .box{background:var(--selLine);border-color:var(--selLine)}
+.box{min-width:40px;width:auto;padding:0 6px}
+.item.on .box{font-size:22px}
+.pos{display:flex;align-items:center;gap:4px;flex:none}
+.pos button{width:40px;height:44px;font-size:22px;border-radius:10px;border:2px solid var(--line);background:#fff;font-weight:700}
+.pos b{display:inline-flex;align-items:center;justify-content:center;min-width:56px;height:44px;border-radius:10px;background:var(--selLine);color:#fff;font-size:24px}
+.more{height:44px;padding:0 10px;border-radius:10px;border:2px solid var(--line);background:#fff;font-size:16px;flex:none}
+.mini > div{flex-direction:column;line-height:1.15;height:60px !important;font-size:14px;overflow:hidden;padding:2px;white-space:nowrap}
+.mini div b{font-size:20px}
+.mini div.fill{background:#fff4c2;border-color:var(--selLine)}
+.mini div.start{background:#dff0ff;border-color:var(--main);border-style:dashed;font-weight:700;color:var(--main)}
+.mini{width:300px}
+.lbl .no{position:absolute;right:1.5mm;top:1mm;font-size:9pt;color:#fff;background:#e0a800;border-radius:2mm;padding:0 1.5mm}
+.guide .lbl .no{display:none}
+.item .co{font-size:22px;font-weight:700}
+.item .ad{font-size:17px;color:var(--sub)}
+
+.grp{padding:10px 10px 6px;font-size:18px;font-weight:700;color:var(--main);background:#eef2fd;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2}
+.grp.other{color:var(--sub);background:#f3f4f7}
+.rank{display:inline-block;min-width:46px;text-align:center;background:linear-gradient(135deg,#f5b400,#e08a00);color:#fff;font-weight:700;border-radius:8px;padding:0 6px;margin-right:8px;font-size:16px}
+.item .btns2{margin-left:auto;display:flex;gap:8px;flex:none}
+.item .btns2 .edit{margin-left:0}
+.item .delbtn{font-size:16px;padding:6px 12px;border:2px solid #e3b4ae;background:#fff;border-radius:8px;color:var(--red)}
+.item .delbtn:hover{background:#fdeceb}
+#askMsg{font-size:22px;line-height:1.6;margin:6px 0 4px;white-space:pre-wrap}
+.often{display:inline-block;background:#e8f0fa;color:var(--main);font-weight:700;border-radius:6px;padding:0 8px;margin-right:8px;font-size:15px}
+.item .edit{margin-left:auto;flex:none;font-size:16px;padding:6px 12px;border:2px solid var(--line);background:#fff;border-radius:8px;color:var(--sub)}
+.item .edit:hover{border-color:var(--main);color:var(--main)}
+.empty{padding:30px 10px;color:var(--sub);text-align:center}
+.chosen{margin:0;padding:0;list-style:none;max-height:300px;overflow-y:auto}
+.chosen li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.chosen .name{flex:1;font-size:19px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cnt{display:flex;align-items:center;gap:6px}
+.cnt button{width:44px;height:44px;font-size:26px;border-radius:10px;border:2px solid var(--line);background:#fff;font-weight:700}
+.cnt span{min-width:56px;text-align:center;font-size:20px}
+.rm{height:44px;padding:0 12px;border-radius:10px;border:2px solid #e3b4ae;background:#fff;color:var(--red);font-size:17px}
+.mini{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:240px;padding:10px;background:#ddd;border-radius:6px;margin:6px 0}
+.mini div{height:44px;background:#fff;border:2px solid #aaa;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer}
+.mini div.used{background:#bbb;color:#777;border-color:#999}
+.mini div.start{background:var(--sel);border-color:var(--selLine);font-weight:700}
+.startrow{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.print-btn{width:100%;font-size:32px;font-weight:700;padding:22px;border:none;border-radius:16px;background:var(--main);color:#fff;margin-top:6px}
+.print-btn:hover{background:var(--mainDark)}
+.print-btn:disabled{background:#9aa9b8;cursor:not-allowed}
+.summary{font-size:20px;margin:8px 0 0;text-align:center}
+.clear-btn{font-size:17px;padding:6px 12px;border-radius:8px;border:2px solid var(--line);background:#fff;color:var(--sub)}
+.sec{margin-top:22px}
+/* preview */
+.pv-wrap{margin-top:12px}
+.pv-head{display:flex;align-items:center;gap:10px;font-size:18px;color:var(--sub)}
+.pv-head button{width:44px;height:40px;font-size:22px;border-radius:8px;border:2px solid var(--line);background:#fff}
+.pv-outer{overflow:hidden;margin-top:6px;border:1px solid #999;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+
+/* sheets (real size) */
+#sheets{transform-origin:0 0}
+.sheet{width:210mm;height:297mm;position:relative;overflow:hidden;background:#fff}
+.lbl{position:absolute;width:86.4mm;height:42.3mm;overflow:hidden;color:#000;
+  font-family:"BIZ UDPGothic","BIZ UDPゴシック","Meiryo","メイリオ",sans-serif}
+.screen .lbl{outline:1px dashed #9ab}
+.screen .lbl.blank{background:repeating-linear-gradient(45deg,#f2f2f2,#f2f2f2 6px,#fff 6px,#fff 12px)}
+.guide .lbl{outline:0.2mm solid #666}
+.f{position:absolute;white-space:nowrap;line-height:1.2}
+.f.zip{left:var(--x0);top:5.5mm;font-size:12pt}
+.f.addr{left:var(--x0);top:11mm;width:var(--wAddr);height:10.5mm;font-size:12pt;white-space:normal;word-break:break-all;line-height:1.25}
+.f.co{left:var(--x0);top:23mm;width:var(--wAll);height:8mm;line-height:8mm;font-size:14pt;text-align:center;overflow:hidden}
+.f.co .hon,.f.dept .hon{font-size:.86em;margin-left:.8em}
+.f.dept{left:var(--x0);top:32.5mm;width:var(--wAll);height:6mm;line-height:6mm;font-size:12pt;text-align:right;overflow:hidden;padding-right:4mm}
+
+/* dialog */
+.dlg-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:50}
+.dlg-bg.show{display:flex}
+.dlg{background:#fff;border-radius:16px;padding:24px 28px;width:min(720px,94vw);max-height:92vh;overflow:auto}
+.dlg h2{margin:0 0 14px;font-size:26px}
+.dlg label{display:block;font-weight:700;margin-top:12px}
+.dlg input,.dlg select{width:100%;font-size:22px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;font-family:inherit}
+.dlg .row2{display:grid;grid-template-columns:1fr 160px;gap:12px}
+.dlg .btns{display:flex;gap:12px;margin-top:22px;flex-wrap:wrap}
+.dlg .btns button{font-size:22px;padding:12px 22px;border-radius:12px;border:2px solid var(--line);background:#fff;font-weight:700}
+.dlg .btns .ok{background:var(--main);border-color:var(--main);color:#fff}
+.dlg .btns .del{border-color:#e3b4ae;color:var(--red);margin-left:auto}
+.dlg .num-in{display:flex;align-items:center;gap:10px;margin-top:6px}
+.dlg .num-in button{width:52px;height:48px;font-size:26px;border-radius:10px;border:2px solid var(--line);background:#fff}
+.dlg .num-in span{min-width:110px;text-align:center;font-size:22px}
+.note{font-size:17px;color:var(--sub);margin-top:6px}
+
+@media print{
+  @page{size:A4 portrait;margin:0}
+  body{background:#fff}
+  header,main>*:not(.printzone),.no-print,.dlg-bg{display:none !important}
+  main{display:block;padding:0}
+  .printzone,.printzone *{visibility:visible}
+  .pv-outer{border:none;box-shadow:none;width:auto !important;height:auto !important;overflow:visible;margin:0}
+  #sheets{transform:none !important}
+  .screen .lbl{outline:none}
+  .lbl .no{display:none !important}
+  .screen .lbl.blank{background:none}
+  .guide .lbl{outline:0.2mm solid #666 !important}
+  .panel{padding:0;box-shadow:none;border-radius:0}
+  .pv-wrap{margin:0}
+  .sheet{height:296.5mm;page-break-after:always;break-after:page}
+  .sheet:last-child{page-break-after:auto;break-after:auto}
+}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet"><style id="cosmic-suite-theme">
+:root:root{color-scheme:light}
+html body{font-family:"Noto Sans JP","Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:11px;height:11px}
+::-webkit-scrollbar-thumb{background:#cfd5e2;border-radius:10px;border:3px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:#aeb7cb;border:3px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-track{background:transparent}
+:root:root{--main:#2f5fd0;--mainDark:#2448a8;--bg:#f3f5f9;--line:#d3d9e5;--ink:#141a2a;--sub:#4a5470}
+body>header{background:#fff!important;color:var(--ink)!important;border-bottom:1px solid #e2e6ef;padding:14px 24px!important}
+body>header h1{font-size:23px!important}
+body>header .sub{color:var(--sub);opacity:1!important;font-size:16px!important}
+.small-btn{background:var(--main)!important;color:#fff!important;border:2px solid var(--main)!important;border-radius:12px!important}
+.small-btn:hover{background:var(--mainDark)!important}
+#btnSetting{background:#fff!important;color:var(--main)!important;border-color:#d3d9e5!important}
+#btnSetting:hover{border-color:var(--main)!important;background:#eef2fd!important}
+.panel{border:1px solid #e4e8f0;box-shadow:0 1px 2px rgba(20,26,42,.04),0 6px 24px rgba(20,26,42,.06)!important}
+.num{background:linear-gradient(135deg,#2f5fd0,#6c4fd8)!important}
+.print-btn{background:linear-gradient(135deg,#2f5fd0,#6c4fd8)!important;box-shadow:0 8px 22px rgba(47,95,208,.28)}
+.print-btn:disabled{background:#c9cfdc!important;box-shadow:none}
+.dlg{border-radius:20px!important}
+@media print{body>header{display:none!important}}
+</style></head>
+<body>
+<header>
+  <h1>宛名ラベル印刷</h1>
+  <div class="sub">エーワン 28171(A4・12面)</div>
+  <div class="spacer"></div>
+  <button class="small-btn" id="btnAdd">+ 宛先を追加</button>
+  <button class="small-btn" id="btnSetting">位置の調整</button>
+</header>
+
+<main>
+  <!-- 左:宛先を選ぶ -->
+  <section class="panel no-print">
+    <div class="step"><span class="num">1</span>宛先を選ぶ</div>
+    <input id="q" class="search" placeholder="会社名や住所の一部を入れて さがす" autocomplete="off">
+    <div class="hint">よく印刷する宛先ほど上に出ます(★の順位)。印刷したい会社を<b>押して</b>選びます(もう一度押すと取り消し)</div>
+    <div id="list" class="list"></div>
+  </section>
+
+  <div class="splitter no-print" id="splitter" title="左右に動かすと幅を変えられます(2回押すと元に戻ります)"><span></span></div>
+
+  <!-- 右:確認と印刷 -->
+  <section class="panel printzone">
+    <div class="no-print">
+      <div class="step" style="justify-content:space-between">
+        <span style="display:flex;align-items:center;gap:12px"><span class="num">2</span>選んだ宛先</span>
+        <button class="clear-btn" id="btnClear">すべて取り消し</button>
+      </div>
+      <ul id="chosen" class="chosen"></ul>
+      <div id="chosenEmpty" class="hint">まだ選ばれていません。左の一覧から押してください。</div>
+      <div class="hint">黄色の<b>番号が、用紙に貼る場所</b>です。「−」「+」で番号を変えられます。</div>
+
+      <div class="sec">
+        <div class="step" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:12px"><span class="num">3</span>用紙の場所と番号</span><button class="clear-btn" id="btnPack">番号をつめる</button></div>
+        <div class="startrow">
+          <div id="mini" class="mini"></div>
+          <div class="hint" style="flex:1;min-width:180px">左上が1番、その右が2番…と並びます。<br>使いかけの用紙のときは、<b>空いている最初の場所</b>を押してください。次に選ぶ会社がその番号になります(青い点線のところ)。</div>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="step"><span class="num">4</span>印刷する</div>
+        <button id="btnPrint" class="print-btn">🖨 印刷する</button>
+        <div id="summary" class="summary"></div>
+      </div>
+    </div>
+
+    <div class="pv-wrap">
+      <div class="pv-head no-print">
+        <span style="flex:1">印刷のみほん</span>
+        <button id="pvPrev">◀</button><span id="pvPage"></span><button id="pvNext">▶</button>
+      </div>
+      <div class="pv-outer" id="pvOuter"><div id="sheets" class="screen"></div></div>
+    </div>
+  </section>
+</main>
+
+<!-- 宛先の追加・修正 -->
+<div class="dlg-bg no-print" id="dlgEdit">
+  <div class="dlg">
+    <h2 id="editTitle">宛先を追加</h2>
+    <label>郵便番号</label>
+    <input id="eZip" placeholder="例:〒289-1126">
+    <label>住所</label>
+    <input id="eAddr" placeholder="例:千葉県八街市沖551">
+    <div class="row2">
+      <div><label>会社名</label><input id="eCo"></div>
+      <div><label>敬称</label><select id="eH1"><option>御中</option><option>様</option><option>殿</option><option value="">なし</option></select></div>
+    </div>
+    <div class="row2">
+      <div><label>部署・担当者(なければ空のまま)</label><input id="eDept" placeholder="例:営業部 山田太郎"></div>
+      <div><label>敬称</label><select id="eH2"><option value="">なし</option><option>様</option><option>御中</option><option>殿</option></select></div>
+    </div>
+    <div class="note">※担当者に「様」をつけるときは、会社の敬称を「なし」にするのが一般的です。</div>
+    <div class="btns">
+      <button class="ok" id="eSave">保存する</button>
+      <button id="eCancel">やめる</button>
+      <button class="del" id="eDel">この宛先を消す</button>
+    </div>
+  </div>
+</div>
+
+<!-- たずねる画面 -->
+<div class="dlg-bg no-print" id="dlgAsk" style="z-index:60">
+  <div class="dlg" style="width:min(560px,94vw)">
+    <h2 id="askTitle">確認</h2>
+    <div id="askMsg"></div>
+    <div class="btns">
+      <button class="ok" id="askOk">はい</button>
+      <button id="askNo">やめる</button>
+    </div>
+  </div>
+</div>
+
+<!-- 位置の調整 -->
+<div class="dlg-bg no-print" id="dlgSet">
+  <div class="dlg">
+    <h2>印刷位置の調整</h2>
+    <div class="note">印刷がラベルからずれるときだけ使います。一度合わせれば、あとは触らなくて大丈夫です。</div>
+    <label>上下のずれ(+で下へ、−で上へ)</label>
+    <div class="num-in"><button data-k="y" data-d="-0.5">−</button><span id="vy"></span><button data-k="y" data-d="0.5">+</button></div>
+    <label>左右のずれ(+で右へ、−で左へ)</label>
+    <div class="num-in"><button data-k="x" data-d="-0.5">−</button><span id="vx"></span><button data-k="x" data-d="0.5">+</button></div>
+    <label>文字の左はじの位置(ラベルの左はしから)</label>
+    <div class="num-in"><button data-k="x0" data-d="-1">−</button><span id="vx0"></span><button data-k="x0" data-d="1">+</button></div>
+    <div class="btns">
+      <button id="btnGuide">ためし印刷(ふつうの紙・枠線つき)</button>
+    </div>
+    <div class="note">ふつうのA4用紙に枠線つきで印刷し、ラベル用紙と重ねて光に透かすと、ずれが確認できます。</div>
+    <label style="margin-top:20px">住所録のバックアップ</label>
+    <div class="btns" style="margin-top:6px">
+      <button id="btnExport">住所録をファイルに保存</button>
+      <button id="btnImport">保存したファイルから戻す</button>
+      <input type="file" id="fileImport" accept=".json" style="display:none">
+    </div>
+    <div class="note">住所録はこのパソコンのブラウザに保存されます。別のパソコンへ移すときにも使えます。</div>
+    <div class="btns">
+      <button class="ok" id="sClose">閉じる</button>
+      <button id="sReset">初期値に戻す</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== 初期の住所録(Excel「基本データ」より) ===== */
+const INITIAL = [{"zip": "〒289-1693", "addr": "千葉県山武郡芝山町小池２７００－１", "co": "日本オーチス・エレベータ株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒267-0056", "addr": "千葉県千葉市緑区大野台2-5-1", "co": "株式会社イトーキ", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒286-0117", "addr": "千葉県成田市三里塚光ヶ丘1-428", "co": "パナソニック　ホームエレベーター株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒289-1126", "addr": "千葉県八街市沖５５１", "co": "株式会社インスメタル", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒285-0812", "addr": "千葉県佐倉市六崎１６１１", "co": "正幸産業株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒262-0003", "addr": "千葉県千葉市花見川区那谷町５３", "co": "有限会社チバテック", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒351-0001", "addr": "埼玉県朝霞市上内間木2", "co": "有限会社ステンレスアート共栄", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒272-0127", "addr": "千葉県市川市塩浜3-27-21", "co": "有限会社田中金属", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒290-0047", "addr": "千葉県市原市岩崎町西１－７", "co": "川平工業株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒230-0034", "addr": "神奈川県横浜市鶴見区寛政町24-22", "co": "有限会社タナカ", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒144-0045", "addr": "東京都大田区南六郷1-27-13", "co": "協和機器組線株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒289-0313", "addr": "千葉県香取市小見川459", "co": "株式会社鶴嶋製作所", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒289-1522", "addr": "千葉県山武市松尾町高富219", "co": "株式会社石崎製作所", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒456-0012", "addr": "愛知県名古屋市熱田区沢上2-9-26", "co": "吉河エレックス株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒335-0002", "addr": "埼玉県蕨市塚越２－１９－２１", "co": "司ゴム電材株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒438-0019", "addr": "静岡県盤田市明ヶ島原46-10", "co": "司ゴム電材株式会社　静岡事業所", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒260-0822", "addr": "千葉県中央区蘇我1-25-6", "co": "有限会社メイ・テック", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒264-0031", "addr": "千葉県千葉市若葉区愛生町9", "co": "有限会社齋藤興業", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒283-0033", "addr": "千葉県東金市宿220-1", "co": "株式会社レェヴァンス", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒369-0201", "addr": "埼玉県深谷市岡2200", "co": "日立化成株式会社　埼玉機器", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒289-1751", "addr": "千葉県山武市横芝光町長山台1-4", "co": "日本フォームサービス株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒289-1522", "addr": "千葉県山武市松尾町高富1693-1", "co": "株式会社井部製作所", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒283-0051", "addr": "千葉県東金市大沼田304", "co": "重松エンジニアリング株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒289-1113", "addr": "千葉県八街市八街へ214-31", "co": "株式会社鈴木製作所", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒314-0012", "addr": "茨城県鹿嶋市平井2270", "co": "関包スチール株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒116-0002", "addr": "東京都荒川区荒川５－１８－４", "co": "西山鋼業株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒101-0032", "addr": "東京都千代田区岩本町2-3-11", "co": "明治鋼業　株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒279-0025", "addr": "千葉県浦安市鉄鋼通り2-4-3", "co": "株式会社キヨシゲ", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒279-0025", "addr": "千葉県浦安市鉄鋼通り１－２－１１", "co": "株式会社京江シャーリング", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒133-0073", "addr": "東京都江戸川区鹿骨2-10-8", "co": "東栄金属有限会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒289-1721", "addr": "千葉県匝瑳郡光町谷中３００６－３", "co": "有限会社山小塗装", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒283-0044", "addr": "千葉県東金市小沼田１６２４－１５", "co": "三幸鍍金株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒272-0021", "addr": "千葉県市川市八幡1-23-3", "co": "有限会社技研アルマイト", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒185-0035", "addr": "東京都国分寺西町４－６－１８", "co": "株式会社小山", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒284-0004", "addr": "千葉県四街道市みのり町４－７", "co": "有限会社宮崎商会", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒263-0054", "addr": "千葉県千葉市稲毛区宮野木1755-92", "co": "有限会社シライ", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒194-0215", "addr": "東京都町田市小山ヶ丘3-7-11", "co": "株式会社ユーロテック", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒264-0021", "addr": "千葉県千葉市若葉区若松町2094-15", "co": "株式会社東和", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒264-0021", "addr": "千葉県千葉市若葉区若松町５３１－３５２", "co": "株式会社 池田商会", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒263-0001", "addr": "千葉県千葉市稲毛区長沼原町668", "co": "ウエルデングガス:サ-ビス株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒283-0063", "addr": "千葉県東金市堀上134－2", "co": "株式会社テイ・エイ・エフ", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒150-0043", "addr": "東京都渋谷区道玄坂1-22-10見真ビル7Ｆ", "co": "キャプティブファスナー株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒260-0041", "addr": "千葉県千葉市中央区東千葉3-15-32", "co": "株式会社　ア　マ　ダ", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒113-0034", "addr": "東京都文京区湯島2-2-2", "co": "スズデン株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒284-0035", "addr": "千葉県四街道市和田22-10", "co": "齋藤金物店", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒267-0055", "addr": "千葉県千葉市緑区越智町1701-82", "co": "飯島社会保険労務士事務所", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒286-0135", "addr": "千葉県成田市山之作191", "co": "株式会社石川自動車工業", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒283-0821", "addr": "千葉県東金市小野82-2", "co": "株式会社古清水商会", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒279-0025", "addr": "千葉県浦安市鉄鋼通り1-7-1", "co": "株式会社インスメタル", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒101-0047", "addr": "東京都千代田区内神田2-11-1", "co": "株式会社栃木屋", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒274-0067", "addr": "千葉県船橋市大穴南2-19-15", "co": "安食冶金工業株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒136-0074", "addr": "東京都江東区東砂1-4-2", "co": "株式会社明正鍍金工業所", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒259-1116", "addr": "神奈川県伊勢原市350", "co": "株式会社アマダアイリンクサービス", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒289-1115", "addr": "千葉県八街市八街ほ211", "co": "櫻井建設株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒289-1124", "addr": "千葉県八街市山田台宮ノ原868-2", "co": "産業振興株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒284-0027", "addr": "千葉県四街道市栗山1052-416", "co": "有限会社高木電工", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒284-0026", "addr": "千葉県四街道市つくし座3-11-11", "co": "有限会社羽賀軽金属", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒274-0053", "addr": "千葉県船橋市豊富町621-48", "co": "株式会社エムエスビー", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒379-2154", "addr": "群馬県前橋市天川大島町1214", "co": "株式会社アリギス", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒260-0024", "addr": "千葉県千葉市中央区中央港1-24-14", "co": "有限会社千葉わかば会計", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒340-0811", "addr": "埼玉県八潮市2-419", "co": "根津鋼材株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒300-4423", "addr": "茨城県桜川市真壁町塙世288", "co": "株式会社マ　カ　べ", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒319-0104", "addr": "茨城県小美玉市三筒207-1", "co": "岡田板金株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒456-0012", "addr": "名古屋市熱田区沢上2-9-26", "co": "吉河エレックス株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒289-0515", "addr": "千葉県旭市入野1092", "co": "株式会社サトルネス工機", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒418-0055", "addr": "静岡県富士宮根原字宝山380", "co": "朝霧カントリークラブ", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒285-0844", "addr": "千葉県佐倉市上志津原大和台285-3", "co": "有限会社シーアンドアールセパレーター", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒133-0061", "addr": "東京都江戸川区篠崎町7-1-14", "co": "株式会社テヅカ", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒327-0324", "addr": "栃木県佐野市山形町1268-2", "co": "株式会社オオサキテクニカ", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒265-0077", "addr": "千葉県千葉市若葉区御成台2-1-4-212", "co": "赤帽ななかさ急送", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒289-1104", "addr": "千葉県八街市文違301-4586", "co": "有限会社マックテクノ", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒289-1123", "addr": "千葉県八街市滝台606-1", "co": "株式会社田村製作所", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒259-1116", "addr": "神奈川県伊勢原市309-3-502", "co": "株式会社ケーブルソフトウェア", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒131-0043", "addr": "東京都墨田区立花6-16-13", "co": "有限会社矢部工業所", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒284-0012", "addr": "千葉県四街道市物井1790-1", "co": "株式会社新成工業", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒289-1125", "addr": "千葉県八街市上砂798-39", "co": "株式会社鈴木鉄工所", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒452-0838", "addr": "名古屋市西区長先町56", "co": "株式会社三神鈑金工業所", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒103-0023", "addr": "東京都中央区日本橋本町4-1-13-701プレシス日本橋三越前mimuro 株式会社アルファTＫＧ", "co": "株式会社アルファTKG", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒263-0002", "addr": "千葉県千葉市稲毛区山王町284-1", "co": "有限会社成田工業", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒283-0031", "addr": "千葉県東金市薄島127-4", "co": "株式会社三京製作所", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒418-0006", "addr": "静岡県富士宮市外神147", "co": "株式会社玉吉製作所", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒270-1501", "addr": "千葉県印旛郡栄町矢口神明2-3-1", "co": "株式会社河内金属", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒418-0007", "addr": "静岡県富士宮市外神東町38", "co": "株式会社ヤマイチ", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒452-0942", "addr": "愛知県清須市清洲4-10-1", "co": "株式会社鈴　重", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒391-0213", "addr": "長野県茅野市豊平640-4", "co": "株式会社ツ　カ　タ", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒194-0215", "addr": "東京都町田市小山ヶ丘3-10", "co": "株式会社マ　キ　ノ", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒289-2136", "addr": "千葉県匝瑳市時曽根150", "co": "小泉塗装工業株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒832-0811", "addr": "福岡県柳川市三橋町中山310", "co": "株式会社ヤスナガ", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒818-0013", "addr": "福岡県筑紫野市岡田3-10-9", "co": "株式会社三松", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒289-1734", "addr": "千葉県山武市横芝光町北清水6730", "co": "株式会社高橋マシニング", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒289-1321", "addr": "千葉県山武市富田ト1188", "co": "有限会社匠製作所", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒289-0115", "addr": "千葉県成田市地蔵原新田3-2", "co": "コスモテック株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒270-1338", "addr": "千葉県印西市松崎台2-8-2", "co": "株式会社新和", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒386-1106", "addr": "長野県上田市小泉346-1", "co": "有限会社吉見鈑金製作所", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒267-0061", "addr": "千葉県千葉市緑区土気町1692-110", "co": "株式会社エーテック", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒311-3116", "addr": "茨城県東茨城郡茨城町長岡3652", "co": "日本ゲージ株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒395-0152", "addr": "長野県飯田市育良町1-13-4", "co": "株式会社ウスイ", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒289-2605", "addr": "千葉県旭市琴田3073-9", "co": "有限会社宇野澤鉄工", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒289-2612", "addr": "千葉県海上町蛇園字横芝野5601-1", "co": "株式会社ヒラノ", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒360-0222", "addr": "埼玉県熊谷市葛和田1740", "co": "福田計器株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒379-2221", "addr": "群馬県伊勢崎市国定町2-1559-18", "co": "有限会社ヤストミ工業", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒262-0013", "addr": "千葉県千葉市花見川区犢橋町1638-1", "co": "阪和工材株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒537-0002", "addr": "大阪府大阪市東成区深江南2-20-16トミヤビル3Ｆ", "co": "イーコット株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒278-0016", "addr": "千葉県野田市二ツ塚124-3", "co": "信栄工業株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒297-0052", "addr": "千葉県茂原市上茂原126", "co": "株式会社内山電機製作所", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒372-0855", "addr": "群馬県伊勢崎市長沼町2202", "co": "島田工業株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒294-0051", "addr": "千葉県館山市正木1172-1", "co": "株式会社日進電機", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒410-0871", "addr": "静岡県沼田市西間門81-1", "co": "株式会社安田製作所", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒279-0025", "addr": "千葉県浦安市鉄鋼通り3-3-1", "co": "株式会社森　製作所", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒100-0004", "addr": "東京都千代田区大手町1-7-2", "co": "ソニー生命保険株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒270-1516", "addr": "千葉県印旛郡栄町安食2372", "co": "有限会社服部製作所", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒585-0041", "addr": "大阪府南河内郡千早赤阪村水分908-4", "co": "栄興化成工業株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒289-1143", "addr": "千葉県八街市八街い1-202", "co": "株式会社クボタ", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒811-2115", "addr": "福岡県糟屋郡須恵町大字佐谷1323-1", "co": "ナサエ工業株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒261-0002", "addr": "千葉県千葉市美浜区新港225-26", "co": "有限会社広栄工業", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒270-0227", "addr": "千葉県東葛飾郡関宿町親野井157-2", "co": "株式会社双葉電機製作所", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒283-0812", "addr": "千葉県東金市福俵875-4", "co": "有限会社岡　製作所", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒289-1115", "addr": "千葉県八街市八街ほ224 八街商工会議所１階", "co": "有限会社タック", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒272-0014", "addr": "千葉県市川市田尻1-5-17", "co": "株式会社たつみ", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒259-1196", "addr": "神奈川県伊勢原市石田200", "co": "マシニスト出版株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "", "addr": "東京都板橋区泉町5-13 木村ビル１階", "co": "株式会社ムラクシ", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒270-2222", "addr": "千葉県松戸市高塚新田563", "co": "セイコーインスツル株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒283-0826", "addr": "千葉県東金市丘山台2-7", "co": "タクボエンジニアリング株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒333-0842", "addr": "埼玉県川口市前川3-51-1", "co": "A C S 株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒222-0001", "addr": "神奈川県横浜市港北区樽町4-5-46", "co": "株式会社東陽", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒285-0003", "addr": "千葉県佐倉市飯野865番地", "co": "株式会社福島精工", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒289-1537", "addr": "千葉県山武市松尾町借毛本郷625-1 松尾工業団地内", "co": "日本ドライケミカル株式会社", "h1": "御中", "dept": "", "h2": ""}, {"zip": "〒130-0022", "addr": "東京都墨田区江東橋1-2-6", "co": "株式会社上田金庫", "h1": "御中", "dept": "", "h2": ""}];
+
+/* ===== ラベル用紙 A-one 28171:A4 2列×6段 86.4×42.3mm ===== */
+const SHEET = {cols:2, rows:6, w:86.4, h:42.3, left:18.6, top:21.6};
+const PER = SHEET.cols*SHEET.rows;
+const KEY_BOOK='aone28171_book_v1', KEY_SET='aone28171_set_v1', KEY_USE='aone28171_use_v1';
+const DEF_SET = {x:0, y:0, x0:12};
+const KEY_LW='aone28171_lw_v1';
+
+function load(k,def){try{const v=localStorage.getItem(k);return v?JSON.parse(v):def}catch(e){return def}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+
+let book = load(KEY_BOOK,null);
+if(!book){ book = INITIAL.map((r,i)=>({id:'a'+(i+1),...r})); save(KEY_BOOK,book); }
+let set = Object.assign({},DEF_SET,load(KEY_SET,{}));
+let use = load(KEY_USE,{});   // {id:{n:印刷回数, t:最後に使った時刻}}
+let chosen = [];      // [{id, pos}]  pos = 印刷する番号(用紙の場所)
+let start = 1;        // 次に選ぶ会社に付ける最初の番号
+let guide = false;
+let pvIndex = 0;
+
+const $ = s=>document.querySelector(s);
+const esc = s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm = s=>String(s||'').normalize('NFKC').replace(/\s/g,'').toLowerCase();
+function freePos(){ const used=new Set(chosen.map(c=>c.pos)); let p=start; while(used.has(p)) p++; return p; }
+function addChosen(id){ const pos=freePos(); chosen.push({id,pos}); start=pos+1; if(start>99) start=99; }
+function movePos(c,np){
+  if(np<1||np>99) return;
+  const other=chosen.find(x=>x!==c && x.pos===np);
+  if(other) other.pos=c.pos;
+  c.pos=np;
+}
+
+/* ---------- 一覧 ---------- */
+function renderList(){
+  const q = norm($('#q').value);
+  const ids = new Set(chosen.map(c=>c.id));
+  const nums = {}; chosen.slice().sort((a,b)=>a.pos-b.pos).forEach(c=>{(nums[c.id]=nums[c.id]||[]).push(c.pos)});
+  const order = new Map(book.map((r,i)=>[r.id,i]));
+  const rows = book.filter(r=>!q || norm(r.co+r.addr+r.zip+r.dept).includes(q))
+    .sort((a,b)=>{ const ua=use[a.id]||{n:0,t:0}, ub=use[b.id]||{n:0,t:0};
+      return (ub.n-ua.n) || (ub.t-ua.t) || (order.get(a.id)-order.get(b.id)); });
+  const rowHTML=(r,rank)=>`
+    <div class="item ${ids.has(r.id)?'on':''}" data-id="${r.id}">
+      <div class="box">${ids.has(r.id)?nums[r.id].join(','):''}</div>
+      <div style="min-width:0">
+        <div class="co">${rank?`<span class="rank">${rank}位</span>`:''}${esc(r.co)}${r.dept?' <span style="font-weight:400;font-size:18px">'+esc(r.dept)+'</span>':''}</div>
+        <div class="ad">${use[r.id]?'<span class="often">印刷 '+use[r.id].n+'回</span>':''}${esc(r.zip)} ${esc(r.addr)}</div>
+      </div>
+      <div class="btns2"><button class="edit" data-edit="${r.id}">修正</button><button class="delbtn" data-del="${r.id}">削除</button></div>
+    </div>`;
+  if(!rows.length){ $('#list').innerHTML='<div class="empty">見つかりません。<br>文字を少し減らしてみてください。</div>'; return; }
+  // 印刷した回数の多い順に順位をつける(検索していても順位は全体での順位)
+  const ranked = book.filter(r=>use[r.id]&&use[r.id].n>0).sort((a,b)=>(use[b.id].n-use[a.id].n)||(use[b.id].t-use[a.id].t));
+  const rankOf = new Map(ranked.map((r,i)=>[r.id,i+1]));
+  const top = rows.filter(r=>rankOf.has(r.id)), rest = rows.filter(r=>!rankOf.has(r.id));
+  let h='';
+  if(top.length) h+='<div class="grp">★ よく印刷する宛先(多い順)</div>'+top.map(r=>rowHTML(r,rankOf.get(r.id))).join('');
+  if(rest.length) h+=(top.length?'<div class="grp other">そのほかの宛先</div>':'')+rest.map(r=>rowHTML(r,0)).join('');
+  $('#list').innerHTML=h;
+}
+$('#list').addEventListener('click',e=>{
+  const ed = e.target.closest('[data-edit]');
+  if(ed){ e.stopPropagation(); openEdit(ed.dataset.edit); return; }
+  const dl = e.target.closest('[data-del]');
+  if(dl){ e.stopPropagation(); deleteAddr(dl.dataset.del); return; }
+  const it = e.target.closest('.item'); if(!it) return;
+  const id = it.dataset.id;
+  if(chosen.some(c=>c.id===id)) chosen = chosen.filter(c=>c.id!==id); else addChosen(id);
+  refresh();
+});
+$('#q').addEventListener('input',renderList);
+
+/* ---------- 選んだ宛先 ---------- */
+function renderChosen(){
+  const byId = Object.fromEntries(book.map(r=>[r.id,r]));
+  chosen = chosen.filter(c=>byId[c.id]);
+  chosen.sort((a,b)=>a.pos-b.pos);
+  $('#chosen').innerHTML = chosen.map((c,i)=>`
+    <li><span class="pos"><button data-m="${i}">−</button><b>${c.pos}</b><button data-p="${i}">+</button></span>
+      <span class="name">${esc(byId[c.id].co)}</span>
+      <button class="more" data-a="${i}">もう1枚</button>
+      <button class="rm" data-r="${i}">外す</button></li>`).join('');
+  $('#chosenEmpty').style.display = chosen.length?'none':'block';
+}
+$('#chosen').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.m!==undefined){const c=chosen[+b.dataset.m]; movePos(c,c.pos-1);}
+  if(b.dataset.p!==undefined){const c=chosen[+b.dataset.p]; movePos(c,c.pos+1);}
+  if(b.dataset.a!==undefined){addChosen(chosen[+b.dataset.a].id);}
+  if(b.dataset.r!==undefined){chosen.splice(+b.dataset.r,1);}
+  refresh();
+});
+$('#btnClear').onclick=()=>{chosen=[];start=1;refresh();};
+$('#btnPack').onclick=()=>{chosen.sort((a,b)=>a.pos-b.pos).forEach((c,i)=>c.pos=i+1); start=chosen.length+1; pvIndex=0; refresh();};
+
+/* ---------- 貼りはじめ位置 ---------- */
+function renderMini(){
+  const byId = Object.fromEntries(book.map(r=>[r.id,r]));
+  const at = {}; chosen.forEach(c=>at[c.pos]=byId[c.id]);
+  const base = pvIndex*PER;
+  let h='';
+  for(let k=1;k<=PER;k++){
+    const n=base+k, r=at[n];
+    if(r) h+=`<div class="fill"><b>${n}</b>${esc(r.co.replace(/株式会社|有限会社|\s/g,'').slice(0,7))}</div>`;
+    else if(n===freePos()) h+=`<div class="start" data-s="${n}"><b>${n}</b>次はここ</div>`;
+    else h+=`<div data-s="${n}"><b>${n}</b></div>`;
+  }
+  $('#mini').innerHTML=h;
+}
+$('#mini').addEventListener('click',e=>{const d=e.target.closest('[data-s]'); if(!d)return; start=+d.dataset.s; refresh();});
+
+/* ---------- ラベル面づけ ---------- */
+function buildLabels(){
+  const byId = Object.fromEntries(book.map(r=>[r.id,r]));
+  const max = chosen.reduce((m,c)=>Math.max(m,c.pos),0);
+  const arr = new Array(max).fill(null);
+  chosen.forEach(c=>{ arr[c.pos-1]=byId[c.id]; });
+  return arr;
+}
+function labelHTML(r){
+  if(!r) return '';
+  return `<div class="f zip">${esc(r.zip)}</div>
+    <div class="f addr">${esc(r.addr)}</div>
+    <div class="f co">${esc(r.co)}${r.h1?`<span class="hon">${esc(r.h1)}</span>`:''}</div>
+    ${(r.dept||r.h2)?`<div class="f dept">${esc(r.dept)}${r.h2?`<span class="hon">${esc(r.h2)}</span>`:''}</div>`:''}`;
+}
+function renderSheets(forGuide){
+  const labels = buildLabels();
+  const pages = Math.max(1,Math.ceil(labels.length/PER));
+  const wrap = $('#sheets');
+  wrap.className = forGuide ? 'guide' : 'screen';
+  const x0=set.x0, wLbl=SHEET.w;
+  wrap.style.setProperty('--x0', x0+'mm');
+  wrap.style.setProperty('--wAddr', (wLbl-x0-5)+'mm');
+  wrap.style.setProperty('--wAll', (wLbl-x0-4)+'mm');
+  let h='';
+  for(let p=0;p<pages;p++){
+    h+='<div class="sheet">';
+    for(let k=0;k<PER;k++){
+      const idx=p*PER+k, r=labels[idx];
+      const col=k%SHEET.cols, row=Math.floor(k/SHEET.cols);
+      const left=SHEET.left+col*SHEET.w+set.x, top=SHEET.top+row*SHEET.h+set.y;
+      h+=`<div class="lbl ${r?'':'blank'}" style="left:${left}mm;top:${top}mm">${r?`<span class="no">${idx+1}</span>`:''}${labelHTML(r)}</div>`;
+    }
+    h+='</div>';
+  }
+  wrap.innerHTML=h;
+  fitText(wrap);
+  return {pages, count:labels.filter(Boolean).length};
+}
+/* はみ出す文字は自動で小さくする(Excelの「縮小して全体を表示」と同じ) */
+function fitText(root){
+  root.querySelectorAll('.f').forEach(el=>{
+    let size=parseFloat(getComputedStyle(el).fontSize);
+    const min=6;
+    if(el.classList.contains('addr')){
+      // 1行で入らなければ2行、それでもだめなら縮小
+      el.style.whiteSpace='nowrap';
+      const base=size; let g=0;
+      while(el.scrollWidth>el.clientWidth+0.5 && size>base*0.84 && g++<20){ size-=0.5; el.style.fontSize=size+'px'; }
+      if(el.scrollWidth<=el.clientWidth+0.5) return;
+      size=base; el.style.fontSize=size+'px';
+      el.style.whiteSpace='normal';
+      let guard=0;
+      while((el.scrollHeight>el.clientHeight+0.5) && size>min && guard++<60){ size-=0.5; el.style.fontSize=size+'px'; }
+      return;
+    }
+    if(el.classList.contains('co') && el.scrollWidth>el.clientWidth*1.2){
+      // 長い会社名はラベルの幅いっぱいまで広げる
+      el.style.left='4mm'; el.style.width=(SHEET.w-8)+'mm';
+    }
+    let guard=0;
+    while(el.scrollWidth>el.clientWidth+0.5 && size>min && guard++<60){ size-=0.5; el.style.fontSize=size+'px'; }
+  });
+}
+
+/* ---------- 見本の表示 ---------- */
+function layoutPreview(pages){
+  const outer=$('#pvOuter');
+  const avail = outer.parentElement.clientWidth;
+  const sheetPx = 210*96/25.4, sheetH = 297*96/25.4;
+  const sc = Math.min(1, avail/sheetPx);
+  if(pvIndex>=pages) pvIndex=pages-1;
+  if(pvIndex<0) pvIndex=0;
+  outer.style.width = sheetPx*sc+'px';
+  outer.style.height = sheetH*sc+'px';
+  $('#sheets').style.transform = `scale(${sc}) translateY(${-pvIndex*sheetH}px)`;
+  $('#pvPage').textContent = `${pvIndex+1} / ${pages} 枚目`;
+  $('#pvPrev').style.visibility = pages>1?'visible':'hidden';
+  $('#pvNext').style.visibility = pages>1?'visible':'hidden';
+}
+$('#pvPrev').onclick=()=>{pvIndex--;refresh();};
+$('#pvNext').onclick=()=>{pvIndex++;refresh();};
+
+function refresh(){
+  renderChosen(); renderList();
+  const {pages,count}=renderSheets(false);
+  layoutPreview(pages);
+  renderMini();
+  $('#btnPrint').disabled = count===0;
+  $('#summary').innerHTML = count ? `ラベル <b>${count}枚</b> / 用紙 <b>${pages}枚</b> を使います` : '宛先を選ぶと印刷できます';
+}
+window.addEventListener('resize',refresh);
+
+/* ---------- 印刷 ---------- */
+function doPrint(forGuide){
+  const {pages}=renderSheets(forGuide);
+  $('#sheets').style.transform='none';
+  setTimeout(()=>{
+    window.print();
+    setTimeout(()=>{ refresh(); },300);
+  },100);
+}
+$('#btnPrint').onclick=()=>{
+  if(!chosen.length) return;
+  const now=Date.now();
+  new Set(chosen.map(c=>c.id)).forEach(id=>{ const u=use[id]||{n:0,t:0}; u.n++; u.t=now; use[id]=u; });
+  save(KEY_USE,use);
+  doPrint(false);
+};
+window.addEventListener('afterprint',()=>refresh());
+
+/* ---------- たずねる画面(ブラウザの確認画面の代わり) ---------- */
+function ask(msg,{title='確認',ok='はい',no='やめる',danger=false}={}){
+  return new Promise(res=>{
+    $('#askTitle').textContent=title; $('#askMsg').textContent=msg;
+    const okb=$('#askOk'), nob=$('#askNo');
+    okb.textContent=ok; nob.textContent=no; nob.style.display=no?'inline-block':'none';
+    okb.style.background=danger?'#c0392b':''; okb.style.borderColor=danger?'#c0392b':'';
+    $('#dlgAsk').classList.add('show');
+    const done=v=>{ $('#dlgAsk').classList.remove('show'); okb.onclick=nob.onclick=null; res(v); };
+    okb.onclick=()=>done(true); nob.onclick=()=>done(false);
+  });
+}
+const info=(msg,title='お知らせ')=>ask(msg,{title,ok:'OK',no:''});
+async function deleteAddr(id){
+  const r=book.find(x=>x.id===id); if(!r) return false;
+  const ok=await ask(`「${r.co}${r.dept?' '+r.dept:''}」を住所録から削除します。\n削除すると元に戻せません。よろしいですか?`,{title:'宛先の削除',ok:'削除する',danger:true});
+  if(!ok) return false;
+  book=book.filter(x=>x.id!==id); save(KEY_BOOK,book);
+  chosen=chosen.filter(c=>c.id!==id);
+  delete use[id]; save(KEY_USE,use);
+  refresh();
+  return true;
+}
+
+/* ---------- 宛先の追加・修正 ---------- */
+let editId=null;
+function openEdit(id){
+  editId=id||null;
+  const r = id ? book.find(x=>x.id===id) : {zip:'〒',addr:'',co:'',h1:'御中',dept:'',h2:''};
+  $('#editTitle').textContent = id?'宛先を修正':'宛先を追加';
+  $('#eZip').value=r.zip; $('#eAddr').value=r.addr; $('#eCo').value=r.co;
+  $('#eH1').value=r.h1; $('#eDept').value=r.dept; $('#eH2').value=r.h2;
+  $('#eDel').style.display = id?'inline-block':'none';
+  $('#dlgEdit').classList.add('show');
+  $('#eCo').focus();
+}
+$('#btnAdd').onclick=()=>openEdit(null);
+$('#eCancel').onclick=()=>$('#dlgEdit').classList.remove('show');
+$('#eSave').onclick=()=>{
+  let zip=$('#eZip').value.trim();
+  if(zip && !zip.startsWith('〒')) zip='〒'+zip;
+  if(zip==='〒') zip='';
+  const r={zip, addr:$('#eAddr').value.trim(), co:$('#eCo').value.trim(), h1:$('#eH1').value, dept:$('#eDept').value.trim(), h2:$('#eH2').value};
+  if(!r.co && !r.dept){ info('会社名を入れてください'); return; }
+  if(editId){ Object.assign(book.find(x=>x.id===editId),r); }
+  else { const id='u'+Date.now(); book.unshift({id,...r}); addChosen(id); }
+  save(KEY_BOOK,book);
+  $('#dlgEdit').classList.remove('show');
+  refresh();
+};
+$('#eDel').onclick=async()=>{
+  if(await deleteAddr(editId)) $('#dlgEdit').classList.remove('show');
+};
+
+/* ---------- 位置の調整 ---------- */
+function renderSet(){
+  const f=v=>(v>0?'+':'')+v.toFixed(1)+' mm';
+  $('#vy').textContent=f(set.y); $('#vx').textContent=f(set.x); $('#vx0').textContent=set.x0.toFixed(0)+' mm';
+}
+$('#btnSetting').onclick=()=>{renderSet();$('#dlgSet').classList.add('show');};
+$('#sClose').onclick=()=>{$('#dlgSet').classList.remove('show');refresh();};
+$('#sReset').onclick=()=>{set=Object.assign({},DEF_SET);save(KEY_SET,set);renderSet();refresh();};
+$('#dlgSet').addEventListener('click',e=>{
+  const b=e.target.closest('[data-k]'); if(!b)return;
+  const k=b.dataset.k; set[k]=Math.round((set[k]+parseFloat(b.dataset.d))*10)/10;
+  if(k==='x0') set[k]=Math.max(3,Math.min(30,set[k]));
+  else set[k]=Math.max(-15,Math.min(15,set[k]));
+  save(KEY_SET,set); renderSet(); refresh();
+});
+$('#btnGuide').onclick=()=>{
+  $('#dlgSet').classList.remove('show');
+  if(!chosen.length){ // 見本の宛先で枠線つき印刷
+    const keep=chosen; chosen=book.slice(0,PER).map((r,i)=>({id:r.id,pos:i+1}));
+    doPrint(true);
+    setTimeout(()=>{chosen=keep;refresh();},800);
+  } else doPrint(true);
+};
+$('#btnExport').onclick=()=>{
+  const blob=new Blob([JSON.stringify(book,null,1)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  const d=new Date(); a.download=`住所録バックアップ_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.json`;
+  a.click();
+};
+$('#btnImport').onclick=()=>$('#fileImport').click();
+$('#fileImport').onchange=async e=>{
+  const f=e.target.files[0]; if(!f)return;
+  try{
+    const data=JSON.parse(await f.text());
+    if(!Array.isArray(data)) throw 0;
+    if(!(await ask(`${data.length}件の住所録に置きかえます。よろしいですか?`))) return;
+    book=data.map((r,i)=>({id:r.id||('i'+i),zip:r.zip||'',addr:r.addr||'',co:r.co||'',h1:r.h1??'御中',dept:r.dept||'',h2:r.h2||''}));
+    save(KEY_BOOK,book); chosen=[]; start=1; refresh(); info('住所録を戻しました');
+  }catch(err){ info('このファイルは読み込めませんでした'); }
+  e.target.value='';
+};
+
+/* ---------- 左右の幅の調整 ---------- */
+(function(){
+  const sp=$('#splitter'), main=document.querySelector('main');
+  const apply=w=>{ if(w) main.style.setProperty('--lw', w+'px'); else main.style.removeProperty('--lw'); };
+  apply(load(KEY_LW,0));
+  let dragging=false, raf=0;
+  sp.addEventListener('pointerdown',e=>{ dragging=true; sp.setPointerCapture(e.pointerId); sp.classList.add('drag'); document.body.classList.add('dragging'); });
+  sp.addEventListener('pointermove',e=>{
+    if(!dragging) return;
+    const r=main.getBoundingClientRect(), pad=24;
+    const min=360, max=r.width-pad*2-22-380;
+    const w=Math.max(min,Math.min(max,e.clientX-r.left-pad));
+    apply(Math.round(w));
+    if(!raf) raf=requestAnimationFrame(()=>{raf=0; refresh();});
+  });
+  const end=()=>{ if(!dragging) return; dragging=false; sp.classList.remove('drag'); document.body.classList.remove('dragging');
+    const v=parseInt(main.style.getPropertyValue('--lw'))||0; save(KEY_LW,v); refresh(); };
+  sp.addEventListener('pointerup',end); sp.addEventListener('pointercancel',end);
+  sp.addEventListener('dblclick',()=>{ apply(0); save(KEY_LW,0); refresh(); });
+})();
+
+refresh();
+if(document.fonts) document.fonts.ready.then(refresh);
+</script>
+<div id="cosmicVer" title="作成時間はチャットのやりとり回数からの目安です(受注出荷アプリの実際の記録をもとに、1往復 約6分で計算)" style="position:fixed;left:8px;bottom:6px;z-index:2147483000;font:11px/1.5 'Noto Sans JP','Meiryo',sans-serif;color:#334155;background:rgba(255,255,255,.92);border:1px solid #d5dbe2;border-radius:999px;padding:1px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);user-select:none">Ver.1.6 ・ 作成時間 約44分(2026/11/23時点)</div><style>@media print{#cosmicVer{display:none!important}}</style></body>
+</html>

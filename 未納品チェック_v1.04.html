@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>未納品チェック</title>
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMwRTFBM0EiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5LjYsOS42KSBzY2FsZSguNykiPjxjaXJjbGUgY3g9IjExIiBjeT0iMTEiIHI9IjMuNiIgZmlsbD0iI0ZGRiIvPjxjaXJjbGUgY3g9IjMyIiBjeT0iMTEiIHI9IjQuNiIgZmlsbD0iI0ZGRiIvPjxjaXJjbGUgY3g9IjUzIiBjeT0iMTEiIHI9IjUuNiIgZmlsbD0iI0ZGRiIvPjxjaXJjbGUgY3g9IjUzIiBjeT0iMzIiIHI9IjYuNiIgZmlsbD0iIzhGQjBGRiIvPjxjaXJjbGUgY3g9IjUzIiBjeT0iNTMiIHI9IjcuNiIgZmlsbD0iIzhGQjBGRiIvPjxjaXJjbGUgY3g9IjMyIiBjeT0iNTMiIHI9IjguNCIgZmlsbD0iIzhGQjBGRiIvPjxjaXJjbGUgY3g9IjExIiBjeT0iNTMiIHI9IjMiIGZpbGw9IiNGRkYiLz48Y2lyY2xlIGN4PSIxMSIgY3k9IjMyIiByPSIzLjMiIGZpbGw9IiNGRkYiLz48Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSI4LjQiIGZpbGw9IiNGRjhBM0QiLz48L2c+PC9zdmc+">
+<style>
+:root{
+  --navy:#0E1A3A; --navy2:#1e4fd8; --gold:#2f6bff; --gold-l:#eaf1ff;
+  --bg:#f3f6fc; --card:#FFFFFF; --line:#e2e8f3; --text:#1b2440; --sub:#55607a;
+  --red:#d6283c; --red-l:#fff0f2; --ok:#13875a; --ok-l:#e8f7ef; --warn:#c26a12; --warn-l:#fff4e6;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 500px at 100% -10%,#e6eeff 0,transparent 60%),radial-gradient(900px 400px at -10% 110%,#eef3ff 0,transparent 60%),var(--bg);color:var(--text);
+  font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;font-size:15px}
+button,input,select{font-family:inherit}
+header{display:flex;align-items:center;gap:14px;padding:16px 28px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+header svg{width:44px;height:44px;filter:drop-shadow(0 4px 10px rgba(14,26,58,.25))}
+header h1{margin:0;font-size:21px;font-weight:700;letter-spacing:.04em}
+header h1 small{display:block;font-size:11px;color:#8a93a8;letter-spacing:.14em}
+header .ver{margin-left:auto;font-size:12px;color:var(--sub);text-align:right;line-height:1.6}
+header .ver b{color:var(--text)} header .ver .wip{color:var(--red);font-weight:700;margin-left:6px}
+main{max-width:1200px;margin:0 auto;padding:20px 24px 60px}
+.lead{color:var(--sub);margin:4px 0 18px;line-height:1.7}
+.drops{display:grid;grid-template-columns:1fr;gap:12px}
+.drop{background:var(--card);border:2px dashed var(--line);border-radius:14px;padding:14px 18px;
+  cursor:pointer;transition:.15s}
+.drop:hover,.drop.over{border-color:var(--gold);background:#f8faff}
+.drop.done{border-style:solid;border-color:var(--ok)}
+.drop h2{margin:0 0 6px;font-size:17px;color:var(--navy)}
+.drop h2 span{display:inline-block;background:var(--navy);color:#fff;border-radius:50%;
+  width:26px;height:26px;text-align:center;line-height:26px;font-size:14px;margin-right:8px}
+.drop p{margin:4px 0;color:var(--sub);font-size:13px;line-height:1.6}
+.drop .file{margin-top:8px;font-weight:bold;color:var(--ok);word-break:break-all}
+.drop .err{margin-top:8px;font-weight:bold;color:var(--red)}
+.bar{display:flex;gap:10px;margin:18px 0;flex-wrap:wrap;align-items:center}
+.btn{border:none;border-radius:10px;padding:11px 20px;font-size:15px;cursor:pointer;
+  background:var(--navy);color:#fff;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.btn:hover{background:var(--navy2)}
+.btn.gold{background:linear-gradient(135deg,#2f6bff,#1e4fd8);color:#fff;font-weight:bold;box-shadow:0 6px 16px rgba(47,107,255,.3)}
+.btn.gold:hover{filter:brightness(1.07)}
+.btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
+.btn:disabled{opacity:.4;cursor:default}
+.cards{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px}
+.cardx{background:var(--card);border-radius:12px;padding:14px 16px;border:1px solid var(--line);cursor:pointer}
+.cardx .n{font-size:30px;font-weight:bold}
+.cardx .t{font-size:13px;color:var(--sub)}
+.cardx.ok .n{color:var(--ok)} .cardx.ng .n{color:var(--red)} .cardx.wn .n{color:var(--warn)}
+.cardx.sel{outline:3px solid var(--gold)}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden;
+  border:1px solid var(--line)}
+th{background:var(--navy);color:#fff;font-weight:normal;padding:10px;text-align:left;font-size:14px}
+td{padding:9px 10px;border-top:1px solid var(--line);vertical-align:top}
+td.key{font-size:20px;font-weight:bold;letter-spacing:.05em;color:var(--navy)}
+td.num{text-align:center}
+.tag{display:inline-block;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:bold}
+.tag.ok{background:var(--ok-l);color:var(--ok)}
+.tag.ng{background:var(--red-l);color:var(--red)}
+.tag.wn{background:var(--warn-l);color:var(--warn)}
+tr.ng td{background:#FFF8F8}
+.red{color:var(--red);font-weight:bold}
+.detail{font-size:13px;line-height:1.7}
+.detail .side{color:var(--sub);font-size:12px}
+.toggle{background:none;border:none;color:var(--navy2);cursor:pointer;text-decoration:underline;font-size:13px;padding:0}
+.sub{display:none;margin-top:6px}
+.sub.open{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sub .box{background:#FAF8F2;border-radius:8px;padding:8px 10px}
+.okbtn{border:2px solid var(--line);background:#fff;border-radius:10px;padding:8px 0;width:78px;
+  font-size:15px;font-weight:bold;color:var(--sub);cursor:pointer}
+.okbtn:hover{border-color:var(--ok)}
+.okbtn.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.oktime{font-size:11px;color:var(--sub);margin-top:3px}
+tr.done td{background:#F1F8F4!important}
+.progress{margin:0 0 10px;font-size:14px;color:var(--navy)}
+.progress b{font-size:18px}
+table.two td{padding:7px 10px}
+table.two tr.up td{border-top:2px solid #c9d4ea}
+table.two tr.down td{border-top:1px dashed var(--line)}
+table.two tr.down td.lbl{background:#EEF1F8}
+table.two td.lbl{font-size:12px;font-weight:bold;color:var(--navy);background:#fff7ec;text-align:center;line-height:1.4}
+table.two td.lbl span{font-weight:normal;font-size:11px;color:var(--sub)}
+table.two td.key{font-size:16px}
+tr.lothead td{background:var(--gold-l)!important;color:var(--navy);font-weight:bold;letter-spacing:.06em;border-top:2px solid var(--gold)}
+td.red{color:var(--red);font-weight:bold;background:#FFF0F0!important}
+.empty{padding:30px;text-align:center;color:var(--sub);background:var(--card);border-radius:12px;border:1px solid var(--line)}
+@media print{
+  header{background:#fff;color:#000;border-bottom:2px solid #000}
+  header .ver{color:#000}
+  .drops,.bar,.lead,.toggle{display:none!important}
+  .sub{display:grid!important;grid-template-columns:1fr 1fr}
+  th{background:#ddd;color:#000}
+  body{background:#fff}
+  .cardx{border:1px solid #999}
+}
+</style>
+</head>
+<body>
+<header>
+  <svg viewBox="0 0 64 64" role="img" aria-label="COSMIC"><rect width="64" height="64" rx="14" fill="#0E1A3A"/><g transform="translate(9.6,9.6) scale(.7)"><circle cx="11" cy="11" r="3.6" fill="#FFFFFF"/><circle cx="32" cy="11" r="4.6" fill="#FFFFFF"/><circle cx="53" cy="11" r="5.6" fill="#FFFFFF"/><circle cx="53" cy="32" r="6.6" fill="#8FB0FF"/><circle cx="53" cy="53" r="7.6" fill="#8FB0FF"/><circle cx="32" cy="53" r="8.4" fill="#8FB0FF"/><circle cx="11" cy="53" r="3.0" fill="#FFFFFF"/><circle cx="11" cy="32" r="3.3" fill="#FFFFFF"/><circle cx="32" cy="32" r="8.4" fill="#FF8A3D"/></g></svg>
+  <h1>未納品チェック<small>COSMIC</small></h1>
+  <div class="ver"><b>v1.04</b><br>開発時間 約1時間</div>
+</header>
+<main>
+  <p class="lead">コクヨの「未納品一覧」の黄色の列(ロットSEQ1)と、受注台帳CSVの「受注備考2」の<b>下5桁</b>で組を作り、<b>上段=未納品一覧/下段=受注台帳</b>で1行ずつ照らし合わせます(SEQ・数量・納期も比べます)。<br>
+  2つのファイルを入れて「照らし合わせる」を押してください。</p>
+
+  <div class="drops">
+    <div class="drop" id="dropA">
+      <h2><span>上</span>上段:未納品一覧(Excel)</h2>
+      <p>FAXのPDFを「PDF→Excel 変換」で変換したExcel(.xlsx)。CSVでも大丈夫です。</p>
+      <p>ここをクリック、またはファイルをドラッグ</p>
+      <div id="infoA"></div>
+      <input type="file" id="fileA" accept=".xlsx,.csv" hidden>
+    </div>
+    <div class="drop" id="dropB">
+      <h2><span>下</span>下段:受注台帳(CSV)</h2>
+      <p>受注・出荷MODULE+M から出した受注台帳のCSV。</p>
+      <p>ここをクリック、またはファイルをドラッグ</p>
+      <div id="infoB"></div>
+      <input type="file" id="fileB" accept=".csv,.xlsx" hidden>
+    </div>
+  </div>
+
+  <div class="bar">
+    <button class="btn gold" id="runBtn" disabled>照らし合わせる</button>
+    <button class="btn ghost" id="saveBtn" disabled>結果をExcel(CSV)で保存</button>
+    <button class="btn ghost" id="printBtn" disabled>印刷</button>
+    <button class="btn ghost" id="clearBtn">最初からやり直す</button>
+  </div>
+
+  <div id="result"></div>
+</main>
+
+<script>
+
+
+/* ---- ZIP / XLSX 読み込み(外部サービスなし) ---- */
+async function inflateRaw(u8){
+  const ds=new DecompressionStream('deflate-raw');
+  return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(ds)).arrayBuffer());
+}
+async function readZip(buf){
+  const u8=new Uint8Array(buf), dv=new DataView(buf), files={};
+  let e=u8.length-22; while(e>=0 && dv.getUint32(e,true)!==0x06054b50) e--;
+  if(e<0) throw new Error('Excelファイルとして読めませんでした');
+  const cnt=dv.getUint16(e+10,true); let p=dv.getUint32(e+16,true);
+  const td=new TextDecoder();
+  for(let i=0;i<cnt;i++){
+    const method=dv.getUint16(p+10,true), csize=dv.getUint32(p+20,true);
+    const nl=dv.getUint16(p+28,true), el=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true);
+    const lo=dv.getUint32(p+42,true), name=td.decode(u8.subarray(p+46,p+46+nl));
+    const lnl=dv.getUint16(lo+26,true), lel=dv.getUint16(lo+28,true);
+    const data=u8.subarray(lo+30+lnl+lel, lo+30+lnl+lel+csize);
+    files[name]={method,data};
+    p+=46+nl+el+cl;
+  }
+  return {async text(n){const f=files[n]; if(!f) return null;
+    const d=f.method===8?await inflateRaw(f.data):f.data; return new TextDecoder().decode(d);}, names:Object.keys(files)};
+}
+function colIdx(ref){const m=ref.match(/^[A-Z]+/)[0];let n=0;for(const c of m)n=n*26+c.charCodeAt(0)-64;return n-1;}
+async function readXlsx(buf){
+  const z=await readZip(buf), P=new DOMParser();
+  const ss=[]; const sst=await z.text('xl/sharedStrings.xml');
+  if(sst){const d=P.parseFromString(sst,'application/xml');
+    for(const si of d.getElementsByTagName('si')){let t='';for(const x of si.getElementsByTagName('t'))t+=x.textContent;ss.push(t);}}
+  // 1枚目のシート
+  let path='xl/worksheets/sheet1.xml';
+  try{
+    const wb=P.parseFromString(await z.text('xl/workbook.xml'),'application/xml');
+    const sh=wb.getElementsByTagName('sheet')[0];
+    const rid=sh.getAttribute('r:id')||sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
+    const rels=P.parseFromString(await z.text('xl/_rels/workbook.xml.rels'),'application/xml');
+    for(const r of rels.getElementsByTagName('Relationship')) if(r.getAttribute('Id')===rid){
+      let t=r.getAttribute('Target'); t=t.replace(/^\/?xl\//,''); path='xl/'+t.replace(/^\//,''); }
+  }catch(e){}
+  const xml=await z.text(path); if(!xml) throw new Error('シートが見つかりませんでした');
+  const d=P.parseFromString(xml,'application/xml'); const rows=[];
+  for(const r of d.getElementsByTagName('row')){
+    const ri=parseInt(r.getAttribute('r'))-1; const row=[];
+    for(const c of r.getElementsByTagName('c')){
+      const t=c.getAttribute('t'); let v='';
+      const vEl=c.getElementsByTagName('v')[0];
+      if(t==='s') v=ss[parseInt(vEl?.textContent)]??'';
+      else if(t==='inlineStr'){for(const x of c.getElementsByTagName('t'))v+=x.textContent;}
+      else v=vEl?vEl.textContent:'';
+      row[colIdx(c.getAttribute('r'))]=v;
+    }
+    rows[ri]=row;
+  }
+  return Array.from(rows,r=>Array.from(r||[],x=>x??''));
+}
+function parseCSV(text){
+  const rows=[];let row=[],f='',q=false;
+  for(let i=0;i<text.length;i++){const ch=text[i];
+    if(q){ if(ch==='"'){ if(text[i+1]==='"'){f+='"';i++;} else q=false; } else f+=ch; }
+    else if(ch==='"') q=true;
+    else if(ch===','){row.push(f);f='';}
+    else if(ch==='\n'){row.push(f.replace(/\r$/,''));rows.push(row);row=[];f='';}
+    else f+=ch;}
+  if(f!==''||row.length){row.push(f.replace(/\r$/,''));rows.push(row);}
+  return rows.filter(r=>r.some(x=>x!==''));
+}
+async function readTable(file){
+  const buf=await file.arrayBuffer();
+  if(/\.xlsx$/i.test(file.name)) return readXlsx(buf);
+  let t=new TextDecoder('utf-8').decode(buf);
+  if(t.includes('�')) t=new TextDecoder('shift_jis').decode(buf);
+  return parseCSV(t.replace(/^﻿/,''));
+}
+
+/* ---- 共通 ---- */
+const norm=s=>String(s??'').normalize('NFKC').replace(/\s/g,'');
+function last5(v){const d=String(v??'').normalize('NFKC').replace(/\D/g,''); return d.length>=5?d.slice(-5):'';}
+function findHeader(rows,names){
+  for(let r=0;r<Math.min(rows.length,15);r++){const row=rows[r]||[];
+    for(const n of names){const i=row.findIndex(x=>norm(x)===norm(n)); if(i>=0) return {r,i};}}
+  return null;
+}
+function col(rows,hr,names){const row=rows[hr]||[];
+  for(const n of names){const i=row.findIndex(x=>norm(x)===norm(n)); if(i>=0) return i;} return -1;}
+function fmtDate(v){
+  if(v===''||v==null) return '';
+  if(/^\d{4,5}(\.\d+)?$/.test(String(v))){ // Excelの日付シリアル
+    const d=new Date(Date.UTC(1899,11,30)+parseFloat(v)*86400000);
+    return `${d.getUTCFullYear()}/${d.getUTCMonth()+1}/${d.getUTCDate()}`;}
+  return String(v).replace(/[-.]/g,'/').replace(/\s.*$/,'');
+}
+function oddDate(s){const y=parseInt(s); const now=new Date().getFullYear(); return y && Math.abs(y-now)>1;}
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---- 読み込み ---- */
+const state={A:null,B:null,result:null,filter:'all'};
+
+function parseA(rows){
+  const h=findHeader(rows,['ロットSEQ1','ロットSEQ']);
+  const hr=h?h.r:0, ki=h?h.i:0;
+  const c={seq2:col(rows,hr,['ロットSEQ2']),name:col(rows,hr,['部材名']),qty:col(rows,hr,['指示数']),due:col(rows,hr,['納期'])};
+  const list=[];
+  for(let r=hr+1;r<rows.length;r++){const row=rows[r]||[]; const k=last5(row[ki]); if(!k) continue;
+    list.push({key:k,raw:row[ki],seq2:row[c.seq2]??'',name:row[c.name]??'',qty:row[c.qty]??'',due:fmtDate(row[c.due])});}
+  return {list,headerFound:!!h};
+}
+function parseB(rows){
+  let h=findHeader(rows,['受注備考2']); let hr=h?h.r:0, ki=h?h.i:-1;
+  if(ki<0){ // 見出しがなければ「2026-12345」の形の列をさがす
+    const row=rows[1]||[]; ki=row.findIndex(x=>/^\d{4}-\d{5}$/.test(String(x).trim()));
+    if(ki<0) ki=col(rows,0,['製品備考1']);
+  }
+  const c={no:col(rows,hr,['注文番号']),name:col(rows,hr,['番号','部品番号']),seq:col(rows,hr,['名称']),
+    qty:col(rows,hr,['数量']),due:col(rows,hr,['納期']),ship:col(rows,hr,['出荷済数'])};
+  const list=[];
+  if(ki>=0) for(let r=hr+1;r<rows.length;r++){const row=rows[r]||[]; const k=last5(row[ki]); if(!k) continue;
+    list.push({key:k,raw:row[ki],no:row[c.no]??'',name:row[c.name]??'',seq:row[c.seq]??'',qty:row[c.qty]??'',due:fmtDate(row[c.due]),ship:row[c.ship]??''});}
+  return {list,headerFound:!!h};
+}
+
+function setupDrop(id,inputId,side){
+  const d=document.getElementById(id), inp=document.getElementById(inputId);
+  d.addEventListener('click',()=>inp.click());
+  d.addEventListener('dragover',e=>{e.preventDefault();d.classList.add('over');});
+  d.addEventListener('dragleave',()=>d.classList.remove('over'));
+  d.addEventListener('drop',e=>{e.preventDefault();d.classList.remove('over');if(e.dataTransfer.files[0])load(e.dataTransfer.files[0],side);});
+  inp.addEventListener('change',()=>{if(inp.files[0])load(inp.files[0],side);inp.value='';});
+}
+async function load(file,side){
+  const info=document.getElementById('info'+side), box=document.getElementById('drop'+side);
+  try{
+    const rows=await readTable(file);
+    const p= side==='A'?parseA(rows):parseB(rows);
+    if(!p.list.length) throw new Error(side==='A'?'「ロットSEQ1」の数字が見つかりませんでした':'「受注備考2」の数字が見つかりませんでした');
+    state[side]={file:file.name,...p};
+    const keys=new Set(p.list.map(x=>x.key));
+    info.innerHTML=`<div class="file">✔ ${esc(file.name)}<br>${p.list.length}行(下5桁 ${keys.size}種類)</div>`+
+      (p.headerFound?'':`<div class="err">見出しが見つからないため、それらしい列で読みました。結果を確認してください。</div>`);
+    box.classList.add('done');
+  }catch(err){state[side]=null;box.classList.remove('done');info.innerHTML=`<div class="err">✖ ${esc(err.message)}</div>`;}
+  document.getElementById('runBtn').disabled=!(state.A&&state.B);
+}
+
+/* ---- 照らし合わせ(上段:未納品一覧/下段:受注台帳) ---- */
+const seqNum=v=>{const d=String(v??'').normalize('NFKC').replace(/\D/g,'');return d?String(parseInt(d,10)):'';};
+const numOf=v=>{const n=parseFloat(String(v??'').normalize('NFKC').replace(/[^\d.]/g,''));return isNaN(n)?null:n;};
+const dateKey=s=>{const m=String(s||'').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);return m?`${+m[1]}/${+m[2]}/${+m[3]}`:'';};
+function run(){
+  const lots=new Map();
+  const get=k=>{if(!lots.has(k))lots.set(k,{key:k,A:[],B:[]});return lots.get(k);};
+  state.A.list.forEach(a=>get(a.key).A.push(a)); state.B.list.forEach(b=>get(b.key).B.push(b));
+  const pairs=[];
+  for(const lot of [...lots.values()].sort((x,y)=>x.key.localeCompare(y.key))){
+    const restA=[...lot.A], restB=[...lot.B], ps=[];
+    // 1) ロットSEQ2 と 名称 が同じものを組にする
+    for(const a of lot.A){const i=restB.findIndex(b=>seqNum(b.seq)!==''&&seqNum(b.seq)===seqNum(a.seq2));
+      if(i>=0){ps.push({a,b:restB[i],seqOk:true});restB.splice(i,1);restA.splice(restA.indexOf(a),1);}}
+    // 2) 残りは数量が同じものを組にする(読み取りミス対策)
+    for(const a of [...restA]){const i=restB.findIndex(b=>numOf(b.qty)===numOf(a.qty));
+      if(i>=0){ps.push({a,b:restB[i],seqOk:false});restB.splice(i,1);restA.splice(restA.indexOf(a),1);}}
+    restA.forEach(a=>ps.push({a,b:null})); restB.forEach(b=>ps.push({a:null,b}));
+    ps.sort((x,y)=>(+seqNum((x.a||{}).seq2||(x.b||{}).seq)||0)-(+seqNum((y.a||{}).seq2||(y.b||{}).seq)||0));
+    ps.forEach((p,i)=>{
+      p.lot=lot.key; p.id=lot.key+'-'+i; p.diff={};
+      if(p.a&&p.b){
+        if(!p.seqOk) p.diff.seq=1;
+        if(numOf(p.a.qty)!==numOf(p.b.qty)) p.diff.qty=1;
+        if(dateKey(p.a.due)!==dateKey(p.b.due)) p.diff.due=1;
+        const d=[]; if(p.diff.seq)d.push('SEQがちがう'); if(p.diff.qty)d.push('数量ちがい'); if(p.diff.due)d.push('納期ちがい');
+        p.st=d.length?'wn':'ok'; p.msg=d.length?d.join('・'):'一致';
+        if(p.diff.due&&oddDate(p.a.due)) p.note='未納品一覧の納期が読み取りミスかも';
+        else if(p.diff.seq) p.note='未納品一覧のSEQが読み取りミスかも';
+      }else if(p.a){p.st='ngA';p.msg='受注台帳にない';}
+      else {p.st='ngB';p.msg='未納品一覧にない';}
+      pairs.push(p);
+    });
+  }
+  state.result=pairs; state.filter='all'; state.onlyNot=false; render();
+  document.getElementById('saveBtn').disabled=false; document.getElementById('printBtn').disabled=false;
+}
+function render(){
+  const res=state.result, el=document.getElementById('result');
+  const c={ok:0,wn:0,ngA:0,ngB:0}; res.forEach(r=>c[r.st]++);
+  const f=state.filter;
+  let show=res.filter(r=>f==='all'||r.st===f);
+  const card=(k,cls,n,t)=>`<div class="cardx ${cls} ${f===k?'sel':''}" data-f="${k}"><div class="n">${n}</div><div class="t">${t}</div></div>`;
+  let h=`<div class="cards">
+    ${card('ok','ok',c.ok,'一致')}
+    ${card('wn','wn',c.wn,'ちがいあり<br>(数量・納期・SEQ)')}
+    ${card('ngA','ng',c.ngA,'未納品一覧にだけある<br>(受注台帳にない)')}
+    ${card('ngB','ng',c.ngB,'受注台帳にだけある<br>(未納品一覧にない)')}
+    ${card('all','',res.length,'すべて表示')}
+  </div>`;
+  const done=res.filter(r=>r.okAt).length;
+  h+=`<div class="progress">確認済み <b>${done}</b> / ${res.length} 件　${done===res.length?'<span style="color:var(--ok);font-weight:bold">すべて確認しました</span>':`<button class="toggle" id="onlyNot">${state.onlyNot?'すべて表示に戻す':'未確認だけ表示'}</button>`}</div>`;
+  if(state.onlyNot) show=show.filter(r=>!r.okAt);
+  if(!show.length){h+=`<div class="empty">該当するものはありません</div>`;}
+  else{
+    h+=`<table class="two"><tr><th style="width:84px"></th><th style="width:80px">下5桁</th><th style="width:70px">SEQ</th><th>部材名/品名</th><th style="width:70px">数量</th><th style="width:110px">納期</th><th style="width:100px">注文番号</th><th style="width:190px">判定</th><th style="width:96px;text-align:center">確認</th></tr>`;
+    let lastLot='';
+    for(const r of show){
+      if(r.lot!==lastLot){h+=`<tr class="lothead"><td colspan="9">ロット ${r.lot}</td></tr>`;lastLot=r.lot;}
+      const tag=r.st==='ok'?'ok':r.st==='wn'?'wn':'ng';
+      const rc=r.okAt?'done':(tag==='ng'?'ng':'');
+      const a=r.a, b=r.b, red=k=>r.diff[k]?'red':'';
+      h+=`<tr class="up ${rc}"><td class="lbl">上段<br><span>未納品一覧</span></td>`+
+        (a?`<td class="key">${esc(a.key)}</td><td class="${red('seq')}">${esc(a.seq2)}</td><td>${esc(a.name)}</td><td class="num ${red('qty')}">${esc(a.qty)}</td><td class="${red('due')}">${esc(a.due)}</td><td></td>`
+          :`<td colspan="6" class="red">なし</td>`)+
+        `<td rowspan="2"><span class="tag ${tag}">${esc(r.msg)}</span>${r.note?`<br><span class="red" style="font-size:12px">${esc(r.note)}</span>`:''}</td>
+        <td rowspan="2" style="text-align:center"><button class="okbtn ${r.okAt?'on':''}" data-id="${r.id}">${r.okAt?'✔ OK':'OK'}</button>${r.okAt?`<div class="oktime">${r.okAt}</div>`:''}</td></tr>`;
+      h+=`<tr class="down ${rc}"><td class="lbl">下段<br><span>受注台帳</span></td>`+
+        (b?`<td class="key">${esc(b.key)}</td><td class="${red('seq')}">${esc(b.seq)}</td><td>${esc(b.name)}</td><td class="num ${red('qty')}">${esc(b.qty)}</td><td class="${red('due')}">${esc(b.due)}</td><td>${esc(b.no)}</td>`
+          :`<td colspan="6" class="red">なし</td>`)+`</tr>`;
+    }
+    h+=`</table>`;
+  }
+  el.innerHTML=h;
+  el.querySelectorAll('.cardx').forEach(x=>x.onclick=()=>{state.filter=x.dataset.f;render();});
+  el.querySelectorAll('.okbtn').forEach(b=>b.onclick=()=>{const r=res.find(x=>x.id===b.dataset.id);
+    if(r.okAt) r.okAt=''; else {const d=new Date(); r.okAt=`${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;}
+    render();});
+  const on=document.getElementById('onlyNot'); if(on) on.onclick=()=>{state.onlyNot=!state.onlyNot;render();};
+}
+
+/* ---- 保存(フォルダーを選んでから保存) ---- */
+async function save(){
+  const q=s=>`"${String(s??'').replace(/"/g,'""')}"`;
+  const lines=[['ロット(下5桁)','判定','確認','上段:SEQ2','上段:部材名','上段:指示数','上段:納期','下段:名称(SEQ)','下段:品名','下段:数量','下段:納期','下段:注文番号','メモ'].map(q).join(',')];
+  for(const r of state.result){const a=r.a||{},b=r.b||{};
+    lines.push([r.lot,r.msg,r.okAt?'OK '+r.okAt:'',a.seq2,a.name,a.qty,a.due,b.seq,b.name,b.qty,b.due,b.no,r.note||''].map(q).join(','));}
+  const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv'});
+  const d=new Date(), name=`未納品チェック結果_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.csv`;
+  if(window.showSaveFilePicker){
+    try{const h=await showSaveFilePicker({suggestedName:name,types:[{description:'CSV(Excelで開けます)',accept:{'text/csv':['.csv']}}]});
+      const w=await h.createWritable(); await w.write(blob); await w.close(); alert('保存しました:'+h.name);}
+    catch(e){ if(e.name!=='AbortError') alert('保存できませんでした:'+e.message); }
+  }else{
+    alert('このブラウザでは保存先を選べません。Edge か Chrome で開いてください。');
+  }
+}
+
+setupDrop('dropA','fileA','A'); setupDrop('dropB','fileB','B');
+document.getElementById('runBtn').onclick=run;
+document.getElementById('saveBtn').onclick=save;
+document.getElementById('printBtn').onclick=()=>window.print();
+document.getElementById('clearBtn').onclick=()=>location.reload();
+</script>
+</body>
+</html>
