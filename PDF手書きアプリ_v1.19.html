@@ -479,9 +479,9 @@ const isObj = b => isStamp(b) || isShape(b);          // 文字以外(印鑑・�
 /* ---- 図形 ---- */
 const SHAPES = [
   ['circle','〇 丸'], ['dcircle','◎ 二重丸'], ['check','✓ チェック'], ['re','レ点'], ['cross','× バツ'], ['tri','△ 三角'],
-  ['square','□ 四角'], ['rect','■ 長方形(塗りつぶし)'], ['fcircle','● 黒丸'], ['hline','― 横線'], ['dline','＝ 二重線(訂正)'], ['wave','〰 波線'], ['arrow','→ 矢印'], ['slash','／ 斜線'],
+  ['square','□ 四角'], ['rect','■ 長方形(塗りつぶし)'], ['fcircle','● 黒丸'], ['hline','― 横線'], ['dline','＝ 二重線(訂正)'], ['wave','〰 波線'], ['vwave','縦波線'], ['arrow','→ 矢印'], ['slash','／ 斜線'],
 ];
-const SHAPE_RATIO = {rect:[2,1], wave:[4,0.5], hline:[3,0.4], dline:[3,0.5], arrow:[3,0.6]};   // [幅, 高さ] (大きさに対する倍率)
+const SHAPE_RATIO = {rect:[2,1], wave:[4,0.5], vwave:[0.5,4], hline:[3,0.4], dline:[3,0.5], arrow:[3,0.6]};   // [幅, 高さ] (大きさに対する倍率)
 let curShape = 'circle', shapeColor = '#d81e1e', shapeLw = 1.5, shapeSizeMm = 6;
 try { const o = JSON.parse(localStorage.getItem('pdfTegakiShapePrefs') || '{}'); if (o.shape) curShape = o.shape; if (o.color) shapeColor = o.color; if (o.lw) shapeLw = o.lw; if (o.size) shapeSizeMm = o.size; } catch(e){}
 function saveShapePrefs(){ try { localStorage.setItem('pdfTegakiShapePrefs', JSON.stringify({shape:curShape, color:shapeColor, lw:shapeLw, size:shapeSizeMm})); } catch(e){} }
@@ -512,6 +512,16 @@ function drawShape(ctx, type, w, h, color, lw){
       const steps = n * 24;
       for (let k = 0; k <= steps; k++){
         const x = i + (w - 2*i) * k / steps, y = h/2 - Math.sin(k / steps * n * Math.PI * 2) * amp;
+        k ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+      }
+      ctx.stroke(); break;
+    }
+    case 'vwave': {
+      const amp = Math.max(0.3, w/2 - i), n = Math.max(1, Math.round((h - 2*i) / Math.max(2, w * 1.6)));
+      ctx.beginPath();
+      const steps = n * 24;
+      for (let k = 0; k <= steps; k++){
+        const y = i + (h - 2*i) * k / steps, x = w/2 + Math.sin(k / steps * n * Math.PI * 2) * amp;
         k ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
       }
       ctx.stroke(); break;
@@ -1293,7 +1303,7 @@ function renderShapeLib(){
     btn.onclick = () => {
       const b = selId && getBox(selId);
       if (isShape(b)){
-        const cx = b.x + b.w/2, cy = b.y + b.h/2, mm = Math.min(b.w, b.h) / MM / (SHAPE_RATIO[b.shape] ? SHAPE_RATIO[b.shape][1] : 1);
+        const cx = b.x + b.w/2, cy = b.y + b.h/2, mm = Math.min(b.w, b.h) / MM / (SHAPE_RATIO[b.shape] ? Math.min(...SHAPE_RATIO[b.shape]) : 1);
         const d = shapeDims(t, mm); b.shape = t; b.w = d.w; b.h = d.h; b.x = cx - d.w/2; b.y = cy - d.h/2;
         curShape = t; saveShapePrefs(); layoutBox(b); renderBox(b); dirty = true; pushHistory(); updatePanel();
         return;
@@ -1435,7 +1445,7 @@ function updatePanel(){
   $('gColor').value = gc;
   document.querySelectorAll('#gColorSw .swc').forEach(x => x.classList.toggle('on', x.dataset.c.toLowerCase() === gc.toLowerCase()));
   $('gLw').value = gl; if (document.activeElement !== $('gLwN')) $('gLwN').value = gl;
-  if (document.activeElement !== $('gSize')) $('gSize').value = shp ? Math.round(Math.min(b.w, b.h) / MM / (SHAPE_RATIO[b.shape] ? SHAPE_RATIO[b.shape][1] : 1) * 10) / 10 : shapeSizeMm;
+  if (document.activeElement !== $('gSize')) $('gSize').value = shp ? Math.round(Math.min(b.w, b.h) / MM / (SHAPE_RATIO[b.shape] ? Math.min(...SHAPE_RATIO[b.shape]) : 1) * 10) / 10 : shapeSizeMm;
   const curT = shp ? b.shape : curShape;
   document.querySelectorAll('#shapes .sh').forEach(x => x.classList.toggle('on', x.dataset.t === curT));
   $('fFamily').value = st.family;
@@ -1766,5 +1776,5 @@ updatePanel();
 window.__app = { get boxes(){ return boxes; }, get pages(){ return pages; }, get zoom(){ return zoom; } };
 })();
 </script>
-<div id="cosmicVer" title="作成時間はチャットのやりとり回数からの目安です(受注出荷アプリの実際の記録をもとに、1往復 約6分で計算)" style="position:fixed;left:8px;bottom:6px;z-index:2147483000;font:11px/1.5 'Noto Sans JP','Meiryo',sans-serif;color:#334155;background:rgba(255,255,255,.92);border:1px solid #d5dbe2;border-radius:999px;padding:1px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);user-select:none">Ver.1.18 ・ 作成時間 約2時間10分(2026/12/04時点)</div><style>@media print{#cosmicVer{display:none!important}}</style></body>
+<div id="cosmicVer" title="作成時間はチャットのやりとり回数からの目安です(受注出荷アプリの実際の記録をもとに、1往復 約6分で計算)" style="position:fixed;left:8px;bottom:6px;z-index:2147483000;font:11px/1.5 'Noto Sans JP','Meiryo',sans-serif;color:#334155;background:rgba(255,255,255,.92);border:1px solid #d5dbe2;border-radius:999px;padding:1px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);user-select:none">Ver.1.19 ・ 作成時間 約2時間15分(2026/12/04時点)</div><style>@media print{#cosmicVer{display:none!important}}</style></body>
 </html>
