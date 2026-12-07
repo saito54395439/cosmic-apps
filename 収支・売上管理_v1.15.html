@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>収支・売上管理 v1.14</title>
+<title>収支・売上管理 v1.15</title>
 <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -226,6 +226,12 @@ header{position:relative;border-bottom:3px solid var(--gold)}
 .tbt .tag2.new{background:#e8eefb;color:var(--inc)} .tbt .tag2.dup{background:#fdecea;color:var(--neg);font-weight:700}
 .tbsum{font-size:12.5px;margin-top:6px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .tbsum .ok{color:var(--pos);font-weight:700} .tbsum .ng{color:var(--neg);font-weight:700}
+.lbgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px 10px}
+@media(max-width:560px){.lbgrid{grid-template-columns:repeat(2,1fr)}}
+.lbgrid label{margin:0 0 3px;font-size:12px;color:var(--ink);font-weight:700}
+.lbgrid input{text-align:right;padding:8px}
+.lbgrid .ot{font-size:10.5px;color:var(--sub);margin-top:2px;min-height:13px}
+.lbgrid .chg{outline:2px solid var(--gold);outline-offset:-1px;background:#fffbf0}
 @media(min-width:700px){ .sheet{border-radius:16px;margin-bottom:10vh} .modal{align-items:center} }
 </style>
 </head>
@@ -234,7 +240,7 @@ header{position:relative;border-bottom:3px solid var(--gold)}
 <header>
   <button class="printbtn" id="printBtn" title="いま見ているページを印刷">🖨 印刷</button>
   <h1><small>COSMIC</small>収支・売上管理</h1>
-  <div class="ver">v1.14 ・ 開発時間 約6.5時間 ・ <span class="wip">工事中</span></div>
+  <div class="ver">v1.15 ・ 開発時間 約7時間 ・ <span class="wip">工事中</span></div>
   <div class="save-st" id="saveSt">読み込み中…</div>
 </header>
 <nav>
@@ -340,6 +346,12 @@ header{position:relative;border-bottom:3px solid var(--gold)}
       </div>
       <p class="hint">取引先を選ぶと、その会社でいつも使う科目が自動で入ります。</p>
       </div>
+    </div>
+    <div class="card" id="laborCard">
+      <h2><span>👷 各月の人件費</span><span class="yearsel" style="margin:0"><button id="lbPrev" type="button">‹</button><span id="lbYear" style="font-weight:700"></span><button id="lbNext" type="button">›</button></span></h2>
+      <p class="hint" style="margin:0 0 10px">月ごとの人件費(給料・社会保険など全部の合計)を入れて「保存する」を押してください。その月の末日の支出(科目:人件費)として集計に入ります。空にすると、その月の人件費は消えます。</p>
+      <div class="lbgrid" id="lbGrid"></div>
+      <div class="sum" style="padding-top:10px"><span id="lbTotal"></span><button class="btn" id="lbSave" type="button" style="padding:10px 28px">保存する</button></div>
     </div>
   </section>
 
@@ -474,7 +486,7 @@ header{position:relative;border-bottom:3px solid var(--gold)}
 
 <script>
 /* ================= 基本設定 ================= */
-const APP_VER="v1.14";
+const APP_VER="v1.15";
 const BASE_CATS={
   inc:["顧客","雑収入","その他収入"],
   exp:["材料費","外注","人件費","光熱費","通信費","消耗品・工具","燃料・車両","運賃・送料","機械リース","修繕費","地代家賃","保険料","税金","福利厚生","広告・交際費","事務用品","銀行手数料","その他"]
@@ -521,7 +533,7 @@ function normalize(o){
   if(Array.isArray(o.parties)){const n=o.parties.length;o.parties=o.parties.filter(v=>!isSmp(v));removedSample+=n-o.parties.length;}
   if(Array.isArray(o.entries)){const n=o.entries.length;o.entries=o.entries.filter(v=>!isSmp(v));removedSample+=n-o.entries.length;}
   const parties=(Array.isArray(o.parties)?o.parties:[]).filter(p=>p&&p.id&&p.name).map(p=>({id:String(p.id),name:String(p.name),kind:p.kind==="exp"?"exp":"inc",cat:mapCat(String(p.cat||"")),order:Number(p.order)||0,sample:!!p.sample,bank:normBank(p.bank)}));
-  const entries=(Array.isArray(o.entries)?o.entries:[]).filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.date))).map(x=>({id:String(x.id||uid()),date:String(x.date),kind:x.kind==="exp"?"exp":"inc",cat:mapCat(String(x.cat||"その他")),partyId:String(x.partyId||""),party:String(x.party||""),memo:String(x.memo||""),amount:Number(x.amount)||0,updatedAt:String(x.updatedAt||""),sample:!!x.sample,paid:x.paid===undefined?true:!!x.paid,due:/^\d{4}-\d{2}-\d{2}$/.test(String(x.due||""))?String(x.due):"",paidDate:String(x.paidDate||""),pdf:String(x.pdf||""),pdfName:String(x.pdfName||"")}));
+  const entries=(Array.isArray(o.entries)?o.entries:[]).filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.date))).map(x=>({id:String(x.id||uid()),date:String(x.date),kind:x.kind==="exp"?"exp":"inc",cat:mapCat(String(x.cat||"その他")),partyId:String(x.partyId||""),party:String(x.party||""),memo:String(x.memo||""),amount:Number(x.amount)||0,updatedAt:String(x.updatedAt||""),sample:!!x.sample,paid:x.paid===undefined?true:!!x.paid,due:/^\d{4}-\d{2}-\d{2}$/.test(String(x.due||""))?String(x.due):"",paidDate:String(x.paidDate||""),pdf:String(x.pdf||""),pdfName:String(x.pdfName||""),labor:!!x.labor}));
   const cats={inc:[],exp:[]};if(o.cats)["inc","exp"].forEach(k=>{if(Array.isArray(o.cats[k]))cats[k]=[...new Set(o.cats[k].map(String).filter(Boolean))];});
   const cogs=Array.isArray(o.cogs)&&o.cogs.length?[...new Set(o.cogs.map(String))]:["材料費","外注"];
   return {entries,parties,cats,cogs,savedAt:String(o.savedAt||"")};
@@ -1166,6 +1178,37 @@ const li=document.querySelector(".listimp");
 ["dragleave","drop"].forEach(ev=>li.addEventListener(ev,e=>{e.preventDefault();li.classList.remove("over");}));
 li.addEventListener("drop",e=>{e.stopPropagation();const f=e.dataTransfer.files[0];if(f)readCompanyList(f);});
 
+/* ================= 各月の人件費 ================= */
+let lbYear=+today().slice(0,4);
+const LABOR_NAME="人件費(給与など)";
+function laborOf(y,m){return state.entries.find(x=>x.labor&&x.date.slice(0,7)===`${y}-${pad2(m)}`)||null;}
+function renderLabor(){
+  $("lbYear").textContent=lbYear+"年";
+  let h="",tot=0;
+  for(let m=1;m<=12;m++){
+    const e=laborOf(lbYear,m); if(e)tot+=e.amount;
+    const other=state.entries.filter(x=>!x.labor&&x.kind==="exp"&&x.cat==="人件費"&&x.date.slice(0,7)===`${lbYear}-${pad2(m)}`).reduce((s,x)=>s+x.amount,0);
+    h+=`<div><label>${m}月</label><input type="text" inputmode="numeric" class="num" data-m="${m}" value="${e?e.amount.toLocaleString("ja-JP"):""}" placeholder="0"><div class="ot">${other?"ほかに入力済み "+yen(other):""}</div></div>`;
+  }
+  $("lbGrid").innerHTML=h; $("lbTotal").innerHTML=`${lbYear}年の合計 <b class="num">${yen(tot)}</b>`;
+  $("lbGrid").querySelectorAll("input").forEach(i=>{i.oninput=e=>{const n=toNum(e.target.value);e.target.value=n?n.toLocaleString("ja-JP"):"";e.target.classList.add("chg");};
+    i.onkeydown=e=>{if(e.key==="Enter"){const nx=$("lbGrid").querySelector(`input[data-m="${+i.dataset.m+1}"]`);if(nx)nx.focus();else $("lbSave").focus();}};});
+}
+$("lbPrev").onclick=()=>{lbYear--;renderLabor();};
+$("lbNext").onclick=()=>{lbYear++;renderLabor();};
+$("lbSave").onclick=()=>{
+  let add=0,chg=0,del=0;
+  $("lbGrid").querySelectorAll("input").forEach(i=>{
+    const m=+i.dataset.m, v=toNum(i.value), e=laborOf(lbYear,m);
+    if(!v){if(e){state.entries=state.entries.filter(x=>x!==e);del++;}return;}
+    if(e){if(e.amount!==v){e.amount=v;e.updatedAt=new Date().toISOString();chg++;}return;}
+    state.entries.push({id:`labor-${lbYear}-${pad2(m)}`,date:dayStr(lbYear,m,31),kind:"exp",cat:"人件費",partyId:"",party:LABOR_NAME,memo:`${m}月分 人件費`,amount:v,
+      updatedAt:new Date().toISOString(),sample:false,paid:false,due:"",paidDate:"",pdf:"",pdfName:"",labor:true});add++;
+  });
+  if(!add&&!chg&&!del){toast("変わったところはありません");return;}
+  commit(); toast(`人件費を保存しました(追加${add}・変更${chg}・削除${del})`);
+};
+
 /* ================= 入力 ================= */
 let editFreeName="";
 function fillPartySel(sel){
@@ -1440,7 +1483,7 @@ window.addEventListener("afterprint",()=>{$("phTitle").textContent="";});
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="p"){e.preventDefault();doPrint();}});
 
 /* ================= 全体 ================= */
-function renderAll(){indexParties();renderHome();renderPayStatus();renderList();renderParties();fillPartySel($("fParty").value);showSaveState();}
+function renderAll(){indexParties();renderHome();renderLabor();renderPayStatus();renderList();renderParties();fillPartySel($("fParty").value);showSaveState();}
 
 (async function init(){
   try{const s=localStorage.getItem(LS_KEY);if(s)state=normalize(JSON.parse(s));}catch(e){}
