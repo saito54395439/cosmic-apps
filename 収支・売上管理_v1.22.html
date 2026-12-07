@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>収支・売上管理 v1.21</title>
+<title>収支・売上管理 v1.22</title>
 <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -265,6 +265,20 @@ body.wide main{max-width:1180px}
 @media(max-width:560px){.yrmore{grid-template-columns:1fr 1fr}}
 .yrmore div{background:var(--bg);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--sub)}
 .yrmore b{display:block;font-size:15px;color:var(--ink);margin-top:2px}
+.ptwrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+.pt{border-collapse:collapse;font-size:12px;min-width:100%;white-space:nowrap}
+.pt th,.pt td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+.pt th{background:#f7f5ef;color:var(--sub);font-weight:400;position:sticky;top:0}
+.pt th:first-child,.pt td:first-child{text-align:left;position:sticky;left:0;background:#fff;z-index:1;max-width:170px;overflow:hidden;text-overflow:ellipsis;border-right:1px solid var(--line)}
+.pt th:first-child{background:#f7f5ef;z-index:2}
+.pt td.tot,.pt th.tot{font-weight:700;background:#faf8f3;border-left:1px solid var(--line)}
+.pt tr.ptsum td{font-weight:700;background:#faf8f3;border-top:2px solid var(--line)}
+.pt tr.ptsum td:first-child{background:#faf8f3}
+.pt td.z{color:#c9c6bd}
+.pt td.nm{cursor:pointer;color:var(--navy);font-weight:700}
+.pt td.nm:hover{text-decoration:underline}
+.pt .rk{display:inline-block;width:20px;color:var(--sub);font-weight:400}
+@media print{.ptwrap{overflow:visible;border:0}.pt{font-size:7.5pt}.pt th,.pt td{padding:3px 4px}}
 @media(min-width:700px){ .sheet{border-radius:16px;margin-bottom:10vh} .modal{align-items:center} }
 </style>
 </head>
@@ -273,7 +287,7 @@ body.wide main{max-width:1180px}
 <header>
   <button class="printbtn" id="printBtn" title="いま見ているページを印刷">🖨 印刷</button>
   <h1><small>COSMIC</small>収支・売上管理</h1>
-  <div class="ver">v1.21 ・ 開発時間 約9.5時間</div>
+  <div class="ver">v1.22 ・ 開発時間 約10時間</div>
   <div class="save-st"><span id="saveSt">読み込み中…</span> <button class="chgdir" id="chgDir" type="button">📁 保存先を変更</button></div>
 </header>
 <nav>
@@ -314,6 +328,11 @@ body.wide main{max-width:1180px}
       <div class="legend"><span><i style="background:var(--inc)"></i>収入</span><span><i style="background:var(--exp)"></i>支出</span><span><i style="background:var(--ink);height:2px;vertical-align:3px"></i>利益</span></div>
       <div id="chart"></div>
       <div style="overflow-x:auto;margin-top:8px"><table class="tbl" id="ytbl"></table></div>
+    </div>
+    <div class="card">
+      <h2><span>🏢 取引先別の年間表 <span class="cnt" id="ptTitle"></span></span><span class="mini" id="ptMode"><button data-k="inc" class="on">売上(顧客)</button><button data-k="exp">支払い(支払先)</button></span></h2>
+      <div class="ptwrap"><table class="pt" id="ptTbl"></table></div>
+      <p class="hint">決算期(4月〜翌年3月)の月ごとの金額です。年度合計の大きい順に並んでいます。会社名を押すと、その会社の情報が開きます。</p>
     </div>
     <div class="card">
       <h2><span id="brkIncT">収入の内訳</span></h2>
@@ -524,7 +543,7 @@ body.wide main{max-width:1180px}
 
 <script>
 /* ================= 基本設定 ================= */
-const APP_VER="v1.21";
+const APP_VER="v1.22";
 const BASE_CATS={
   inc:["顧客","雑収入","その他収入"],
   exp:["材料費","外注","人件費","光熱費","通信費","消耗品・工具","燃料・車両","運賃・送料","機械リース","修繕費","地代家賃","保険料","税金","福利厚生","広告・交際費","事務用品","銀行手数料","その他"]
@@ -702,7 +721,7 @@ function renderHome(){
   $("kProR").textContent="利益率 "+rate(cur.p,cur.i); $("kProR").style.color=cur.p<0?"var(--neg)":"";
   $("kProD").textContent=prev.i?"前月 "+rate(prev.p,prev.i):"前月 —";
   $("cogsLbl").textContent=$("cogsLbl2").textContent=cogsCats().join("+");
-  renderYearSummary();renderYear();renderBreakdown();
+  renderYearSummary();renderYear();renderPartyYear();renderBreakdown();
 }
 function niceMax(v){const p=Math.pow(10,Math.floor(Math.log10(v)));for(const m of[1,1.5,2,2.5,3,4,5,6,8,10])if(m*p>=v)return m*p;return 10*p;}
 function short(v){const a=Math.abs(v),sg=v<0?"−":"";if(a>=1e8)return sg+(a/1e8).toFixed(1).replace(/\.0$/,"")+"億";if(a>=1e4)return sg+(a/1e4).toLocaleString("ja-JP",{maximumFractionDigits:1})+"万";return sg+a;}
@@ -721,6 +740,23 @@ function renderYearSummary(){
   const avg=v=>filled?yen(Math.round(v/filled)):"—";
   $("yrMore").innerHTML=`<div>月平均の収入<b class="num">${avg(cur.i)}</b></div><div>月平均の支出<b class="num">${avg(cur.e)}</b></div><div>月平均の利益<b class="num">${filled?sYen(Math.round(cur.p/filled)):"—"}</b></div><div>前年度の利益<b class="num">${prev.i||prev.e?sYen(prev.p):"—"}</b></div>`;
 }
+// 取引先別の年間表(決算期の月ごと)
+let ptKind="inc";
+function renderPartyYear(){
+  const fy=curYear, months=fyMonths(fy), k=ptKind;
+  $("ptTitle").textContent=`${fyLabel(fy)}(${fyRange(fy)})`;
+  const by={};
+  state.entries.filter(x=>x.kind===k&&inFY(x.date,fy)).forEach(x=>{const key=pKey(x);const r=by[key]||(by[key]={key,name:pName(x),pid:(resolve(x)||{}).id||"",m:{},t:0});const mm=ym(x.date);r.m[mm]=(r.m[mm]||0)+x.amount;r.t+=x.amount;});
+  const rows=Object.values(by).sort((a,b)=>b.t-a.t);
+  const mt={};let gt=0;rows.forEach(r=>{months.forEach(m=>mt[m]=(mt[m]||0)+(r.m[m]||0));gt+=r.t;});
+  const cell=v=>v?`<td class="num">${v.toLocaleString("ja-JP")}</td>`:`<td class="num z">—</td>`;
+  const head=`<tr><th>${k==="inc"?"顧客":"支払先"}</th>${months.map(m=>`<th>${m.slice(5)==="01"?`<span style="font-size:10px">${m.slice(0,4)}年</span><br>`:""}${+m.slice(5)}月</th>`).join("")}<th class="tot">年度合計</th><th>割合</th></tr>`;
+  $("ptTbl").innerHTML=rows.length?head+rows.map((r,i)=>`<tr><td class="nm" data-pid="${r.pid}" title="${esc(r.name)}"><span class="rk">${i+1}</span>${esc(r.name)}</td>${months.map(m=>cell(r.m[m]||0)).join("")}<td class="num tot">${r.t.toLocaleString("ja-JP")}</td><td class="num">${gt?(r.t/gt*100).toFixed(1)+"%":"—"}</td></tr>`).join("")
+    +`<tr class="ptsum"><td>合計(${rows.length}社)</td>${months.map(m=>cell(mt[m]||0)).join("")}<td class="num tot">${gt.toLocaleString("ja-JP")}</td><td class="num">100%</td></tr>`
+    :`<tr><td class="empty" style="text-align:center;position:static">${fyLabel(fy)}の${k==="inc"?"売上":"支払い"}はまだありません</td></tr>`;
+  $("ptTbl").querySelectorAll("td.nm").forEach(td=>td.onclick=()=>{if(td.dataset.pid)openParty(td.dataset.pid);});
+}
+document.querySelectorAll("#ptMode button").forEach(b=>b.onclick=()=>{ptKind=b.dataset.k;document.querySelectorAll("#ptMode button").forEach(x=>x.classList.toggle("on",x===b));renderPartyYear();});
 function renderYear(){
   $("yLabel").innerHTML=`${fyLabel(curYear)} <span class="cnt" style="font-weight:400">(${fyRange(curYear)})</span>`;
   const months=fyMonths(curYear), mLb=k=>(+months[k].slice(5))+"月";
@@ -785,8 +821,8 @@ document.addEventListener("keydown",e=>{
 });
 $("mPrev").onclick=()=>{curMonth=shiftMonth(curMonth,-1);curYear=fyOf(curMonth);renderHome();};
 $("mNext").onclick=()=>{curMonth=shiftMonth(curMonth,1);curYear=fyOf(curMonth);renderHome();};
-$("yPrev").onclick=()=>{curYear--;renderYearSummary();renderYear();};
-$("yNext").onclick=()=>{curYear++;renderYearSummary();renderYear();};
+$("yPrev").onclick=()=>{curYear--;renderYearSummary();renderYear();renderPartyYear();};
+$("yNext").onclick=()=>{curYear++;renderYearSummary();renderYear();renderPartyYear();};
 
 /* ================= 入金・支払いの状況 ================= */
 const pad2=n=>String(n).padStart(2,"0");
