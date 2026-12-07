@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NAS設定ガイド</title>
+<style>
+:root{
+  --ink:#18202e;--steel:#3d4b63;--mute:#6b778c;--line:#d9dee6;--line2:#c3cad6;
+  --bg:#e9ecf0;--surf:#fff;--soft:#f5f7fa;
+  --pri:#1e4fd8;--pri-d:#173fae;--pri-l:#e7eeff;
+  --or:#f08c2e;--or-l:#fff1e2;--red:#d0161b;--red-l:#fdecec;--ok:#13865a;--ok-l:#e3f5ec;
+  --r:10px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.6}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #8fb0ff;outline-offset:1px}
+.app{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+.rail{background:var(--ink);color:#c9d1de;padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:0 6px 16px;color:#fff}
+.brand svg{width:40px;height:40px;flex:none}
+.brand b{display:block;font-size:16px;letter-spacing:.04em}
+.brand span{font-size:11px;color:#8e9ab0}
+.prog{margin:0 6px 14px}
+.prog .bar{height:8px;border-radius:5px;background:#2a3448;overflow:hidden}
+.prog .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--or),#ffb36b);width:0;transition:width .4s}
+.prog small{display:block;margin-top:6px;font-size:12px;color:#aab4c4}
+.rail button{border:0;background:none;border-radius:9px;padding:8px 10px;display:flex;align-items:center;gap:10px;cursor:pointer;color:#aab4c4;font-size:13.5px;text-align:left}
+.rail button:hover{background:#263044;color:#fff}
+.rail button.on{background:var(--pri);color:#fff}
+.rail button .n{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid #4a5670;display:grid;place-items:center;font-size:12px}
+.rail button.done .n{background:var(--ok);border-color:var(--ok);color:#fff}
+.rail button.on .n{border-color:#fff}
+.rail .spacer{flex:1}
+.rail .reset{font-size:12px;color:#8e9ab0;justify-content:center}
+.main{min-width:0;padding:26px 32px 120px;max-width:1080px}
+.ph{display:flex;align-items:baseline;gap:14px;margin-bottom:6px;flex-wrap:wrap}
+.ph .stepno{font-size:13px;font-weight:700;color:var(--or);background:var(--or-l);border-radius:20px;padding:2px 12px}
+.ph h1{font-size:25px;margin:0;font-weight:700;letter-spacing:.02em}
+.lead{color:var(--steel);margin:0 0 18px}
+.comic{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-bottom:22px}
+.koma{position:relative;background:#fff;border:3px solid #111;border-radius:4px;aspect-ratio:3/2;overflow:hidden;box-shadow:4px 4px 0 #111}
+.koma svg.scene{position:absolute;inset:0;width:100%;height:100%}
+.koma .fuki{position:absolute;max-width:62%;background:#fff;border:2.5px solid #111;border-radius:22px;padding:8px 13px;font-size:14px;line-height:1.5;font-weight:700;z-index:2}
+.koma .fuki::after{content:"";position:absolute;width:16px;height:16px;background:#fff;border-right:2.5px solid #111;border-bottom:2.5px solid #111}
+.fuki.tl{top:10px;left:10px}.fuki.tl::after{bottom:-10px;left:28px;transform:rotate(45deg)}
+.fuki.tr{top:10px;right:10px}.fuki.tr::after{bottom:-10px;right:28px;transform:rotate(45deg)}
+.fuki.tl.side::after{left:auto;right:-10px;top:40%;bottom:auto;transform:rotate(-45deg)}
+.fuki.tr.side::after{right:auto;left:-10px;top:40%;bottom:auto;transform:rotate(135deg)}
+.koma .cap{position:absolute;left:0;bottom:0;background:#111;color:#fff;font-size:12px;padding:3px 10px;border-top-right-radius:8px;z-index:2}
+.panel{background:var(--surf);border-radius:var(--r);border:1px solid var(--line);padding:20px 22px;margin-bottom:16px}
+.panel h2{font-size:17px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+.panel h2 .tag{font-size:12px;background:var(--pri-l);color:var(--pri);border-radius:6px;padding:1px 8px}
+ol.todo{margin:0;padding-left:0;list-style:none;counter-reset:t}
+ol.todo li{counter-increment:t;position:relative;padding:8px 0 8px 40px;border-bottom:1px dashed var(--line)}
+ol.todo li:last-child{border-bottom:0}
+ol.todo li::before{content:counter(t);position:absolute;left:0;top:7px;width:28px;height:28px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700}
+.kbd{display:inline-block;background:var(--soft);border:1px solid var(--line2);border-bottom-width:2px;border-radius:5px;padding:0 6px;font-size:13.5px;font-weight:700}
+.note{background:var(--or-l);border-left:4px solid var(--or);padding:10px 14px;border-radius:0 8px 8px 0;margin-top:12px;font-size:14px}
+.warn{color:var(--red);font-weight:700}
+.checks label{display:flex;align-items:flex-start;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:9px;margin-bottom:8px;cursor:pointer;background:var(--soft)}
+.checks label.on{background:var(--ok-l);border-color:#9fd8bf}
+.checks input{width:20px;height:20px;margin-top:2px;accent-color:var(--ok)}
+.field{display:grid;grid-template-columns:200px 1fr;gap:10px;align-items:center;margin-bottom:10px}
+.field label{font-weight:700;font-size:14px}
+.field input{padding:9px 12px;border:1.5px solid var(--line2);border-radius:8px;background:#fff;font-size:16px;max-width:340px;width:100%}
+.field input.bad{border-color:var(--red);background:var(--red-l)}
+.err{color:var(--red);font-size:13.5px;font-weight:700;margin:-4px 0 10px 210px;min-height:0}
+.ok-msg{color:var(--ok);font-weight:700;font-size:13.5px;margin:-4px 0 10px 210px}
+.users{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.users div{display:flex;align-items:center;gap:8px}
+.users span{flex:none;width:52px;font-size:13px;font-weight:700;color:var(--steel)}
+.users input{flex:1;padding:8px 10px;border:1.5px solid var(--line2);border-radius:8px;font-size:15px;min-width:0}
+.users input.bad{border-color:var(--red);background:var(--red-l)}
+.btn{border:1px solid var(--line2);background:#fff;border-radius:9px;padding:10px 18px;cursor:pointer;font-weight:700;display:inline-flex;align-items:center;gap:8px}
+.btn:hover{background:var(--soft)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}.btn.pri:hover{background:var(--pri-d)}
+.btn.or{background:var(--or);border-color:var(--or);color:#fff}
+.ask{background:linear-gradient(135deg,#fff,#f3f6ff);border:2px solid var(--pri);border-radius:14px;padding:20px 22px;margin-top:22px}
+.ask h3{margin:0 0 4px;font-size:19px}
+.ask p{margin:0 0 14px;color:var(--steel)}
+.ask .row{display:flex;gap:12px;flex-wrap:wrap}
+.ask .big{font-size:17px;padding:14px 26px;border-radius:12px}
+.big.yes{background:var(--ok);border-color:var(--ok);color:#fff}
+.big.yes:hover{background:#0e6c49}
+.big.no{background:#fff;border:2px solid var(--red);color:var(--red)}
+.big.no:hover{background:var(--red-l)}
+.trouble{margin-top:16px;border:2px solid var(--red);border-radius:14px;background:#fff;padding:18px 20px}
+.trouble h3{margin:0 0 10px;color:var(--red);font-size:17px}
+.trouble details{border:1px solid var(--line);border-radius:9px;margin-bottom:8px;background:var(--soft)}
+.trouble summary{cursor:pointer;padding:10px 14px;font-weight:700}
+.trouble details div{padding:0 16px 12px 16px}
+.hidden{display:none!important}
+.goal{text-align:center;padding:10px 0}
+.goal h2{font-size:24px;justify-content:center}
+.pc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.pc-grid label{flex-direction:column;align-items:flex-start}
+#toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 22px;border-radius:30px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none;z-index:99}
+#toast.show{opacity:1}#toast.bad{background:var(--red)}
+pre.bat{background:#0f1724;color:#d7e3ff;border-radius:9px;padding:12px 14px;font-size:12px;max-height:220px;overflow:auto;font-family:Consolas,monospace}
+@media (max-width:820px){.app{grid-template-columns:1fr}.rail{position:static;height:auto}.field{grid-template-columns:1fr}.err,.ok-msg{margin-left:0}}
+@media print{.rail,#cosmicVer,.ask{display:none!important}.app{display:block}}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="rail">
+    <div class="brand" id="brand"></div>
+    <div class="prog"><div class="bar"><i id="progBar"></i></div><small id="progTxt"></small></div>
+    <div id="stepNav"></div>
+    <div class="spacer"></div>
+    <button class="reset" id="resetBtn">最初からやり直す</button>
+  </nav>
+  <main class="main" id="main"></main>
+</div>
+<div id="toast"></div>
+
+<script>
+const VER = '1.00';
+const KEY = 'cosmic-nas-guide';
+const LOGO_SVG = `<svg viewBox="0 0 64 64" ><rect width="64" height="64" rx="14" fill="#0E1A3A"/><g transform="translate(9.6,9.6) scale(.7)"><circle cx="11" cy="11" r="3.6" fill="#FFFFFF"/><circle cx="32" cy="11" r="4.6" fill="#FFFFFF"/><circle cx="53" cy="11" r="5.6" fill="#FFFFFF"/><circle cx="53" cy="32" r="6.6" fill="#8FB0FF"/><circle cx="53" cy="53" r="7.6" fill="#8FB0FF"/><circle cx="32" cy="53" r="8.4" fill="#8FB0FF"/><circle cx="11" cy="53" r="3.0" fill="#FFFFFF"/><circle cx="11" cy="32" r="3.3" fill="#FFFFFF"/><circle cx="32" cy="32" r="8.4" fill="#FF8A3D"/></g></svg>`;
+
+/* ===== 保存しておく内容(パスワードは保存しない) ===== */
+function blank(){return {cur:0, done:{}, checks:{}, nasIp:'192.168.1.200', pcIp:'', share:'cosmic', users:['','','','','',''], pcs:{}}}
+let S = load();
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&typeof j.cur==='number')return Object.assign(blank(),j)}catch(e){}return blank()}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+/* ===== 漫画の絵の部品 ===== */
+const K = '#111';
+function gen(mood='normal', arm='none'){
+  const skin='#f6d3b3', coat='#2c3e66';
+  let eyes='', brows='', mouth='', extra='';
+  if(mood==='smile'){
+    eyes=`<path d="M43 57 Q49 50 55 57" fill="none" stroke="${K}" stroke-width="3" stroke-linecap="round"/><path d="M65 57 Q71 50 77 57" fill="none" stroke="${K}" stroke-width="3" stroke-linecap="round"/>`;
+    brows=`<path d="M42 45 L55 43 M65 43 L78 45" stroke="${K}" stroke-width="3.5" stroke-linecap="round"/>`;
+    mouth=`<path d="M48 67 Q60 80 72 67 Z" fill="#8a2c2c" stroke="${K}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  }else if(mood==='worry'){
+    eyes=`<circle cx="49" cy="57" r="3.4" fill="${K}"/><circle cx="71" cy="57" r="3.4" fill="${K}"/>`;
+    brows=`<path d="M42 44 L55 49 M78 44 L65 49" stroke="${K}" stroke-width="3.5" stroke-linecap="round"/>`;
+    mouth=`<path d="M50 72 Q60 65 70 72" fill="none" stroke="${K}" stroke-width="3" stroke-linecap="round"/>`;
+    extra=`<path d="M95 30 Q101 41 95 45 Q89 41 95 30Z" fill="#7cc4ff" stroke="${K}" stroke-width="2"/>`;
+  }else if(mood==='wow'){
+    eyes=`<circle cx="49" cy="56" r="6" fill="#fff" stroke="${K}" stroke-width="2.5"/><circle cx="49" cy="56" r="2.6" fill="${K}"/><circle cx="71" cy="56" r="6" fill="#fff" stroke="${K}" stroke-width="2.5"/><circle cx="71" cy="56" r="2.6" fill="${K}"/>`;
+    brows=`<path d="M41 42 L55 40 M65 40 L79 42" stroke="${K}" stroke-width="3.5" stroke-linecap="round"/>`;
+    mouth=`<ellipse cx="60" cy="71" rx="6" ry="6" fill="#8a2c2c" stroke="${K}" stroke-width="2.5"/>`;
+  }else{
+    eyes=`<circle cx="49" cy="57" r="3.4" fill="${K}"/><circle cx="71" cy="57" r="3.4" fill="${K}"/>`;
+    brows=`<path d="M42 46 L55 45 M65 45 L78 46" stroke="${K}" stroke-width="3.5" stroke-linecap="round"/>`;
+    mouth=`<path d="M50 69 Q60 76 70 69" fill="none" stroke="${K}" stroke-width="3" stroke-linecap="round"/>`;
+  }
+  let arms='';
+  if(arm==='point'){
+    arms=`<path d="M98 122 L136 100" stroke="${K}" stroke-width="17" stroke-linecap="round"/><path d="M98 122 L136 100" stroke="${coat}" stroke-width="12" stroke-linecap="round"/><circle cx="140" cy="98" r="8" fill="${skin}" stroke="${K}" stroke-width="2.5"/><path d="M146 95 L160 88" stroke="${K}" stroke-width="7" stroke-linecap="round"/><path d="M146 95 L160 88" stroke="${skin}" stroke-width="3.5" stroke-linecap="round"/>`;
+  }else if(arm==='thumb'){
+    arms=`<path d="M98 130 L118 100" stroke="${K}" stroke-width="17" stroke-linecap="round"/><path d="M98 130 L118 100" stroke="${coat}" stroke-width="12" stroke-linecap="round"/><rect x="110" y="84" width="18" height="16" rx="5" fill="${skin}" stroke="${K}" stroke-width="2.5"/><rect x="113" y="70" width="7" height="17" rx="3.5" fill="${skin}" stroke="${K}" stroke-width="2.5"/>`;
+  }else if(arm==='head'){
+    arms=`<path d="M96 120 L104 70" stroke="${K}" stroke-width="17" stroke-linecap="round"/><path d="M96 120 L104 70" stroke="${coat}" stroke-width="12" stroke-linecap="round"/><circle cx="100" cy="62" r="8" fill="${skin}" stroke="${K}" stroke-width="2.5"/>`;
+  }
+  return `<g>
+    <path d="M12 175 Q14 104 60 96 Q106 104 108 175 Z" fill="${coat}" stroke="${K}" stroke-width="3"/>
+    <path d="M60 104 L60 175" stroke="#1d2b4a" stroke-width="2"/>
+    <rect x="70" y="128" width="20" height="16" rx="2" fill="#24345a" stroke="${K}" stroke-width="2"/>
+    <rect x="73" y="125" width="3" height="10" fill="#f08c2e"/>
+    <rect x="52" y="80" width="16" height="20" fill="${skin}" stroke="${K}" stroke-width="2.5"/>
+    <path d="M42 100 L60 122 L78 100" fill="#e9eef7" stroke="${K}" stroke-width="2.5" stroke-linejoin="round"/>
+    <circle cx="30" cy="58" r="7" fill="${skin}" stroke="${K}" stroke-width="2.5"/><circle cx="90" cy="58" r="7" fill="${skin}" stroke="${K}" stroke-width="2.5"/>
+    <circle cx="60" cy="54" r="31" fill="${skin}" stroke="${K}" stroke-width="3"/>
+    <path d="M31 46 Q30 20 60 19 Q90 20 89 46 Q60 33 31 46Z" fill="#444" stroke="${K}" stroke-width="2.5"/>
+    <path d="M29 38 Q60 25 91 38 L91 47 Q60 34 29 47Z" fill="#fff" stroke="${K}" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M88 40 L102 32 L100 46 Z" fill="#fff" stroke="${K}" stroke-width="2.5" stroke-linejoin="round"/>
+    ${brows}${eyes}
+    <path d="M60 58 Q63 64 59 66" fill="none" stroke="${K}" stroke-width="2" stroke-linecap="round"/>
+    <ellipse cx="41" cy="67" rx="5" ry="3" fill="#f39a9a" opacity=".6"/><ellipse cx="79" cy="67" rx="5" ry="3" fill="#f39a9a" opacity=".6"/>
+    ${mouth}${extra}${arms}
+  </g>`;
+}
+function at(x,y,s,inner){return `<g transform="translate(${x},${y}) scale(${s})">${inner}</g>`}
+function nas(lit=true){return `<g><rect x="0" y="0" width="74" height="96" rx="7" fill="#2a2d33" stroke="${K}" stroke-width="3"/><rect x="10" y="12" width="54" height="26" rx="3" fill="#3b3f47" stroke="${K}" stroke-width="2"/><rect x="10" y="44" width="54" height="26" rx="3" fill="#3b3f47" stroke="${K}" stroke-width="2"/><rect x="16" y="22" width="30" height="5" rx="2" fill="#555b66"/><rect x="16" y="54" width="30" height="5" rx="2" fill="#555b66"/><circle cx="16" cy="83" r="4" fill="${lit?'#3ddc84':'#555'}" stroke="${K}" stroke-width="1.5"/><circle cx="30" cy="83" r="4" fill="${lit?'#3ddc84':'#555'}" stroke="${K}" stroke-width="1.5"/><circle cx="58" cy="83" r="5" fill="#ddd" stroke="${K}" stroke-width="1.5"/></g>`}
+function hdd(){return `<g><rect x="0" y="0" width="44" height="62" rx="4" fill="#c9ced6" stroke="${K}" stroke-width="3"/><circle cx="22" cy="26" r="13" fill="#e8ebef" stroke="${K}" stroke-width="2"/><circle cx="22" cy="26" r="3" fill="${K}"/><rect x="6" y="48" width="32" height="7" rx="2" fill="#8a919c"/></g>`}
+function pc(screen=''){return `<g><rect x="0" y="0" width="120" height="80" rx="6" fill="#2a2d33" stroke="${K}" stroke-width="3"/><rect x="7" y="7" width="106" height="62" rx="2" fill="#eaf2ff"/>${screen}<rect x="50" y="80" width="20" height="14" fill="#555" stroke="${K}" stroke-width="2.5"/><rect x="30" y="92" width="60" height="7" rx="3" fill="#555" stroke="${K}" stroke-width="2.5"/></g>`}
+function hub(){let p='';for(let i=0;i<8;i++)p+=`<rect x="${10+i*16}" y="12" width="11" height="9" rx="1.5" fill="#111"/>`;return `<g><rect x="0" y="0" width="150" height="34" rx="5" fill="#dfe3e8" stroke="${K}" stroke-width="3"/>${p}<circle cx="138" cy="26" r="2.5" fill="#3ddc84"/></g>`}
+function usb(){return `<g><rect x="0" y="0" width="56" height="40" rx="6" fill="#1e4fd8" stroke="${K}" stroke-width="3"/><circle cx="44" cy="30" r="3" fill="#7cf0b0"/><path d="M56 20 Q80 20 86 6" fill="none" stroke="${K}" stroke-width="3"/></g>`}
+function memo(lines=4){let l='';for(let i=0;i<lines;i++)l+=`<path d="M10 ${18+i*12} L${54-((i%2)*10)} ${18+i*12}" stroke="#7c879a" stroke-width="2.5" stroke-linecap="round"/>`;return `<g><rect x="0" y="0" width="64" height="76" rx="3" fill="#fffbe6" stroke="${K}" stroke-width="3" transform="rotate(-6 32 38)"/><g transform="rotate(-6 32 38)">${l}</g></g>`}
+function boom(x,y,txt,size=26,col='#f08c2e'){return `<text x="${x}" y="${y}" font-size="${size}" font-weight="900" fill="${col}" stroke="${K}" stroke-width="1.6" paint-order="stroke" font-family="BIZ UDPGothic, sans-serif">${txt}</text>`}
+function lines(cx,cy){let s='';for(let i=0;i<14;i++){const a=i/14*Math.PI*2,r1=105,r2=170;s+=`<path d="M${cx+Math.cos(a)*r1} ${cy+Math.sin(a)*r1*.7} L${cx+Math.cos(a)*r2} ${cy+Math.sin(a)*r2*.7}" stroke="#ccd3de" stroke-width="2"/>`}return s}
+function scene(inner,bg='dots'){
+  const pat = bg==='dots' ? `<defs><pattern id="dt" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#d4dae4"/></pattern></defs><rect width="300" height="200" fill="url(#dt)"/>` : bg==='warn' ? `<rect width="300" height="200" fill="#fff4f4"/>` : bg==='good' ? `<rect width="300" height="200" fill="#f0fbf5"/>` : '';
+  return `<svg class="scene" viewBox="0 0 300 200" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${pat}${inner}</svg>`;
+}
+function koma(svg,fuki,pos='tl',cap=''){return `<div class="koma">${svg}${fuki?`<div class="fuki ${pos}">${fuki}</div>`:''}${cap?`<div class="cap">${cap}</div>`:''}</div>`}
+const browser = (url)=>`<rect x="7" y="7" width="106" height="12" fill="#cfd8e8"/><rect x="12" y="9.5" width="96" height="7" rx="3" fill="#fff"/><text x="15" y="15.5" font-size="6" fill="#1e4fd8" font-family="sans-serif">${url}</text>`;
+
+/* ===== ステップの中身 ===== */
+const esc = s => String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const STEPS = [
+{
+  title:'はじめに', lead:'これから、ベテラン職人のゲンさんと一緒に、NASを事務所の6台につなぎます。1つ終わるごとに「できた?」と聞くので、答えながら進めてください。',
+  comic:()=>[
+    koma(scene(lines(150,120)+at(90,25,1,gen('smile','thumb'))), 'よう!ゲンだ。<br>NASのつなぎ方、<br>オレが順番に教えるぜ', 'tl'),
+    koma(scene(at(18,70,.9,nas())+at(112,56,.85,pc())+at(210,100,.6,pc())+`<path d="M86 120 L112 110" stroke="#1e4fd8" stroke-width="4"/><path d="M200 120 L210 128" stroke="#1e4fd8" stroke-width="4"/>`), 'NASは「みんなで使う<br>大きな引き出し」だ', 'tr'),
+  ],
+  body:()=>`<div class="panel"><h2>このガイドでやること</h2>
+    <ol class="todo"><li>買い物をそろえる</li><li>NASにHDDを入れて、ハブにつなぐ</li><li>パソコンからNASの設定をする(ブラウザで)</li><li>6台のパソコンに「Zドライブ」を作る(このアプリが作るファイルをダブルクリック)</li><li>毎晩の自動バックアップを設定する</li></ol>
+    <div class="note">ぜんぶで<b>2〜3時間</b>くらいです。途中でやめても、次に開いたときは続きから始まります。<br>パスワードはこのアプリには<b>保存しません</b>。紙に書いて、大事に保管してください。</div></div>`,
+  ask:'準備はいいですか?', yes:'はじめる', trouble:null
+},
+{
+  title:'買い物をそろえる', lead:'まずは道具集め。下の4つにぜんぶ印がついたら次へ進めます。',
+  comic:()=>[
+    koma(scene(at(14,40,.85,gen('normal','point'))+at(170,40,1,nas())+at(250,70,.8,hdd())+at(250,10,.5,hdd())), 'NASの本体は<br>「2ベイ」を選べよ。<br>HDDが2台入るやつだ', 'tl'),
+    koma(scene(at(30,60,1.1,hdd())+at(95,60,1.1,hdd())+boom(170,80,'同じ!',30)+at(175,110,1,usb())), 'HDDは同じ容量・<br>同じ型番を2台。<br>バックアップ用も1台な', 'tr'),
+  ],
+  body:()=>checks('buy',[
+    ['nas','シノロジーのNAS本体(2ベイ。HDDが2台入るもの)'],
+    ['hdd','NAS用のHDDを2台(同じ容量・同じ型番。WD Red や Seagate IronWolf など)'],
+    ['lan','LANケーブル1本(NASとハブをつなぐ用。2mくらいあると楽)'],
+    ['usb','バックアップ用の外付けUSB HDD 1台(NASのHDDと同じかそれより大きい容量)'],
+  ],'4つそろえば準備OKです。'),
+  needChecks:['buy',4],
+  ask:'4つともそろいましたか?', yes:'そろった',
+  trouble:[
+    ['どの容量のHDDを買えばいい?','今パソコンに入っているデータ(図面・Excelなど)を全部合わせた量の<b>3倍くらい</b>が目安です。迷ったら4TBを2台にしておけば、事務所6台分なら当分足ります。'],
+    ['HDDの型番が違うものを2台買ってしまった','容量が同じなら動きます。容量が違うと、小さいほうに合わせて使われるので、大きいほうがもったいなくなります。'],
+  ]
+},
+{
+  title:'HDDを入れる', lead:'NASの電源を入れる前に、HDDを2台差し込みます。',
+  comic:()=>[
+    koma(scene(at(140,50,1.2,nas(false))+at(50,95,1,hdd())+`<path d="M100 125 L135 120" stroke="${K}" stroke-width="3"/>`+boom(30,188,'カチッ',24)), 'トレイを引き出して、<br>HDDを乗せて<br>カチッと戻す', 'tl'),
+    koma(scene(at(90,25,1,gen('worry','head'))+boom(200,150,'注意',22,'#d0161b')), 'まだ電源は<br>入れるなよ!<br>コンセントも抜いとけ', 'tr'),
+  ],
+  body:()=>`<div class="panel"><h2>やること</h2><ol class="todo">
+    <li>NASの前のフタ(またはトレイ)を開けます。箱の中の説明書に開け方の絵があります。</li>
+    <li>HDDをトレイに乗せ、付属のネジやパーツで止めます。</li>
+    <li>トレイを奥まで差し込み、「カチッ」と止まるまで押します。2台とも同じようにします。</li></ol>
+    <div class="note">HDDは落とすと壊れます。机の上の低い所で作業しましょう。</div></div>`,
+  ask:'HDDを2台とも入れられましたか?', yes:'入れた',
+  trouble:[
+    ['トレイがうまく入らない','HDDの向きが逆かもしれません。HDDのコネクタ(金色の端子)が<b>奥側</b>に来る向きで乗せ直してください。'],
+    ['ネジが足りない・合わない','最近のシノロジーは、ネジを使わずにパーツをはめるだけのものが多いです。トレイの横の板を外してHDDの穴にはめるか、説明書を見てください。'],
+  ]
+},
+{
+  title:'ハブにつないで電源ON', lead:'NASをLANケーブルでハブ(またはルーター)につないで、電源を入れます。',
+  comic:()=>[
+    koma(scene(at(20,110,1.2,hub())+at(210,40,1,nas())+`<path d="M90 110 Q120 60 210 80" fill="none" stroke="#1e4fd8" stroke-width="5"/>`+boom(110,180,'あいてる穴でOK',16,'#1e4fd8')), 'ハブのあいてる穴に<br>LANケーブルを<br>挿すだけだ', 'tl'),
+    koma(scene(lines(150,110)+at(115,55,1.1,nas())+boom(40,80,'ピッ!',34)), '電源を入れて<br>「ピッ」と鳴ったら<br>起動完了だ', 'tr'),
+  ],
+  body:()=>`<div class="panel"><h2>やること</h2><ol class="todo">
+    <li>LANケーブルの片方をNASの後ろの<b>LAN 1</b>の穴に挿します。</li>
+    <li>もう片方を、事務所のハブ(またはルーター)の<b>空いている穴</b>に挿します。</li>
+    <li>電源ケーブルをつなぎ、NASの前の電源ボタンを押します。</li>
+    <li>1〜5分ほど待ちます。「ピッ」と鳴って、ランプが点滅から点灯に変わればOKです。</li></ol></div>`,
+  ask:'「ピッ」と鳴って、ランプがつきましたか?', yes:'ついた',
+  trouble:[
+    ['ランプがオレンジ色で点滅している','HDDを入れたばかりでまだ設定していないときは、オレンジ点滅でも正常なことがあります。次のステップでパソコンから見つけられればOKです。'],
+    ['10分たっても鳴らない','電源ケーブルがNASにしっかり挿さっているか確認して、電源ボタンを長押しで切り、もう一度入れてください。'],
+    ['LANの穴のランプがつかない','ケーブルが奥まで挿さっていないか、ハブの電源が入っていない可能性があります。別の穴に挿し直してみてください。'],
+  ]
+},
+{
+  title:'パソコンからNASを見つける', lead:'事務所のパソコン1台で、ブラウザ(Edge や Chrome)を使ってNASの設定を始めます。',
+  comic:()=>[
+    koma(scene(at(150,40,1.15,pc(browser('find.synology.com')+`<rect x="22" y="30" width="76" height="30" rx="3" fill="#fff" stroke="#1e4fd8" stroke-width="2"/><rect x="60" y="48" width="30" height="8" rx="2" fill="#1e4fd8"/>`))+at(14,48,.8,gen('normal','point'))), 'アドレス欄に<br>find.synology.com<br>と打つんだ', 'tl'),
+    koma(scene(at(40,30,.8,memo(4))+at(150,25,.95,gen('wow'))+boom(30,170,'大事!',26,'#d0161b')), '管理者のパスワードは<br>紙に書いて<br>金庫にしまえ!', 'tr'),
+  ],
+  body:()=>`<div class="panel"><h2>やること</h2><ol class="todo">
+    <li>NASと同じ事務所のパソコンで、ブラウザを開きます。</li>
+    <li>上のアドレス欄に <span class="kbd">find.synology.com</span> と打って <span class="kbd">Enter</span> を押します。</li>
+    <li>NASが表示されたら <b>「接続」</b> を押します。</li>
+    <li>画面の案内どおりに <b>「インストール」</b> を押して、DSM(NASを動かすソフト)を入れます。10分くらいかかります。</li>
+    <li>管理者の名前とパスワードを決めます。<span class="warn">紙に書いて、大事な場所に保管してください。</span></li>
+    <li>「QuickConnect」や「Synologyアカウント」を聞かれたら、<b>「スキップ」</b>で大丈夫です(社内だけで使うため)。</li></ol>
+    <div class="note">「HDDのデータが消えます」と出ますが、新品のHDDなので気にせず進めてOKです。</div></div>`,
+  ask:'DSMが入って、NASの画面(デスクトップのような画面)が出ましたか?', yes:'出た',
+  trouble:[
+    ['find.synology.com でNASが見つからない','①NASとパソコンが<b>同じハブ・同じルーター</b>につながっているか確認。②NASの電源を入れて5分以上待ってから、ページを更新。③それでもだめなら、パソコンにシノロジーの「Synology Assistant」というソフトを入れると探せます。'],
+    ['「このサイトは安全ではありません」と出た','社内のNASなので大丈夫です。「詳細設定」→「(NASの番号)に進む」を押してください。'],
+    ['管理者パスワードを忘れた','NASの後ろの小さな穴(RESET)を、ピンで4秒押すとパスワードを戻せます。ただし設定の一部も戻るので、まず紙を探しましょう。'],
+  ]
+},
+{
+  title:'HDD2台を「ミラーリング」にする', lead:'2台のHDDに同じデータが書かれるように設定します。これで1台壊れても大丈夫になります。',
+  comic:()=>[
+    koma(scene(at(60,60,1.3,hdd())+at(180,60,1.3,hdd())+boom(128,105,'=',40,'#1e4fd8')+boom(40,48,'同じ中身',20,'#1e4fd8')), '2台に同じものを<br>書いておくんだ', 'tr'),
+    koma(scene(at(40,70,1.2,hdd())+boom(42,62,'×',46,'#d0161b')+at(160,70,1.2,hdd())+boom(150,180,'もう1台が無事!',18,'#13865a'),'good'), '1台が壊れても<br>データは消えない', 'tr'),
+  ],
+  body:()=>`<div class="panel"><h2>やること</h2><ol class="todo">
+    <li>初めて画面が出たときに「ストレージプールを作成」と出たら、そのまま進めます。出なかったら、左上のメニューから <b>「ストレージマネージャー」</b> を開いて <b>「作成」</b> を押します。</li>
+    <li>RAIDの種類で <b>「SHR」</b>(なければ <b>「RAID 1」</b>)を選びます。</li>
+    <li>HDDを2台とも選んで、「次へ」で進めます。</li>
+    <li>続けて「ボリューム」も作ります。大きさは <b>最大</b> のままでOKです。ファイルシステムは「Btrfs」のままでOKです。</li></ol>
+    <div class="note">準備(最適化)に何時間かかかることがありますが、その間も次の設定に進めます。</div></div>`,
+  ask:'SHR(またはRAID 1)でストレージができましたか?', yes:'できた',
+  trouble:[
+    ['SHR が選べない','機種によってはSHRが出ません。そのときは「RAID 1」を選べば同じ意味(ミラーリング)になります。'],
+    ['HDDが1台しか表示されない','トレイが奥まで入っていない可能性があります。NASの電源を切ってから(画面右上の人のマーク→シャットダウン)、トレイを入れ直してください。'],
+  ]
+},
+{
+  title:'NASの番号(IPアドレス)を固定する', lead:'NASの「住所」を決めて、変わらないようにします。番号が変わると、パソコンがNASを見失ってしまいます。',
+  comic:()=>[
+    koma(scene(at(20,40,1,nas())+`<rect x="110" y="60" width="170" height="44" rx="8" fill="#fff" stroke="${K}" stroke-width="3"/>`+boom(120,90,'192.168.1.200',22,'#1e4fd8')), 'NASの住所を<br>決めてやるんだ', 'tr', '例'),
+    koma(scene(at(100,30,1,gen('normal','point'))), '前の3つの数字は<br>パソコンと<br>そろえるのがコツだ', 'tl side'),
+  ],
+  body:()=>`<div class="panel"><h2>まず、パソコンの番号を調べる</h2><ol class="todo">
+    <li>キーボードの <span class="kbd">Windows</span> キーを押して <span class="kbd">cmd</span> と打ち、 <span class="kbd">Enter</span> を押します(黒い画面が出ます)。</li>
+    <li><span class="kbd">ipconfig</span> と打って <span class="kbd">Enter</span>。「IPv4 アドレス」の数字(例:192.168.1.23)を下に入れてください。</li></ol>
+    <div class="field" style="margin-top:12px"><label for="pcIp">このパソコンの番号</label><input id="pcIp" value="${esc(S.pcIp)}" placeholder="例:192.168.1.23"></div>
+    <div class="err" id="pcIpErr"></div></div>
+  <div class="panel"><h2>NASの番号を決める</h2>
+    <div class="field"><label for="nasIp">NASの番号</label><input id="nasIp" value="${esc(S.nasIp)}" placeholder="例:192.168.1.200"></div>
+    <div class="err" id="nasIpErr"></div><div class="ok-msg" id="nasIpOk"></div>
+    <ol class="todo"><li>NASの画面で <b>「コントロールパネル」→「ネットワーク」→「ネットワークインターフェイス」</b> を開きます。</li>
+    <li>「LAN 1」を選んで <b>「編集」</b>。 <b>「手動で設定する」</b> を選びます。</li>
+    <li>「IPアドレス」に上で決めた番号を入れます。サブネットマスクは <b>255.255.255.0</b>、ゲートウェイとDNSにはパソコンの「デフォルト ゲートウェイ」の番号(黒い画面に出ています。例:192.168.1.1)を入れます。</li>
+    <li>「OK」を押すと画面が一度切れます。ブラウザのアドレス欄に <span class="kbd" id="dsmUrl">http://${esc(S.nasIp)}:5000</span> と打つと、また開けます。</li></ol>
+    <div class="note">最後の数字は <b>200</b> がおすすめです。ルーターが自動でパソコンに配る番号と重なりにくいからです。<br>ほかの機械(プリンターなど)が同じ番号を使っていないことも大事です。</div></div>`,
+  init:()=>{
+    const v=()=>{
+      S.nasIp=$('#nasIp').value.trim(); S.pcIp=$('#pcIp').value.trim(); persist();
+      const ok=isIp(S.nasIp), pok=!S.pcIp||isIp(S.pcIp);
+      $('#nasIp').classList.toggle('bad',!ok); $('#pcIp').classList.toggle('bad',!pok);
+      $('#pcIpErr').textContent = pok?'':'数字が正しくありません。「192.168.1.23」のように、点で区切った4つの数字を入れてください。';
+      let e='', o='';
+      if(!ok) e='数字が正しくありません。「192.168.1.200」のように、点で区切った4つの数字を入れてください。';
+      else if(S.pcIp && pok){
+        const a=S.nasIp.split('.'), b=S.pcIp.split('.');
+        if(a.slice(0,3).join('.')!==b.slice(0,3).join('.')) e=`前の3つの数字がパソコン(${b.slice(0,3).join('.')})と違います。NASは「${b.slice(0,3).join('.')}.200」のようにしてください。`;
+        else if(a[3]===b[3]) e='パソコンと同じ番号です。最後の数字を変えてください(例:200)。';
+        else o='パソコンと同じグループの番号です。これでOKです。';
+      }
+      $('#nasIpErr').textContent=e; $('#nasIpOk').textContent=o;
+      $('#dsmUrl').textContent=`http://${S.nasIp}:5000`;
+    };
+    $('#nasIp').addEventListener('input',v); $('#pcIp').addEventListener('input',v); v();
+  },
+  validate:()=> isIp(S.nasIp) ? '' : 'NASの番号を正しく入れてください。',
+  ask:'NASの番号を固定して、新しい番号でNASの画面が開けましたか?', yes:'開けた',
+  trouble:[
+    ['番号を変えたら画面が出なくなった','ブラウザのアドレス欄に、新しい番号で <b>http://(NASの番号):5000</b> と打ってください。それでも出ないときは、find.synology.com でもう一度探せます。'],
+    ['ゲートウェイがわからない','黒い画面で <b>ipconfig</b> と打ったときの「デフォルト ゲートウェイ」の数字です。たいてい最後が「1」(例:192.168.1.1)です。'],
+  ]
+},
+{
+  title:'共有フォルダを作る', lead:'6台みんなで使う「引き出し」を、NASの中に作ります。',
+  comic:()=>[
+    koma(scene(at(40,40,1.1,nas())+`<path d="M150 70 h40 l10 12 h60 v70 h-110z" fill="#f6c453" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>`+boom(160,130,esc(S.share||'cosmic'),20,'#18202e')), 'みんなの<br>引き出しを作るぞ', 'tr'),
+    koma(scene(at(100,30,1,gen('smile'))), '名前は英語の<br>小文字にしとくと<br>トラブルが少ない', 'tl side'),
+  ],
+  body:()=>`<div class="panel"><h2>共有フォルダの名前</h2>
+    <div class="field"><label for="share">共有フォルダの名前</label><input id="share" value="${esc(S.share)}" placeholder="例:cosmic"></div>
+    <div class="err" id="shareErr"></div>
+    <ol class="todo"><li>NASの画面で <b>「コントロールパネル」→「共有フォルダ」</b> を開きます。</li>
+    <li><b>「作成」</b> を押して、名前に上の名前(<b id="shareShow">${esc(S.share)}</b>)を入れます。</li>
+    <li>「ごみ箱を有効にする」には <b>チェックを入れたまま</b> にします(間違えて消したファイルを戻せます)。</li>
+    <li>暗号化はしないで、そのまま「次へ」→「適用」で作ります。</li></ol>
+    <div class="note">名前は <b>英数字だけ</b>(例:cosmic)にしてください。日本語の名前だと、このあと作るZドライブ用のファイルがうまく動かないことがあります。</div></div>`,
+  init:()=>{
+    const v=()=>{S.share=$('#share').value.trim();persist();const e=shareErr(S.share);$('#share').classList.toggle('bad',!!e);$('#shareErr').textContent=e;$('#shareShow').textContent=S.share};
+    $('#share').addEventListener('input',v); v();
+  },
+  validate:()=>shareErr(S.share),
+  ask:'共有フォルダを作れましたか?', yes:'作れた',
+  trouble:[
+    ['「作成」ボタンが押せない','ストレージ(ボリューム)がまだできていない可能性があります。ひとつ前の「ミラーリング」のステップを確認してください。'],
+  ]
+},
+{
+  title:'使う人(ユーザー)を作る', lead:'6台のパソコンを使う人ごとに、NASに入るための名前を作ります。',
+  comic:()=>[
+    koma(scene(at(14,40,.85,gen('normal','point'))+[0,1,2].map(i=>at(150+i*48,70,.4,gen(i===1?'smile':'normal'))).join('')), '使う人ごとに<br>名前とパスワードを<br>作ってやれ', 'tl'),
+    koma(scene(at(60,40,1,memo(5))+at(170,30,.9,gen('worry'))), 'パスワードは<br>本人に渡したら<br>紙は回収だ', 'tr'),
+  ],
+  body:()=>`<div class="panel"><h2>ユーザーの名前(6台分)</h2>
+    <p style="margin:0 0 12px;color:var(--steel)">名前は <b>ローマ字か英数字</b> で入れてください(例:saito、jimu1)。パスワードはここには入れません。</p>
+    <div class="users">${S.users.map((u,i)=>`<div><span>PC ${i+1}</span><input data-u="${i}" value="${esc(u)}" placeholder="例:jimu${i+1}"></div>`).join('')}</div>
+    <div class="err" id="usersErr" style="margin:10px 0 0"></div></div>
+  <div class="panel"><h2>やること</h2><ol class="todo">
+    <li>NASの画面で <b>「コントロールパネル」→「ユーザーとグループ」</b> を開きます。</li>
+    <li><b>「作成」</b> を押して、上の名前を1人ずつ作ります。パスワードを決めて、紙に書いておきます。</li>
+    <li>途中の「共有フォルダの権限」で、<b>${esc(S.share)}</b> の <b>「読み取り/書き込み」</b> にチェックを入れます。</li>
+    <li>6人分くり返します。</li></ol>
+    <div class="note">「administrators」グループには入れないでください(何でもできてしまうため)。</div></div>`,
+  init:()=>{
+    const v=()=>{
+      $$('[data-u]').forEach(el=>S.users[+el.dataset.u]=el.value.trim()); persist();
+      let e=''; $$('[data-u]').forEach(el=>{const bad=el.value.trim()&&!/^[A-Za-z0-9._-]+$/.test(el.value.trim());el.classList.toggle('bad',bad);if(bad)e='名前はローマ字・数字・「.」「_」「-」だけで入れてください。'});
+      const f=S.users.filter(Boolean); if(!e&&new Set(f.map(x=>x.toLowerCase())).size!==f.length) e='同じ名前が2回入っています。';
+      $('#usersErr').textContent=e;
+    };
+    $$('[data-u]').forEach(el=>el.addEventListener('input',v)); v();
+  },
+  validate:()=>{const f=S.users.filter(Boolean);if(!f.length)return '少なくとも1人分の名前を入れてください。';if(f.some(u=>!/^[A-Za-z0-9._-]+$/.test(u)))return '名前はローマ字・数字で入れてください。';if(new Set(f.map(x=>x.toLowerCase())).size!==f.length)return '同じ名前が2回入っています。';return ''},
+  ask:'NASにユーザーを作って、共有フォルダの「読み取り/書き込み」にチェックしましたか?', yes:'できた',
+  trouble:[
+    ['パスワードの決まりで弾かれる','NASが「短すぎる」と言うときは、8文字以上で、英字と数字をまぜてください。'],
+    ['権限の画面を飛ばしてしまった','「ユーザーとグループ」でその人を選んで「編集」→「権限」タブで、あとから変えられます。'],
+  ]
+},
+{
+  title:'6台にZドライブを作る', lead:'このアプリが作る「Zドライブ接続」のファイルを、6台それぞれでダブルクリックします。',
+  comic:()=>[
+    koma(scene(at(20,40,1.1,pc(`<rect x="20" y="22" width="24" height="30" rx="2" fill="#fff" stroke="#1e4fd8" stroke-width="2"/><path d="M26 32h12M26 38h12M26 44h8" stroke="#1e4fd8" stroke-width="2"/><text x="52" y="42" font-size="11" font-weight="bold" fill="#18202e">.bat</text>`))+boom(170,70,'カチカチ',22)+at(190,90,.7,gen('smile'))), 'このファイルを<br>ダブルクリックだ', 'tr'),
+    koma(scene(lines(150,110)+at(30,60,.9,pc(`<rect x="15" y="15" width="90" height="46" rx="3" fill="#fff" stroke="#13865a" stroke-width="2"/><text x="22" y="36" font-size="11" font-weight="bold" fill="#13865a">Z:  ${esc(S.share)}</text><text x="22" y="52" font-size="9" fill="#13865a">つながりました</text>`))+at(170,30,.95,gen('wow','thumb')),'good'), 'Zドライブが出たら<br>大成功だ!', 'tl side'),
+  ],
+  body:()=>{
+    const ok = isIp(S.nasIp) && !shareErr(S.share);
+    return `<div class="panel"><h2>① ファイルを作る <span class="tag">このパソコンで1回だけ</span></h2>
+    ${ok?`<p style="margin:0 0 12px">NAS <b>${esc(S.nasIp)}</b> の共有フォルダ <b>${esc(S.share)}</b> につなぐファイルを作ります。保存先のフォルダーを選んでください(USBメモリーに入れると、6台に持って回れて便利です)。</p>
+    <button class="btn or" id="makeBat">Zドライブ接続ファイルを作る</button>
+    <details style="margin-top:12px"><summary style="cursor:pointer;color:var(--mute);font-size:13px">ファイルの中身を見る(くわしい人向け)</summary><pre class="bat">${esc(batText())}</pre></details>`
+    :`<p class="warn">NASの番号か共有フォルダの名前が正しくありません。前のステップに戻って直してください。</p>`}
+    </div>
+    <div class="panel"><h2>② 6台それぞれでダブルクリック</h2><ol class="todo">
+    <li>作ったファイル <b>「Zドライブ接続.bat」</b> を、そのパソコンにコピーしてダブルクリックします。</li>
+    <li>「WindowsによってPCが保護されました」と出たら、<b>「詳細情報」→「実行」</b> を押します。</li>
+    <li>黒い画面で、そのパソコンを使う人の<b>名前</b>を入れて <span class="kbd">Enter</span>、続けて<b>パスワード</b>を入れて <span class="kbd">Enter</span>(パスワードは画面に表示されませんが、ちゃんと入っています)。</li>
+    <li>「つながりました」と出て、Zドライブのフォルダーが開いたら完了です。</li></ol>
+    <h2 style="margin-top:18px">終わったパソコンに印をつける</h2>
+    <div class="checks pc-grid">${[0,1,2,3,4,5].map(i=>`<label class="${S.pcs[i]?'on':''}"><span style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-pc="${i}" ${S.pcs[i]?'checked':''}><b>PC ${i+1}</b></span><small style="color:var(--mute)">${esc(S.users[i]||'(名前なし)')}</small></label>`).join('')}</div></div>`;
+  },
+  init:()=>{
+    const b=$('#makeBat'); if(b) b.addEventListener('click',saveBat);
+    $$('[data-pc]').forEach(el=>el.addEventListener('change',()=>{S.pcs[el.dataset.pc]=el.checked;el.closest('label').classList.toggle('on',el.checked);persist()}));
+  },
+  validate:()=>{const n=Object.values(S.pcs).filter(Boolean).length;return n?'':'つないだパソコンに印をつけてください(1台以上)。'},
+  ask:'パソコンにZドライブが出ましたか?', yes:'出た',
+  trouble:[
+    ['「NASが見つかりません」と出た','①NASの電源が入っているか。②そのパソコンがLANにつながっているか(インターネットは見られるか)。③NASの番号がアプリに入れた番号と同じか、を確認してください。'],
+    ['「パスワードが違います」と出た(エラー 86 / 1326)','名前とパスワードをもう一度確かめてください。大文字・小文字も区別されます。NASの「ユーザーとグループ」でパスワードを決め直すこともできます。'],
+    ['「ネットワーク名が見つかりません」と出た(エラー 67)','共有フォルダの名前がNASで作った名前と違います。NASの「共有フォルダ」で名前を確認し、このアプリの名前を直してファイルを作り直してください。'],
+    ['「アクセスが拒否されました」と出た(エラー 5)','その人に共有フォルダの「読み取り/書き込み」の権限がありません。NASの「ユーザーとグループ」→その人→「編集」→「権限」で直してください。'],
+    ['「複数の接続は許可されていません」と出た(エラー 1219)','そのパソコンが別の名前で一度NASにつないでいます。パソコンを再起動してから、もう一度ファイルをダブルクリックしてください。'],
+    ['ファイルをダブルクリックしてもすぐ消える','ファイルを右クリック→「編集」で開けるか確認してください。開けない場合は、もう一度このアプリでファイルを作り直してください。'],
+  ]
+},
+{
+  title:'毎晩の自動バックアップ', lead:'NASに外付けUSB HDDを挿して、毎晩自動でコピーを取るようにします。',
+  comic:()=>[
+    koma(scene(at(50,50,1.1,nas())+at(170,90,1.2,usb())+`<path d="M127 110 L170 110" stroke="${K}" stroke-width="3"/>`+boom(200,70,'USB',22,'#1e4fd8')), 'NASの後ろの<br>USBに挿すんだ', 'tr'),
+    koma(scene(`<circle cx="230" cy="55" r="26" fill="#f6e27a" stroke="${K}" stroke-width="3"/><circle cx="242" cy="48" r="22" fill="#fff"/>`+at(30,30,.95,gen('smile','thumb'))+boom(170,170,'毎晩23時',20,'#1e4fd8'),''), '寝てる間に<br>NASが勝手に<br>コピーしてくれる', 'tl'),
+  ],
+  body:()=>`<div class="panel"><h2>やること</h2><ol class="todo">
+    <li>外付けUSB HDDを、NASの <b>USBの穴</b> に挿します。</li>
+    <li>NASの画面で <b>「パッケージセンター」</b> を開き、<b>「Hyper Backup」</b> を探して「インストール」します。</li>
+    <li>Hyper Backup を開いて <b>「+」→「データバックアップタスク」</b> を選びます。</li>
+    <li>保存先で <b>「ローカルフォルダとUSB」</b> を選び、挿したUSB HDDを選びます。</li>
+    <li>バックアップするフォルダで <b>${esc(S.share)}</b> にチェックを入れます。</li>
+    <li>スケジュールを <b>「毎日」「23:00」</b> にします。ローテーション(古いものを自動で消す)は <b>有効</b> にしておきます。</li></ol>
+    <div class="note">USB HDDが「フォーマットしますか?」と聞かれたら、<span class="warn">中に大事なデータが入っていないことを確かめてから</span>「はい」にしてください。</div></div>`,
+  ask:'Hyper Backupで毎晩のバックアップを設定できましたか?', yes:'できた',
+  trouble:[
+    ['USB HDDが表示されない','NASのUSBの穴を変えて挿し直してください。それでも出ないときは、「コントロールパネル」→「外部デバイス」で表示されているか確認してください。'],
+    ['Hyper Backup が見つからない','パッケージセンターの上の検索欄に「Hyper」と打つと出てきます。'],
+  ]
+},
+{
+  title:'最後の確認', lead:'1台で置いたファイルが、ほかのパソコンでも見えるか確かめます。',
+  comic:()=>[
+    koma(scene(at(14,50,.9,pc(`<text x="18" y="42" font-size="11" font-weight="bold" fill="#18202e">PC1:置く</text>`))+`<path d="M130 100 Q150 60 170 100" fill="none" stroke="#1e4fd8" stroke-width="4"/>`+at(166,50,.9,pc(`<text x="18" y="42" font-size="11" font-weight="bold" fill="#18202e">PC2:見える</text>`))), 'PC1で置いたものが<br>PC2で見えればOK', 'tl'),
+    koma(scene(lines(150,110)+at(90,25,1,gen('smile','thumb'))+boom(20,180,'完成!',30),'good'), 'よくやった!<br>これで事務所の<br>引き出しは1つだ', 'tr'),
+  ],
+  body:()=>`<div class="panel"><h2>やること</h2><ol class="todo">
+    <li>PC 1 で Zドライブを開き、テスト用のファイル(Excelでもメモ帳でも)を置きます。</li>
+    <li>ほかのパソコンで Zドライブを開き、そのファイルが見えて開けるか確認します。</li>
+    <li>全部のパソコンで見えたら、テスト用のファイルは消してOKです(Zドライブには「connect_test_…」というファイルも残っています。これも消してかまいません)。</li></ol>
+    <div class="note">このあと、COSMIC業務アプリのデータの保存先をZドライブにすると、6台で同じデータを使えるようになります。</div></div>`,
+  ask:'ほかのパソコンでもファイルが見えましたか?', yes:'見えた',
+  trouble:[
+    ['ほかのパソコンで見えない','そのパソコンのZドライブが同じNAS・同じ共有フォルダにつながっているか、エクスプローラーの「PC」でZドライブの名前を確認してください。違っていたら、Zドライブ接続ファイルをもう一度ダブルクリックしてください。'],
+    ['ファイルは見えるが「読み取り専用」で開く','その人の権限が「読み取り」だけになっています。NASの「ユーザーとグループ」で「読み取り/書き込み」に直してください。'],
+  ]
+},
+];
+const GOAL = STEPS.length;
+
+/* ===== 便利な関数 ===== */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+function isIp(v){const m=String(v).match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);return !!m&&m.slice(1).every(n=>+n<=255)&&+m[4]>0&&+m[4]<255}
+function shareErr(v){if(!v)return '名前を入れてください。';if(!/^[A-Za-z0-9._-]+$/.test(v))return '名前は英数字(と「.」「_」「-」)だけにしてください。例:cosmic';return ''}
+function toast(t,bad){const e=$('#toast');e.textContent=t;e.className='show'+(bad?' bad':'');clearTimeout(e._t);e._t=setTimeout(()=>e.className='',2600)}
+function checks(group,items,okTxt){
+  const g=S.checks[group]||{};
+  return `<div class="panel"><h2>チェックリスト</h2><div class="checks">${items.map(([k,t])=>`<label class="${g[k]?'on':''}"><input type="checkbox" data-g="${group}" data-k="${k}" ${g[k]?'checked':''}><span>${t}</span></label>`).join('')}</div><div class="note">${okTxt}</div></div>`;
+}
+function bindChecks(){$$('[data-g]').forEach(el=>el.addEventListener('change',()=>{const g=S.checks[el.dataset.g]=S.checks[el.dataset.g]||{};g[el.dataset.k]=el.checked;el.closest('label').classList.toggle('on',el.checked);persist()}))}
+
+/* ===== Zドライブ接続ファイル ===== */
+function batText(){
+  const ip=S.nasIp, sh=S.share;
+  return [
+'@echo off',
+'chcp 65001 >nul',
+'title Zドライブ接続 (株式会社コスミック)',
+'echo ============================================',
+'echo   NASにつないで Zドライブ を作ります',
+`echo   NAS: ${ip}   共有フォルダ: ${sh}`,
+'echo ============================================',
+'echo.',
+'echo NASを探しています...',
+`ping -n 2 -w 1500 ${ip} | find "TTL=" >nul`,
+'if errorlevel 1 (',
+'  echo.',
+'  echo [エラー] NASが見つかりません。',
+'  echo  NASの電源とLANケーブルを確認してください。',
+'  echo.',
+'  pause',
+'  exit /b 1',
+')',
+'echo NASが見つかりました。',
+'if exist Z:\\ (',
+'  echo.',
+'  echo このパソコンにはもうZドライブがあります。',
+'  choice /c YN /m "今のZドライブを外して、NASにつなぎ直しますか? (Y=はい / N=いいえ)"',
+'  if errorlevel 2 exit /b 0',
+'  net use Z: /delete /y >nul 2>&1',
+')',
+'echo.',
+'set "NASUSER="',
+'set /p NASUSER="あなたの名前(NASのユーザー名)を入れてEnter: "',
+'if "%NASUSER%"=="" (',
+'  echo 名前が入っていません。もう一度ダブルクリックしてください。',
+'  pause',
+'  exit /b 1',
+')',
+'echo.',
+'echo 続けてパスワードを入れてEnterを押してください。',
+'echo （パスワードは画面に出ませんが、ちゃんと入っています）',
+`net use Z: \\\\${ip}\\${sh} * /user:%NASUSER% /persistent:yes`,
+'if errorlevel 1 (',
+'  echo.',
+'  echo [エラー] つなげませんでした。',
+'  echo  上に出たエラー番号を、NAS設定ガイドの「うまくいかない」で確かめてください。',
+'  echo   86 / 1326 = 名前かパスワードが違う',
+'  echo   67        = 共有フォルダの名前が違う',
+'  echo   5         = 読み書きの権限がない',
+'  echo   1219      = 別の名前で一度つないでいる（パソコンを再起動）',
+'  echo.',
+'  pause',
+'  exit /b 1',
+')',
+'>"Z:\\connect_test_%COMPUTERNAME%.txt" echo %COMPUTERNAME% %DATE% %TIME%',
+'if exist "Z:\\connect_test_%COMPUTERNAME%.txt" (',
+'  echo.',
+'  echo ============================================',
+'  echo   つながりました!  Zドライブが使えます',
+'  echo ============================================',
+'  start "" explorer Z:\\',
+') else (',
+'  echo.',
+'  echo [注意] つながりましたが、ファイルを書き込めませんでした。',
+'  echo  NASで「読み取り/書き込み」の権限を確認してください。',
+')',
+'echo.',
+'pause',
+''].join('\r\n');
+}
+async function saveBat(){
+  const name='Zドライブ接続.bat', blob=new Blob([batText()],{type:'application/octet-stream'});
+  try{
+    if(window.showDirectoryPicker){
+      const dir=await window.showDirectoryPicker({id:'nas-guide-bat',mode:'readwrite',startIn:'desktop'});
+      const fh=await dir.getFileHandle(name,{create:true}); const w=await fh.createWritable(); await w.write(blob); await w.close();
+      toast(`「${dir.name}」フォルダーに保存しました`); return;
+    }
+  }catch(e){ if(e&&e.name==='AbortError'){toast('保存をやめました');return} }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  toast('このブラウザではフォルダーを選べないため、ダウンロードに保存しました',true);
+}
+
+/* ===== 画面を描く ===== */
+function renderNav(){
+  $('#brand').innerHTML=`${LOGO_SVG}<div><b>NAS設定ガイド</b><span>株式会社コスミック</span></div>`;
+  const all=[...STEPS.map(s=>s.title),'完成'];
+  $('#stepNav').innerHTML=all.map((t,i)=>`<button data-i="${i}" class="${i===S.cur?'on':''} ${S.done[i]?'done':''}"><span class="n">${S.done[i]?'✓':i+1}</span>${t}</button>`).join('');
+  $$('#stepNav button').forEach(b=>b.addEventListener('click',()=>go(+b.dataset.i)));
+  const n=Object.keys(S.done).filter(k=>S.done[k]&&+k<GOAL).length;
+  $('#progBar').style.width=Math.round(n/GOAL*100)+'%'; $('#progTxt').textContent=`${n} / ${GOAL} 完了`;
+}
+function render(){
+  renderNav();
+  const m=$('#main');
+  if(S.cur>=GOAL){
+    m.innerHTML=`<div class="goal"><div class="comic" style="max-width:640px;margin:0 auto 20px">${koma(scene(lines(150,110)+at(90,25,1,gen('smile','thumb'))+boom(18,185,'おつかれさん!',26),'good'),'これで6台が<br>同じ引き出しを<br>使えるぜ!','tr')}</div>
+      <h2>NASの設定が完成しました</h2><p class="lead">6台のパソコンで Zドライブ(${esc(S.share)})が使えます。毎晩23時に自動でバックアップされます。</p>
+      <div class="panel" style="text-align:left;max-width:640px;margin:0 auto"><h2>設定のメモ(パスワードは入っていません)</h2>
+      <p style="margin:0">NASの番号:<b>${esc(S.nasIp)}</b>　設定画面:<b>http://${esc(S.nasIp)}:5000</b><br>共有フォルダ:<b>${esc(S.share)}</b>　Zドライブ:<b>\\\\${esc(S.nasIp)}\\${esc(S.share)}</b><br>ユーザー:<b>${esc(S.users.filter(Boolean).join('、')||'-')}</b></p>
+      <p style="margin:14px 0 0"><button class="btn pri" id="saveMemo">設定メモを保存する</button> <button class="btn" onclick="window.print()">印刷する</button></p></div></div>`;
+    $('#saveMemo').addEventListener('click',saveMemo); return;
+  }
+  const st=STEPS[S.cur];
+  m.innerHTML=`<div class="ph"><span class="stepno">ステップ ${S.cur+1} / ${GOAL}</span><h1>${st.title}</h1></div>
+    <p class="lead">${st.lead}</p>
+    <div class="comic">${st.comic().join('')}</div>
+    ${st.body()}
+    <div class="ask"><h3>${st.ask}</h3><p>やってみて、答えを選んでください。</p>
+      <div class="row"><button class="btn big yes" id="yesBtn">${st.yes||'できた'} → 次へ</button>${st.trouble?`<button class="btn big no" id="noBtn">うまくいかない</button>`:''}${S.cur>0?`<button class="btn" id="backBtn" style="margin-left:auto">← 前のステップ</button>`:''}</div>
+      <div class="err" id="askErr" style="margin:10px 0 0"></div>
+      ${st.trouble?`<div class="trouble hidden" id="trouble"><div class="comic" style="grid-template-columns:1fr;max-width:420px">${koma(scene(at(100,25,1,gen('worry','head')),'warn'),'あわてるな。<br>よくある原因は<br>このへんだ','tl side')}</div><h3>よくある原因と直し方</h3>${st.trouble.map(([q,a])=>`<details><summary>${q}</summary><div>${a}</div></details>`).join('')}<p style="margin:10px 0 0;font-size:14px;color:var(--steel)">直したら、もう一度やってみて「${st.yes||'できた'}」を押してください。それでもだめなときは、画面の写真を撮ってClaudeに見せてください。</p></div>`:''}
+    </div>`;
+  bindChecks(); st.init&&st.init();
+  $('#yesBtn').addEventListener('click',()=>{
+    let e='';
+    if(st.needChecks){const g=S.checks[st.needChecks[0]]||{};if(Object.values(g).filter(Boolean).length<st.needChecks[1])e='まだ印がついていない項目があります。';}
+    if(!e&&st.validate) e=st.validate();
+    $('#askErr').textContent=e; if(e){toast(e,true);return}
+    S.done[S.cur]=true; S.cur++; persist(); render(); window.scrollTo({top:0,behavior:'smooth'});
+  });
+  const nb=$('#noBtn'); if(nb) nb.addEventListener('click',()=>{const t=$('#trouble');t.classList.remove('hidden');const d=t.querySelector('details');if(d)d.open=true;t.scrollIntoView({behavior:'smooth',block:'start'})});
+  const bb=$('#backBtn'); if(bb) bb.addEventListener('click',()=>go(S.cur-1));
+}
+function go(i){S.cur=Math.max(0,Math.min(GOAL,i));persist();render();window.scrollTo({top:0})}
+async function saveMemo(){
+  const txt=`NAS設定メモ(株式会社コスミック)\r\n作成日: ${new Date().toLocaleDateString('ja-JP')}\r\n\r\nNASの番号: ${S.nasIp}\r\n設定画面: http://${S.nasIp}:5000\r\n共有フォルダ: ${S.share}\r\nZドライブ: \\\\${S.nasIp}\\${S.share}\r\nユーザー: ${S.users.filter(Boolean).join(', ')}\r\nバックアップ: Hyper Backup で毎日23:00に外付けUSB HDDへ\r\n\r\n※パスワードは書いていません。紙で別に保管してください。\r\n`;
+  const name='NAS設定メモ.txt', blob=new Blob(['\ufeff'+txt],{type:'text/plain'});
+  try{if(window.showDirectoryPicker){const dir=await window.showDirectoryPicker({id:'nas-guide-memo',mode:'readwrite',startIn:'documents'});const fh=await dir.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(blob);await w.close();toast(`「${dir.name}」フォルダーに保存しました`);return}}catch(e){if(e&&e.name==='AbortError'){toast('保存をやめました');return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();toast('ダウンロードに保存しました',true);
+}
+$('#resetBtn').addEventListener('click',()=>{if(confirm('最初からやり直しますか?(入れた番号や名前も消えます)')){S=blank();persist();render()}});
+render();
+</script>
+<div id="cosmicVer" title="作成時間はチャットのやりとり回数からの目安です" style="position:fixed;left:8px;bottom:8px;z-index:2147483000;font:11px/1.5 'BIZ UDPGothic','BIZ UDPゴシック',sans-serif;color:#334155;background:rgba(255,255,255,.92);border:1px solid #d5dbe2;border-radius:999px;padding:1px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);user-select:none">Ver.1.00 工事中 ・ 作成時間 約1時間(2026/12/07時点)</div>
+</body>
+</html>
