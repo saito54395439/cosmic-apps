@@ -107,6 +107,18 @@
   .page .psave:hover{background:var(--navy);color:#fff;border-color:var(--navy)}
   .page.excluded .psave{display:none}
   .out button.sv{font-weight:700;color:var(--navy)}
+  .dupbox{background:var(--red-soft);border-bottom:2px solid var(--red);padding:12px 16px;display:grid;gap:6px;color:#9b1c1f}
+  .dupbox b{font-size:15px;color:var(--red)}
+  .dupbox .dl{font-size:12.5px;line-height:1.5;word-break:break-all}
+  .dupbox small{font-size:12px}
+  .dupbox button{background:var(--red);color:#fff;border-color:var(--red);font-weight:700}
+  .dupbox button:hover{background:#c73a3e;color:#fff}
+  .out.dup{background:var(--red-soft)}
+  .out.dup .sv{display:none}
+  .out .dupmsg{font-size:11.5px;color:var(--red);font-weight:700;margin-top:2px}
+  .page.dupcard .psave{display:none}
+  .page.dupcard{border-color:var(--red)!important;box-shadow:0 0 0 2px var(--red)}
+  .page.dupcard .meta span:first-child::after{content:" 重複";color:var(--red);font-weight:700}
   .workrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .workrow button{font-weight:700;color:#8a5a00;border-color:#f0cf8a;background:#fffaf0}
   .workrow button:hover{background:#f5b94a;color:#fff;border-color:#f5b94a}
@@ -168,7 +180,7 @@
     <h1>PDF分割アプリ</h1>
     <p>まとまったPDFを、1ページずつ・好きな区切りで別々のPDFに分けます(ファイルは外部に送られません)</p>
   </div>
-  <div class="ver">v1.13 ・ 制作時間 約3時間40分</div>
+  <div class="ver">v1.14 ・ 制作時間 約3時間55分</div>
 </header>
 
 <main>
@@ -186,6 +198,7 @@
     <div class="panel">
       <h2>できあがるファイル <span class="count" id="count">0</span></h2>
       <div class="opt">ファイル名に使う: <label><input type="checkbox" id="useZuban" checked> <b>図番</b></label> <label><input type="checkbox" id="useHinmei" checked> <b>品名</b></label> <span style="color:var(--muted);font-size:12px">(図番 品名)</span></div>
+      <div class="dupbox" id="dupBox" style="display:none"></div>
       <div class="outs" id="outs"><div class="empty">PDFを入れると、ここに<br>分割後のファイルが並びます。</div></div>
       <div class="foot">
         <button class="primary print" id="printAllBtn" disabled>🖨 すべて印刷</button>
@@ -643,13 +656,39 @@ function allOutputs(){
     const key = `${doc.id}:${g.join(".")}`;
     outs.push({doc, g, k, key, name: nameOverrides[key] ?? defaultName(doc, g)});
   }));
-  // 同じ名前の重複を避ける
-  const seen = {};
-  outs.forEach(o => { let n = safeName(o.name); if (seen[n]){ seen[n]++; n = `${n}(${seen[n]})`; } else seen[n] = 1; o.file = n + ".pdf"; });
+  // 同じ名前(同じ図番・品名)は重複として印を付ける(重複は保存しない)
+  const seen = {}, first = {};
+  outs.forEach(o => {
+    let n = safeName(o.name); o.base = n;
+    if (seen[n]){ seen[n]++; o.dup = true; o.firstOf = first[n]; n = `${n}(${seen[n]})`; }
+    else { seen[n] = 1; first[n] = o; }
+    o.file = n + ".pdf";
+  });
   return outs;
 }
+const pagesOf = o => `${docs.length > 1 ? o.doc.name + " " : ""}P.${pageLabel(o.g)}`;
+// 重複をゴミ箱へ捨てる(最初の1つは残す)
+function trashDups(){
+  const d = allOutputs().filter(o => o.dup);
+  if (!d.length) return 0;
+  d.forEach(o => o.g.forEach(i => { o.doc.excluded.add(i); o.doc.sel.delete(i); }));
+  docs.forEach(refreshDoc);
+  toast(`同じ図番・品名の ${d.length}件をゴミ箱に捨てました(最初の1つは残しています)`);
+  return d.length;
+}
+// まとめて保存・印刷の前に、重複があれば知らせて、捨ててから続ける
+function confirmDups(what){
+  const d = allOutputs().filter(o => o.dup);
+  if (!d.length) return true;
+  const list = d.slice(0, 6).map(o => `・${o.base}(${pagesOf(o)} は ${pagesOf(o.firstOf)} と同じ)`).join("\n");
+  if (!confirm(`同じ図番・品名が ${d.length}件あります。\n${list}${d.length > 6 ? "\n…ほか" : ""}\n\nOK → 2つ目以降はゴミ箱に捨てて(保存しません)、残りの${what}を続けます\nキャンセル → ${what}をやめます`)) return false;
+  trashDups();
+  return true;
+}
+let lastDupCount = 0;
 // 1つのファイル(ページのまとまり)をPDFで保存
 async function savePdfOf(o){
+  if (o.dup){ toast(`「${o.base}」は ${pagesOf(o.firstOf)} と同じ図番・品名なので保存しません。いらなければ「重複をゴミ箱に捨てる」を押してください`, true); return; }
   busy(true, "PDFを作成中…");
   try{ const bytes = await buildPdf(o.doc, o.g); busy(false); await saveOne(o.file, bytes); }
   catch(e){ console.error(e); busy(false); toast("PDFを保存できませんでした:" + (e.message || e), true); }
@@ -669,6 +708,23 @@ function refreshOutputs(){
   document.getElementById("folderBtn").disabled = !outs.length;
   document.getElementById("workSave").disabled = !docs.length;
   docs.forEach(updateChk);
+  // 重複のお知らせ
+  const dups = outs.filter(o => o.dup);
+  const db = document.getElementById("dupBox");
+  db.innerHTML = ""; db.style.display = dups.length ? "" : "none";
+  if (dups.length){
+    db.append(el("b", {}, `⚠ 同じ図番・品名が ${dups.length}件あります`),
+      el("div", {class:"dl"}, ...dups.slice(0, 5).map(o => el("div", {}, `${o.base}:${pagesOf(o)}(${pagesOf(o.firstOf)} と同じ)`))),
+      dups.length > 5 ? el("div", {class:"dl"}, `…ほか ${dups.length - 5}件`) : "",
+      el("small", {}, "重複は保存しません。2つ目以降を捨てるか、図番・品名を直してください。"),
+      el("button", {onclick: trashDups}, "🗑 重複をゴミ箱に捨てる"));
+    if (dups.length > lastDupCount) toast(`同じ図番・品名があります(${dups.length}件)。右の赤い欄を見てください`, true);
+  }
+  lastDupCount = dups.length;
+  // 重複しているページに印
+  const dupPages = new Map();
+  dups.forEach(o => o.g.forEach(i => dupPages.set(o.doc.id + ":" + i, o)));
+  docs.forEach(d => d.cards.forEach((c, i) => c.classList.toggle("dupcard", dupPages.has(d.id + ":" + i))));
   box.innerHTML = "";
   if (!outs.length){
     box.append(el("div", {class:"empty"}, docs.length ? "出力するページがありません。" : "PDFを入れると、ここに", docs.length ? "" : el("br"), docs.length ? "" : "分割後のファイルが並びます。"));
@@ -677,9 +733,10 @@ function refreshOutputs(){
   outs.forEach(o => {
     const inp = el("input", {type:"text", value: o.name});
     inp.addEventListener("change", () => { nameOverrides[o.key] = inp.value; refreshOutputs(); });
-    box.append(el("div", {class:"out"},
+    box.append(el("div", {class:"out" + (o.dup ? " dup" : "")},
       el("span", {class:"dot", style:`background:${COLORS[o.k % COLORS.length]}`}),
-      el("div", {class:"info"}, inp, el("div", {class:"pg"}, `${docs.length > 1 ? o.doc.name + " / " : ""}P.${pageLabel(o.g)}(${o.g.length}枚)`)),
+      el("div", {class:"info"}, inp, el("div", {class:"pg"}, `${docs.length > 1 ? o.doc.name + " / " : ""}P.${pageLabel(o.g)}(${o.g.length}枚)`),
+        o.dup ? el("div", {class:"dupmsg"}, `重複:${pagesOf(o.firstOf)} と同じ(保存しません)`) : ""),
       el("button", {class:"sv", title:"このファイルをPDFで保存", onclick: () => savePdfOf(o)}, "💾 PDF保存"),
       el("button", {class:"pr", title:"このファイルを印刷", onclick: async () => {
         busy(true, "印刷の準備中…");
@@ -703,6 +760,7 @@ async function buildPdf(doc, g){
 }
 
 document.getElementById("zipBtn").addEventListener("click", async () => {
+  if (!confirmDups("ZIP保存")) return;
   const outs = allOutputs(); if (!outs.length) return;
   try{
     const zip = new JSZip();
@@ -1193,6 +1251,7 @@ document.getElementById("useHinmei").addEventListener("change", refreshOutputs);
 
 // ---------- フォルダーを選んで保存 ----------
 document.getElementById("folderBtn").addEventListener("click", async () => {
+  if (!confirmDups("保存")) return;
   const outs = allOutputs(); if (!outs.length) return;
   if (!window.showDirectoryPicker){
     toast("このブラウザではフォルダーを選べません。ZIPで保存します(Chrome・Edgeならフォルダーを選べます)", true);
@@ -1704,6 +1763,7 @@ function printPdf(bytes){
 }
 // 分割したファイルをすべて、並び順どおりに1回で印刷
 document.getElementById("printAllBtn").addEventListener("click", async () => {
+  if (!confirmDups("印刷")) return;
   const outs = allOutputs(); if (!outs.length) return;
   if (inClaude){ printPdf(null); return; }
   try{
