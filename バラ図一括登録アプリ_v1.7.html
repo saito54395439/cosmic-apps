@@ -229,7 +229,7 @@ button.big{font-size:15px;padding:10px 20px}
 </head>
 <body>
 <header>
-  <h1>バラ図一括登録アプリ <small style="font-size:11px;font-weight:400;opacity:.75">Ver.1.6 ・ 作成時間 約1時間15分(2026/12/07時点)</small></h1>
+  <h1>バラ図一括登録アプリ <small style="font-size:11px;font-weight:400;opacity:.75">Ver.1.7 ・ 作成時間 約1時間25分(2026/12/07時点)</small></h1>
   <div class="steps"><span id="st1" class="on">① 図面を入れる</span><span id="st2">② 読み取って確かめる</span><span id="st3">③ PDFで保存</span></div>
 </header>
 <main>
@@ -828,7 +828,7 @@ function findTable(p){
   if (p._table !== undefined) return p._table;
   const subs = [];
   const look = (L, isOcr) => { if (!L) return; for (const part of L){ const t = findTableIn(p, part) || (isOcr ? rowsByPattern(p, part) : null); if (t){ t.L = part; t.isOcr = isOcr; t.tag = part.tag; subs.push(t); } } };
-  look(splitHalves(p, p.lineObjs, false, 'text'), false);
+  if (!p.ocrTitle) look(splitHalves(p, p.lineObjs, false, 'text'), false);   // 画像から読んだ表題欄は部品表ではない
   if (!subs.length && p.ocrParts) p.ocrParts.forEach((L,i)=>look(splitHalves(p, L, true, 'ocr'+i), true));
   if (!subs.length){ p._table = null; return null; }
   // 符号: OCR misreads the small 符号 column (946, 44…), so number each row from its position in the table
@@ -1144,6 +1144,7 @@ async function ocrLines(p, [rx0, ry0, rx1, ry1], opt = {}){
   c.width = Math.ceil(vp.width * (rx1 - rx0)); c.height = Math.ceil(vp.height * (ry1 - ry0));
   const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
   await page.render({ canvasContext: ctx, viewport: vp, transform: [1, 0, 0, 1, -vp.width * rx0, -vp.height * ry0] }).promise;
+  if (opt.dark){ const im = ctx.getImageData(0,0,c.width,c.height), d = im.data; for (let i=0;i<d.length;i+=4){ const v = (d[i]+d[i+1]+d[i+2])/3 < opt.dark ? 0 : 255; d[i]=d[i+1]=d[i+2]=v; } ctx.putImageData(im,0,0); }
   removeRules(c, Math.round(scale * OCR_RULE[0]), Math.round(scale * OCR_RULE[1]));
   if (window.__dbgCanvas && opt.psm==='7') window.__dbgCanvas.push([p.own, rx0, ry0, rx1, ry1, c.toDataURL('image/png')]);
   const w = await getOcr();
@@ -1180,6 +1181,7 @@ async function ocrTitle(p){
     if (L.some(l=>candidateTokens(l.s).length)){
       await refineNumbers(p, L);
       p.lineObjs = L; p.lines = L.map(l=>l.s); p.text = p.lines.join('\n'); p.ocrTitle = true;
+      await refineName(p, L);   // 品名の欄だけを濃く・大きくして読み直す(「(右)」のような小さい字が抜けるため)
       return true;
     }
   }
@@ -1201,7 +1203,7 @@ async function ocrListOf(p, say){
 }
 async function ensureTables(msgEl){
   if (!$('#useOcr').checked && !$('#ocrTitle').checked) return;
-  const targets = [...new Set(groups.filter(g=>!g.unassigned && g.asm).map(g=>byId(g.asm)))].filter(p=>p && !p.ocrDone && !findTableIn(p, p.lineObjs));
+  const targets = [...new Set(groups.filter(g=>!g.unassigned && g.asm).map(g=>byId(g.asm)))].filter(p=>p && !p.ocrDone && (p.ocrTitle || !findTableIn(p, p.lineObjs)));
   if (!targets.length) return;
   const msg = msgEl || $('#xlMsg');
   try{
@@ -1314,7 +1316,7 @@ const NAME_LABEL = /(品\s?名|名\s?称|部品名|製品名|TITLE)/i;
 function kwRegex(){
   const words = S.kw.split(/[,、,]/).map(s=>s.trim()).filter(Boolean).map(w=>w.normalize('NFKC').replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
   if (!words.length) return null;
-  return new RegExp('(' + words.join('|') + ')(?!\\s*(番号|No|NO|図番|名))', 'i');
+  return new RegExp('(' + words.join('|') + ')(?!\\s*(番|No|NO|図番|名|コード))', 'i');
 }
 function matchesIn(str, re){ const out=[]; re.lastIndex=0; let m; while((m=re.exec(str))) out.push(m[1]); return out; }
 
@@ -1355,11 +1357,20 @@ function analyse(){
     p.own = own ? normNo(own) : null;
     if (p.manualOwn) p.own = p.manualOwn;          // added by hand for a missing part: keep that number
     p._table = undefined;
-    p.isAsmKw = !!(kre && (p.lines.some(l=>kre.test(l)) || kre.test(fname)));
-    p.name = cleanText(findName(p), '品名') || nameFromFile(p);
+    p.isAsmKw = !!(kre && ((!p.ocrTitle && p.lines.some(l=>kre.test(l))) || kre.test(fname)));   // 画像から読んだ表題欄の「組立」(組立図番の見出し)は組図の印にしない
+    p.isParent = false;
+    p.name = pickName(cleanText(p.ocrTitle ? (p.ocrName || fixOcrName(findNameText(p))) : findName(p), '品名'), nameFromFile(p), p);
     p.fileName = cleanText(p.fileName, 'ファイル名') || p.fileName;
   }
   // no 「組図」 written anywhere: a drawing whose number is the head of other numbers (2-FCV2-85-10 → 2-FCV2-85-10-01) is an assembly
+  { const owns = pages.map(p=>p.own).filter(Boolean);
+    pages.forEach(p=>{
+      if (!p.own) return;
+      const hasChild = owns.some(o=>o!==p.own && o.startsWith(p.own + '-'));
+      const hasParent = owns.some(o=>o!==p.own && p.own.startsWith(o + '-'));
+      if (hasChild) p.isParent = true;
+      else if (hasParent) p.isAsmKw = false;          // 部品図(親の組図が読み込まれている)
+    }); }
   if (!pages.some(p=>p.isAsmKw)){
     const owns = pages.map(p=>p.own).filter(Boolean);
     pages.forEach(p=>{ if (p.own && owns.some(o=>o!==p.own && o.startsWith(p.own + '-'))) p.isAsmKw = true, p.isParent = true; });
@@ -1470,10 +1481,57 @@ function watchMojibake(){
   fixNode(document.body); mojiBadge();
 }
 /* 一覧表の品名(画像から読んだもの)は読み間違いが多いので、図面が見つかったら図面(ファイル名)の品名を使う */
-function goodName(n){ n = String(n||'').trim(); return ((n.match(/[ぁ-んァ-ヶ一-龯]/g)||[]).length >= 2 && !isGarbled(n)) ? n : ''; }
+function goodName(n){ n = String(n||'').trim(); return ((n.match(/[ぁ-んァ-ヶ一-龯]/g)||[]).length >= 2 && !isGarbled(n) && !/[\(（]\s*[\)）]/.test(n)) ? n : ''; }
 function rowName(r, p){
   if (r && r._nmEd) return r.name || '';
   return (p && p.name) || goodName(r && r.name) || '';
+}
+/* 品名の決め方:画像から読んだ品名は「(右)」の「右」が抜けるなど読み落としがあるので、
+   ファイル名に品名があればそちらを使う。読み落としのある品名は使わない */
+/* 画像から読んだ品名の整え:すき間・「_」をとり、$→S など読み違いやすい字を直す */
+const NEXT_COL = /(管理|品目|コード|尺度|図番|材質|数量|設計|承認|検図|製図)/;
+function fixOcrName(n){
+  n = String(n||'').normalize('NFKC').replace(/[_|]/g,' ').replace(/\$/g,'S').replace(/^[\s\-—::.、,]+/,'');
+  n = n.replace(/\s+(?=[ぁ-んァ-ヶ一-龯()])/g,'').replace(/(?<=[ぁ-んァ-ヶ一-龯()])\s+/g,'');
+  const m = n.match(NEXT_COL); if (m && m.index > 0) n = n.slice(0, m.index);
+  return n.replace(/\s+/g,' ').trim().slice(0,30);
+}
+/* 品名の欄だけを、大きくして1行として読み直す */
+async function refineName(p, L){
+  try{
+    const l = L.find(x=>NAME_LABEL.test(x.s)); if (!l || !l.cells || !l.cells.length) return;
+    const ci = l.cells.findIndex(c=>NAME_LABEL.test(c.s)); if (ci < 0) return;
+    const lc = l.cells[ci], lm = lc.s.match(NAME_LABEL);
+    let x0 = lc.x1, cells = l.cells.slice(ci+1);
+    const restInCell = lc.s.slice(lm.index + lm[0].length).trim();
+    if (restInCell){ x0 = lc.x0 + (lc.x1 - lc.x0) * ((lm.index + lm[0].length) / lc.s.length); cells = [lc].concat(cells); }
+    const use = []; for (const c of cells){ if (use.length && NEXT_COL.test(c.s)) break; use.push(c); if (use.length >= 3) break; }
+    if (!use.length) return;
+    const x1 = use[use.length-1].x1 + l.h*1.2;
+    const r = [Math.max(0, (x0 - l.h*0.2)/p.W), Math.max(0, (l.y - l.h*1.5)/p.H), Math.min(1, x1/p.W), Math.min(1, (l.y + l.h*0.6)/p.H)];
+    const cur = fixOcrName(findNameText(p));
+    let best = badName(cur) ? '' : cur;
+    for (const dark of [200, 235]){
+      const Rl = await ocrLines(p, r, { psm:'7', dark, scale: Math.min(8, 3200/((r[2]-r[0])*p.W)) });
+      const t = fixOcrName(Rl.map(x=>x.s).join(' ').replace(NAME_LABEL,''));
+      if (t && !badName(t) && nameScore(t) > nameScore(best)) best = t;
+    }
+    if (best && best !== cur) p.ocrName = best;
+  }catch(e){ console.error(e); }
+}
+function nameScore(n){ n = String(n||''); return (n.match(/[ぁ-んァ-ヶ一-龯A-Za-z0-9]/g)||[]).length + (/[(（][^)）]+[)）]/.test(n) ? 3 : 0); }
+function badName(n){
+  n = String(n||'').trim();
+  if (!n) return true;
+  if (/[\(（]\s*[\)）]/.test(n) || /[。、,.・]$/.test(n)) return true;                       // 「()」:かっこの中が読めていない
+  if (/[\(（][^\)）]*$/.test(n) || /^[^\(（]*[\)）]/.test(n)) return true;  // かっこが片方だけ
+  if (/^(品\s*名|名\s*称|称|個\s*数|図\s*番|材\s*質|数\s*量|部品名称)(\s|$)/.test(n) || /(名\s*称|称)\s*個\s*数/.test(n)) return true;  // 表の見出しを読んだもの
+  return !goodName(n);
+}
+function pickName(fromTitle, fromFile, p){
+  if (fromFile && (p.ocrTitle || badName(fromTitle))) return fromFile;
+  if (badName(fromTitle)) return fromFile || (fromTitle && !/^(品\s*名|名\s*称|称|個\s*数)/.test(fromTitle) ? fromTitle : '');
+  return fromTitle;
 }
 function nameFromFile(p){
   let stem = p.fileName.replace(/\.pdf$/i,'').normalize('NFKC');
@@ -2279,7 +2337,8 @@ const LEGACY = false;
 /* ---------- 組図を選んで1組ずつまとめる ---------- */
 const PK = { pid:null, rows:[], busy:false, done:[] };   // done: assemblies already gathered, shown above the current one
 function pageLabel(p){ return p.fileName.replace(/\.pdf$/i,'') + (files[p.fi].pdfjs.numPages > 1 ? ' p' + p.pi : ''); }
-function looksAsm(p){ return p.isAsmKw || p.isParent || (p.own && pages.some(q=>q.own && q.own !== p.own && q.own.startsWith(p.own + '-'))) || !!findTableIn(p, p.lineObjs); }
+function looksAsm(p){ if (p.own && !p.isParent && pages.some(q=>q.own && q.own !== p.own && p.own.startsWith(q.own + '-'))) return false;   // 親の組図がある部品図
+  return p.isAsmKw || p.isParent || (p.own && pages.some(q=>q.own && q.own !== p.own && q.own.startsWith(p.own + '-'))) || (!p.ocrTitle && !!findTableIn(p, p.lineObjs)); }   // 画像から読んだ表題欄(品名・図番が並ぶ)を、部品表と間違えない
 function renderPickGrid(){
   if (!pages.length) return;
   $('#pickPanel').classList.remove('hidden');
@@ -2312,13 +2371,30 @@ function partsFor(dn, aid){
 }
 /* review store: what each assembly's list is (as read, then as corrected by hand) */
 const REVIEW = new Map();  // pid → { rows:[{no,dn,name}], checked, ocr, read }
+/* 一覧表を画像から読むと、図番の頭の1文字を読み違える(2-FCV2-85 → 2-FCV7-85)。
+   頭の部分(最後の2つの区切りより前)が、読み込んだ図面のどれとも合わず、1文字だけ違う頭がひとつだけあれば、その頭に直す */
+function fixRowHeads(rows, asm){
+  const heads = new Map();
+  const headOf = dn => { const sg = String(dn||'').split('-'); return sg.length >= 3 ? sg.slice(0, sg.length-2).join('-') : null; };
+  const add = o => { const h = headOf(o); if (h) heads.set(nz(h), h); };
+  pages.forEach(q=>{ if (q.own) add(q.own); });
+  if (asm && asm.own){ const sg = asm.own.split('-'); if (sg.length >= 2) heads.set(nz(sg.slice(0, sg.length-1).join('-')), sg.slice(0, sg.length-1).join('-')); }
+  for (const r of rows){
+    if (!r.dn || partsFor(r.dn, asm && asm.id).length) continue;
+    const sg = r.dn.split('-'); if (sg.length < 3) continue;
+    const h = sg.slice(0, sg.length-2).join('-'); if (heads.has(nz(h))) continue;
+    const near = [...heads.values()].filter(k=>k.split('-').length === h.split('-').length && editDist(nz(k), nz(h)) === 1);
+    if (near.length === 1){ r.dnRead = r.dn; r.dn = near[0] + '-' + sg.slice(sg.length-2).join('-'); }
+  }
+}
 async function readRows(p, say, force){
   if (!force && REVIEW.has(p.id)) return REVIEW.get(p.id);
   if (force){ p.ocrDone = false; p.ocrLines = null; p.ocrParts = null; p.tableFix = null; p.tableExtra = null; p._table = undefined; }
-  if (!findTableIn(p, p.lineObjs) && !p.ocrDone && ($('#useOcr').checked || $('#ocrTitle').checked)) await ocrListOf(p, say);
+  if ((p.ocrTitle || !findTableIn(p, p.lineObjs)) && !p.ocrDone && ($('#useOcr').checked || $('#ocrTitle').checked)) await ocrListOf(p, say);
   const t = findTable(p);
   const rows = t ? t.rows.map(r=>({ no: /^\d{1,3}$/.test(r.no||'') ? r.no : '', dn:r.dn, name: cleanText(r.name||'', '一覧表の品名') })) : [];
   if (rows.length && rows.every(r=>!r.no)) rows.forEach((r,i)=>r.no = String(i+1));
+  fixRowHeads(rows, p);
   const e = { rows, checked:false, ocr: !!(t && t.ocr), read: !!t };
   REVIEW.set(p.id, e);
   return e;
