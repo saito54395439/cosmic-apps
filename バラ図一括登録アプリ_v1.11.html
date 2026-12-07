@@ -229,7 +229,7 @@ button.big{font-size:15px;padding:10px 20px}
 </head>
 <body>
 <header>
-  <h1>バラ図一括登録アプリ <small style="font-size:11px;font-weight:400;opacity:.75">Ver.1.10 ・ 作成時間 約2時間05分(2026/12/07時点)</small></h1>
+  <h1>バラ図一括登録アプリ <small style="font-size:11px;font-weight:400;opacity:.75">Ver.1.11 ・ 作成時間 約2時間15分(2026/12/07時点)</small></h1>
   <div class="steps"><span id="st1" class="on">① 図面を入れる</span><span id="st2">② 読み取って確かめる</span><span id="st3">③ PDFで保存</span></div>
 </header>
 <main>
@@ -294,6 +294,13 @@ button.big{font-size:15px;padding:10px 20px}
     <div class="row" style="justify-content:space-between">
       <div><b>全部の組図の確認表</b> <span class="hint" id="revSum"></span></div>
       <div class="row"><button class="primary big" id="revRead" title="すべての組図の一覧表を自動で読み取ります(1組10〜30秒ほど)">▶ 全部の組図を読み取る</button></div>
+      <div class="row" style="margin-top:8px;gap:6px;align-items:center;flex-wrap:wrap">
+        <b style="font-size:13px">組図の図番で絞る</b>
+        <input type="text" id="asmOnly" placeholder="例:2-FCV2-85-10、85-12(いくつでも。カンマ・スペース・改行で区切る)" style="flex:1;min-width:300px">
+        <button class="primary" id="asmOnlyGo" title="入れた図番の組図だけを、一覧表を読み取って図面をそろえます">▶ 入れた組図だけ読み取ってそろえる</button>
+        <button id="asmOnlyClear" title="絞り込みをやめて、すべての組図に戻します">すべての組図に戻す</button>
+      </div>
+      <div class="hint" id="asmOnlyMsg"></div>
     </div>
     <div class="hint"><span class="ok">✓ そろった</span>:一覧表どおりに図面がそろっています。 <span class="ng">⚠</span>:図面が足りないか、読み取りに失敗しています。行をクリックすると中身が開いて直せます。見終わった組は「確認済み」にチェックしておくと便利です。</div>
     <div style="overflow:auto"><table class="revtable"><thead><tr><th>No</th><th>組図</th><th>品名</th><th>部品の数</th><th>見つかった図面</th><th>足りない図面</th><th>結果</th><th>確認済み</th></tr></thead><tbody id="revRows"></tbody></table></div>
@@ -2448,6 +2455,24 @@ $('#revRows').addEventListener('change', e=>{
   renderStack(); toast('品名を直しました');
 });
 $('#pkChecked').addEventListener('change', e=>{ const r = REVIEW.get(PK.pid); if (r){ r.checked = e.target.checked; renderRev(); } });
+$('#asmOnlyGo').addEventListener('click', ()=>{
+  if (PK.busy){ toast('読み取り中です。終わってから押してください', true); return; }
+  const toks = [...new Set($('#asmOnly').value.split(/[,、,\s]+/).map(asmKey).filter(Boolean))];
+  if (!toks.length){ toast('組図の図番を入れてください', true); return; }
+  const all = pages.filter(looksAsm);
+  const hit = toks.filter(t=>all.some(p=>{ const o = asmKey(p.own||''); return o === t || o.endsWith('-' + t); }));
+  const miss = toks.filter(t=>!hit.includes(t));
+  if (!hit.length){ $('#asmOnlyMsg').innerHTML = '<span style="color:#c0392b;font-weight:700">入れた図番の組図が見つかりません:' + miss.map(esc).join('、') + '</span>'; return; }
+  ASM_ONLY = hit;
+  const L = pickList();
+  $('#asmOnlyMsg').innerHTML = `入れた組図 ${L.length} 組だけを読み取ってそろえます(${L.map(p=>esc(p.own)).join('、')})` + (miss.length ? `。<span style="color:#c0392b;font-weight:700">見つからない図番:${miss.map(esc).join('、')}</span>` : '') + '。「全部の組図をPDFで保存」も、この組図だけになります。';
+  renderRev();
+  $('#revRead').click();
+});
+$('#asmOnlyClear').addEventListener('click', ()=>{
+  if (PK.busy){ toast('読み取り中です。終わってから押してください', true); return; }
+  ASM_ONLY = []; $('#asmOnly').value = ''; $('#asmOnlyMsg').textContent = ''; renderRev(); toast('すべての組図に戻しました');
+});
 $('#revRead').addEventListener('click', async ()=>{
   if (PK.busy){ toast('読み取り中です。終わるまでお待ちください', true); return; }
   const L = pickList(); const btn = $('#revRead'); btn.disabled = true; PK.busy = true;
@@ -2679,7 +2704,11 @@ function askMissing(html, okLabel, infoOnly){
 }
 function missingRows(){ return PK.rows.filter(r=>r.dn && !partsFor(r.dn).length); }
 const MISS_TAG = '_図面不足';
-function pickList(){ const asm = pages.filter(looksAsm); return (asm.length ? asm : pages).slice().sort((a,b)=>String(a.own||'').localeCompare(String(b.own||''),'ja',{numeric:true})); }
+/* 組図の図番で絞る(入れた組図だけを、確認表・一括読み取り・一括保存の対象にする) */
+let ASM_ONLY = [];
+const asmKey = t => String(t||'').normalize('NFKC').toUpperCase().replace(/\s+/g,'').replace(/[‐－ー―—−]/g,'-');
+function asmMatch(p){ if (!ASM_ONLY.length) return true; const o = asmKey(p.own||''); return !!o && ASM_ONLY.some(t=>o === t || o.endsWith('-' + t)); }
+function pickList(){ const asm = pages.filter(looksAsm); return (asm.length ? asm : pages).filter(asmMatch).slice().sort((a,b)=>String(a.own||'').localeCompare(String(b.own||''),'ja',{numeric:true})); }
 $('#pkNext').addEventListener('click', ()=>{
   const L = pickList(); const i = L.findIndex(p=>p.id===PK.pid);
   const n = L[i+1]; if (!n){ toast('これが最後の組図です'); return; }
