@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>収支・売上管理 v1.20</title>
+<title>収支・売上管理 v1.21</title>
 <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -259,6 +259,12 @@ body.wide main{max-width:1180px}
 .lmonth{display:flex;gap:6px;align-items:center;grid-column:1/-1}
 .lmonth select{flex:1;min-width:0}
 @media(max-width:560px){.mbtn{padding:0 9px;font-size:12.5px!important}}
+.yearcard{border:1px solid #e6d5b3;background:linear-gradient(180deg,#fffdf8,#fff)}
+.yearcard .kpi .v{font-size:19px}
+.yrmore{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+@media(max-width:560px){.yrmore{grid-template-columns:1fr 1fr}}
+.yrmore div{background:var(--bg);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--sub)}
+.yrmore b{display:block;font-size:15px;color:var(--ink);margin-top:2px}
 @media(min-width:700px){ .sheet{border-radius:16px;margin-bottom:10vh} .modal{align-items:center} }
 </style>
 </head>
@@ -267,7 +273,7 @@ body.wide main{max-width:1180px}
 <header>
   <button class="printbtn" id="printBtn" title="いま見ているページを印刷">🖨 印刷</button>
   <h1><small>COSMIC</small>収支・売上管理</h1>
-  <div class="ver">v1.20 ・ 開発時間 約9時間</div>
+  <div class="ver">v1.21 ・ 開発時間 約9.5時間</div>
   <div class="save-st"><span id="saveSt">読み込み中…</span> <button class="chgdir" id="chgDir" type="button">📁 保存先を変更</button></div>
 </header>
 <nav>
@@ -296,6 +302,11 @@ body.wide main{max-width:1180px}
         <div class="kpi"><div class="l">利益</div><div class="v num" id="kPro">¥0</div><div class="rate num" id="kProR"></div><div class="d" id="kProD"></div></div>
       </div>
       <p class="hint" style="margin-top:8px">粗利益 = 収入 − 原価(<span id="cogsLbl2"></span>)。利益 = 収入 − 支出すべて。率はどちらも収入で割った%です。</p>
+    </div>
+    <div class="card yearcard">
+      <h2><span>📅 年間の収支 <span id="yrTitle"></span></span><span class="cnt" id="yrSub"></span></h2>
+      <div class="kpis" id="yrKpis"></div>
+      <div class="yrmore" id="yrMore"></div>
     </div>
     <div class="card">
       <h2>月別の推移 <span class="cnt">決算期:4月〜翌年3月</span></h2>
@@ -513,7 +524,7 @@ body.wide main{max-width:1180px}
 
 <script>
 /* ================= 基本設定 ================= */
-const APP_VER="v1.20";
+const APP_VER="v1.21";
 const BASE_CATS={
   inc:["顧客","雑収入","その他収入"],
   exp:["材料費","外注","人件費","光熱費","通信費","消耗品・工具","燃料・車両","運賃・送料","機械リース","修繕費","地代家賃","保険料","税金","福利厚生","広告・交際費","事務用品","銀行手数料","その他"]
@@ -691,10 +702,25 @@ function renderHome(){
   $("kProR").textContent="利益率 "+rate(cur.p,cur.i); $("kProR").style.color=cur.p<0?"var(--neg)":"";
   $("kProD").textContent=prev.i?"前月 "+rate(prev.p,prev.i):"前月 —";
   $("cogsLbl").textContent=$("cogsLbl2").textContent=cogsCats().join("+");
-  renderYear();renderBreakdown();
+  renderYearSummary();renderYear();renderBreakdown();
 }
 function niceMax(v){const p=Math.pow(10,Math.floor(Math.log10(v)));for(const m of[1,1.5,2,2.5,3,4,5,6,8,10])if(m*p>=v)return m*p;return 10*p;}
 function short(v){const a=Math.abs(v),sg=v<0?"−":"";if(a>=1e8)return sg+(a/1e8).toFixed(1).replace(/\.0$/,"")+"億";if(a>=1e4)return sg+(a/1e4).toLocaleString("ja-JP",{maximumFractionDigits:1})+"万";return sg+a;}
+// 年間(決算期)の収支を数字で表示
+function renderYearSummary(){
+  const fy=curYear, months=fyMonths(fy);
+  const cur=totals(state.entries.filter(x=>inFY(x.date,fy))), prev=totals(state.entries.filter(x=>inFY(x.date,fy-1)));
+  const filled=months.filter(m=>state.entries.some(x=>ym(x.date)===m)).length;
+  const yoy=(a,b)=>b?"前年度比 "+((a-b)/Math.abs(b)*100>=0?"+":"")+((a-b)/Math.abs(b)*100).toFixed(0)+"%":"前年度 —";
+  $("yrTitle").textContent=`${fyLabel(fy)}`; $("yrSub").textContent=`${fyRange(fy)}・入力のある月 ${filled}か月`;
+  $("yrKpis").innerHTML=`
+    <div class="kpi inc"><div class="l">年間の収入(売上)</div><div class="v num">${yen(cur.i)}</div><div class="d">${yoy(cur.i,prev.i)}</div></div>
+    <div class="kpi exp"><div class="l">年間の支出</div><div class="v num">${yen(cur.e)}</div><div class="d">${yoy(cur.e,prev.e)}</div></div>
+    <div class="kpi gp"><div class="l">年間の粗利益</div><div class="v num" style="${cur.g<0?"color:var(--neg)":""}">${sYen(cur.g)}</div><div class="rate num">粗利益率 ${rate(cur.g,cur.i)}</div></div>
+    <div class="kpi"><div class="l">年間の利益</div><div class="v num" style="color:${cur.p<0?"var(--neg)":"var(--pos)"}">${sYen(cur.p)}</div><div class="rate num" style="${cur.p<0?"color:var(--neg)":""}">利益率 ${rate(cur.p,cur.i)}</div></div>`;
+  const avg=v=>filled?yen(Math.round(v/filled)):"—";
+  $("yrMore").innerHTML=`<div>月平均の収入<b class="num">${avg(cur.i)}</b></div><div>月平均の支出<b class="num">${avg(cur.e)}</b></div><div>月平均の利益<b class="num">${filled?sYen(Math.round(cur.p/filled)):"—"}</b></div><div>前年度の利益<b class="num">${prev.i||prev.e?sYen(prev.p):"—"}</b></div>`;
+}
 function renderYear(){
   $("yLabel").innerHTML=`${fyLabel(curYear)} <span class="cnt" style="font-weight:400">(${fyRange(curYear)})</span>`;
   const months=fyMonths(curYear), mLb=k=>(+months[k].slice(5))+"月";
@@ -759,8 +785,8 @@ document.addEventListener("keydown",e=>{
 });
 $("mPrev").onclick=()=>{curMonth=shiftMonth(curMonth,-1);curYear=fyOf(curMonth);renderHome();};
 $("mNext").onclick=()=>{curMonth=shiftMonth(curMonth,1);curYear=fyOf(curMonth);renderHome();};
-$("yPrev").onclick=()=>{curYear--;renderYear();};
-$("yNext").onclick=()=>{curYear++;renderYear();};
+$("yPrev").onclick=()=>{curYear--;renderYearSummary();renderYear();};
+$("yNext").onclick=()=>{curYear++;renderYearSummary();renderYear();};
 
 /* ================= 入金・支払いの状況 ================= */
 const pad2=n=>String(n).padStart(2,"0");
