@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>収支・売上管理 v1.17</title>
+<title>収支・売上管理 v1.18</title>
 <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -261,7 +261,7 @@ body.wide main{max-width:1180px}
 <header>
   <button class="printbtn" id="printBtn" title="いま見ているページを印刷">🖨 印刷</button>
   <h1><small>COSMIC</small>収支・売上管理</h1>
-  <div class="ver">v1.17 ・ 開発時間 約8時間 ・ <span class="wip">工事中</span></div>
+  <div class="ver">v1.18 ・ 開発時間 約9時間 ・ <span class="wip">工事中</span></div>
   <div class="save-st"><span id="saveSt">読み込み中…</span> <button class="chgdir" id="chgDir" type="button">📁 保存先を変更</button></div>
 </header>
 <nav>
@@ -292,7 +292,7 @@ body.wide main{max-width:1180px}
       <p class="hint" style="margin-top:8px">粗利益 = 収入 − 原価(<span id="cogsLbl2"></span>)。利益 = 収入 − 支出すべて。率はどちらも収入で割った%です。</p>
     </div>
     <div class="card">
-      <h2>月別の推移</h2>
+      <h2>月別の推移 <span class="cnt">決算期:4月〜翌年3月</span></h2>
       <div class="yearsel"><button id="yPrev">‹</button><span id="yLabel" style="font-weight:700"></span><button id="yNext">›</button></div>
       <div class="legend"><span><i style="background:var(--inc)"></i>収入</span><span><i style="background:var(--exp)"></i>支出</span><span><i style="background:var(--ink);height:2px;vertical-align:3px"></i>利益</span></div>
       <div id="chart"></div>
@@ -408,7 +408,7 @@ body.wide main{max-width:1180px}
       <button class="btn" id="pAdd" style="flex:1">＋ 取引先を追加</button>
       <button class="btn ghost" id="pBulk" style="flex:1">まとめて登録</button>
     </div>
-    <div class="yearsel"><button id="pyPrev">‹</button><span id="pyLabel" style="font-weight:700"></span><button id="pyNext">›</button><span class="cnt">の合計で表示</span></div>
+    <div class="yearsel"><button id="pyPrev">‹</button><span id="pyLabel" style="font-weight:700"></span><button id="pyNext">›</button><span class="cnt">の合計で表示(決算期:4月〜翌年3月)</span></div>
     <div class="pcols">
       <div class="card">
         <h2><span style="color:var(--inc)">顧客(収入) <span class="cnt" id="pIncN"></span></span></h2>
@@ -434,7 +434,7 @@ body.wide main{max-width:1180px}
 <div class="toast" id="toast"></div>
 
 <!-- 確認 -->
-<div class="modal" id="cModal"><div class="sheet"><p id="cMsg"></p><div class="row"><button class="btn ghost" id="cNo" style="flex:1">キャンセル</button><button class="btn" id="cYes" style="flex:1">OK</button></div></div></div>
+<div class="modal" id="cModal" style="z-index:40"><div class="sheet"><p id="cMsg"></p><div class="row"><button class="btn ghost" id="cNo" style="flex:1">キャンセル</button><button class="btn" id="cYes" style="flex:1">OK</button></div></div></div>
 
 <!-- 取引先の編集 -->
 <div class="modal" id="pModal"><div class="sheet">
@@ -507,7 +507,7 @@ body.wide main{max-width:1180px}
 
 <script>
 /* ================= 基本設定 ================= */
-const APP_VER="v1.17";
+const APP_VER="v1.18";
 const BASE_CATS={
   inc:["顧客","雑収入","その他収入"],
   exp:["材料費","外注","人件費","光熱費","通信費","消耗品・工具","燃料・車両","運賃・送料","機械リース","修繕費","地代家賃","保険料","税金","福利厚生","広告・交際費","事務用品","銀行手数料","その他"]
@@ -528,7 +528,14 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 let state={entries:[],parties:[],cats:{inc:[],exp:[]},cogs:["材料費","外注"],savedAt:""};
-let curMonth=today().slice(0,7), curYear=+curMonth.slice(0,4), pYear=curYear;
+// 決算期:4月〜翌年3月(例:2026年度=2026年4月〜2027年3月)
+const FY_START=4;
+const fyOf=ymStr=>{const y=+ymStr.slice(0,4),m=+ymStr.slice(5,7);return m>=FY_START?y:y-1;};
+const fyMonths=fy=>[...Array(12)].map((_,k)=>{const m=(FY_START-1+k)%12+1,y=m>=FY_START?fy:fy+1;return `${y}-${String(m).padStart(2,"0")}`;});
+const inFY=(date,fy)=>fyOf(date.slice(0,7))===fy;
+const fyLabel=fy=>`${fy}年度`;
+const fyRange=fy=>`${fy}年4月〜${fy+1}年3月`;
+let curMonth=today().slice(0,7), curYear=fyOf(curMonth), pYear=curYear;
 let kind="inc", editingId=null, brkMode="party";
 let pmKind="inc", pmEditId=null, bmKind="inc", pFilter={inc:"",exp:""};
 
@@ -683,31 +690,31 @@ function renderHome(){
 function niceMax(v){const p=Math.pow(10,Math.floor(Math.log10(v)));for(const m of[1,1.5,2,2.5,3,4,5,6,8,10])if(m*p>=v)return m*p;return 10*p;}
 function short(v){const a=Math.abs(v),sg=v<0?"−":"";if(a>=1e8)return sg+(a/1e8).toFixed(1).replace(/\.0$/,"")+"億";if(a>=1e4)return sg+(a/1e4).toLocaleString("ja-JP",{maximumFractionDigits:1})+"万";return sg+a;}
 function renderYear(){
-  $("yLabel").textContent=curYear+"年";
-  const months=[...Array(12)].map((_,k)=>curYear+"-"+String(k+1).padStart(2,"0"));
+  $("yLabel").innerHTML=`${fyLabel(curYear)} <span class="cnt" style="font-weight:400">(${fyRange(curYear)})</span>`;
+  const months=fyMonths(curYear), mLb=k=>(+months[k].slice(5))+"月";
   const data=months.map(m=>totals(state.entries.filter(x=>ym(x.date)===m)));
   const W=700,H=230,pl=52,pr=8,pt=10,pb=26;
   const max=Math.max(100000,...data.map(d=>Math.max(d.i,d.e))),minP=Math.min(0,...data.map(d=>d.p));
   const top=niceMax(max),bot=minP<0?-niceMax(-minP):0;
   const y=v=>pt+(top-v)/(top-bot)*(H-pt-pb);
   const gw=(W-pl-pr)/12,bw=Math.min(18,gw*.32);
-  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${curYear}年の月別収支" style="font-family:inherit">`;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${fyLabel(curYear)}の月別収支" style="font-family:inherit">`;
   for(let k=0;k<=4;k++){const v=bot+(top-bot)*k/4;s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="${v===0?'#b8bec9':'#eceef2'}"/><text x="${pl-6}" y="${y(v)+4}" font-size="11" text-anchor="end" fill="#6b7280">${short(v)}</text>`;}
   data.forEach((d,k)=>{
     const cx=pl+gw*k+gw/2,cm=months[k]===curMonth;
     if(cm)s+=`<rect x="${pl+gw*k+2}" y="${pt}" width="${gw-4}" height="${H-pt-pb}" fill="#f1efe8" rx="4"/>`;
-    s+=`<rect x="${cx-bw-1}" y="${y(d.i)}" width="${bw}" height="${Math.max(0,y(0)-y(d.i))}" fill="#2459c9" rx="2"><title>${k+1}月 収入 ${yen(d.i)}</title></rect>`;
-    s+=`<rect x="${cx+1}" y="${y(d.e)}" width="${bw}" height="${Math.max(0,y(0)-y(d.e))}" fill="#d2622a" rx="2"><title>${k+1}月 支出 ${yen(d.e)}</title></rect>`;
-    s+=`<text x="${cx}" y="${H-8}" font-size="11" text-anchor="middle" fill="${cm?'#1b2333':'#6b7280'}" font-weight="${cm?700:400}">${k+1}月</text>`;
+    s+=`<rect x="${cx-bw-1}" y="${y(d.i)}" width="${bw}" height="${Math.max(0,y(0)-y(d.i))}" fill="#2459c9" rx="2"><title>${mLb(k)} 収入 ${yen(d.i)}</title></rect>`;
+    s+=`<rect x="${cx+1}" y="${y(d.e)}" width="${bw}" height="${Math.max(0,y(0)-y(d.e))}" fill="#d2622a" rx="2"><title>${mLb(k)} 支出 ${yen(d.e)}</title></rect>`;
+    s+=`<text x="${cx}" y="${H-8}" font-size="11" text-anchor="middle" fill="${cm?'#1b2333':'#6b7280'}" font-weight="${cm?700:400}">${mLb(k)}</text>`;
   });
   const pts=data.map((d,k)=>[pl+gw*k+gw/2,y(d.p)]);
   s+=`<polyline fill="none" stroke="#1b2333" stroke-width="2" points="${pts.map(p=>p.join(",")).join(" ")}"/>`;
-  pts.forEach((p,k)=>s+=`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#fff" stroke="#1b2333" stroke-width="1.5"><title>${k+1}月 利益 ${sYen(data[k].p)}</title></circle>`);
+  pts.forEach((p,k)=>s+=`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#fff" stroke="#1b2333" stroke-width="1.5"><title>${mLb(k)} 利益 ${sYen(data[k].p)}</title></circle>`);
   $("chart").innerHTML=s+"</svg>";
-  const t=totals(state.entries.filter(x=>x.date.startsWith(curYear+"-")));
-  const rows=months.map((m,k)=>[`${k+1}月`,data[k]]).filter(r=>r[1].i||r[1].e);
+  const t=totals(state.entries.filter(x=>inFY(x.date,curYear)));
+  const rows=months.map((m,k)=>[(k===9?`<span class="cnt">${curYear+1}年</span> `:"")+mLb(k),data[k]]).filter(r=>r[1].i||r[1].e);
   const tr=(lb,d,b)=>`<tr${b?' style="font-weight:700;background:#faf8f3"':""}><td>${lb}</td><td class="num" style="color:var(--inc)">${yen(d.i)}</td><td class="num" style="color:#8a6a2f">${sYen(d.g)}</td><td class="num">${rate(d.g,d.i)}</td><td class="num" style="color:${d.p<0?'var(--neg)':'var(--pos)'}">${sYen(d.p)}</td><td class="num" style="${d.p<0?'color:var(--neg)':''}">${rate(d.p,d.i)}</td></tr>`;
-  $("ytbl").innerHTML=`<tr><th>${curYear}年</th><th>収入</th><th>粗利益</th><th>粗利益率</th><th>利益</th><th>利益率</th></tr>`+rows.map(r=>tr(r[0],r[1])).join("")+tr("合計",t,true);
+  $("ytbl").innerHTML=`<tr><th>${fyLabel(curYear)}</th><th>収入</th><th>粗利益</th><th>粗利益率</th><th>利益</th><th>利益率</th></tr>`+rows.map(r=>tr(r[0],r[1])).join("")+tr("年度合計",t,true);
 }
 function renderBreakdown(){
   const ml=monthLabel(curMonth);
@@ -725,8 +732,8 @@ function renderBreakdown(){
     el.innerHTML=arr.map(([c,v])=>`<div class="nm" title="${esc(c)}">${esc(c)}</div><div><div class="bar ${k==='inc'?'i':''}" style="width:${Math.max(2,v/mx*100)}%"></div></div><div class="amt num">${yen(v)}<div style="font-size:10px;color:var(--sub)">${(v/tot*100).toFixed(0)}%</div></div>`).join("");
   }
 }
-$("mPrev").onclick=()=>{curMonth=shiftMonth(curMonth,-1);curYear=+curMonth.slice(0,4);renderHome();};
-$("mNext").onclick=()=>{curMonth=shiftMonth(curMonth,1);curYear=+curMonth.slice(0,4);renderHome();};
+$("mPrev").onclick=()=>{curMonth=shiftMonth(curMonth,-1);curYear=fyOf(curMonth);renderHome();};
+$("mNext").onclick=()=>{curMonth=shiftMonth(curMonth,1);curYear=fyOf(curMonth);renderHome();};
 $("yPrev").onclick=()=>{curYear--;renderYear();};
 $("yNext").onclick=()=>{curYear++;renderYear();};
 
@@ -944,6 +951,17 @@ $("pdfText").onclick=()=>{const r=$("pdfRaw");r.style.display=r.style.display===
 $("pdfClear").onclick=()=>{clearPdf();};
 
 /* ================= 売上・支払いの一覧表PDF ================= */
+// スキャンした表の罫線(長い縦線・横線)を消して、文字を読み取りやすくする
+function removeLines(c){
+  try{
+    const ctx=c.getContext("2d"),W=c.width,H=c.height,im=ctx.getImageData(0,0,W,H),d=im.data;
+    const dark=i=>(d[i*4]+d[i*4+1]+d[i*4+2])<420, white=i=>{d[i*4]=d[i*4+1]=d[i*4+2]=255;};
+    const hMin=Math.max(60,W*0.12), vMin=Math.max(40,H*0.02);
+    for(let y=0;y<H;y++){let run=0;for(let x=0;x<=W;x++){if(x<W&&dark(y*W+x))run++;else{if(run>hMin)for(let k=x-run;k<x;k++)white(y*W+k);run=0;}}}
+    for(let x=0;x<W;x++){let run=0;for(let y=0;y<=H;y++){if(y<H&&dark(y*W+x))run++;else{if(run>vMin)for(let k=y-run;k<y;k++)white(k*W+x);run=0;}}}
+    ctx.putImageData(im,0,0);
+  }catch(e){}
+}
 // 文字の位置(トークン)を集める:pdf.js(文字入りPDF)
 async function pdfTokens(doc){
   const out=[];
@@ -959,8 +977,9 @@ async function ocrTokens(doc){
   await loadScript(TESS_URL);
   const w=await Tesseract.createWorker("jpn",1,TESS_OPT),out=[];
   for(let i=1;i<=Math.min(doc.numPages,3);i++){
-    const pg=await doc.getPage(i),vp=pg.getViewport({scale:2.2}),c=document.createElement("canvas");
+    const pg=await doc.getPage(i),vp=pg.getViewport({scale:3}),c=document.createElement("canvas");
     c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
+    removeLines(c);
     const r=await w.recognize(c,{},{text:true,blocks:true});
     (r.data.words||[]).forEach(x=>{if(!x.text||!x.text.trim())return;out.push({p:i,x0:x.bbox.x0,x1:x.bbox.x1,y:x.bbox.y1,h:x.bbox.y1-x.bbox.y0,s:x.text,W:c.width,H:c.height});});
   }
@@ -973,12 +992,25 @@ function tokText(toks){
   toks.forEach(t=>{const tol=Math.max(3,t.h*0.45);let r=rows.find(r=>r.p===t.p&&Math.abs(r.y-t.y)<tol);if(!r){r={p:t.p,y:t.y,items:[]};rows.push(r);}r.items.push(t);});
   return rows.sort((a,b)=>a.p-b.p||a.y-b.y).map(r=>{r.items.sort((a,b)=>a.x0-b.x0);let line="",end=null;r.items.forEach(t=>{const gap=end===null?0:t.x0-end;if(end!==null&&gap>t.h*0.8)line+="  ";else if(end!==null&&/[\x00-\x7F]$/.test(line)&&/^[\x00-\x7F]/.test(t.s)&&gap>t.h*0.2)line+=" ";line+=t.s;end=t.x1;});return line;}).join("\n");
 }
-const AMT_RE=/^[¥￥\\]?\s*\d{1,3}(?:[,，]\d{3})+(?:円)?$|^[¥￥\\]\s*\d+$|^\d{4,}円?$/;
+const AMT_RE=/^[¥￥\\]?\s*\d{1,3}(?:[,，.]\d{3})+(?:円)?$|^[¥￥\\]\s*\d+$|^\d{4,}円?$/;
+// 読み取った文字のゴミを取り、「社名+金額」がくっついたものを分ける(スキャンの読み取り用)
+function normToks(toks){
+  const out=[];
+  toks.forEach(t=>{
+    let v=hanText(t.s).replace(/[.,]{2,}/g,",").replace(/^[。、_\-ー・.|「」\[\]]+/,"").replace(/[_\-|。、\]\[]+$/,"").trim();
+    if(!v)return;
+    const m=v.match(/^(.*?[^\d¥,.\s])[。、_\s]*(¥\s*\d[\d,.]{3,})$/);
+    if(m&&m[1].trim()){const r=m[1].length/v.length,mid=t.x0+(t.x1-t.x0)*r;out.push({...t,s:m[1].trim(),x1:mid});out.push({...t,s:m[2],x0:mid});return;}
+    out.push({...t,s:v});
+  });
+  return out;
+}
 const TB_HEAD=/^(会社名|売り?上げ?金額|売上|売り上げ|支払い?|金額|振込番号|番号|取引先|社名|No\.?)$/;
 function toAmt(t){return parseInt(hanText(t).replace(/[^\d]/g,""),10)||0;}
 // 一覧表かどうかを見分けて、左(売上)・右(支払い)の行にする
 function detectTable(toks){
   if(!toks||!toks.length)return null;
+  toks=normToks(toks);
   const all=tokText(toks), fx=hanText(all);
   const hasL=/売\s*上|売\s*り\s*上\s*げ|売\s*掛/.test(fx), hasR=/支\s*払/.test(fx);
   if(!hasL||!hasR)return null;
@@ -1023,7 +1055,7 @@ function detectTable(toks){
         if(r.name&&close&&!near.name){near.name=r.name;if(r.amt!==null&&near.amt===null)near.amt=r.amt;if(r.no&&!near.no)near.no=r.no;return;}
         out.push({...r});
       });
-      out.filter(r=>r.name&&/[ぁ-んァ-ヶ一-龠A-Za-zー㈱㈲]/.test(r.name)).forEach(r=>res[side].push({name:r.name,amt:r.amt||0,no:r.no||""}));
+      out.filter(r=>r.name&&!isJunkName(r.name)).forEach(r=>res[side].push({name:r.name,amt:r.amt||0,no:r.no||""}));
     }
   });
   const withAmt=res.inc.filter(r=>r.amt).length+res.exp.filter(r=>r.amt).length;
@@ -1031,11 +1063,21 @@ function detectTable(toks){
   return res;
 }
 let tbData=null;
+// 読み取りの小さなまちがい(「ー」の抜け、1文字ちがい)があっても、登録済みの会社を見つける
+function lev(a,b){const m=a.length,n=b.length;if(Math.abs(m-n)>1)return 9;const d=[...Array(n+1)].map((_,j)=>j);for(let i=1;i<=m;i++){let pr=d[0];d[0]=i;for(let j=1;j<=n;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,pr+(a[i-1]===b[j-1]?0:1));pr=t;}}return d[n];}
+function findPartyLike(k,name){
+  const list=partiesOf(k), n=normName(name);
+  let p=list.find(p=>normName(p.name)===n); if(p)return p;
+  const key=s=>normName(s).replace(/[ー－\-\s]/g,"");
+  p=list.find(p=>key(p.name)===key(name)); if(p)return p;
+  if(key(name).length>=3){const c=list.filter(p=>lev(key(p.name),key(name))<=1);if(c.length===1)return c[0];}
+  return null;
+}
 function showTable(tb,fileName){
   const y=tb.ym?+tb.ym.slice(0,4):+today().slice(0,4), mo=tb.ym?+tb.ym.slice(5):+today().slice(5,7);
   const date=tb.ym?dayStr(y,mo,31):today();
-  const mk=(k,r)=>{const p=partiesOf(k).find(p=>normName(p.name)===normName(r.name));
-    return {kind:k,name:r.name,amt:r.amt,no:r.no,partyId:p?p.id:"",cat:p&&p.cat?p.cat:(k==="inc"?"顧客":guessCat(r.name)),on:true,isNew:!p};};
+  const mk=(k,r)=>{const p=findPartyLike(k,r.name);
+    return {kind:k,name:p?p.name:r.name,amt:r.amt,no:r.no,partyId:p?p.id:"",cat:p&&p.cat?p.cat:(k==="inc"?"顧客":guessCat(r.name)),on:true,isNew:!p};};
   tbData={file:fileName,date,ym:tb.ym,totInc:tb.totInc,totExp:tb.totExp,
     rows:[...tb.inc.map(r=>mk("inc",r)),...tb.exp.map(r=>mk("exp",r))]};
   markDup(); $("singleForm").style.display="none"; renderTable();
@@ -1069,7 +1111,7 @@ function renderTable(){
     <div class="row" style="margin-top:12px"><button class="btn ghost" id="tbNo" style="flex:1">やめる</button><button class="btn" id="tbYes" style="flex:2">まとめて登録する(記録 ${nOn}件・新しい取引先 ${nParty}社)</button></div>`;
   box.querySelectorAll("tr[data-i]").forEach(tr=>{const r=d.rows[+tr.dataset.i];
     tr.querySelector("[data-f=on]").onchange=e=>{r.on=e.target.checked;renderTable();};
-    tr.querySelector("[data-f=name]").onchange=e=>{r.name=e.target.value.trim();const p=partiesOf(r.kind).find(p=>normName(p.name)===normName(r.name));r.partyId=p?p.id:"";r.isNew=!p;renderTable();};
+    tr.querySelector("[data-f=name]").onchange=e=>{r.name=e.target.value.trim();const p=findPartyLike(r.kind,r.name);r.partyId=p?p.id:"";r.isNew=!p;renderTable();};
     const a=tr.querySelector("[data-f=amt]");a.oninput=e=>{const n=toNum(e.target.value);e.target.value=n?n.toLocaleString("ja-JP"):"";};a.onchange=e=>{r.amt=toNum(e.target.value);renderTable();};
     tr.querySelector("[data-f=cat]").onchange=e=>{r.cat=e.target.value;};
     const no=tr.querySelector("[data-f=no]"); if(no)no.onchange=e=>{r.no=e.target.value.trim();};
@@ -1088,7 +1130,7 @@ async function registerTable(){
   if(pdfCur&&pdfCur.file&&firstAmt) pdfSaved=await savePdfToFolder(pdfCur.file,{date,party:(d.ym?d.ym.replace("-","年")+"月":"")+"一覧表",amount:d.rows.filter(r=>r.on).reduce((s,r)=>s+r.amt,0)});
   d.rows.forEach((r,i)=>{
     if(!r.on||!r.name.trim())return;
-    let p=state.parties.find(q=>q.kind===r.kind&&normName(q.name)===normName(r.name));
+    let p=(r.partyId&&pmap[r.partyId])||state.parties.find(q=>q.kind===r.kind&&normName(q.name)===normName(r.name));
     if(!p){p={id:uid()+"t"+i,name:r.name.trim(),kind:r.kind,cat:r.cat,order:base+i,bank:normBank({tno:r.no})};state.parties.push(p);nP++;}
     else if(r.no&&p.bank&&!p.bank.tno){p.bank.tno=r.no;}
     indexParties();
@@ -1097,7 +1139,7 @@ async function registerTable(){
       updatedAt:new Date().toISOString(),sample:false,paid:false,due:dueFor(date,r.kind,p),paidDate:"",pdf:pdfSaved,pdfName:pdfCur&&pdfCur.file?pdfCur.file.name:""});
     nE++;
   });
-  curMonth=ym(date);curYear=+curMonth.slice(0,4);
+  curMonth=ym(date);curYear=fyOf(curMonth);
   commit(); clearPdf();
   toast(`記録 ${nE}件を登録し、新しい取引先 ${nP}社を登録しました`);
   show("home");
@@ -1121,13 +1163,24 @@ function guessCat(name){
   return"その他";
 }
 const HEAD_RE=/^(売上先?|売り上げ|収入|顧客|得意先|お客様|支払い?先?|支出|仕入先?|外注先?|会社名?|取引先|社名|名称|No\.?|番号|一覧|合計|計)[\s:一覧先名]*$/;
+// 会社名ではない文字(見出し・表題・エラー表示など)
+function isJunkName(n){
+  const t=hanText(String(n||"")).replace(/\s/g,"");
+  if(!t||t.length<2)return true;
+  if(/#N\/?A|#VALUE|#REF|#DIV|#NAME/i.test(t))return true;
+  if(/売掛|買掛|^合計$|^小計$|^総計$/.test(t))return true;
+  if(/^\d+(年)?\d{0,2}月/.test(t)||/^\d{4}$/.test(t)||/^[\d,.¥\-()]+$/.test(t))return true;
+  if(!t.replace(/会社名|社名|取引先|売り?上げ?金額|売上|売り上げ|支払い?|支出|収入|金額|振込番号|番号|顧客|得意先|仕入先?|外注先?|一覧|No\.?/g,""))return true;
+  if(!/[ぁ-んァ-ヶ一-龠A-Za-z]/.test(t))return true;
+  return false;
+}
 function cleanCo(t){
   t=hanText(t).replace(/\s*(御中|様)\s*$/,"").trim();
   let segs=t.split(/\s{2,}|\t/).map(x=>x.trim()).filter(Boolean);
   const co=segs.find(x=>/(株式会社|有限会社|合同会社|\(株\)|\(有\)|㈱|㈲|工業|製作所|商事|商会|産業|鋼材|運輸|銀行|信用金庫|電力|ガス|工務店|商店|センター)/.test(x));
   t=co||segs.filter(x=>/[ぁ-んァ-ヶ一-龠A-Za-z]/.test(x)&&!/^[\d,.¥\-()]+$/.test(x)).sort((a,b)=>b.length-a.length)[0]||"";
   t=t.replace(/^(No\.?\s*)?(\d{1,3}|[①-⑳])[\s.、．)）:]*/,"").replace(/(TEL|FAX|電話)?[:\s]*\d{2,4}-\d{2,4}-\d{3,4}.*/i,"").replace(/[¥]?\d{1,3}(,\d{3})+円?$/,"").trim();
-  if(t.length<2||HEAD_RE.test(t)||!/[ぁ-んァ-ヶ一-龠A-Za-z]/.test(t))return"";
+  if(t.length<2||HEAD_RE.test(t)||isJunkName(t))return"";
   return t.slice(0,40);
 }
 // 文字入りPDF:行ごとに、左右に分ける
@@ -1149,8 +1202,9 @@ async function listFromOcr(doc,msg){
   const w=await Tesseract.createWorker("jpn",1,TESS_OPT); const L=[],R=[];
   for(let i=1;i<=Math.min(doc.numPages,3);i++){
     msg(`スキャンした一覧を読み取っています…(${i}ページ目、1ページ30秒〜1分ほど)`);
-    const pg=await doc.getPage(i),vp=pg.getViewport({scale:2.2}),c=document.createElement("canvas");
+    const pg=await doc.getPage(i),vp=pg.getViewport({scale:3}),c=document.createElement("canvas");
     c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
+    removeLines(c);
     const r=await w.recognize(c,{},{text:true,blocks:true}), mid=c.width/2;
     const lines=r.data.lines||[];
     lines.forEach(ln=>{
@@ -1170,6 +1224,8 @@ async function readCompanyList(file){
   let lib; try{lib=await getPdfjs();}catch(e){toast("PDFを読む部品を読み込めませんでした(インターネットを確かめてください)");return;}
   let doc; try{doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),cMapUrl:PDFJS_BASE+"cmaps/",cMapPacked:true,standardFontDataUrl:PDFJS_BASE+"standard_fonts/"}).promise;}catch(e){toast("このPDFは開けませんでした");return;}
   let res=await listFromText(doc), how="PDFの文字";
+  // 売上・支払いの一覧表の形なら、表として読む(見出しや金額を社名にしないため)
+  try{const tb=detectTable(await pdfTokens(doc));if(tb){res={L:tb.inc.map(r=>r.name),R:tb.exp.map(r=>r.name)};how="一覧表";}}catch(e){}
   if((res.L.join("")+res.R.join("")).replace(/\s/g,"").length<6){
     $("rvInc").innerHTML=$("rvExp").innerHTML='<div class="empty">読み取り中…</div>';$("rvModal").classList.add("on");
     try{res=await listFromOcr(doc,msg);how="スキャン画像";}catch(e){$("rvModal").classList.remove("on");toast("スキャンしたPDFを読み取れませんでした");return;}
@@ -1217,30 +1273,30 @@ const li=document.querySelector(".listimp");
 li.addEventListener("drop",e=>{e.stopPropagation();const f=e.dataTransfer.files[0];if(f)readCompanyList(f);});
 
 /* ================= 各月の人件費 ================= */
-let lbYear=+today().slice(0,4);
+let lbYear=fyOf(today().slice(0,7));
 const LABOR_NAME="人件費(給与など)";
-function laborOf(y,m){return state.entries.find(x=>x.labor&&x.date.slice(0,7)===`${y}-${pad2(m)}`)||null;}
+function laborOf(ymStr){return state.entries.find(x=>x.labor&&x.date.slice(0,7)===ymStr)||null;}
 function renderLabor(){
-  $("lbYear").textContent=lbYear+"年";
+  $("lbYear").textContent=fyLabel(lbYear);
   let h="",tot=0;
-  for(let m=1;m<=12;m++){
-    const e=laborOf(lbYear,m); if(e)tot+=e.amount;
-    const other=state.entries.filter(x=>!x.labor&&x.kind==="exp"&&x.cat==="人件費"&&x.date.slice(0,7)===`${lbYear}-${pad2(m)}`).reduce((s,x)=>s+x.amount,0);
-    h+=`<div><label>${m}月</label><input type="text" inputmode="numeric" class="num" data-m="${m}" value="${e?e.amount.toLocaleString("ja-JP"):""}" placeholder="0"><div class="ot">${other?"ほかに入力済み "+yen(other):""}</div></div>`;
-  }
-  $("lbGrid").innerHTML=h; $("lbTotal").innerHTML=`${lbYear}年の合計 <b class="num">${yen(tot)}</b>`;
+  fyMonths(lbYear).forEach((ymS,k)=>{
+    const m=+ymS.slice(5), e=laborOf(ymS); if(e)tot+=e.amount;
+    const other=state.entries.filter(x=>!x.labor&&x.kind==="exp"&&x.cat==="人件費"&&x.date.slice(0,7)===ymS).reduce((s,x)=>s+x.amount,0);
+    h+=`<div><label>${m===1?ymS.slice(0,4)+"年 ":""}${m}月</label><input type="text" inputmode="numeric" class="num" data-ym="${ymS}" data-k="${k}" value="${e?e.amount.toLocaleString("ja-JP"):""}" placeholder="0"><div class="ot">${other?"ほかに入力済み "+yen(other):""}</div></div>`;
+  });
+  $("lbGrid").innerHTML=h; $("lbTotal").innerHTML=`${fyLabel(lbYear)}(${fyRange(lbYear)})の合計 <b class="num">${yen(tot)}</b>`;
   $("lbGrid").querySelectorAll("input").forEach(i=>{i.oninput=e=>{const n=toNum(e.target.value);e.target.value=n?n.toLocaleString("ja-JP"):"";e.target.classList.add("chg");};
-    i.onkeydown=e=>{if(e.key==="Enter"){const nx=$("lbGrid").querySelector(`input[data-m="${+i.dataset.m+1}"]`);if(nx)nx.focus();else $("lbSave").focus();}};});
+    i.onkeydown=e=>{if(e.key==="Enter"){const nx=$("lbGrid").querySelector(`input[data-k="${+i.dataset.k+1}"]`);if(nx)nx.focus();else $("lbSave").focus();}};});
 }
 $("lbPrev").onclick=()=>{lbYear--;renderLabor();};
 $("lbNext").onclick=()=>{lbYear++;renderLabor();};
 $("lbSave").onclick=()=>{
   let add=0,chg=0,del=0;
   $("lbGrid").querySelectorAll("input").forEach(i=>{
-    const m=+i.dataset.m, v=toNum(i.value), e=laborOf(lbYear,m);
+    const ymS=i.dataset.ym, y=+ymS.slice(0,4), m=+ymS.slice(5), v=toNum(i.value), e=laborOf(ymS);
     if(!v){if(e){state.entries=state.entries.filter(x=>x!==e);del++;}return;}
     if(e){if(e.amount!==v){e.amount=v;e.updatedAt=new Date().toISOString();chg++;}return;}
-    state.entries.push({id:`labor-${lbYear}-${pad2(m)}`,date:dayStr(lbYear,m,31),kind:"exp",cat:"人件費",partyId:"",party:LABOR_NAME,memo:`${m}月分 人件費`,amount:v,
+    state.entries.push({id:`labor-${ymS}`,date:dayStr(y,m,31),kind:"exp",cat:"人件費",partyId:"",party:LABOR_NAME,memo:`${m}月分 人件費`,amount:v,
       updatedAt:new Date().toISOString(),sample:false,paid:false,due:"",paidDate:"",pdf:"",pdfName:"",labor:true});add++;
   });
   if(!add&&!chg&&!del){toast("変わったところはありません");return;}
@@ -1310,7 +1366,7 @@ $("fSave").onclick=async()=>{
     const saved=await savePdfToFolder(pdfCur.file,rec); if(saved) rec.pdf=saved;
   }
   if(editingId){const i=state.entries.findIndex(e=>e.id===editingId);if(i>=0)state.entries[i]=rec;}else state.entries.push(rec);
-  const was=editingId; curMonth=ym(date);curYear=+curMonth.slice(0,4);
+  const was=editingId; curMonth=ym(date);curYear=fyOf(curMonth);
   commit(); toast(was?"保存しました":"登録しました");
   const keepKind=kind, keepSel=partyId; resetForm(); setKind(keepKind, was?"":"");
   if(was) show("list");
@@ -1373,9 +1429,9 @@ $("rsFile").onchange=async e=>{
 
 /* ================= 取引先 ================= */
 function renderParties(){
-  $("pyLabel").textContent=pYear+"年";
+  $("pyLabel").textContent=fyLabel(pYear)+"("+fyRange(pYear)+")";
   const sums={},cnt={};
-  state.entries.filter(x=>x.date.startsWith(pYear+"-")).forEach(x=>{const k=pKey(x);sums[k]=(sums[k]||0)+x.amount;cnt[k]=(cnt[k]||0)+1;});
+  state.entries.filter(x=>inFY(x.date,pYear)).forEach(x=>{const k=pKey(x);sums[k]=(sums[k]||0)+x.amount;cnt[k]=(cnt[k]||0)+1;});
   const unp={},unl={};state.entries.filter(x=>!x.paid).forEach(x=>{const k=pKey(x);unp[k]=(unp[k]||0)+x.amount;if(stOf(x)==="late")unl[k]=(unl[k]||0)+x.amount;});
   const unTxt=(p,k)=>false?`<div class="unpaid ${unl[p.id]?"red":"org"}">${k==="inc"?"未入金":"未払い"} ${yen(unp[p.id])}${unl[p.id]?`(うち期限切れ ${yen(unl[p.id])})`:""}</div>`:"";
   for(const k of["inc","exp"]){
@@ -1418,10 +1474,10 @@ function openParty(id){
   $("bkBank").value=b.bank;$("bkBranch").value=b.branch;$("bkType").value=b.type||"普通";$("bkNo").value=b.number;$("bkHolder").value=b.holder;$("bkFee").value=b.fee||"当社負担";$("bkTerms").value=b.terms;$("bkMemo").value=b.memo;$("bkTno").value=b.tno;
   bankPreview();
   if(p){
-    const rows=state.entries.filter(x=>pKey(x)===p.id&&x.date.startsWith(pYear+"-"));
-    const bym={};rows.forEach(x=>{const mm=+x.date.slice(5,7);bym[mm]=(bym[mm]||0)+x.amount;});
+    const rows=state.entries.filter(x=>pKey(x)===p.id&&inFY(x.date,pYear));
+    const bym={};rows.forEach(x=>{const mm=x.date.slice(0,7);bym[mm]=(bym[mm]||0)+x.amount;});
     const tot=rows.reduce((s,x)=>s+x.amount,0);
-    $("pmStats").innerHTML=`<table class="tbl"><tr><th>${pYear}年</th><th>${p.kind==="inc"?"売上":"支払"}</th></tr>`+[...Array(12)].map((_,i)=>`<tr><td>${i+1}月</td><td class="num">${bym[i+1]?yen(bym[i+1]):"—"}</td></tr>`).join("")+`<tr><td><b>合計</b></td><td class="num"><b>${yen(tot)}</b></td></tr></table>`;
+    $("pmStats").innerHTML=`<table class="tbl"><tr><th>${fyLabel(pYear)}</th><th>${p.kind==="inc"?"売上":"支払"}</th></tr>`+fyMonths(pYear).map(m=>`<tr><td>${m.slice(5)==="01"?(+m.slice(0,4))+"年 ":""}${+m.slice(5)}月</td><td class="num">${bym[m]?yen(bym[m]):"—"}</td></tr>`).join("")+`<tr><td><b>合計</b></td><td class="num"><b>${yen(tot)}</b></td></tr></table>`;
   }else $("pmStats").innerHTML="";
   $("pModal").classList.add("on"); if(!p) setTimeout(()=>$("pmName").focus(),50);
 }
@@ -1467,7 +1523,7 @@ $("bmSave").onclick=()=>{
   const names=[...new Set($("bmText").value.split(/\r?\n/).map(s=>s.split("\t")[0].trim()).filter(Boolean))];
   if(!names.length){toast("会社名を入れてください");return;}
   let add=0,skip=0;const base=Date.now();
-  names.forEach((name,i)=>{if(byName[bmKind+"|"+name]){skip++;return;}const p={id:uid()+i,name,kind:bmKind,cat:$("bmCat").value,order:base+i};state.parties.push(p);byName[bmKind+"|"+name]=p;add++;});
+  names.forEach((name,i)=>{if(byName[bmKind+"|"+name]||isJunkName(name)){skip++;return;}const p={id:uid()+i,name,kind:bmKind,cat:$("bmCat").value,order:base+i};state.parties.push(p);byName[bmKind+"|"+name]=p;add++;});
   indexParties();commit();$("bModal").classList.remove("on");
   toast(`${add}社を登録しました`+(skip?`(${skip}社は登録済み)`:""));
 };
@@ -1508,10 +1564,10 @@ $("cmName").addEventListener("keydown",e=>{if(e.key==="Enter")$("cmYes").click()
 /* ================= 印刷 ================= */
 function printTitle(){
   const v=(document.querySelector(".view.on")||{}).id;
-  if(v==="v-home") return ["集計 "+monthLabel(curMonth), curYear+"年の月別推移・"+monthLabel(curMonth)+"の内訳(取引先別・科目別)"];
+  if(v==="v-home") return ["集計 "+monthLabel(curMonth), fyLabel(curYear)+"の月別推移・"+monthLabel(curMonth)+"の内訳(取引先別・科目別)"];
   if(v==="v-list"){const m=$("lMonth").value,k=$("lKind").value,pf=$("lParty").value,q=$("lQ").value.trim();
     return ["収支の一覧", [m==="all"?"全期間":monthLabel(m), k?(k==="inc"?"収入のみ":"支出のみ"):"収入・支出すべて", pf&&pmap[pf]?pmap[pf].name:"", q?"検索:"+q:""].filter(Boolean).join(" ／ ")];}
-  if(v==="v-party") return ["取引先一覧", pYear+"年の合計"+(pFilter.inc||pFilter.exp?" ／ 科目:"+[pFilter.inc,pFilter.exp].filter(Boolean).join("・"):"")];
+  if(v==="v-party") return ["取引先一覧", fyLabel(pYear)+"の合計"+(pFilter.inc||pFilter.exp?" ／ 科目:"+[pFilter.inc,pFilter.exp].filter(Boolean).join("・"):"")];
   return [$("formTitle").textContent, (kind==="inc"?"収入":"支出")];
 }
 function doPrint(){
@@ -1531,7 +1587,11 @@ function renderAll(){indexParties();renderHome();renderLabor();renderPayStatus()
 (async function init(){
   try{const s=localStorage.getItem(LS_KEY);if(s)state=normalize(JSON.parse(s));}catch(e){}
   indexParties(); setKind("inc"); resetForm();
-  if(removedSample){commit();toast("サンプルの会社と記録をすべて消しました");} else renderAll();
+  // 前の版でまちがって登録された「#N/A」「1月売掛」「売り上げ金額」などを取引先から消す(記録がないものだけ)
+  const used=new Set(state.entries.map(x=>x.partyId));
+  const junk=state.parties.filter(p=>isJunkName(p.name)&&!used.has(p.id));
+  if(junk.length){state.parties=state.parties.filter(p=>!junk.includes(p));indexParties();}
+  if(removedSample||junk.length){commit();toast(junk.length?`会社名ではない取引先を${junk.length}件消しました(${junk.slice(0,3).map(p=>p.name).join("・")}${junk.length>3?" など":""})`:"サンプルの会社と記録をすべて消しました");} else renderAll();
   if(!hasFS){showSaveState();return;}
   const h=await idbGet("dir");
   if(h){dirHandle=h;
