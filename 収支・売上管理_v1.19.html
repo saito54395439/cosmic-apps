@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>収支・売上管理 v1.18</title>
+<title>収支・売上管理 v1.19</title>
 <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -253,6 +253,12 @@ body.wide main{max-width:1180px}
 .lcol.inc .am{color:var(--inc)} .lcol.exp .am{color:var(--exp)}
 .ltb tfoot td{font-weight:700;border-top:2px solid var(--line);border-bottom:0;background:#faf8f3}
 @media print{.lcols{grid-template-columns:1fr 1fr}.ltb{font-size:9.5pt}.ltb td{padding:4px}.lcol h3{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.monthbar .mbtn,.mbtn{width:auto!important;height:38px;padding:0 14px;font-size:14px!important;font-weight:700;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;color:var(--navy);white-space:nowrap;font-family:inherit}
+.mbtn:hover{background:#f7f3ea;border-color:var(--gold)}
+.mbtn:disabled{opacity:.35;cursor:default}
+.lmonth{display:flex;gap:6px;align-items:center;grid-column:1/-1}
+.lmonth select{flex:1;min-width:0}
+@media(max-width:560px){.mbtn{padding:0 9px;font-size:12.5px!important}}
 @media(min-width:700px){ .sheet{border-radius:16px;margin-bottom:10vh} .modal{align-items:center} }
 </style>
 </head>
@@ -261,7 +267,7 @@ body.wide main{max-width:1180px}
 <header>
   <button class="printbtn" id="printBtn" title="いま見ているページを印刷">🖨 印刷</button>
   <h1><small>COSMIC</small>収支・売上管理</h1>
-  <div class="ver">v1.18 ・ 開発時間 約9時間 ・ <span class="wip">工事中</span></div>
+  <div class="ver">v1.19 ・ 開発時間 約9時間 ・ <span class="wip">工事中</span></div>
   <div class="save-st"><span id="saveSt">読み込み中…</span> <button class="chgdir" id="chgDir" type="button">📁 保存先を変更</button></div>
 </header>
 <nav>
@@ -278,9 +284,9 @@ body.wide main{max-width:1180px}
   <!-- 集計 -->
   <section class="view on" id="v-home">
     <div class="monthbar">
-      <button id="mPrev" aria-label="前の月">‹</button>
+      <button id="mPrev" class="mbtn" aria-label="前の月" title="前の月(キーボードの ← でも動きます)">◀ 前月</button>
       <div class="m" id="mLabel"></div>
-      <button id="mNext" aria-label="次の月">›</button>
+      <button id="mNext" class="mbtn" aria-label="次の月" title="次の月(キーボードの → でも動きます)">翌月 ▶</button>
     </div>
     <div class="card">
       <div class="kpis">
@@ -380,8 +386,8 @@ body.wide main{max-width:1180px}
   <section class="view" id="v-list">
     <div class="card">
       <div class="filters">
-        <select id="lMonth"></select>
-        <select id="lKind"><option value="">収入・支出すべて</option><option value="inc">収入のみ</option><option value="exp">支出のみ</option></select>
+        <div class="lmonth"><button id="lmPrev" class="mbtn" type="button" title="前の月(キーボードの ← でも動きます)">◀ 前月</button><select id="lMonth"></select><button id="lmNext" class="mbtn" type="button" title="次の月(キーボードの → でも動きます)">翌月 ▶</button></div>
+        <select id="lKind" class="full"><option value="">収入・支出すべて</option><option value="inc">収入のみ</option><option value="exp">支出のみ</option></select>
         <select id="lStatus" style="display:none"><option value=""></option></select>
         <select id="lParty" class="full"></select>
         <input type="search" id="lQ" class="full" placeholder="取引先・科目・メモで検索">
@@ -507,7 +513,7 @@ body.wide main{max-width:1180px}
 
 <script>
 /* ================= 基本設定 ================= */
-const APP_VER="v1.18";
+const APP_VER="v1.19";
 const BASE_CATS={
   inc:["顧客","雑収入","その他収入"],
   exp:["材料費","外注","人件費","光熱費","通信費","消耗品・工具","燃料・車両","運賃・送料","機械リース","修繕費","地代家賃","保険料","税金","福利厚生","広告・交際費","事務用品","銀行手数料","その他"]
@@ -732,6 +738,25 @@ function renderBreakdown(){
     el.innerHTML=arr.map(([c,v])=>`<div class="nm" title="${esc(c)}">${esc(c)}</div><div><div class="bar ${k==='inc'?'i':''}" style="width:${Math.max(2,v/mx*100)}%"></div></div><div class="amt num">${yen(v)}<div style="font-size:10px;color:var(--sub)">${(v/tot*100).toFixed(0)}%</div></div>`).join("");
   }
 }
+// 一覧の月を前後に動かす(全期間のときは今の集計の月から)
+function listShift(n){
+  const sel=$("lMonth"); let m=sel.value==="all"?curMonth:sel.value;
+  m=shiftMonth(m,n); curMonth=m; curYear=fyOf(m);
+  if(![...sel.options].some(o=>o.value===m)) sel.insertAdjacentHTML("beforeend",`<option value="${m}">${monthLabel(m)}</option>`);
+  sel.value=m; renderList(); renderHome();
+}
+$("lmPrev").onclick=()=>listShift(-1);
+$("lmNext").onclick=()=>listShift(1);
+// キーボードの ← → で月を動かす(文字を入力中は動かさない)
+document.addEventListener("keydown",e=>{
+  if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight")return;
+  const t=e.target, tag=(t&&t.tagName||"").toUpperCase();
+  if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"||(t&&t.isContentEditable))return;
+  if(document.querySelector(".modal.on"))return;
+  const v=(document.querySelector(".view.on")||{}).id, n=e.key==="ArrowLeft"?-1:1;
+  if(v==="v-home"){e.preventDefault();$(n<0?"mPrev":"mNext").click();}
+  else if(v==="v-list"){e.preventDefault();listShift(n);}
+});
 $("mPrev").onclick=()=>{curMonth=shiftMonth(curMonth,-1);curYear=fyOf(curMonth);renderHome();};
 $("mNext").onclick=()=>{curMonth=shiftMonth(curMonth,1);curYear=fyOf(curMonth);renderHome();};
 $("yPrev").onclick=()=>{curYear--;renderYear();};
@@ -1381,7 +1406,7 @@ $("fDel").onclick=async()=>{
 function renderList(){
   const months=[...new Set(state.entries.map(x=>ym(x.date)))].sort().reverse();
   if(!months.includes(curMonth))months.unshift(curMonth);
-  const sel=$("lMonth"),keep=sel.value||curMonth;
+  const sel=$("lMonth"),keep=sel.value==="all"?"all":curMonth; // 集計の月といっしょに動く
   sel.innerHTML=`<option value="all">全期間</option>`+months.map(m=>`<option value="${m}">${monthLabel(m)}</option>`).join("");
   sel.value=[...sel.options].some(o=>o.value===keep)?keep:curMonth;
   const ps=$("lParty"),pkeep=ps.value;
@@ -1408,7 +1433,8 @@ function renderList(){
   $("lSum").innerHTML=`<span>${rows.length}件</span><span>収入 <b class="num">${yen(t.i)}</b> / 支出 <b class="num">${yen(t.e)}</b> / 差引 <b class="num">${sYen(t.p)}</b></span>`;
   renderList.rows=rows;
 }
-["lMonth","lKind","lParty","lStatus"].forEach(id=>$(id).onchange=renderList);
+["lKind","lParty","lStatus"].forEach(id=>$(id).onchange=renderList);
+$("lMonth").onchange=()=>{const v=$("lMonth").value;if(v!=="all"){curMonth=v;curYear=fyOf(v);renderHome();}renderList();};
 $("lQ").oninput=renderList;
 
 /* CSV・バックアップ */
