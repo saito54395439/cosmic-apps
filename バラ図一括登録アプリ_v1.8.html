@@ -229,7 +229,7 @@ button.big{font-size:15px;padding:10px 20px}
 </head>
 <body>
 <header>
-  <h1>バラ図一括登録アプリ <small style="font-size:11px;font-weight:400;opacity:.75">Ver.1.7 ・ 作成時間 約1時間25分(2026/12/07時点)</small></h1>
+  <h1>バラ図一括登録アプリ <small style="font-size:11px;font-weight:400;opacity:.75">Ver.1.8 ・ 作成時間 約1時間35分(2026/12/07時点)</small></h1>
   <div class="steps"><span id="st1" class="on">① 図面を入れる</span><span id="st2">② 読み取って確かめる</span><span id="st3">③ PDFで保存</span></div>
 </header>
 <main>
@@ -1481,7 +1481,7 @@ function watchMojibake(){
   fixNode(document.body); mojiBadge();
 }
 /* 一覧表の品名(画像から読んだもの)は読み間違いが多いので、図面が見つかったら図面(ファイル名)の品名を使う */
-function goodName(n){ n = String(n||'').trim(); return ((n.match(/[ぁ-んァ-ヶ一-龯]/g)||[]).length >= 2 && !isGarbled(n) && !/[\(（]\s*[\)）]/.test(n)) ? n : ''; }
+function goodName(n){ n = String(n||'').trim(); return ((n.match(/[ぁ-んァ-ヶ一-龯]/g)||[]).length >= 2 && !isGarbled(n) && !/[\(（][^ぁ-んァ-ヶ一-龯A-Za-z0-9]*[\)）]/.test(n)) ? n : ''; }
 function rowName(r, p){
   if (r && r._nmEd) return r.name || '';
   return (p && p.name) || goodName(r && r.name) || '';
@@ -1523,12 +1523,13 @@ function nameScore(n){ n = String(n||''); return (n.match(/[ぁ-んァ-ヶ一-�
 function badName(n){
   n = String(n||'').trim();
   if (!n) return true;
-  if (/[\(（]\s*[\)）]/.test(n) || /[。、,.・]$/.test(n)) return true;                       // 「()」:かっこの中が読めていない
+  if (/[\(（][^ぁ-んァ-ヶ一-龯A-Za-z0-9]*[\)）]/.test(n) || /[。、,.・]$/.test(n)) return true;   // かっこの中に読める字がない(見えない字・空白だけも含む)                       // 「()」:かっこの中が読めていない
   if (/[\(（][^\)）]*$/.test(n) || /^[^\(（]*[\)）]/.test(n)) return true;  // かっこが片方だけ
   if (/^(品\s*名|名\s*称|称|個\s*数|図\s*番|材\s*質|数\s*量|部品名称)(\s|$)/.test(n) || /(名\s*称|称)\s*個\s*数/.test(n)) return true;  // 表の見出しを読んだもの
   return !goodName(n);
 }
 function pickName(fromTitle, fromFile, p){
+  if (fromFile && !badName(fromFile)) return fromFile;   // ファイル名に品名があれば、いつもそれを使う(図面の中の文字は「(右)」の右が抜けることがある)
   if (fromFile && (p.ocrTitle || badName(fromTitle))) return fromFile;
   if (badName(fromTitle)) return fromFile || (fromTitle && !/^(品\s*名|名\s*称|称|個\s*数)/.test(fromTitle) ? fromTitle : '');
   return fromTitle;
