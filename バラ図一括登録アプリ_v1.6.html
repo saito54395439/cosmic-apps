@@ -134,6 +134,10 @@ input[type=text],select{font-family:inherit;font-size:14px;padding:6px 8px;borde
 .flist button.fdel,.flist #delAllFiles{color:#b42318;border-color:#e3a59f}
 .savebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding:8px 12px;border:1px solid #bcd8cc;background:var(--accent2);border-radius:8px;font-size:13px}
 .savebar b{color:var(--accent)}
+.missDrop{border:2px dashed #e39a7f;border-radius:10px;background:#fff;color:#a2381a;padding:14px;text-align:center;font-size:14px;font-weight:700;margin-top:8px;transition:.15s;cursor:pointer}
+.missDrop small{display:block;font-weight:400;color:#7a2a12;font-size:12px;margin-top:2px}
+.missDrop.over,td.missDrop.over{background:#e8f0ff;border-color:#2f5fd0;color:#2f5fd0}
+td.missDrop{border:2px dashed #e39a7f;border-radius:8px;padding:6px 8px;text-align:left;font-size:13px;margin:0;cursor:default}
 .warnbox{margin:8px 0;padding:10px 14px;border:2px solid #e39a7f;background:#fde8e1;color:#7a2a12;border-radius:8px;font-size:13px;line-height:1.7}
 .warnbox b{color:#a2381a}
 .warnbox code{background:#fff;padding:1px 6px;border-radius:4px;margin-right:4px;color:#a2381a;font-weight:700}
@@ -225,7 +229,7 @@ button.big{font-size:15px;padding:10px 20px}
 </head>
 <body>
 <header>
-  <h1>バラ図一括登録アプリ <small style="font-size:11px;font-weight:400;opacity:.75">Ver.1.5 ・ 作成時間 約48分(2026/12/04時点)</small></h1>
+  <h1>バラ図一括登録アプリ <small style="font-size:11px;font-weight:400;opacity:.75">Ver.1.6 ・ 作成時間 約1時間15分(2026/12/07時点)</small></h1>
   <div class="steps"><span id="st1" class="on">① 図面を入れる</span><span id="st2">② 読み取って確かめる</span><span id="st3">③ PDFで保存</span></div>
 </header>
 <main>
@@ -1343,6 +1347,11 @@ function analyse(){
       else { let b=null,bc=-1; for (const [n,c] of cnt){ if (c>bc){b=n;bc=c;} } own=b; }
     }
     if (!own && fm.length) own = fm[0];
+    // 画像から読み取った図番は読み間違いがあるので、ファイル名に図番があればそちらを使う
+    if (p.ocrTitle && fm.length && (!own || normNo(own) !== normNo(fm[0]))){
+      const bad = own ? normNo(own) : null; p.matches = p.matches.filter(t=>normNo(t)!==bad); if (!p.matches.map(normNo).includes(normNo(fm[0]))) p.matches.push(fm[0]);
+      own = fm[0];
+    }
     p.own = own ? normNo(own) : null;
     if (p.manualOwn) p.own = p.manualOwn;          // added by hand for a missing part: keep that number
     p._table = undefined;
@@ -1459,6 +1468,12 @@ function watchMojibake(){
   new MutationObserver(ms=>{ for (const m of ms){ if (m.type === 'characterData') fixNode(m.target); else m.addedNodes.forEach(fixNode); } })
     .observe(document.body, { childList:true, subtree:true, characterData:true });
   fixNode(document.body); mojiBadge();
+}
+/* 一覧表の品名(画像から読んだもの)は読み間違いが多いので、図面が見つかったら図面(ファイル名)の品名を使う */
+function goodName(n){ n = String(n||'').trim(); return ((n.match(/[ぁ-んァ-ヶ一-龯]/g)||[]).length >= 2 && !isGarbled(n)) ? n : ''; }
+function rowName(r, p){
+  if (r && r._nmEd) return r.name || '';
+  return (p && p.name) || goodName(r && r.name) || '';
 }
 function nameFromFile(p){
   let stem = p.fileName.replace(/\.pdf$/i,'').normalize('NFKC');
@@ -2042,7 +2057,7 @@ $('#saveZip').addEventListener('click', async ()=>{
 /* ---------- parts list ⇄ Excel ---------- */
 function bomRows(a){
   const tb = findTable(a);
-  if (tb) return tb.rows.map(r=>{ const k = nz(r.dn); const pg = pages.find(p=>[...pageKeys(p)].some(x=>keyMatch(x,k))); return Object.assign({}, r, { name: r.name || (pg && pg.name) || '', has: pg ? 'あり' : 'なし' }); });
+  if (tb) return tb.rows.map(r=>{ const k = nz(r.dn); const pg = pages.find(p=>[...pageKeys(p)].some(x=>keyMatch(x,k))); return Object.assign({}, r, { name: rowName(r, pg), has: pg ? 'あり' : 'なし' }); });
   return bomRowsText(a);
 }
 function bomRowsText(a){
@@ -2400,9 +2415,10 @@ function renderPk(){
   else body.innerHTML = PK.rows.map((r,i)=>{
     const ps = partsFor(r.dn);
     const st = ps.length ? `<span class="st ok">✓ ${esc(pageLabel(ps[0]))}</span>` : `<span class="st ng">✗ 図面なし</span> <button class="addDwg" data-pid="${PK.pid}" data-i="${i}" title="この部品の図面PDFを選んで追加します">+ 図面を入れる</button>`;
-    const name = r.name || (ps[0] && files[ps[0].fi].pdfjs.numPages === 1 ? ps[0].name : '') || '';
+    const name = rowName(r, ps[0] && files[ps[0].fi].pdfjs.numPages === 1 ? ps[0] : null) || (r._nmEd ? '' : goodName(r.name));
+    const stTd = ps.length ? `<td>${st}</td>` : `<td class="missDrop" data-pid="${PK.pid}" data-i="${i}" title="この部品の図面PDFを、ここにドラッグ&ドロップできます">${st}<br><span class="hint">ここに図面PDFをドロップ</span></td>`;
     return `<tr data-i="${i}"><td><input type="text" class="pkNo" value="${esc(r.no)}" style="width:44px"></td>
-      <td><input type="text" class="pkDn" value="${esc(r.dn)}"></td><td><input type="text" class="pkNm" value="${esc(name)}" placeholder="品名" title="文字化けしていたら、ここで直せます"></td><td>${st}</td>
+      <td><input type="text" class="pkDn" value="${esc(r.dn)}"></td><td><input type="text" class="pkNm" value="${esc(name)}" placeholder="品名" title="文字化けしていたら、ここで直せます"></td>${stTd}
       <td><button class="pkDel" title="この行を消す">×</button></td></tr>`;
   }).join('');
   // pages in output order
@@ -2418,7 +2434,8 @@ function renderPk(){
     warn.innerHTML = `⚠ <b>一覧表に載っているのに、図面が見つからない部品が ${miss.length} 点あります。</b><br>`
       + miss.map(r=>`<code>符号${esc(r.no)}:${esc(r.dn)}</code>`).join('')
       + '<br>このまま保存すると、この部品はPDFに入りません(ファイル名の最後に「' + MISS_TAG + '」が付きます)。図面を追加で読み込むか、部品図番が読み間違いでないか確かめてください。'
-      + `<div style="margin-top:8px"><button class="primary addDwg" data-pid="${PK.pid}">+ 足りない図面を追加する(PDFを選ぶ)</button> <span class="hint">1つずつ入れるときは、表の「+ 図面を入れる」を押します</span></div>`;
+      + `<div class="missDrop" data-pid="${PK.pid}" title="クリックするとPDFを選べます">📄 足りない図面のPDFを、ここにドラッグ&ドロップ<small>何枚でもまとめて入れられます。図番を読み取って、足りない部品に自動で結び付けます(クリックしてPDFを選ぶこともできます)</small></div>`
+      + `<div style="margin-top:6px"><span class="hint">1つずつ入れるときは、表の「✗ 図面なし」のところにドロップするか、「+ 図面を入れる」を押します</span></div>`;
     warn.classList.remove('hidden');
   } else warn.classList.add('hidden');
   $('#pkSave').disabled = !PK.pid || PK.busy;
@@ -2458,10 +2475,10 @@ function renderStack(){
           <button class="dDel" title="この段を消す(読み取り結果は残ります)">×</button>
         </div>
       </div>
-      ${miss.length ? `<div class="warnbox">⚠ 図面が見つからない部品:${miss.map(r=>`<code>符号${esc(r.no)}:${esc(r.dn)}</code>`).join('')} <button class="primary addDwg" data-pid="${pid}">+ 足りない図面を追加する</button></div>` : ''}
+      ${miss.length ? `<div class="warnbox">⚠ 図面が見つからない部品:${miss.map(r=>`<code>符号${esc(r.no)}:${esc(r.dn)}</code>`).join('')} <button class="primary addDwg" data-pid="${pid}">+ 足りない図面を追加する</button><div class="missDrop" data-pid="${pid}" title="クリックするとPDFを選べます">📄 足りない図面のPDFを、ここにドラッグ&ドロップ</div></div>` : ''}
       <div class="dbody">
         <div class="row" style="margin-bottom:6px"><span class="hint">PDFの名前</span><input type="text" class="dName" value="${esc(e.fname || safeName(a.own ? `${a.own}${a.name ? '_' + a.name : ''}` : pageLabel(a)))}" style="max-width:340px" title="文字化けしていたら、ここで直せます"><span class="hint">.pdf</span></div>
-        <table><thead><tr><th>符号</th><th>部品図番</th><th>品名(直せます)</th><th>図面</th></tr></thead><tbody>${rows.map((r,ri)=>{ const ps = partsFor(r.dn, pid); return `<tr><td>${esc(r.no)}</td><td>${esc(r.dn)}</td><td><input type="text" class="dNm" data-ri="${e.rows.indexOf(r)}" value="${esc(r.name || (ps[0] && ps[0].name) || '')}" placeholder="品名"></td><td>${ps.length?'<span class="st ok">✓ '+esc(pageLabel(ps[0]))+'</span>':`<span class="st ng">✗ 図面なし</span> <button class="addDwg" data-pid="${pid}" data-i="${e.rows.indexOf(r)}">+ 図面を入れる</button>`}</td></tr>`; }).join('')}</tbody></table>
+        <table><thead><tr><th>符号</th><th>部品図番</th><th>品名(直せます)</th><th>図面</th></tr></thead><tbody>${rows.map((r,ri)=>{ const ps = partsFor(r.dn, pid); return `<tr><td>${esc(r.no)}</td><td>${esc(r.dn)}</td><td><input type="text" class="dNm" data-ri="${e.rows.indexOf(r)}" value="${esc(rowName(r, ps[0]))}" placeholder="品名"></td><td>${ps.length?'<span class="st ok">✓ '+esc(pageLabel(ps[0]))+'</span>':`<span class="st ng">✗ 図面なし</span> <button class="addDwg" data-pid="${pid}" data-i="${e.rows.indexOf(r)}">+ 図面を入れる</button>`}</td></tr>`; }).join('')}</tbody></table>
         <div class="pkpages">${out.map((p,i)=>`<div class="card${p===a?' asm':''}"><span class="ord">${i+1}</span>${p===a?'<span class="badge">組図</span>':''}<div class="thumb">${p.thumb?`<img src="${p.thumb}" alt="">`:''}</div><div class="meta"><div class="dn">${esc(p.own||'図番なし')}</div></div></div>`).join('')}</div>
       </div>
     </div>`;
@@ -2496,13 +2513,13 @@ document.addEventListener('click', e=>{
 document.addEventListener('change', e=>{
   const d = e.target.closest && e.target.closest('#pkStack .done'); if (!d) return; const ent = REVIEW.get(d.dataset.pid); if (!ent) return;
   if (e.target.classList.contains('dName')){ ent.fname = safeName(e.target.value); toast('PDFの名前を直しました'); }
-  if (e.target.classList.contains('dNm')){ const r = ent.rows[+e.target.dataset.ri]; if (r){ r.name = e.target.value.trim(); toast('品名を直しました'); } }
+  if (e.target.classList.contains('dNm')){ const r = ent.rows[+e.target.dataset.ri]; if (r){ r.name = e.target.value.trim(); r._nmEd = true; toast('品名を直しました'); } }
 });
 $('#pkRows').addEventListener('change', e=>{
   const tr = e.target.closest('tr'); if (!tr) return; const r = PK.rows[+tr.dataset.i];
   if (e.target.classList.contains('pkDn')) r.dn = normNo(e.target.value.normalize('NFKC').trim().toUpperCase());
   if (e.target.classList.contains('pkNo')) r.no = e.target.value.trim();
-  if (e.target.classList.contains('pkNm')) r.name = e.target.value.trim();
+  if (e.target.classList.contains('pkNm')){ r.name = e.target.value.trim(); r._nmEd = true; }
   renderPk();
 });
 $('#pkRows').addEventListener('click', e=>{ if (!e.target.classList.contains('pkDel')) return; PK.rows.splice(+e.target.closest('tr').dataset.i, 1); renderPk(); });
@@ -2580,7 +2597,7 @@ $('#pkNext').addEventListener('click', ()=>{
 $('#pkReread').addEventListener('click', ()=>{ if (PK.pid) selectAsm(PK.pid, true); });
 $('#pkCopy').addEventListener('click', async ()=>{
   const a = byId(PK.pid); if (!a) return;
-  const txt = ['符号\t部品図番\t品名\t図面', ...PK.rows.map(r=>{ const ps = partsFor(r.dn); return [r.no, r.dn, r.name || (ps[0] && ps[0].name) || '', ps.length ? pageLabel(ps[0]) : 'なし'].join('\t'); })].join('\n');
+  const txt = ['符号\t部品図番\t品名\t図面', ...PK.rows.map(r=>{ const ps = partsFor(r.dn); return [r.no, r.dn, rowName(r, ps[0]), ps.length ? pageLabel(ps[0]) : 'なし'].join('\t'); })].join('\n');
   try{ await navigator.clipboard.writeText(txt); toast('表をコピーしました(Excelに貼り付けられます)'); }catch(e){ toast('コピーできませんでした', true); }
 });
 $('#pkSave').addEventListener('click', ()=>{ if (PK.pid) savePdfFor(PK.pid, PK.rows, $('#pkName').value); });
@@ -2617,7 +2634,7 @@ async function sendToEstimate(pid, rows){
       const isAsm = p === a;
       const r = isAsm ? null : rows.find(x=>x.dn && partsFor(x.dn, pid).includes(p));
       const dn = isAsm ? (a.own || '') : ((r && r.dn) || p.own || '');
-      const nm = isAsm ? (a.name || '') : ((r && r.name) || p.name || '');
+      const nm = isAsm ? (a.name || '') : (r ? rowName(r, p) : (p.name || ''));
       items.push({ fileName: safeName((dn || pageLabel(p)) + (nm ? '_' + nm : '')) + '.pdf', bytes: await doc.save(), drawingNo: dn, partName: nm, no: r ? r.no : '', isAsm });
     }
     const ok = host.cosmicSendTo('multi', { kind:'drawings', from:'バラ図一括登録', product:{ drawingNo: a.own || '', name: a.name || '' }, items });
@@ -2673,6 +2690,32 @@ document.addEventListener('click', e=>{
 }, true);
 $('#addIn').addEventListener('change', async e=>{
   const list = [...e.target.files]; e.target.value = ''; const tg = ADD_TARGET; ADD_TARGET = null;
+  await addMissingFiles(list, tg);
+});
+/* 足りない図面を、ドラッグ&ドロップで追加する */
+function missZone(e){ return e.target.closest && e.target.closest('.missDrop'); }
+function isFileDrag(e){ return !!(e.dataTransfer && [...(e.dataTransfer.types||[])].includes('Files')); }
+document.addEventListener('dragover', e=>{
+  const z = missZone(e);
+  if (z){ e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = 'copy'; z.classList.add('over'); return; }
+  if (isFileDrag(e) && !(e.target.closest && e.target.closest('#drop, .drop, #groups'))) e.preventDefault();   // ほかの場所に落としてもPDFが開かないように
+}, true);
+document.addEventListener('dragleave', e=>{ const z = missZone(e); if (z && !z.contains(e.relatedTarget)) z.classList.remove('over'); }, true);
+document.addEventListener('drop', async e=>{
+  const z = missZone(e);
+  if (!z){ if (isFileDrag(e) && !(e.target.closest && e.target.closest('#drop, .drop, #groups'))) e.preventDefault(); return; }
+  e.preventDefault(); e.stopPropagation(); z.classList.remove('over');
+  if (PK.busy || busy){ toast('読み取り中です。終わってから入れてください', true); return; }
+  const list = [...e.dataTransfer.files].filter(f=>/\.pdf$/i.test(f.name) || f.type === 'application/pdf');
+  if (!list.length){ toast('PDFファイルを入れてください', true); return; }
+  await addMissingFiles(list, { pid: z.dataset.pid, ri: z.dataset.i != null ? +z.dataset.i : null });
+}, true);
+document.addEventListener('click', e=>{
+  const z = missZone(e); if (!z || z.tagName === 'TD') return;
+  if (PK.busy || busy){ toast('読み取り中です。終わってから押してください', true); return; }
+  ADD_TARGET = { pid: z.dataset.pid, ri: null }; $('#addIn').click();
+});
+async function addMissingFiles(list, tg){
   if (!list.length || !tg) return;
   const ent = REVIEW.get(tg.pid);
   const rowsOf = () => (tg.pid === PK.pid ? PK.rows : (ent ? ent.rows : [])).filter(r=>r.dn);
@@ -2709,7 +2752,7 @@ $('#addIn').addEventListener('change', async e=>{
   renderPickGrid();
   if (!after.length) toast(`図面を ${added.length} 枚追加しました。この組の図面がそろいました`, false, 6000);
   else toast(`図面を ${added.length} 枚追加しました(${got} 点がそろいました)。まだ足りない部品:${after.map(r=>r.dn).join('、')}`, true, 9000);
-});
+}
 function editDist(a, b){
   const D = Array.from({length:a.length+1}, (_,i)=>[i]); for (let j=1;j<=b.length;j++) D[0][j] = j;
   for (let i=1;i<=a.length;i++) for (let j=1;j<=b.length;j++) D[i][j] = Math.min(D[i-1][j-1] + (a[i-1]===b[j-1]?0:1), D[i-1][j]+1, D[i][j-1]+1);
