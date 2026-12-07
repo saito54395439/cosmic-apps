@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>収支・売上管理 v1.15</title>
+<title>収支・売上管理 v1.16</title>
 <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -21,7 +21,9 @@ header h1{margin:0;font-size:18px;font-weight:700;letter-spacing:.05em}
 header h1 small{color:var(--gold);font-size:11px;letter-spacing:.15em;margin-right:8px}
 .ver{font-size:11px;opacity:.8;margin-top:3px}
 .ver .wip{color:#ffb4a8;font-weight:700}
-.save-st{font-size:11px;margin-top:2px;color:#d7dceb}
+.save-st{font-size:11px;margin-top:2px;color:#d7dceb;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chgdir{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;border-radius:6px;padding:3px 9px;font-size:11.5px;cursor:pointer;font-family:inherit}
+.chgdir:hover{background:rgba(255,255,255,.2)}
 main{max-width:820px;margin:0 auto;padding:14px 12px 40px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
 .card h2{font-size:14px;margin:0 0 10px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -137,7 +139,7 @@ header{position:relative;border-bottom:3px solid var(--gold)}
 @page{size:A4;margin:12mm}
 @media print{
   html,body{background:#fff;font-size:11pt}
-  .topbar,header,nav,.toast,.modal,.warn,.info,.noprint,.filters,.monthbar button,.yearsel button,.mini,.chips,#fSave,#fCancel,#fDel,.hint{display:none!important}
+  .chgdir,.topbar,header,nav,.toast,.modal,.warn,.info,.noprint,.filters,.monthbar button,.yearsel button,.mini,.chips,#fSave,#fCancel,#fDel,.hint{display:none!important}
   main{max-width:none;padding:0}
   .ponly{display:block}
   .printhead{border-bottom:2px solid #1b2a4a;padding-bottom:6px;margin-bottom:10px}
@@ -240,8 +242,8 @@ header{position:relative;border-bottom:3px solid var(--gold)}
 <header>
   <button class="printbtn" id="printBtn" title="いま見ているページを印刷">🖨 印刷</button>
   <h1><small>COSMIC</small>収支・売上管理</h1>
-  <div class="ver">v1.15 ・ 開発時間 約7時間 ・ <span class="wip">工事中</span></div>
-  <div class="save-st" id="saveSt">読み込み中…</div>
+  <div class="ver">v1.16 ・ 開発時間 約7.5時間 ・ <span class="wip">工事中</span></div>
+  <div class="save-st"><span id="saveSt">読み込み中…</span> <button class="chgdir" id="chgDir" type="button">📁 保存先を変更</button></div>
 </header>
 <nav>
   <button data-v="home" class="on"><b>▤</b>集計</button>
@@ -486,7 +488,7 @@ header{position:relative;border-bottom:3px solid var(--gold)}
 
 <script>
 /* ================= 基本設定 ================= */
-const APP_VER="v1.15";
+const APP_VER="v1.16";
 const BASE_CATS={
   inc:["顧客","雑収入","その他収入"],
   exp:["材料費","外注","人件費","光熱費","通信費","消耗品・工具","燃料・車両","運賃・送料","機械リース","修繕費","地代家賃","保険料","税金","福利厚生","広告・交際費","事務用品","銀行手数料","その他"]
@@ -566,18 +568,33 @@ function showSaveState(err){
   const t=state.savedAt?new Date(state.savedAt):null;
   const tt=t?`${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,"0")}:${String(t.getMinutes()).padStart(2,"0")}`:"—";
   $("saveSt").textContent=(dirHandle&&dirOK?`保存先:${dirHandle.name}\\${DATA_FILE}`:"保存先:未設定")+` ・ 最終保存 ${tt} ・ ${state.entries.length}件`;
+  $("pickBtn").textContent=dirHandle?"保存フォルダーを変更":"保存フォルダーを選ぶ";
+  $("chgDir").textContent=dirHandle?(dirOK?"📁 保存先を変更":"📁 保存先の許可"):"📁 保存先を選ぶ";
   $("folderInfo").innerHTML=dirHandle?`保存フォルダー:<b>${esc(dirHandle.name)}</b>(ファイル名:${DATA_FILE})${dirOK?"":' <span class="red">許可が必要</span>'}<div class="hint">共有フォルダー(NAS)を選ぶと、ほかのパソコンでも同じデータを使えます。</div>`:'<span class="red">保存フォルダーが未設定です。</span><div class="hint">Dドライブや共有フォルダー(NAS)の中に、このアプリ用のフォルダーを作って選んでください。</div>';
 }
 async function pickFolder(){
   if(!hasFS){toast("このブラウザでは使えません(Edge・Chromeで開いてください)");return;}
-  let h; try{h=await window.showDirectoryPicker({id:"cosmic-shushi",mode:"readwrite",startIn:dirHandle||"documents"});}catch(e){return;}
+  const old=dirHandle, oldOK=dirOK;
+  if(old&&!await confirmBox(`いまの保存先は「${old.name}」です。新しい保存フォルダーを選びますか?`,"フォルダーを選ぶ"))return;
+  let h; try{h=await window.showDirectoryPicker({id:"cosmic-shushi",mode:"readwrite",startIn:old||"documents"});}catch(e){return;}
+  try{if(old&&await old.isSameEntry(h)){toast("同じフォルダーです。保存先は変わっていません");return;}}catch(e){}
   dirHandle=h; dirOK=true; await idbSet("dir",h);
   const f=await readFile();
   if(f&&(f.data.entries.length||f.data.parties.length)){
-    const useFile = !(state.entries.length||state.parties.length) || await confirmBox(`このフォルダーにはデータ(${f.data.entries.length}件の記録・${f.data.parties.length}社)があります。どちらを使いますか?`,"フォルダーのデータを使う","いま画面のデータを使う");
-    if(useFile){state=f.data;try{localStorage.setItem(LS_KEY,JSON.stringify(state));}catch(e){} renderAll(); showSaveState(); toast("フォルダーのデータを読み込みました"); return;}
+    const useFile = !(state.entries.length||state.parties.length) || await confirmBox(`新しいフォルダーにはデータ(${f.data.entries.length}件の記録・${f.data.parties.length}社)があります。どちらを使いますか?`,"新しいフォルダーのデータを使う","いま画面のデータを使う");
+    if(useFile){state=f.data;try{localStorage.setItem(LS_KEY,JSON.stringify(state));}catch(e){} renderAll(); showSaveState(); toast("保存先を「"+h.name+"」に変えて、そこのデータを読み込みました"); return;}
   }
-  await writeFile(); toast("保存フォルダーを設定しました");
+  await writeFile();
+  // 前の保存先の「PDF」フォルダーも、新しい保存先へコピーする
+  let n=0;
+  if(old&&oldOK){
+    try{const src=await old.getDirectoryHandle("PDF");const dst=await h.getDirectoryHandle("PDF",{create:true});
+      for await(const [name,fh] of src.entries()){ if(fh.kind!=="file")continue;
+        try{await dst.getFileHandle(name);continue;}catch(e){}
+        const file=await fh.getFile(),out=await dst.getFileHandle(name,{create:true}),w=await out.createWritable();await w.write(file);await w.close();n++;}
+    }catch(e){}
+  }
+  toast(old?`保存先を「${h.name}」に変えました`+(n?`(PDF ${n}件もコピー)`:""):"保存フォルダーを設定しました");
 }
 async function grantPerm(){
   if(!dirHandle) return pickFolder();
@@ -587,6 +604,7 @@ async function grantPerm(){
 }
 $("warnBtn").onclick=()=>dirHandle&&!dirOK?grantPerm():pickFolder();
 $("pickBtn").onclick=pickFolder;
+$("chgDir").onclick=()=>dirHandle&&!dirOK?grantPerm():pickFolder();
 // ほかのパソコンで更新されていたら読み直す
 document.addEventListener("visibilitychange",async()=>{
   if(document.visibilityState!=="visible"||!dirHandle||!dirOK) return;
