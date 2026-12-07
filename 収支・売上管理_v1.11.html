@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>収支・売上管理 v1.10</title>
+<title>収支・売上管理 v1.11</title>
 <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -16,13 +16,13 @@
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;font-size:15px}
 button,input,select,textarea{font-family:inherit}
 .num{font-variant-numeric:tabular-nums}
-header{background:var(--navy);color:#fff;padding:12px 16px 10px;position:sticky;top:0;z-index:5;border-bottom:3px solid var(--gold)}
+header{background:var(--navy);color:#fff;padding:12px 16px 10px}
 header h1{margin:0;font-size:18px;font-weight:700;letter-spacing:.05em}
 header h1 small{color:var(--gold);font-size:11px;letter-spacing:.15em;margin-right:8px}
 .ver{font-size:11px;opacity:.8;margin-top:3px}
 .ver .wip{color:#ffb4a8;font-weight:700}
 .save-st{font-size:11px;margin-top:2px;color:#d7dceb}
-main{max-width:820px;margin:0 auto;padding:14px 12px 100px}
+main{max-width:820px;margin:0 auto;padding:14px 12px 40px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
 .card h2{font-size:14px;margin:0 0 10px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -80,12 +80,14 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--inc);outline-off
 .filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
 .filters .full{grid-column:1/-1}
 .sum{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;font-size:12px;color:var(--sub);padding:8px 2px 0}
-nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);z-index:6}
-nav button{border:0;background:none;font-size:12px;padding:9px 0 11px;color:var(--sub);cursor:pointer}
-nav button b{display:block;font-size:19px;line-height:1.15;margin-bottom:2px}
-nav button.on{color:var(--navy);font-weight:700;box-shadow:inset 0 3px 0 var(--gold)}
+.topbar{position:sticky;top:0;z-index:7;box-shadow:0 2px 8px rgba(20,30,50,.08)}
+nav{background:#fff;border-bottom:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr)}
+nav button{border:0;background:none;font-size:14px;padding:11px 0 10px;color:var(--sub);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
+nav button b{font-size:17px;line-height:1}
+nav button.on{color:var(--navy);font-weight:700;box-shadow:inset 0 -3px 0 var(--gold);background:#fbf8f1}
+nav button:hover{background:#f7f5ef}
 .view{display:none}.view.on{display:block}
-.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
 .toast.on{opacity:1}
 .warn{background:#fdecea;border:1px solid #f3b7b0;color:var(--neg);font-size:13px;border-radius:10px;padding:10px 12px;margin-bottom:12px;display:none;font-weight:700}
 .info{background:#fbf6ec;border:1px solid #e6d5b3;color:#6b5321;font-size:13px;border-radius:10px;padding:10px 12px;margin-bottom:12px;display:none}
@@ -128,14 +130,14 @@ nav button.on{color:var(--navy);font-weight:700;box-shadow:inset 0 3px 0 var(--g
 .bankbox label{margin-top:8px}
 .bankview{font-size:15px;line-height:1.7;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-top:8px}
 .bankview b{font-size:17px;letter-spacing:.05em}
-header{position:sticky}
+header{position:relative;border-bottom:3px solid var(--gold)}
 .printbtn{position:absolute;right:12px;top:12px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:700;cursor:pointer}
 .printbtn:hover{background:rgba(255,255,255,.18)}
 .ponly{display:none}
 @page{size:A4;margin:12mm}
 @media print{
   html,body{background:#fff;font-size:11pt}
-  header,nav,.toast,.modal,.warn,.info,.noprint,.filters,.monthbar button,.yearsel button,.mini,.chips,#fSave,#fCancel,#fDel,.hint{display:none!important}
+  .topbar,header,nav,.toast,.modal,.warn,.info,.noprint,.filters,.monthbar button,.yearsel button,.mini,.chips,#fSave,#fCancel,#fDel,.hint{display:none!important}
   main{max-width:none;padding:0}
   .ponly{display:block}
   .printhead{border-bottom:2px solid #1b2a4a;padding-bottom:6px;margin-bottom:10px}
@@ -194,15 +196,22 @@ header{position:sticky}
 </style>
 </head>
 <body>
+<div class="topbar">
 <header>
   <button class="printbtn" id="printBtn" title="いま見ているページを印刷">🖨 印刷</button>
   <h1><small>COSMIC</small>収支・売上管理</h1>
-  <div class="ver">v1.10 ・ 開発時間 約5時間 ・ <span class="wip">工事中</span></div>
+  <div class="ver">v1.11 ・ 開発時間 約5時間 ・ <span class="wip">工事中</span></div>
   <div class="save-st" id="saveSt">読み込み中…</div>
 </header>
+<nav>
+  <button data-v="home" class="on"><b>▤</b>集計</button>
+  <button data-v="add"><b>＋</b>入力</button>
+  <button data-v="list"><b>≡</b>一覧</button>
+  <button data-v="party"><b>◎</b>取引先</button>
+</nav>
+</div>
 <main>
   <div class="ponly printhead"><div class="pt" id="phTitle"></div><div class="ps" id="phSub"></div></div>
-  <div class="info" id="sampleBar"><span id="sampleTxt"></span><button class="btn sm ghost" id="sampleDel">サンプルを消す</button></div>
   <div class="warn" id="warn"><span id="warnTxt"></span><button class="btn sm gold" id="warnBtn">保存フォルダーを選ぶ</button></div>
 
   <!-- 集計 -->
@@ -322,7 +331,6 @@ header{position:sticky}
         <button class="btn ghost sm" id="csvBtn">一覧をCSVで書き出す</button>
         <button class="btn ghost sm" id="bkBtn">バックアップを保存</button>
         <button class="btn ghost sm" id="rsBtn">バックアップから読み込む</button>
-        <button class="btn ghost sm" id="sampleAdd">サンプルデータを入れる</button>
       </div>
       <input type="file" id="rsFile" accept=".json,application/json" style="display:none">
     </div>
@@ -356,12 +364,6 @@ header{position:sticky}
   </section>
 </main>
 
-<nav>
-  <button data-v="home" class="on"><b>▤</b>集計</button>
-  <button data-v="add"><b>＋</b>入力</button>
-  <button data-v="list"><b>≡</b>一覧</button>
-  <button data-v="party"><b>◎</b>取引先</button>
-</nav>
 
 <div class="toast" id="toast"></div>
 
@@ -428,7 +430,7 @@ header{position:sticky}
 
 <script>
 /* ================= 基本設定 ================= */
-const APP_VER="v1.10";
+const APP_VER="v1.11";
 const BASE_CATS={
   inc:["顧客","雑収入","その他収入"],
   exp:["材料費","外注","人件費","光熱費","通信費","消耗品・工具","燃料・車両","運賃・送料","機械リース","修繕費","地代家賃","保険料","税金","福利厚生","広告・交際費","事務用品","銀行手数料","その他"]
@@ -470,6 +472,10 @@ function bankDone(p){return !!(p&&p.bank&&p.bank.bank&&p.bank.number);}
 function bankText(p){const b=p.bank||{};return [p.name,(b.bank+" "+b.branch).trim(),((b.type||"普通")+" "+b.number).trim(),b.holder?"名義:"+b.holder:"",b.fee?"手数料:"+b.fee:"",b.terms?"支払条件:"+b.terms:""].filter(Boolean).join("\n");}
 function normalize(o){
   o=o&&typeof o==="object"?o:{};
+  // サンプル(架空の会社)の取引先と記録は取り込まない
+  const isSmp=v=>v&&(v.sample===true||/^smp/.test(String(v.id||"")));
+  if(Array.isArray(o.parties)){const n=o.parties.length;o.parties=o.parties.filter(v=>!isSmp(v));removedSample+=n-o.parties.length;}
+  if(Array.isArray(o.entries)){const n=o.entries.length;o.entries=o.entries.filter(v=>!isSmp(v));removedSample+=n-o.entries.length;}
   const parties=(Array.isArray(o.parties)?o.parties:[]).filter(p=>p&&p.id&&p.name).map(p=>({id:String(p.id),name:String(p.name),kind:p.kind==="exp"?"exp":"inc",cat:mapCat(String(p.cat||"")),order:Number(p.order)||0,sample:!!p.sample,bank:normBank(p.bank)}));
   const entries=(Array.isArray(o.entries)?o.entries:[]).filter(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.date))).map(x=>({id:String(x.id||uid()),date:String(x.date),kind:x.kind==="exp"?"exp":"inc",cat:mapCat(String(x.cat||"その他")),partyId:String(x.partyId||""),party:String(x.party||""),memo:String(x.memo||""),amount:Number(x.amount)||0,updatedAt:String(x.updatedAt||""),sample:!!x.sample,paid:x.paid===undefined?true:!!x.paid,due:/^\d{4}-\d{2}-\d{2}$/.test(String(x.due||""))?String(x.due):"",paidDate:String(x.paidDate||""),pdf:String(x.pdf||""),pdfName:String(x.pdfName||"")}));
   const cats={inc:[],exp:[]};if(o.cats)["inc","exp"].forEach(k=>{if(Array.isArray(o.cats[k]))cats[k]=[...new Set(o.cats[k].map(String).filter(Boolean))];});
@@ -587,7 +593,7 @@ function renderYear(){
   const months=[...Array(12)].map((_,k)=>curYear+"-"+String(k+1).padStart(2,"0"));
   const data=months.map(m=>totals(state.entries.filter(x=>ym(x.date)===m)));
   const W=700,H=230,pl=52,pr=8,pt=10,pb=26;
-  const max=Math.max(1,...data.map(d=>Math.max(d.i,d.e))),minP=Math.min(0,...data.map(d=>d.p));
+  const max=Math.max(100000,...data.map(d=>Math.max(d.i,d.e))),minP=Math.min(0,...data.map(d=>d.p));
   const top=niceMax(max),bot=minP<0?-niceMax(-minP):0;
   const y=v=>pt+(top-v)/(top-bot)*(H-pt-pb);
   const gw=(W-pl-pr)/12,bw=Math.min(18,gw*.32);
@@ -1057,59 +1063,10 @@ $("bmSave").onclick=()=>{
   toast(`${add}社を登録しました`+(skip?`(${skip}社は登録済み)`:""));
 };
 
-/* ================= サンプルデータ(確認用) ================= */
-const SAMPLE_INC=[["青葉精工(株)",.34],["東雲エンジニアリング(株)",.24],["北総産業(株)",.18],["房総設備工業(株)",.14],["千代田ファシリティ(株)",.10]];
-const SAMPLE_EXP=[
- ["さくら鋼材(株)","材料費","mat",.14],["日の出ステンレス(株)","材料費","mat",.10],["若葉アルミ販売(株)","材料費","mat",.06],
- ["富士見メッキ工業","外注","out",.06],["宮下塗装(有)","外注","out",.05],["松本溶接所","外注","out",.04],
- ["北斗運輸(株)","運賃・送料","var",.02],["ひかり工具店","消耗品・工具","var",.015],["みどりガス(株)","燃料・車両","var",.01],
- ["東光電力(株)","光熱費","fix",450000],["あおぞらリース(株)","機械リース","fix",380000],["つばさ通信(株)","通信費","fix",26400],
- ["給与(社員分)","人件費","fix",3200000],["あさひ損害保険(株)","保険料","fix",62000],["丸栄商会","その他","fix",45000]];
-function makeSample(){
-  let seed=20261206; const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
-  const r1000=n=>Math.round(n/1000)*1000, base=Date.now(), parties=[], entries=[];
-  const P=(name,k,cat,i)=>{const p={id:"smp"+k+i,name,kind:k,cat,order:base+i,sample:true};parties.push(p);return p;};
-  const inc=SAMPLE_INC.map((a,i)=>P(a[0],"inc","顧客",i));
-  const exp=SAMPLE_EXP.map((a,i)=>P(a[0],"exp",a[1],i));
-  const BANKS=[["こすもす銀行","本店"],["ひまわり信用金庫","中央支店"],["ゆうなぎ銀行","駅前支店"],["こすもす銀行","工業団地支店"]];
-  const KANA=["サクラコウザイ","ヒノデステンレス","ワカバアルミハンバイ","フジミメツキコウギヨウ","ミヤシタトソウ","マツモトヨウセツシヨ","ホクトウンユ","ヒカリコウグテン","ミドリガス","","アオゾラリース","","","アサヒソンガイホケン",""];
-  const PRE=["カ)","カ)","カ)","","ユ)","","カ)","","カ)","","カ)","","","カ)",""];
-  exp.forEach((p,i)=>{ if(!KANA[i]){p.bank=normBank(p.cat==="光熱費"||p.cat==="通信費"?{terms:"口座振替(自動引き落とし)"}:{});return;}
-    const bk=BANKS[i%BANKS.length]; p.bank=normBank({bank:bk[0],branch:bk[1],type:i%5===3?"当座":"普通",number:String(1000000+Math.floor(rnd()*8999999)),holder:PRE[i]+KANA[i],fee:i%3===2?"先方負担":"当社負担",terms:i<6?"月末締め翌月末払い":"20日締め翌月10日払い"}); });
-  const season=[1.0,0.92,1.18,1.02,0.9,1.04,1.06,0.82,1.12,1.0,1.05,1.2]; // 月ごとの波
-  const end=new Date(), months=[];
-  for(let k=12;k>=1;k--){const d=new Date(end.getFullYear(),end.getMonth()-k,1);months.push([d.getFullYear(),d.getMonth()+1]);}
-  const ds=(y,m,d)=>`${y}-${String(m).padStart(2,"0")}-${String(Math.min(d,new Date(y,m,0).getDate())).padStart(2,"0")}`;
-  let n=0; const td=today();
-  const add=(p,date,amount,memo)=>{const due=dueFor(date,p.kind,p);entries.push({id:"smpE"+(n++),date,kind:p.kind,cat:p.cat,partyId:p.id,party:p.name,memo,amount:r1000(amount),updatedAt:"",sample:true,due,paid:due<=td,paidDate:due<=td?due:""});};
-  months.forEach(([y,m])=>{
-    const sales=10000000*season[m-1]*(0.9+rnd()*0.2);
-    inc.forEach((p,i)=>{const amt=sales*SAMPLE_INC[i][1]*(0.85+rnd()*0.3); const days=amt>2000000?[10,20,31]:[15,31];
-      days.forEach(d=>add(p,ds(y,m,d),amt/days.length*(0.8+rnd()*0.4),`${m}月分 板金加工品`));});
-    exp.forEach((p,i)=>{const [,,typ,v]=SAMPLE_EXP[i];
-      if(typ==="fix") add(p,ds(y,m,p.cat==="人件費"?25:31),v*(p.cat==="光熱費"?(m<=2||m>=7&&m<=9?1.2:0.95):1)*(0.97+rnd()*0.06),p.cat==="人件費"?`${m}月分 給与`:`${m}月分`);
-      else if(typ==="mat"){add(p,ds(y,m,10),sales*v*0.5*(0.8+rnd()*0.4),"鋼板・材料 仕入");add(p,ds(y,m,25),sales*v*0.5*(0.8+rnd()*0.4),"鋼板・材料 仕入");}
-      else add(p,ds(y,m,typ==="out"?20:28),sales*v*(0.7+rnd()*0.6),typ==="out"?"外注加工":`${m}月分`);});
-  });
-  // 見本として、入金遅れ・支払期限切れを1件ずつ作る
-  const lateInc=entries.filter(x=>x.kind==="inc"&&x.partyId===inc[3].id&&x.paid).pop(); if(lateInc){lateInc.paid=false;lateInc.paidDate="";}
-  const lateExp=entries.filter(x=>x.kind==="exp"&&x.partyId===exp[14].id&&x.paid).pop(); if(lateExp){lateExp.paid=false;lateExp.paidDate="";}
-  return {parties,entries,last:months[months.length-1]};
-}
-function hasSample(){return state.entries.some(x=>x.sample)||state.parties.some(p=>p.sample);}
-function loadSample(){
-  const s=makeSample(); state.parties=state.parties.filter(p=>!p.sample).concat(s.parties); state.entries=state.entries.filter(x=>!x.sample).concat(s.entries);
-  curMonth=s.last[0]+"-"+String(s.last[1]).padStart(2,"0"); curYear=s.last[0]; pYear=curYear; $("lMonth").value="";
-  indexParties(); commit();
-}
-function renderSampleBar(){
-  const on=hasSample(); $("sampleBar").classList.toggle("on",on); $("sampleAdd").style.display=on?"none":"";
-  if(on){const np=state.parties.filter(p=>p.sample).length, ne=state.entries.filter(x=>x.sample).length;
-    $("sampleTxt").textContent=`いまはサンプルデータ(架空の取引先${np}社・記録${ne}件)を表示しています。`;}
-}
-$("sampleAdd").onclick=async()=>{if(!await confirmBox("確認用のサンプルデータ(顧客5社・支払先15社・1年分)を入れますか?","入れる"))return;loadSample();toast("サンプルデータを入れました");show("home");};
-$("sampleDel").onclick=async()=>{if(!await confirmBox("サンプルデータを消しますか?自分で入れた記録は消えません。","消す"))return;
-  state.entries=state.entries.filter(x=>!x.sample);state.parties=state.parties.filter(p=>!p.sample);indexParties();commit();toast("サンプルデータを消しました");};
+/* ================= サンプルデータ ================= */
+// サンプル(架空の会社)は削除しました。前の版で入ったサンプルは、開いたときに自動で消します。
+let removedSample=0;
+function hasSample(){return false;}
 
 /* ================= 原価にする科目 ================= */
 $("cogsBtn").onclick=()=>{const cc=cogsCats();
@@ -1151,7 +1108,7 @@ function printTitle(){
 function doPrint(){
   const [t,sub]=printTitle(), d=new Date();
   $("phTitle").textContent="株式会社コスミック 収支・売上管理 ― "+t;
-  $("phSub").textContent=sub+" ／ 印刷日 "+d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日"+(hasSample()?" ／ ※サンプルデータ":"");
+  $("phSub").textContent=sub+" ／ 印刷日 "+d.getFullYear()+"年"+(d.getMonth()+1)+"月"+d.getDate()+"日"+"";
   window.print();
 }
 $("printBtn").onclick=doPrint;
@@ -1160,15 +1117,12 @@ window.addEventListener("afterprint",()=>{$("phTitle").textContent="";});
 document.addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&e.key==="p"){e.preventDefault();doPrint();}});
 
 /* ================= 全体 ================= */
-function renderAll(){indexParties();renderHome();renderPayStatus();renderList();renderParties();fillPartySel($("fParty").value);showSaveState();renderSampleBar();}
+function renderAll(){indexParties();renderHome();renderPayStatus();renderList();renderParties();fillPartySel($("fParty").value);showSaveState();}
 
 (async function init(){
   try{const s=localStorage.getItem(LS_KEY);if(s)state=normalize(JSON.parse(s));}catch(e){}
   indexParties(); setKind("inc"); resetForm();
-  if(!state.entries.length&&!state.parties.length) loadSample();
-  else if(state.parties.some(p=>p.sample&&p.kind==="exp")&&!state.parties.some(p=>p.sample&&bankDone(p))) loadSample(); // 古いサンプルに振込先を追加
-  else if(hasSample()&&!state.entries.some(x=>x.sample&&x.paid===false)) loadSample(); // 古いサンプルに入金・支払いの状況を追加
-  else renderAll();
+  if(removedSample){commit();toast("サンプルの会社と記録をすべて消しました");} else renderAll();
   if(!hasFS){showSaveState();return;}
   const h=await idbGet("dir");
   if(h){dirHandle=h;
