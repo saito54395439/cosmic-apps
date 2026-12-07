@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>収支・売上管理 v1.16</title>
+<title>収支・売上管理 v1.17</title>
 <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -234,6 +234,25 @@ header{position:relative;border-bottom:3px solid var(--gold)}
 .lbgrid input{text-align:right;padding:8px}
 .lbgrid .ot{font-size:10.5px;color:var(--sub);margin-top:2px;min-height:13px}
 .lbgrid .chg{outline:2px solid var(--gold);outline-offset:-1px;background:#fffbf0}
+body.wide main{max-width:1180px}
+.lcols{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.lcols.one{grid-template-columns:1fr}
+@media(max-width:760px){.lcols{grid-template-columns:1fr}}
+.lcol h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;align-items:baseline;padding:6px 8px;border-radius:8px}
+.lcol.inc h3{background:var(--inc-soft);color:var(--inc)} .lcol.exp h3{background:var(--exp-soft);color:var(--exp)}
+.ltb{width:100%;border-collapse:collapse;font-size:13.5px}
+.ltb th{font-size:11.5px;color:var(--sub);font-weight:400;text-align:left;padding:5px 6px;border-bottom:2px solid var(--line)}
+.ltb th.r,.ltb td.r{text-align:right}
+.ltb td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.ltb tr[data-id]{cursor:pointer}
+.ltb tr[data-id]:hover td{background:#faf8f2}
+.ltb .d{white-space:nowrap;color:var(--sub);font-size:12.5px;width:52px}
+.ltb .nm{font-weight:700}
+.ltb .sub{font-size:11.5px;color:var(--sub);margin-top:2px}
+.ltb .am{white-space:nowrap;font-weight:700}
+.lcol.inc .am{color:var(--inc)} .lcol.exp .am{color:var(--exp)}
+.ltb tfoot td{font-weight:700;border-top:2px solid var(--line);border-bottom:0;background:#faf8f3}
+@media print{.lcols{grid-template-columns:1fr 1fr}.ltb{font-size:9.5pt}.ltb td{padding:4px}.lcol h3{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 @media(min-width:700px){ .sheet{border-radius:16px;margin-bottom:10vh} .modal{align-items:center} }
 </style>
 </head>
@@ -242,7 +261,7 @@ header{position:relative;border-bottom:3px solid var(--gold)}
 <header>
   <button class="printbtn" id="printBtn" title="いま見ているページを印刷">🖨 印刷</button>
   <h1><small>COSMIC</small>収支・売上管理</h1>
-  <div class="ver">v1.16 ・ 開発時間 約7.5時間 ・ <span class="wip">工事中</span></div>
+  <div class="ver">v1.17 ・ 開発時間 約8時間 ・ <span class="wip">工事中</span></div>
   <div class="save-st"><span id="saveSt">読み込み中…</span> <button class="chgdir" id="chgDir" type="button">📁 保存先を変更</button></div>
 </header>
 <nav>
@@ -367,7 +386,7 @@ header{position:relative;border-bottom:3px solid var(--gold)}
         <select id="lParty" class="full"></select>
         <input type="search" id="lQ" class="full" placeholder="取引先・科目・メモで検索">
       </div>
-      <ul class="list" id="list"></ul>
+      <div class="lcols" id="list"></div>
       <div class="sum" id="lSum"></div>
     </div>
     <div class="card noprint">
@@ -488,7 +507,7 @@ header{position:relative;border-bottom:3px solid var(--gold)}
 
 <script>
 /* ================= 基本設定 ================= */
-const APP_VER="v1.16";
+const APP_VER="v1.17";
 const BASE_CATS={
   inc:["顧客","雑収入","その他収入"],
   exp:["材料費","外注","人件費","光熱費","通信費","消耗品・工具","燃料・車両","運賃・送料","機械リース","修繕費","地代家賃","保険料","税金","福利厚生","広告・交際費","事務用品","銀行手数料","その他"]
@@ -634,6 +653,7 @@ function partiesOf(k){return state.parties.filter(p=>p.kind===k).sort((a,b)=>(a.
 function show(v){
   document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+  document.body.classList.toggle("wide",v==="list");
   window.scrollTo(0,0);
 }
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{if(b.dataset.v==="add")resetForm();show(b.dataset.v);});
@@ -1314,14 +1334,19 @@ function renderList(){
   const m=sel.value,k=$("lKind").value,pf=ps.value,q=$("lQ").value.trim().toLowerCase(),sf=$("lStatus").value;
   const stOK=x=>!sf||(sf==="done"?x.paid:sf==="notdone"?!x.paid:stOf(x)==="late");
   const rows=state.entries.filter(x=>(m==="all"||ym(x.date)===m)&&(!k||x.kind===k)&&(!pf||pKey(x)===pf)&&stOK(x)&&(!q||[pName(x),x.cat,x.memo].join(" ").toLowerCase().includes(q)))
-    .sort((a,b)=>b.date.localeCompare(a.date)||b.updatedAt.localeCompare(a.updatedAt));
-  $("list").innerHTML=rows.length?rows.map(x=>`<li data-id="${x.id}">
-      <span class="tag ${x.kind}">${x.kind==="inc"?"収入":"支出"}</span>
-      <div class="mid"><div class="t">${esc(pName(x))}${x.pdf||x.pdfName?' <span title="PDFあり">📄</span>':""}</div><div class="s">${x.date.slice(5).replace("-","/")}・${esc(x.cat)}${x.memo?"・"+esc(x.memo):""}</div></div>
-      <div class="a num ${x.kind}">${x.kind==="exp"?"−":""}${yen(x.amount)}</div></li>`).join("")
-    :`<li class="empty" style="cursor:default;display:block">該当する記録はありません</li>`;
-  document.querySelectorAll("#list li[data-id]").forEach(li=>li.onclick=()=>openEdit(li.dataset.id));
-  document.querySelectorAll("#list .st").forEach(b=>b.onclick=e=>{e.stopPropagation();togglePaid(b.dataset.t);});
+    .sort((a,b)=>b.date.localeCompare(a.date)||b.amount-a.amount);
+  const col=kk=>{
+    const rs=rows.filter(x=>x.kind===kk), tot=rs.reduce((a,x)=>a+x.amount,0), allY=m==="all";
+    return `<div class="lcol ${kk}"><h3><span>${kk==="inc"?"収入":"支出"}</span><span class="cnt" style="color:inherit">${rs.length}件</span></h3>
+      <table class="ltb"><thead><tr><th>日付</th><th>${kk==="inc"?"顧客":"支払先"}・科目</th><th class="r">金額</th></tr></thead><tbody>
+      ${rs.length?rs.map(x=>`<tr data-id="${x.id}"><td class="d num">${allY?x.date.slice(2,4)+"/":""}${(+x.date.slice(5,7))}/${(+x.date.slice(8,10))}</td>
+        <td><div class="nm">${esc(pName(x))}${x.pdf||x.pdfName?' <span title="PDFあり">📄</span>':""}</div><div class="sub">${esc(x.cat)}${x.memo?"・"+esc(x.memo):""}</div></td>
+        <td class="r am num">${yen(x.amount)}</td></tr>`).join(""):`<tr><td colspan="3" class="empty">記録はありません</td></tr>`}
+      </tbody><tfoot><tr><td colspan="2">合計</td><td class="r num">${yen(tot)}</td></tr></tfoot></table></div>`;
+  };
+  $("list").className="lcols"+(k?" one":"");
+  $("list").innerHTML=(k!=="exp"?col("inc"):"")+(k!=="inc"?col("exp"):"");
+  document.querySelectorAll("#list tr[data-id]").forEach(tr=>tr.onclick=()=>openEdit(tr.dataset.id));
   const t=totals(rows);
   const un=rows.filter(x=>!x.paid);
   $("lSum").innerHTML=`<span>${rows.length}件</span><span>収入 <b class="num">${yen(t.i)}</b> / 支出 <b class="num">${yen(t.e)}</b> / 差引 <b class="num">${sYen(t.p)}</b></span>`;
