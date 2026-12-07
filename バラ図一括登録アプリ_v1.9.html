@@ -229,7 +229,7 @@ button.big{font-size:15px;padding:10px 20px}
 </head>
 <body>
 <header>
-  <h1>バラ図一括登録アプリ <small style="font-size:11px;font-weight:400;opacity:.75">Ver.1.8 ・ 作成時間 約1時間35分(2026/12/07時点)</small></h1>
+  <h1>バラ図一括登録アプリ <small style="font-size:11px;font-weight:400;opacity:.75">Ver.1.9 ・ 作成時間 約1時間55分(2026/12/07時点)</small></h1>
   <div class="steps"><span id="st1" class="on">① 図面を入れる</span><span id="st2">② 読み取って確かめる</span><span id="st3">③ PDFで保存</span></div>
 </header>
 <main>
@@ -1423,6 +1423,20 @@ function repairMojibake(str, quiet){
 /* 読み間違いの直し方: built in, plus every correction the user types (kept in this browser, used from then on) */
 const FIX_BASE = [['廟面板','表面板'],['廟面','表面']];
 let FIX_LEARN = []; try{ FIX_LEARN = JSON.parse(localStorage.getItem('bara-fixwords')||'[]') || []; }catch(e){ FIX_LEARN = []; }
+/* 字を消すだけの直し方(「右)」→「)」など)や、右・左にかかわる直し方は、ほかの品名から大事な字を消してしまうので使わない */
+function badFix(a, b){
+  a = String(a||''); b = String(b||'');
+  if (!a) return true;
+  if (/[右左]/.test(a) || /[右左]/.test(b)) return true;
+  if (/^(親|子|上|下|表|裏|内|外|縦|横|前|後)/.test(a) || /^(親|子|上|下|表|裏|内|外|縦|横|前|後)/.test(b)) return true;   // 親扉↔子扉 などの言葉の置きかえは覚えない
+  if (/電|雷/.test(a+b)) return true;
+  const strip = t => t.replace(/[()()\s]/g,'');
+  if (!strip(b) || [...b].length < [...a].length && a.includes(b.slice(-1)) && a.replace(b.slice(-1),'').length && b.length <= 1) return true;
+  if (a.endsWith(b) || a.startsWith(b)) return true;           // 字を消すだけ
+  return false;
+}
+try{ if (!localStorage.getItem('bara-fixwords-reset-v19')){ FIX_LEARN = []; localStorage.removeItem('bara-fixwords'); localStorage.setItem('bara-fixwords-reset-v19','1'); } }catch(e){}   // 間違って覚えた直し方(親扉→子扉、右を消す など)を一度すべて消す
+{ const n0 = FIX_LEARN.length; FIX_LEARN = FIX_LEARN.filter(([a,b])=>!badFix(a,b)); if (FIX_LEARN.length !== n0){ try{ localStorage.setItem('bara-fixwords', JSON.stringify(FIX_LEARN)); }catch(e){} } }
 function fixWords(str){
   if (!str) return str;
   let t = str;
@@ -1438,11 +1452,11 @@ function learnFix(before, after){
   if (!a || !/[^\x00-\x7F]/.test(a) || a.length > 4 || b.length > 6 || p + q < 1 || a.length > before.length*0.6) return;   // only a few misread letters inside a name, not a whole new name
   // one wrong letter: keep the next letter with it, so only that word is changed (廟 → 表 is learned as 廟面 → 表面)
   if (a.length === 1){ const nx = before[before.length - q] ; if (nx && /[^\x00-\x7F]/.test(nx)){ a += nx; b += nx; } }
+  if (badFix(a, b)) return;   // 字を消すだけの直し方・右左の直し方は覚えない
   if (FIX_LEARN.some(([x,y])=>x===a && y===b)) return;
   FIX_LEARN = FIX_LEARN.filter(([x])=>x!==a); FIX_LEARN.unshift([a,b]); FIX_LEARN = FIX_LEARN.slice(0,300);
   try{ localStorage.setItem('bara-fixwords', JSON.stringify(FIX_LEARN)); }catch(e){}
   // use it now on everything already read
-  pages.forEach(pg=>{ if (pg.name) pg.name = fixWords(pg.name); });
   REVIEW.forEach(e=>{ e.rows.forEach(r=>{ if (r.name) r.name = fixWords(r.name); }); if (e.fname) e.fname = fixWords(e.fname); });
   fixBtn(); toast(`覚えました:「${a}」は今後「${b}」に直します`, false, 5000);
 }
@@ -1450,7 +1464,7 @@ function fixBtn(){ const b = document.getElementById('fixList'); if (b) b.textCo
 document.addEventListener('focusin', e=>{ const t = e.target; if (t && t.tagName === 'INPUT' && t.type === 'text') t.dataset.before = t.value; });
 document.addEventListener('change', e=>{ const t = e.target; if (t && t.matches && t.matches('.revNm,.pkNm,.dNm,#pkName,.dName')) learnFix(t.dataset.before, t.value); }, true);
 function cleanText(str, where){
-  str = fixWords(str);
+  if (!/^(ファイル名|画面|入力欄)$/.test(where||'')) str = fixWords(str);   // 覚えた直し方は、読み取った文字だけにかける(ファイル名にはかけない)
   if (!str || !looksMojibake(str)) return str;
   const r = repairMojibake(str);
   if (r){ MOJI.fixed++; MOJI.log.push(`${where||''}:「${str}」→「${r}」`); mojiBadge(); return r; }
@@ -1465,15 +1479,15 @@ function mojiBadge(){
 // last line of defence: anything on screen that still looks garbled is repaired (or hidden) as it appears
 function watchMojibake(){
   const fixNode = n => {
-    if (n.nodeType === 3){ if (n.parentNode && /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName)) return; if (n.parentNode && n.parentNode.closest && n.parentNode.closest('.fixlist')) return; { const f = fixWords(n.nodeValue); if (f !== n.nodeValue) n.nodeValue = f; } const t = n.nodeValue; if (t && t.trim().length > 1 && looksMojibake(t.trim())){ const r = cleanText(t.trim(), '画面'); n.nodeValue = r ? t.replace(t.trim(), r) : '(読めない文字)'; } }
+    if (n.nodeType === 3){ if (n.parentNode && /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName)) return; if (n.parentNode && n.parentNode.closest && n.parentNode.closest('.fixlist')) return; { const f = n.nodeValue; if (f !== n.nodeValue) n.nodeValue = f; } const t = n.nodeValue; if (t && t.trim().length > 1 && looksMojibake(t.trim())){ const r = cleanText(t.trim(), '画面'); n.nodeValue = r ? t.replace(t.trim(), r) : '(読めない文字)'; } }
     else if (n.nodeType === 1){
       if (n.id === 'mojiBadge' || /^(SCRIPT|STYLE|TEXTAREA|CODE|NOSCRIPT)$/.test(n.tagName) || (n.closest && n.closest('#mojiBadge,script,style'))) return;
       if (n.closest && n.closest('.fixlist')) return;
-      if (n.tagName === 'INPUT' && n.type === 'text' && n.value && document.activeElement !== n){ const f = fixWords(n.value); if (f !== n.value) n.value = f; }
+      if (n.tagName === 'INPUT' && n.type === 'text' && n.value && document.activeElement !== n){ const f = n.value; if (f !== n.value) n.value = f; }
       if ((n.tagName === 'INPUT' && n.type === 'text') && n.value && looksMojibake(n.value)){ const r = cleanText(n.value, '入力欄'); n.value = r; }
       if (n.title && looksMojibake(n.title)){ n.title = cleanText(n.title, '画面') || ''; }
       const w = document.createTreeWalker(n, NodeFilter.SHOW_TEXT, { acceptNode: x => /^(SCRIPT|STYLE|TEXTAREA)$/.test(x.parentNode && x.parentNode.nodeName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT }); let x; const list = []; while ((x = w.nextNode())) list.push(x); list.forEach(fixNode);
-      n.querySelectorAll && n.querySelectorAll('input[type=text]').forEach(i=>{ if (!i.value || document.activeElement === i) return; const f = fixWords(i.value); if (f !== i.value) i.value = f; if (looksMojibake(i.value)) i.value = cleanText(i.value, '入力欄'); });
+      n.querySelectorAll && n.querySelectorAll('input[type=text]').forEach(i=>{ if (!i.value || document.activeElement === i) return; const f = i.value; if (f !== i.value) i.value = f; if (looksMojibake(i.value)) i.value = cleanText(i.value, '入力欄'); });
     }
   };
   new MutationObserver(ms=>{ for (const m of ms){ if (m.type === 'characterData') fixNode(m.target); else m.addedNodes.forEach(fixNode); } })
