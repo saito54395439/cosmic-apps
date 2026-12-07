@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>収支・売上管理 v1.11</title>
+<title>収支・売上管理 v1.12</title>
 <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -192,6 +192,19 @@ header{position:relative;border-bottom:3px solid var(--gold)}
 .filled{outline:2px solid var(--gold)!important;outline-offset:-1px;background:#fffbf0!important}
 .pdfmark{font-size:12px;margin-left:4px}
 @media(max-width:560px){.pdfdrop-in{flex-wrap:wrap}.pdfdrop-in>div:nth-child(2){flex-basis:70%}}
+.listimp{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 14px;background:#fff}
+.listimp>div{flex:1}
+.listimp.over{background:#f6ecd6;border-color:var(--gold)}
+.rvcols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.rvcol h4{margin:0 0 6px;font-size:14px}
+.rvrow{display:grid;grid-template-columns:22px 1fr 34px;gap:4px 6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.rvrow input[type=text]{padding:6px 8px;font-size:14px}
+.rvrow select{padding:5px 6px;font-size:12px;grid-column:2/3}
+.rvrow input[type=checkbox]{width:18px;height:18px}
+.rvrow .mv{border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;font-size:14px;height:30px}
+.rvrow .dup{grid-column:2/4;font-size:11px;color:var(--neg);font-weight:700}
+.rvrow.off input[type=text]{color:var(--sub);text-decoration:line-through}
+@media(max-width:560px){.rvcols{grid-template-columns:1fr}}
 @media(min-width:700px){ .sheet{border-radius:16px;margin-bottom:10vh} .modal{align-items:center} }
 </style>
 </head>
@@ -200,7 +213,7 @@ header{position:relative;border-bottom:3px solid var(--gold)}
 <header>
   <button class="printbtn" id="printBtn" title="いま見ているページを印刷">🖨 印刷</button>
   <h1><small>COSMIC</small>収支・売上管理</h1>
-  <div class="ver">v1.11 ・ 開発時間 約5時間 ・ <span class="wip">工事中</span></div>
+  <div class="ver">v1.12 ・ 開発時間 約5.5時間 ・ <span class="wip">工事中</span></div>
   <div class="save-st" id="saveSt">読み込み中…</div>
 </header>
 <nav>
@@ -282,6 +295,11 @@ header{position:relative;border-bottom:3px solid var(--gold)}
         </div>
       </div>
       <textarea id="pdfRaw" rows="8" readonly style="display:none;font-size:12px;margin-top:8px"></textarea>
+      <div class="listimp">
+        <div><b>📋 会社の一覧PDFから取引先を登録</b><div class="hint" style="margin:2px 0 0">左側に売上(顧客)、右側に支払いの会社が並んだ一覧をスキャンしたPDFを入れると、社名を読み取ってまとめて登録します。</div></div>
+        <button class="btn sm ghost" id="listPick" type="button">一覧PDFを選ぶ</button>
+        <input type="file" id="listFile" accept="application/pdf,.pdf" style="display:none">
+      </div>
       <div class="seg" id="kindSeg">
         <button data-k="inc" class="inc on">収入</button>
         <button data-k="exp" class="exp">支出</button>
@@ -401,6 +419,17 @@ header{position:relative;border-bottom:3px solid var(--gold)}
   <div class="row" style="margin-top:8px"><button class="btn danger" id="pmDel" style="flex:1;display:none">この取引先を削除</button></div>
 </div></div>
 
+<!-- 一覧PDFからの取引先登録 -->
+<div class="modal" id="rvModal"><div class="sheet" style="max-width:820px">
+  <h3>一覧PDFから読み取った会社</h3>
+  <p class="hint" id="rvMsg" style="margin:0 0 10px"></p>
+  <div class="rvcols">
+    <div class="rvcol"><h4 style="color:var(--inc)">顧客(売上) <span class="cnt" id="rvIncN"></span></h4><div id="rvInc"></div></div>
+    <div class="rvcol"><h4 style="color:var(--exp)">支払先(支払い) <span class="cnt" id="rvExpN"></span></h4><div id="rvExp"></div></div>
+  </div>
+  <p class="hint">チェックの付いた会社を登録します。名前は直せます。反対側の列に入ったものは ⇄ で移せます。科目はあとからでも変えられます。</p>
+  <div class="row" style="margin-top:12px"><button class="btn ghost" id="rvNo" style="flex:1">やめる</button><button class="btn" id="rvYes" style="flex:1">登録する</button></div>
+</div></div>
 <!-- 原価にする科目 -->
 <div class="modal" id="ogModal"><div class="sheet">
   <h3>粗利益の計算で「原価」にする科目</h3>
@@ -430,7 +459,7 @@ header{position:relative;border-bottom:3px solid var(--gold)}
 
 <script>
 /* ================= 基本設定 ================= */
-const APP_VER="v1.11";
+const APP_VER="v1.12";
 const BASE_CATS={
   inc:["顧客","雑収入","その他収入"],
   exp:["材料費","外注","人件費","光熱費","通信費","消耗品・工具","燃料・車両","運賃・送料","機械リース","修繕費","地代家賃","保険料","税金","福利厚生","広告・交際費","事務用品","銀行手数料","その他"]
@@ -842,6 +871,119 @@ const openPdf=()=>{if(pdfCur&&pdfCur.url)window.open(pdfCur.url,"_blank");};
 $("pdfOpen").onclick=openPdf;$("pdfThumb").onclick=openPdf;
 $("pdfText").onclick=()=>{const r=$("pdfRaw");r.style.display=r.style.display==="none"?"":"none";};
 $("pdfClear").onclick=()=>{clearPdf();};
+
+/* ================= 会社の一覧PDFから取引先を登録 ================= */
+// 左半分=顧客(売上)、右半分=支払先 として読み取る
+function guessCat(name){
+  const n=name;
+  if(/鋼材|鋼板|鉄鋼|金属|メタル|ステンレス|アルミ|伸銅|鋼管|材料|資材|鉄工/.test(n))return"材料費";
+  if(/運輸|運送|物流|ロジ|急便|配送|トランスポート|通運/.test(n))return"運賃・送料";
+  if(/電力|でんりょく|水道|ガス(?!ケット)/.test(n))return"光熱費";
+  if(/石油|エネルギー|オイル|燃料|モータース|自動車|カー/.test(n))return"燃料・車両";
+  if(/通信|テレコム|電話|ネット|NTT|ソフトバンク|KDDI|ドコモ/i.test(n))return"通信費";
+  if(/リース|レンタル|ファイナンス|クレジット/.test(n))return"機械リース";
+  if(/保険|損保|生命/.test(n))return"保険料";
+  if(/銀行|信用金庫|信金|信用組合|農協/.test(n))return"銀行手数料";
+  if(/工具|ツール|機工|ハードウェア|溶材|ガス商|酸素/.test(n))return"消耗品・工具";
+  if(/税務署|県税|市役所|町役場|年金|労働局/.test(n))return"税金";
+  if(/塗装|メッキ|鍍金|溶接|研磨|熱処理|プレス|加工|製作所|工業|工作|板金|製缶|機械/.test(n))return"外注";
+  return"その他";
+}
+const HEAD_RE=/^(売上先?|売り上げ|収入|顧客|得意先|お客様|支払い?先?|支出|仕入先?|外注先?|会社名?|取引先|社名|名称|No\.?|番号|一覧|合計|計)[\s:一覧先名]*$/;
+function cleanCo(t){
+  t=hanText(t).replace(/\s*(御中|様)\s*$/,"").trim();
+  let segs=t.split(/\s{2,}|\t/).map(x=>x.trim()).filter(Boolean);
+  const co=segs.find(x=>/(株式会社|有限会社|合同会社|\(株\)|\(有\)|㈱|㈲|工業|製作所|商事|商会|産業|鋼材|運輸|銀行|信用金庫|電力|ガス|工務店|商店|センター)/.test(x));
+  t=co||segs.filter(x=>/[ぁ-んァ-ヶ一-龠A-Za-z]/.test(x)&&!/^[\d,.¥\-()]+$/.test(x)).sort((a,b)=>b.length-a.length)[0]||"";
+  t=t.replace(/^(No\.?\s*)?(\d{1,3}|[①-⑳])[\s.、．)）:]*/,"").replace(/(TEL|FAX|電話)?[:\s]*\d{2,4}-\d{2,4}-\d{3,4}.*/i,"").replace(/[¥]?\d{1,3}(,\d{3})+円?$/,"").trim();
+  if(t.length<2||HEAD_RE.test(t)||!/[ぁ-んァ-ヶ一-龠A-Za-z]/.test(t))return"";
+  return t.slice(0,40);
+}
+// 文字入りPDF:行ごとに、左右に分ける
+async function listFromText(doc){
+  const L=[],R=[];
+  for(let i=1;i<=Math.min(doc.numPages,5);i++){
+    const pg=await doc.getPage(i),vp=pg.getViewport({scale:1}),mid=vp.width/2,tc=await pg.getTextContent(),rows=[];
+    tc.items.forEach(it=>{if(!it.str||!it.str.trim())return;const y=it.transform[5];let r=rows.find(r=>Math.abs(r.y-y)<4);if(!r){r={y,items:[]};rows.push(r);}r.items.push({x:it.transform[4],w:it.width,s:it.str});});
+    rows.sort((a,b)=>b.y-a.y).forEach(r=>{
+      const side=k=>{const its=r.items.filter(it=>(it.x+it.w/2<mid)===(k==="L")).sort((a,b)=>a.x-b.x);let line="",end=null;its.forEach(it=>{if(end!==null&&it.x-end>8)line+="  ";line+=it.s;end=it.x+it.w;});return line;};
+      const l=side("L"),rr=side("R"); if(l)L.push(l); if(rr)R.push(rr);
+    });
+  }
+  return {L,R};
+}
+// スキャンPDF:画像から読み取った言葉を、左右に分ける
+async function listFromOcr(doc,msg){
+  await loadScript(TESS_URL);
+  const w=await Tesseract.createWorker("jpn",1,TESS_OPT); const L=[],R=[];
+  for(let i=1;i<=Math.min(doc.numPages,3);i++){
+    msg(`スキャンした一覧を読み取っています…(${i}ページ目、1ページ30秒〜1分ほど)`);
+    const pg=await doc.getPage(i),vp=pg.getViewport({scale:2.2}),c=document.createElement("canvas");
+    c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise;
+    const r=await w.recognize(c,{},{text:true,blocks:true}), mid=c.width/2;
+    const lines=r.data.lines||[];
+    lines.forEach(ln=>{
+      const ws=(ln.words||[]).filter(x=>x.text&&x.text.trim());
+      const join=arr=>{let s="",end=null;arr.forEach(x=>{const gap=end===null?0:x.bbox.x0-end;if(end!==null&&gap>c.width*0.02)s+="  ";else if(end!==null&&/[\x00-\x7F]$/.test(s)&&/^[\x00-\x7F]/.test(x.text))s+=" ";s+=x.text;end=x.bbox.x1;});return s;};
+      const l=join(ws.filter(x=>(x.bbox.x0+x.bbox.x1)/2<mid)), rr=join(ws.filter(x=>(x.bbox.x0+x.bbox.x1)/2>=mid));
+      if(l)L.push(l); if(rr)R.push(rr);
+    });
+  }
+  await w.terminate();
+  return {L,R};
+}
+let rvItems=[];
+async function readCompanyList(file){
+  const msg=t=>{toast(t);$("rvMsg").textContent=t;};
+  toast("一覧PDFを読み込んでいます…"); $("rvMsg").textContent=""; rvItems=[];
+  let lib; try{lib=await getPdfjs();}catch(e){toast("PDFを読む部品を読み込めませんでした(インターネットを確かめてください)");return;}
+  let doc; try{doc=await lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),cMapUrl:PDFJS_BASE+"cmaps/",cMapPacked:true,standardFontDataUrl:PDFJS_BASE+"standard_fonts/"}).promise;}catch(e){toast("このPDFは開けませんでした");return;}
+  let res=await listFromText(doc), how="PDFの文字";
+  if((res.L.join("")+res.R.join("")).replace(/\s/g,"").length<6){
+    $("rvInc").innerHTML=$("rvExp").innerHTML='<div class="empty">読み取り中…</div>';$("rvModal").classList.add("on");
+    try{res=await listFromOcr(doc,msg);how="スキャン画像";}catch(e){$("rvModal").classList.remove("on");toast("スキャンしたPDFを読み取れませんでした");return;}
+  }
+  const seen=new Set(); rvItems=[];
+  [["inc",res.L],["exp",res.R]].forEach(([k,arr])=>arr.forEach(t=>{const n=cleanCo(t);if(!n)return;const key=k+"|"+normName(n);if(seen.has(key))return;seen.add(key);
+    const dup=partiesOf(k).some(p=>normName(p.name)===normName(n));
+    rvItems.push({kind:k,name:n,cat:k==="inc"?"顧客":guessCat(n),on:!dup,dup});}));
+  $("rvMsg").textContent=`「${file.name}」を${how}から読み取りました。左の列 ${rvItems.filter(x=>x.kind==="inc").length}社・右の列 ${rvItems.filter(x=>x.kind==="exp").length}社。まちがいがないか確かめてください。`;
+  renderRv(); $("rvModal").classList.add("on");
+}
+function renderRv(){
+  for(const k of["inc","exp"]){
+    const list=rvItems.map((x,i)=>[x,i]).filter(([x])=>x.kind===k);
+    $(k==="inc"?"rvIncN":"rvExpN").textContent=list.filter(([x])=>x.on).length+"社を登録";
+    $(k==="inc"?"rvInc":"rvExp").innerHTML=list.length?list.map(([x,i])=>`<div class="rvrow ${x.on?"":"off"}" data-i="${i}">
+      <input type="checkbox" ${x.on?"checked":""} data-f="on"><input type="text" value="${esc(x.name)}" data-f="name">
+      <button class="mv" type="button" data-f="mv" title="反対側の列へ移す">⇄</button>
+      <span></span><select data-f="cat">${catsOf(k).map(c=>`<option ${c===x.cat?"selected":""}>${esc(c)}</option>`).join("")}</select>
+      ${x.dup?'<div class="dup">すでに登録されています(登録しません)</div>':""}</div>`).join(""):'<div class="empty">読み取れた会社はありません</div>';
+  }
+  document.querySelectorAll(".rvrow").forEach(row=>{
+    const x=rvItems[+row.dataset.i];
+    row.querySelector("[data-f=on]").onchange=e=>{x.on=e.target.checked;renderRv();};
+    row.querySelector("[data-f=name]").oninput=e=>{x.name=e.target.value;};
+    row.querySelector("[data-f=cat]").onchange=e=>{x.cat=e.target.value;};
+    row.querySelector("[data-f=mv]").onclick=()=>{x.kind=x.kind==="inc"?"exp":"inc";x.cat=x.kind==="inc"?"顧客":guessCat(x.name);x.dup=partiesOf(x.kind).some(p=>normName(p.name)===normName(x.name));if(x.dup)x.on=false;renderRv();};
+  });
+}
+$("rvNo").onclick=()=>$("rvModal").classList.remove("on");
+$("rvYes").onclick=()=>{
+  let add=0,skip=0;const base=Date.now();
+  rvItems.forEach((x,i)=>{if(!x.on)return;const name=x.name.trim();if(!name)return;
+    if(state.parties.some(p=>p.kind===x.kind&&normName(p.name)===normName(name))){skip++;return;}
+    state.parties.push({id:uid()+i,name,kind:x.kind,cat:x.cat,order:base+i,bank:normBank()});add++;});
+  indexParties();commit();$("rvModal").classList.remove("on");
+  toast(`${add}社を取引先に登録しました`+(skip?`(${skip}社は登録済み)`:""));
+  if(add){pFilter={inc:"",exp:""};show("party");}
+};
+$("listPick").onclick=()=>$("listFile").click();
+$("listFile").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)readCompanyList(f);};
+const li=document.querySelector(".listimp");
+["dragenter","dragover"].forEach(ev=>li.addEventListener(ev,e=>{e.preventDefault();e.stopPropagation();li.classList.add("over");}));
+["dragleave","drop"].forEach(ev=>li.addEventListener(ev,e=>{e.preventDefault();li.classList.remove("over");}));
+li.addEventListener("drop",e=>{e.stopPropagation();const f=e.dataTransfer.files[0];if(f)readCompanyList(f);});
 
 /* ================= 入力 ================= */
 let editFreeName="";
