@@ -168,7 +168,7 @@
     <h1>PDF分割アプリ</h1>
     <p>まとまったPDFを、1ページずつ・好きな区切りで別々のPDFに分けます(ファイルは外部に送られません)</p>
   </div>
-  <div class="ver">v1.12 ・ 制作時間 約3時間35分</div>
+  <div class="ver">v1.13 ・ 制作時間 約3時間40分</div>
 </header>
 
 <main>
@@ -205,7 +205,7 @@
     <div class="vw-bar">
       <b id="vwTitle" style="margin-right:auto">図面</b>
       <button id="vwOut" title="縮小">－</button><span class="zl" id="vwZl">100%</span><button id="vwIn" title="拡大">＋</button>
-      <button id="vwFit">全体を見る</button><button id="vwTb">左上を200%で見る</button>
+      <button id="vwFit">全体を見る</button><button id="vwTb">図番・品名の欄を拡大</button>
     </div>
     <div class="vw-scroll" id="vwScroll"><div id="vwWrap"><canvas id="vwCv"></canvas></div></div>
   </div>
@@ -213,7 +213,7 @@
     <h3 id="vwPage">P.1</h3>
     <div><label>図番</label><input type="text" id="vwZ" placeholder="図番を入力"></div>
     <div><label>品名</label><input type="text" id="vwH" placeholder="品名を入力"></div>
-    <small>図面を見ながら入力できます。Enter で次のページへ進みます。<br>マウスのホイールで上下、Ctrl+ホイールで拡大・縮小(200%まで)、ドラッグで移動できます。</small>
+    <small>図面を見ながら入力できます。Enter で次のページへ進みます。<br>マウスのホイールで上下、Ctrl+ホイールで拡大・縮小(253%まで)、ドラッグで移動できます。</small>
     <div class="boxsec">
       <b>▭ 枠で囲んで読み取る</b>
       <small>ボタンを押してから、図面の図番(品名)をドラッグで囲むと読み取ります。次のページを開くと、同じ大きさの枠で自動で読み取ります。位置がずれていたら、枠をつかんで動かすか、ボタンを押してクリック1回で同じ大きさの枠を置けます。</small>
@@ -1238,7 +1238,7 @@ document.getElementById("folderBtn").addEventListener("click", async () => {
 });
 
 // ---------- 図面ビューワー ----------
-const ZOOM_MAX = 2, ZOOM_MIN = 0.5;   // 拡大は200%まで、縮小は50%まで
+const ZOOM_MAX = 2.53, ZOOM_MIN = 0.5;   // 拡大は253%まで、縮小は50%まで
 const VW = {doc: null, i: 0, zoom: 1, fit: 1, task: 0};
 const vwEl = id => document.getElementById(id);
 function needsCheck(doc, i){
@@ -1290,13 +1290,18 @@ async function showViewerPage(i, mode){
   const sc = vwEl("vwScroll");
   VW.fit = Math.min((sc.clientWidth - 30) / vp1.width, (sc.clientHeight - 30) / vp1.height);
   if (mode === "fit") VW.zoom = VW.fit;
-  // 図番・品名の欄を拡大:いちばん大きい200%で、左上を表示
+  // 図番・品名の欄を拡大:いちばん大きい253%で表示
   if (mode === "tb") VW.zoom = VW.fit * ZOOM_MAX;
   VW.zoom = Math.max(VW.fit * ZOOM_MIN, Math.min(VW.fit * ZOOM_MAX, VW.zoom));
   await renderViewer();
   autoBoxRead(doc, VW.i);
-  // どのページを開いても、常に左上から表示する
+  // 常に左上から表示する。「図番・品名の欄を拡大」のときは、これまでどおり図番・品名の欄へ移動
   sc.scrollLeft = 0; sc.scrollTop = 0;
+  const zb0 = doc.zbox[VW.i];
+  if (mode === "tb" && zb0){
+    sc.scrollLeft = Math.max(0, (zb0.x0 - (zb0.y1 - zb0.y0) * 11) * VW.zoom);
+    sc.scrollTop = Math.max(0, (zb0.y0 - (zb0.y1 - zb0.y0) * 2.5) * VW.zoom);
+  }
   setTimeout(() => { const t = !doc.zuban[VW.i] ? vwEl("vwZ") : vwEl("vwH"); t.focus(); t.select(); }, 30);
 }
 async function renderViewer(keep){
@@ -1322,7 +1327,7 @@ async function zoomBy(f, cx, cy){
   const px = (sc.scrollLeft + (cx ?? sc.clientWidth / 2)) / VW.zoom, py = (sc.scrollTop + (cy ?? sc.clientHeight / 2)) / VW.zoom;
   const before = VW.zoom;
   VW.zoom = Math.max(VW.fit * ZOOM_MIN, Math.min(VW.fit * ZOOM_MAX, VW.zoom * f));
-  if (Math.abs(VW.zoom - before) < 1e-6){ if (f > 1) toast("拡大は200%までです"); return; }
+  if (Math.abs(VW.zoom - before) < 1e-6){ if (f > 1) toast("拡大は253%までです"); return; }
   await renderViewer();
   sc.scrollLeft = px * VW.zoom - (cx ?? sc.clientWidth / 2); sc.scrollTop = py * VW.zoom - (cy ?? sc.clientHeight / 2);
 }
