@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>収支・売上管理 v1.13</title>
+<title>収支・売上管理 v1.14</title>
 <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -234,7 +234,7 @@ header{position:relative;border-bottom:3px solid var(--gold)}
 <header>
   <button class="printbtn" id="printBtn" title="いま見ているページを印刷">🖨 印刷</button>
   <h1><small>COSMIC</small>収支・売上管理</h1>
-  <div class="ver">v1.13 ・ 開発時間 約6.5時間 ・ <span class="wip">工事中</span></div>
+  <div class="ver">v1.14 ・ 開発時間 約6.5時間 ・ <span class="wip">工事中</span></div>
   <div class="save-st" id="saveSt">読み込み中…</div>
 </header>
 <nav>
@@ -263,14 +263,6 @@ header{position:relative;border-bottom:3px solid var(--gold)}
         <div class="kpi"><div class="l">利益</div><div class="v num" id="kPro">¥0</div><div class="rate num" id="kProR"></div><div class="d" id="kProD"></div></div>
       </div>
       <p class="hint" style="margin-top:8px">粗利益 = 収入 − 原価(<span id="cogsLbl2"></span>)。利益 = 収入 − 支出すべて。率はどちらも収入で割った%です。</p>
-    </div>
-    <div class="card">
-      <h2>入金・支払いの状況 <span class="cnt">全期間・今日 <span id="psToday"></span> 時点</span></h2>
-      <div class="paygrid">
-        <div class="box" id="psInc"></div>
-        <div class="box" id="psExp"></div>
-      </div>
-      <p class="hint">押すと、その記録の一覧が出ます。一覧の「未入金」「未払い」の札を押すと「済」に変わります。</p>
     </div>
     <div class="card">
       <h2>月別の推移</h2>
@@ -338,8 +330,7 @@ header{position:relative;border-bottom:3px solid var(--gold)}
       <select id="fCat"></select>
       <label>内容・メモ</label>
       <input type="text" id="fMemo" placeholder="例:SPCC t1.6 ブラケット 50個">
-      <label id="fDueL">入金予定日</label><input type="date" id="fDue">
-      <p class="hint" id="dueHint" style="margin-top:4px"></p>
+      <div style="display:none"><label id="fDueL"></label><input type="date" id="fDue"><p id="dueHint"></p></div>
       <div class="row" style="margin-top:16px">
         <button class="btn" id="fSave" style="flex:1">登録する</button>
         <button class="btn ghost" id="fCancel" style="display:none">やめる</button>
@@ -358,7 +349,7 @@ header{position:relative;border-bottom:3px solid var(--gold)}
       <div class="filters">
         <select id="lMonth"></select>
         <select id="lKind"><option value="">収入・支出すべて</option><option value="inc">収入のみ</option><option value="exp">支出のみ</option></select>
-        <select id="lStatus" class="full"><option value="">入金・支払い:すべて</option><option value="notdone">未入金・未払いのもの</option><option value="late">期限が過ぎているもの(赤)</option><option value="done">入金済・支払済のもの</option></select>
+        <select id="lStatus" style="display:none"><option value=""></option></select>
         <select id="lParty" class="full"></select>
         <input type="search" id="lQ" class="full" placeholder="取引先・科目・メモで検索">
       </div>
@@ -483,7 +474,7 @@ header{position:relative;border-bottom:3px solid var(--gold)}
 
 <script>
 /* ================= 基本設定 ================= */
-const APP_VER="v1.13";
+const APP_VER="v1.14";
 const BASE_CATS={
   inc:["顧客","雑収入","その他収入"],
   exp:["材料費","外注","人件費","光熱費","通信費","消耗品・工具","燃料・車両","運賃・送料","機械リース","修繕費","地代家賃","保険料","税金","福利厚生","広告・交際費","事務用品","銀行手数料","その他"]
@@ -728,7 +719,7 @@ async function togglePaid(id){
   x.paid=!x.paid; x.paidDate=x.paid?today():""; x.updatedAt=new Date().toISOString();
   commit(); toast(pName(x)+" を「"+stLabel(x)+"」にしました");
 }
-function renderPayStatus(){
+function renderPayStatus(){return; // 入金・支払いの管理はしない
   $("psToday").textContent=md(today());
   for(const k of["inc","exp"]){
     const open=state.entries.filter(x=>x.kind===k&&!x.paid), late=open.filter(x=>stOf(x)==="late");
@@ -740,7 +731,7 @@ function renderPayStatus(){
 }
 function jumpStatus(k){const late=state.entries.some(x=>x.kind===k&&stOf(x)==="late");
   $("lKind").value=k;$("lStatus").value=late?"late":"notdone";$("lParty").value="";$("lQ").value="";renderList();$("lMonth").value="all";renderList();show("list");}
-$("psInc").onclick=()=>jumpStatus("inc");$("psExp").onclick=()=>jumpStatus("exp");
+
 
 /* ================= PDFの読み込み ================= */
 // 無料のライブラリ(pdf.js / Tesseract.js)をインターネットから読み込んで使います
@@ -853,14 +844,13 @@ function applyParsed(r){
   if(r.date){$("fDate").value=r.date;filled.push("fDate");}else ng.push("日付");
   if(r.amount){$("fAmt").value=r.amount.toLocaleString("ja-JP");filled.push("fAmt");}else ng.push("金額");
   if(r.memo&&(!$("fMemo").value||$("fMemo").value===lastPdfMemo)){$("fMemo").value=r.memo;lastPdfMemo=r.memo;filled.push("fMemo");}
-  if(r.due){$("fDue").value=r.due;dueTouched=true;$("dueHint").textContent="予定日はPDFの期限から入れています。";filled.push("fDue");}else{dueTouched=false;autoDue();}
+  if(r.due){$("fDue").value=r.due;dueTouched=true;filled.push("fDue");}else{dueTouched=false;autoDue();}
   markFilled(filled);
   const ok=[];
   ok.push((r.kind==="inc"?"収入":"支出")+(r.found.kind?"("+r.found.kind+")":""));
   if(r.partyName)ok.push((kind==="inc"?"顧客":"支払先")+":"+esc(r.partyName)+(r.found.party==="新しい会社"?"(新しく登録します)":""));
   if(r.date)ok.push("日付:"+r.date.replace(/-/g,"/"));
   if(r.amount)ok.push("金額:"+yen(r.amount));
-  if(r.due)ok.push("期限:"+r.due.replace(/-/g,"/"));
   pdfMsg(`<span class="ok">読み取りました → ${ok.join(" ・ ")}</span>`+(ng.length?`<br><span class="ng">${ng.join("・")}は読み取れませんでした。手で入れてください。</span>`:"")+`<br><span style="color:var(--sub)">金色のわくの欄が、PDFから入れたところです。まちがいがないか確かめてから「登録する」を押してください。</span>`);
 }
 function clearPdf(){
@@ -1267,13 +1257,13 @@ function renderList(){
   $("list").innerHTML=rows.length?rows.map(x=>`<li data-id="${x.id}">
       <span class="tag ${x.kind}">${x.kind==="inc"?"収入":"支出"}</span>
       <div class="mid"><div class="t">${esc(pName(x))}${x.pdf||x.pdfName?' <span title="PDFあり">📄</span>':""}</div><div class="s">${x.date.slice(5).replace("-","/")}・${esc(x.cat)}${x.memo?"・"+esc(x.memo):""}</div></div>
-      <div class="a num ${x.kind}">${x.kind==="exp"?"−":""}${yen(x.amount)}<br><button class="st ${stOf(x)}" data-t="${x.id}" title="押すと切り替わります">${stLabel(x)}</button>${x.paid?(x.paidDate?`<span class="due">${md(x.paidDate)} ${x.kind==="inc"?"入金":"支払"}</span>`:""):(x.due?`<span class="due ${stOf(x)==="late"?"late":""}">予定 ${md(x.due)}</span>`:"")}</div></li>`).join("")
+      <div class="a num ${x.kind}">${x.kind==="exp"?"−":""}${yen(x.amount)}</div></li>`).join("")
     :`<li class="empty" style="cursor:default;display:block">該当する記録はありません</li>`;
   document.querySelectorAll("#list li[data-id]").forEach(li=>li.onclick=()=>openEdit(li.dataset.id));
   document.querySelectorAll("#list .st").forEach(b=>b.onclick=e=>{e.stopPropagation();togglePaid(b.dataset.t);});
   const t=totals(rows);
   const un=rows.filter(x=>!x.paid);
-  $("lSum").innerHTML=`<span>${rows.length}件${un.length?` ・ <span class="${un.some(x=>stOf(x)==="late")?"red":""}">未済 ${un.length}件</span>`:""}</span><span>収入 <b class="num">${yen(t.i)}</b> / 支出 <b class="num">${yen(t.e)}</b> / 差引 <b class="num">${sYen(t.p)}</b></span>`;
+  $("lSum").innerHTML=`<span>${rows.length}件</span><span>収入 <b class="num">${yen(t.i)}</b> / 支出 <b class="num">${yen(t.e)}</b> / 差引 <b class="num">${sYen(t.p)}</b></span>`;
   renderList.rows=rows;
 }
 ["lMonth","lKind","lParty","lStatus"].forEach(id=>$(id).onchange=renderList);
@@ -1282,7 +1272,7 @@ $("lQ").oninput=renderList;
 /* CSV・バックアップ */
 function buildCsv(rows){
   const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
-  return [["日付","区分","取引先","科目","内容・メモ","金額","状況","予定日","入金日・支払日"].join(",")].concat([...rows].sort((a,b)=>a.date.localeCompare(b.date)).map(x=>[x.date,x.kind==="inc"?"収入":"支出",pName(x),x.cat,x.memo,x.amount,stLabel(x),x.due,x.paidDate].map(q).join(","))).join("\r\n");
+  return [["日付","区分","取引先","科目","内容・メモ","金額"].join(",")].concat([...rows].sort((a,b)=>a.date.localeCompare(b.date)).map(x=>[x.date,x.kind==="inc"?"収入":"支出",pName(x),x.cat,x.memo,x.amount].map(q).join(","))).join("\r\n");
 }
 $("csvBtn").onclick=()=>{const rows=renderList.rows||[];if(!rows.length){toast("書き出す記録がありません");return;}
   const m=$("lMonth").value;saveAs(`収支_${m==="all"?"全期間":m}.csv`,"﻿"+buildCsv(rows),"text/csv","csv");};
@@ -1301,7 +1291,7 @@ function renderParties(){
   const sums={},cnt={};
   state.entries.filter(x=>x.date.startsWith(pYear+"-")).forEach(x=>{const k=pKey(x);sums[k]=(sums[k]||0)+x.amount;cnt[k]=(cnt[k]||0)+1;});
   const unp={},unl={};state.entries.filter(x=>!x.paid).forEach(x=>{const k=pKey(x);unp[k]=(unp[k]||0)+x.amount;if(stOf(x)==="late")unl[k]=(unl[k]||0)+x.amount;});
-  const unTxt=(p,k)=>unp[p.id]?`<div class="unpaid ${unl[p.id]?"red":"org"}">${k==="inc"?"未入金":"未払い"} ${yen(unp[p.id])}${unl[p.id]?`(うち期限切れ ${yen(unl[p.id])})`:""}</div>`:"";
+  const unTxt=(p,k)=>false?`<div class="unpaid ${unl[p.id]?"red":"org"}">${k==="inc"?"未入金":"未払い"} ${yen(unp[p.id])}${unl[p.id]?`(うち期限切れ ${yen(unl[p.id])})`:""}</div>`:"";
   for(const k of["inc","exp"]){
     const all=partiesOf(k), cc={};all.forEach(p=>{const c=p.cat||"科目なし";cc[c]=(cc[c]||0)+1;});
     const order=catsOf(k).concat(Object.keys(cc).filter(c=>!catsOf(k).includes(c)));
