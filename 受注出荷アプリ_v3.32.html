@@ -626,7 +626,7 @@ table.plain tr.click.msel td,table.plain tr.click.msel:hover td{background:#fff4
 
 <script>
 "use strict";
-const VERSION = "v3.31";
+const VERSION = "v3.32";
 // 開発の記録:このチャットに書き込んで作業した日と時間(版を作るたびに最後の行を更新する)
 const DEV_LOG = [
   ["2026-11-05","13:47","14:03"],["2026-11-05","16:03","16:19"],
@@ -637,7 +637,7 @@ const DEV_LOG = [
   ["2026-11-18","13:39","14:15"],["2026-11-18","16:39","17:30"]
 ,["2026-11-19","14:15","14:45"]
 ,["2026-11-26","11:00","11:45"],
-  ["2026-12-08","16:10","17:10"]
+  ["2026-12-08","16:10","17:20"]
 ];
 (()=>{ const mins=([,a,b])=>{ const t=x=>+x.slice(0,2)*60+ +x.slice(3); return Math.max(0,t(b)-t(a)); };
   const days=[...new Set(DEV_LOG.map(x=>x[0]))], tot=DEV_LOG.reduce((n,x)=>n+mins(x),0);
@@ -1281,11 +1281,11 @@ function sheetsDoc(list){
   .page{page-break-after:always;height:279mm;display:flex;flex-direction:column}
   .gcut{margin-top:auto;border-top:1.5px dashed #555;text-align:center;height:0;margin-bottom:5mm}
   .gcut span{position:relative;top:-2.8mm;background:#fff;padding:0 3mm;font-size:10pt;color:#444}
-  .gp{display:flex;gap:3mm;align-items:stretch;border:2px solid #000;padding:3mm}
-  .gpt{writing-mode:horizontal-tb;width:14mm;background:#000;color:#fff;font-weight:bold;font-size:19pt;line-height:1.4;display:flex;align-items:center;justify-content:center;text-align:center}
+  .gp{display:flex;gap:3mm;align-items:stretch;border:2px solid #000;border-radius:3.5mm;padding:3mm}
+  .gpt{border-radius:2.2mm;writing-mode:horizontal-tb;width:14mm;background:#000;color:#fff;font-weight:bold;font-size:19pt;line-height:1.4;display:flex;align-items:center;justify-content:center;text-align:center}
   .gmain{flex:1;min-width:0;display:flex;flex-direction:column;gap:2.5mm}
-  .gt{border-collapse:collapse;width:100%;table-layout:fixed}
-  .gt th,.gt td{border:1px solid #000;padding:1.5mm 2mm;font-size:12pt;overflow:hidden;word-break:break-all;line-height:1.25}
+  .gt{border-collapse:separate;border-spacing:1mm;margin:-1mm;width:calc(100% + 2mm);table-layout:fixed}
+  .gt th,.gt td{border:1px solid #000;border-radius:2mm;padding:1.1mm 2mm;font-size:12pt;overflow:hidden;word-break:break-all;line-height:1.25}
   .gt th{white-space:nowrap}
   .gt th{background:#e8e8e8;font-size:10.5pt}
   .gt td.b{font-weight:bold;font-size:15pt}
@@ -1293,22 +1293,22 @@ function sheetsDoc(list){
   .gt td.qty{text-align:right;font-size:22pt}
   .gside{display:flex;gap:3mm;align-items:stretch}
   .gbc{width:62mm;text-align:center;overflow:hidden;display:flex;align-items:center;justify-content:center}.gbc svg{max-width:100%;height:auto}
-  .gin{flex:1;border:1px solid #000;position:relative;min-height:20mm}
+  .gin{flex:1;border:1px solid #000;border-radius:2.2mm;position:relative;min-height:20mm}
   .gin span{position:absolute;left:1.5mm;top:1mm;font-size:9pt;color:#444}
   .page:last-child{page-break-after:auto}
-  .sheet{height:279mm;border:2px solid #000;padding:7mm 8mm 5mm;box-sizing:border-box;display:flex;flex-direction:column}
+  .sheet{height:279mm;border:2px solid #000;border-radius:4mm;padding:7mm 8mm 5mm;box-sizing:border-box;display:flex;flex-direction:column}
   .cut{text-align:center;color:#888;font-size:9pt;height:5mm;line-height:5mm;overflow:hidden;white-space:nowrap}
   .hd{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:3mm}
   .ttl{font-size:28pt;font-weight:bold;letter-spacing:.3em}
   .iss{font-size:11pt;margin-top:2mm}
-  .t{border-collapse:collapse;width:100%;table-layout:fixed;margin-bottom:5mm}
-  .t th,.t td{border:1px solid #000;padding:1.3mm 2.5mm;font-size:12.5pt;vertical-align:middle;overflow:hidden;word-break:break-all}
+  .t{border-collapse:separate;border-spacing:1.2mm;margin:-1.2mm -1.2mm 3.8mm;width:calc(100% + 2.4mm);table-layout:fixed}
+  .t th,.t td{border:1px solid #000;border-radius:2.2mm;padding:.9mm 2.5mm;font-size:12.5pt;vertical-align:middle;overflow:hidden;word-break:break-all}
   .t th{background:#e8e8e8;width:24mm;font-weight:bold;white-space:nowrap;font-size:11.5pt}
   .t td.big{font-size:20pt;font-weight:bold;font-family:"BIZ UDPGothic","BIZ UDPゴシック","BIZ UDGothic",sans-serif}
   .t td.big2{font-size:16pt;font-weight:bold;font-family:"BIZ UDPGothic","BIZ UDPゴシック","BIZ UDGothic",sans-serif}
   .t td.qty{text-align:right;font-size:24pt}
   .proc th{width:auto;text-align:center;font-size:10.5pt;white-space:normal!important;line-height:1.15} .proc tr th:first-child{width:18mm}
-  .proc td{height:9mm}
+  .proc td{height:8mm}
   .ft{text-align:right;font-size:9pt;line-height:1}
   @media screen{body{background:#999}.page{background:#fff;width:194mm;margin:8mm auto;padding:0}}
   </style></head><body>${pages}<script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`;
