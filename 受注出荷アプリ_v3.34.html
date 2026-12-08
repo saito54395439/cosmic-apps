@@ -626,7 +626,7 @@ table.plain tr.click.msel td,table.plain tr.click.msel:hover td{background:#fff4
 
 <script>
 "use strict";
-const VERSION = "v3.33";
+const VERSION = "v3.34";
 // 開発の記録:このチャットに書き込んで作業した日と時間(版を作るたびに最後の行を更新する)
 const DEV_LOG = [
   ["2026-11-05","13:47","14:03"],["2026-11-05","16:03","16:19"],
@@ -637,7 +637,7 @@ const DEV_LOG = [
   ["2026-11-18","13:39","14:15"],["2026-11-18","16:39","17:30"]
 ,["2026-11-19","14:15","14:45"]
 ,["2026-11-26","11:00","11:45"],
-  ["2026-12-08","16:10","17:45"]
+  ["2026-12-08","16:10","18:05"]
 ];
 (()=>{ const mins=([,a,b])=>{ const t=x=>+x.slice(0,2)*60+ +x.slice(3); return Math.max(0,t(b)-t(a)); };
   const days=[...new Set(DEV_LOG.map(x=>x[0]))], tot=DEV_LOG.reduce((n,x)=>n+mins(x),0);
@@ -1244,10 +1244,10 @@ function sheetHTML(o, issueDate){
   const v=(x)=>esc(x??"");
   const EN={"取引先":"CUSTOMER","注文番号":"ORDER NO.","製品番号":"PART NO.","数量":"QTY","製品名":"DESCRIPTION","納期":"DUE","工事名":"PROJECT","社内納期":"IN-HOUSE DUE","図面番号":"DRAWING NO.","工事NO.":"PROJECT NO.","担当":"STAFF","納入場所":"DELIVERY","検査":"INSPECTION","処理":"FINISH","外注先":"SUBCONTRACT","備考":"NOTE","工程":"PROCESS","完了日":"DONE","検査印":"QC STAMP","出荷日":"SHIP DATE"};
   const H=(t)=>`<th><b>${t}</b><i>${EN[t]||""}</i></th>`;
-  const bolt=(c)=>`<svg class="bolt ${c}" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.6" fill="#fff" stroke="#000" stroke-width="1.6"/><circle cx="10" cy="10" r="5.6" fill="none" stroke="#000" stroke-width=".8"/><path d="M6.2 6.2L13.8 13.8M13.8 6.2L6.2 13.8" stroke="#000" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+  const bolt=(c)=>`<svg class="bolt ${c}" viewBox="0 0 30 30"><path d="M1 29V9L9 1H29V6H11L6 11V29Z" fill="#0E1A3A"/><path d="M8 29V13L13 8H29V10.5H14L10.5 14V29Z" fill="#FF6A1A"/></svg>`;
   return `<div class="sheet">${bolt("tl")}${bolt("tr")}${bolt("bl")}${bolt("br")}
   <div class="hd">
-    <div class="plate"><div class="ttl">作業指示書</div><div class="en">WORK ORDER ・ COSMIC PRECISION SHEET METAL</div>
+    <div class="plate"><div class="decal"><span>UNIT</span>COSMIC-01</div><div class="vent"></div><div class="ttl">作業指示書</div><div class="en">WORK ORDER ・ COSMIC PRECISION SHEET METAL</div>
       <div class="iss"><span>ISSUE</span>${v(issueDate.replace(/-/g,"/"))}<span>ID</span>${v(o.id)}</div></div>
     <div class="bc">${barcodeSVG(bcCode(o),{h:54,m:1.9})}</div></div>
   <div class="hz"></div>
@@ -1268,7 +1268,7 @@ function sheetHTML(o, issueDate){
     <tr>${H("数量")}${procList().map(()=>"<td></td>").join("")}</tr></table>
   <div class="gcut"><span>✂ キリトリ ・ CUT&nbsp;HERE ・ 下の現品票を切り取って製品に付けてください</span></div>
   <div class="gp"><div class="hz thin"></div><div class="gbody">
-    <div class="gpt"><b>現<br>品<br>票</b><i>PART TAG</i></div>
+    <div class="gpt"><b>現<br>品<br>票</b><i>PART TAG</i><span class="ck">▲ CAUTION</span></div>
     <div class="gmain"><table class="gt"><colgroup><col style="width:23mm"><col><col style="width:23mm"><col style="width:46mm"></colgroup>
       <tr>${H("取引先")}<td>${v(o.cf||o.cn)}</td>${H("注文番号")}<td class="b mono">${v(o.po)}</td></tr>
       <tr>${H("製品番号")}<td class="b big mono">${v(o.pn)}</td>${H("数量")}<td class="b qty mono">${fmtN(o.q)}</td></tr>
@@ -1357,6 +1357,39 @@ function sheetsDoc(list){
   .gin span i{font-style:normal;font-size:6pt;letter-spacing:.1em;color:#666}
   .gbc{border:1.3px solid #000;border-radius:2.2mm}
   .ft{font-size:8pt!important;letter-spacing:.15em}
+  /* ===== ロボットアニメ風(コスミック オリジナル) ===== */
+  :root{--nv:#0E1A3A;--nv2:#1f3a7a;--or:#FF6A1A;--yl:#FFC400;--sk:#e6ecf7}
+  .sheet{border:1.4px solid var(--nv)!important;box-shadow:none!important;border-radius:0!important}
+  .bolt{width:9mm!important;height:9mm!important}
+  .bolt.tl{left:0!important;top:0!important}.bolt.tr{right:0!important;top:0!important;transform:scaleX(-1)}
+  .bolt.bl{left:0!important;bottom:0!important;transform:scaleY(-1)}.bolt.br{right:0!important;bottom:0!important;transform:scale(-1,-1)}
+  .plate{position:relative;background:linear-gradient(135deg,var(--nv) 0 62%,var(--nv2) 62% 100%)!important;border-radius:0!important;
+    clip-path:polygon(0 0,calc(100% - 10mm) 0,100% 10mm,100% 100%,6mm 100%,0 calc(100% - 6mm))!important;border-left:3mm solid var(--or);padding-left:6mm!important}
+  .plate .decal{position:absolute;right:12mm;top:2mm;font-size:8pt;font-weight:bold;letter-spacing:.15em;color:var(--yl)}
+  .plate .decal span{background:var(--yl);color:var(--nv);padding:0 1.2mm;margin-right:1.2mm;font-size:6.5pt}
+  .plate .vent{position:absolute;right:12mm;bottom:2.4mm;width:20mm;height:5mm;background:repeating-linear-gradient(90deg,#fff 0 1mm,transparent 1mm 2.4mm);opacity:.35;clip-path:polygon(2mm 0,100% 0,calc(100% - 2mm) 100%,0 100%)}
+  .plate .en{color:#9fb4e6!important;white-space:nowrap;font-size:6.8pt!important;letter-spacing:.2em!important}
+  .iss span{background:var(--or)!important;color:#fff!important}
+  .bc{border:2px solid var(--nv)!important;border-radius:0!important;clip-path:polygon(0 0,100% 0,100% calc(100% - 5mm),calc(100% - 5mm) 100%,0 100%)}
+  .hz{background:repeating-linear-gradient(-45deg,var(--yl) 0 2.2mm,var(--nv) 2.2mm 4.4mm)!important;border-color:var(--nv)!important;border-radius:0!important;
+    clip-path:polygon(2mm 0,100% 0,calc(100% - 2mm) 100%,0 100%)}
+  .sec{border-bottom:2px solid var(--nv)!important;color:var(--nv)}
+  .sec .no{background:var(--or)!important}
+  .sec em{color:var(--nv2)!important}
+  .t th,.gt th{background:var(--nv)!important;border-color:var(--nv)!important;border-radius:0!important;border-left:1.6mm solid var(--or)!important;
+    clip-path:polygon(0 0,calc(100% - 2.4mm) 0,100% 2.4mm,100% 100%,0 100%)}
+  .t th i,.gt th i{color:#9fb4e6!important}
+  .proc th.pn{border-left:none!important;box-shadow:inset 0 1.2mm 0 var(--or)}
+  .proc th.pn u{color:var(--yl)!important}
+  .t td,.gt td{border-color:var(--nv)!important;border-radius:0 0 2.2mm 0!important}
+  .t td.qty,.gt td.qty{background:linear-gradient(90deg,#fff 0 55%,var(--sk) 55%)!important}
+  .gcut{border-top-color:var(--or)!important}
+  .gp{border-color:var(--nv)!important;border-radius:0!important;clip-path:polygon(6mm 0,100% 0,100% calc(100% - 6mm),calc(100% - 6mm) 100%,0 100%,0 6mm)}
+  .gpt{background:linear-gradient(180deg,var(--nv) 0 70%,var(--or) 70%)!important;clip-path:polygon(0 0,100% 0,100% calc(100% - 5mm),calc(100% - 5mm) 100%,0 100%)!important}
+  .gpt .ck{writing-mode:vertical-rl;font-size:6pt;font-weight:bold;color:var(--yl);letter-spacing:.1em}
+  .gpt i{color:#9fb4e6!important}
+  .gin,.gbc{border-color:var(--nv)!important;border-radius:0!important;clip-path:polygon(0 0,calc(100% - 3mm) 0,100% 3mm,100% 100%,0 100%)}
+  .ft{color:var(--nv)}
   @media screen{body{background:#999}.page{background:#fff;width:194mm;margin:8mm auto;padding:0}}
   </style></head><body>${pages}<script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`;
 }
