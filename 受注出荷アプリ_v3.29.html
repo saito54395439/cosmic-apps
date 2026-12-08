@@ -372,6 +372,11 @@ table.plain tr.click:hover td{background:#f2f7ff!important}
 .grid tr.top td.st{font-size:18px}
 .grid tbody.rec:hover tr.top td:not(.mk):not(.ck):not(.st):not(.zu){border-color:#2f6df0!important}
 .grid tbody.cur tr.top td:not(.mk):not(.ck):not(.st):not(.zu){background:#fff8cc!important;border:2px solid #1e5eff!important;box-shadow:0 0 0 2px rgba(30,94,255,.18)}
+/* 閲覧中のレコード(左の青いバーの行)を横いっぱいに濃く */
+.grid tbody.cur tr.top td:not(.mk):not(.ck):not(.st):not(.zu){background:#c9dcff!important;border:2px solid #1e5eff!important}
+.grid tbody.cur tr.top td.st,.grid tbody.cur tr.top td.zu,.grid tbody.cur td.ck{background:#c9dcff!important;border-radius:8px}
+.grid tbody.cur tr.bot td{background:#dfe9ff!important;opacity:1!important}
+.grid tbody.cur tr.bot td .pc:not(.done):not(.next){background:#f4f8ff!important}
 .grid tbody.chk tr.top td:not(.mk):not(.ck):not(.st):not(.zu){border-color:#3f78e8!important}
 .grid tr.bot td{opacity:.92}
 .wbtn.med{padding:1px 10px!important;font-size:14px!important;height:auto!important;border-color:#9dbcf3!important;color:#1e5eff!important;font-weight:700}
@@ -621,7 +626,7 @@ table.plain tr.click.msel td,table.plain tr.click.msel:hover td{background:#fff4
 
 <script>
 "use strict";
-const VERSION = "v3.28";
+const VERSION = "v3.29";
 // 開発の記録:このチャットに書き込んで作業した日と時間(版を作るたびに最後の行を更新する)
 const DEV_LOG = [
   ["2026-11-05","13:47","14:03"],["2026-11-05","16:03","16:19"],
@@ -631,7 +636,8 @@ const DEV_LOG = [
   ["2026-11-16","08:47","09:25"],
   ["2026-11-18","13:39","14:15"],["2026-11-18","16:39","17:30"]
 ,["2026-11-19","14:15","14:45"]
-,["2026-11-26","11:00","11:45"]
+,["2026-11-26","11:00","11:45"],
+  ["2026-12-08","16:10","16:30"]
 ];
 (()=>{ const mins=([,a,b])=>{ const t=x=>+x.slice(0,2)*60+ +x.slice(3); return Math.max(0,t(b)-t(a)); };
   const days=[...new Set(DEV_LOG.map(x=>x[0]))], tot=DEV_LOG.reduce((n,x)=>n+mins(x),0);
