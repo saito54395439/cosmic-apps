@@ -626,7 +626,7 @@ table.plain tr.click.msel td,table.plain tr.click.msel:hover td{background:#fff4
 
 <script>
 "use strict";
-const VERSION = "v3.32";
+const VERSION = "v3.33";
 // 開発の記録:このチャットに書き込んで作業した日と時間(版を作るたびに最後の行を更新する)
 const DEV_LOG = [
   ["2026-11-05","13:47","14:03"],["2026-11-05","16:03","16:19"],
@@ -637,7 +637,7 @@ const DEV_LOG = [
   ["2026-11-18","13:39","14:15"],["2026-11-18","16:39","17:30"]
 ,["2026-11-19","14:15","14:45"]
 ,["2026-11-26","11:00","11:45"],
-  ["2026-12-08","16:10","17:20"]
+  ["2026-12-08","16:10","17:45"]
 ];
 (()=>{ const mins=([,a,b])=>{ const t=x=>+x.slice(0,2)*60+ +x.slice(3); return Math.max(0,t(b)-t(a)); };
   const days=[...new Set(DEV_LOG.map(x=>x[0]))], tot=DEV_LOG.reduce((n,x)=>n+mins(x),0);
@@ -1242,35 +1242,44 @@ const isItoki = o => /イトーキ/.test(o.cf||o.cn||"");
 const bcCode = o => (isItoki(o) && String(o.po||"").trim()) ? String(o.po).trim() : o.id;
 function sheetHTML(o, issueDate){
   const v=(x)=>esc(x??"");
-  return `<div class="sheet">
-  <div class="hd"><div><div class="ttl">作業指示書</div><div class="iss">発行日 ${v(issueDate.replace(/-/g,"/"))}　受注ID ${v(o.id)}</div></div>
-    <div class="bc">${barcodeSVG(bcCode(o),{h:60,m:2})}</div></div>
-  <table class="t"><colgroup><col style="width:24mm"><col><col style="width:24mm"><col><col style="width:24mm"><col style="width:44mm"></colgroup>
-    <tr><th>取引先</th><td colspan="3">${v(o.cf||o.cn)}</td><th>注文番号</th><td class="big2">${v(o.po)}</td></tr>
-    <tr><th>製品番号</th><td colspan="3" class="big">${v(o.pn)}</td><th>数量</th><td class="big qty">${fmtN(o.q)}</td></tr>
-    <tr><th>製品名</th><td colspan="3">${v(o.nm)}</td><th>納期</th><td class="big2">${v(yyDate(o.d))}</td></tr>
-    <tr><th>工事名</th><td colspan="3">${v(o.r1)}</td><th>社内納期</th><td class="big2">${v(yyDate(o.sd))}</td></tr>
-    <tr><th>図面番号</th><td>${v(o.dw)}</td><th>工事NO.</th><td>${v(o.p3)}</td><th>担当</th><td>${v(o.tan)}</td></tr>
-    <tr><th>納入場所</th><td>${v(o.p1)}</td><th>検査</th><td>${v(o.r2)}</td><th>処理</th><td>${v(o.shori)}</td></tr>
-    ${(o.gai||o.bk||o.lot||o.zaiko)?`<tr><th>外注先</th><td>${v(o.gai)}</td><th>備考</th><td colspan="3">${v([o.bk,o.zaiko?"在庫引当":"",o.gaichu?"外注":""].filter(Boolean).join(" / "))}</td></tr>`:""}
+  const EN={"取引先":"CUSTOMER","注文番号":"ORDER NO.","製品番号":"PART NO.","数量":"QTY","製品名":"DESCRIPTION","納期":"DUE","工事名":"PROJECT","社内納期":"IN-HOUSE DUE","図面番号":"DRAWING NO.","工事NO.":"PROJECT NO.","担当":"STAFF","納入場所":"DELIVERY","検査":"INSPECTION","処理":"FINISH","外注先":"SUBCONTRACT","備考":"NOTE","工程":"PROCESS","完了日":"DONE","検査印":"QC STAMP","出荷日":"SHIP DATE"};
+  const H=(t)=>`<th><b>${t}</b><i>${EN[t]||""}</i></th>`;
+  const bolt=(c)=>`<svg class="bolt ${c}" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.6" fill="#fff" stroke="#000" stroke-width="1.6"/><circle cx="10" cy="10" r="5.6" fill="none" stroke="#000" stroke-width=".8"/><path d="M6.2 6.2L13.8 13.8M13.8 6.2L6.2 13.8" stroke="#000" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+  return `<div class="sheet">${bolt("tl")}${bolt("tr")}${bolt("bl")}${bolt("br")}
+  <div class="hd">
+    <div class="plate"><div class="ttl">作業指示書</div><div class="en">WORK ORDER ・ COSMIC PRECISION SHEET METAL</div>
+      <div class="iss"><span>ISSUE</span>${v(issueDate.replace(/-/g,"/"))}<span>ID</span>${v(o.id)}</div></div>
+    <div class="bc">${barcodeSVG(bcCode(o),{h:54,m:1.9})}</div></div>
+  <div class="hz"></div>
+  <div class="sec"><span class="no">01</span>受注情報<em>ORDER DATA</em></div>
+  <table class="t"><colgroup><col style="width:21mm"><col><col style="width:21mm"><col><col style="width:21mm"><col style="width:40mm"></colgroup>
+    <tr>${H("取引先")}<td colspan="3">${v(o.cf||o.cn)}</td>${H("注文番号")}<td class="big2 mono">${v(o.po)}</td></tr>
+    <tr>${H("製品番号")}<td colspan="3" class="big mono">${v(o.pn)}</td>${H("数量")}<td class="big qty mono">${fmtN(o.q)}</td></tr>
+    <tr>${H("製品名")}<td colspan="3">${v(o.nm)}</td>${H("納期")}<td class="big2 mono">${v(yyDate(o.d))}</td></tr>
+    <tr>${H("工事名")}<td colspan="3">${v(o.r1)}</td>${H("社内納期")}<td class="big2 mono">${v(yyDate(o.sd))}</td></tr>
+    <tr>${H("図面番号")}<td class="mono">${v(o.dw)}</td>${H("工事NO.")}<td class="mono">${v(o.p3)}</td>${H("担当")}<td>${v(o.tan)}</td></tr>
+    <tr>${H("納入場所")}<td>${v(o.p1)}</td>${H("検査")}<td>${v(o.r2)}</td>${H("処理")}<td>${v(o.shori)}</td></tr>
+    ${(o.gai||o.bk||o.lot||o.zaiko)?`<tr>${H("外注先")}<td>${v(o.gai)}</td>${H("備考")}<td colspan="3">${v([o.bk,o.zaiko?"在庫引当":"",o.gaichu?"外注":""].filter(Boolean).join(" / "))}</td></tr>`:""}
   </table>
-  <table class="t proc"><tr><th>工程</th>${procList().map(p=>`<th>${esc(p)}</th>`).join("")}</tr>
-    <tr><th>完了日</th>${procList().map(p=>{ const x=(S.prog[o.id]||{})[p]; return `<td style="text-align:center;font-size:9pt">${x&&x.d?esc(yyDate(x.d)):""}</td>`; }).join("")}</tr>
-    <tr><th>担当</th>${procList().map(()=>"<td></td>").join("")}</tr>
-    <tr><th>数量</th>${procList().map(()=>"<td></td>").join("")}</tr></table>
-  <div class="gcut"><span>✂ キリトリ ・ 下の現品票を切り取って製品に付けてください</span></div>
-  <div class="gp">
-    <div class="gpt">現<br>品<br>票</div>
-    <div class="gmain"><table class="gt"><colgroup><col style="width:22mm"><col><col style="width:22mm"><col style="width:46mm"></colgroup>
-      <tr><th>取引先</th><td>${v(o.cf||o.cn)}</td><th>注文番号</th><td class="b">${v(o.po)}</td></tr>
-      <tr><th>製品番号</th><td class="b big">${v(o.pn)}</td><th>数量</th><td class="b qty">${fmtN(o.q)}</td></tr>
-      <tr><th>製品名</th><td>${v(o.nm)}</td><th>納期</th><td class="b">${v(yyDate(o.d))}</td></tr>
-      <tr><th>図面番号</th><td>${v(o.dw)}</td><th>工事NO.</th><td>${v(o.p3)}</td></tr>
+  <div class="sec"><span class="no">02</span>工程<em>PROCESS FLOW</em></div>
+  <table class="t proc"><tr>${H("工程")}${procList().map((p,i)=>`<th class="pn"><u>${String(i+1).padStart(2,"0")}</u>${esc(p)}</th>`).join("")}</tr>
+    <tr>${H("完了日")}${procList().map(p=>{ const x=(S.prog[o.id]||{})[p]; return `<td class="mono" style="text-align:center;font-size:9.5pt">${x&&x.d?esc(yyDate(x.d)):""}</td>`; }).join("")}</tr>
+    <tr>${H("担当")}${procList().map(()=>"<td></td>").join("")}</tr>
+    <tr>${H("数量")}${procList().map(()=>"<td></td>").join("")}</tr></table>
+  <div class="gcut"><span>✂ キリトリ ・ CUT&nbsp;HERE ・ 下の現品票を切り取って製品に付けてください</span></div>
+  <div class="gp"><div class="hz thin"></div><div class="gbody">
+    <div class="gpt"><b>現<br>品<br>票</b><i>PART TAG</i></div>
+    <div class="gmain"><table class="gt"><colgroup><col style="width:23mm"><col><col style="width:23mm"><col style="width:46mm"></colgroup>
+      <tr>${H("取引先")}<td>${v(o.cf||o.cn)}</td>${H("注文番号")}<td class="b mono">${v(o.po)}</td></tr>
+      <tr>${H("製品番号")}<td class="b big mono">${v(o.pn)}</td>${H("数量")}<td class="b qty mono">${fmtN(o.q)}</td></tr>
+      <tr>${H("製品名")}<td>${v(o.nm)}</td>${H("納期")}<td class="b mono">${v(yyDate(o.d))}</td></tr>
+      <tr>${H("図面番号")}<td class="mono">${v(o.dw)}</td>${H("工事NO.")}<td class="mono">${v(o.p3)}</td></tr>
     </table>
-    <div class="gside"><div class="gbc">${barcodeSVG(bcCode(o),{h:40,m:1.6})}</div><div class="gin"><span>検査印</span></div><div class="gin"><span>出荷日</span></div></div>
-    <div class="ft">株式会社コスミック</div></div>
-  </div></div>`;
+    <div class="gside"><div class="gbc">${barcodeSVG(bcCode(o),{h:34,m:1.5})}</div><div class="gin"><span>検査印 <i>QC STAMP</i></span></div><div class="gin"><span>出荷日 <i>SHIP DATE</i></span></div></div>
+    <div class="ft">COSMIC CO.,LTD. ・ 株式会社コスミック</div></div>
+  </div></div></div>`;
 }
+
 function sheetsDoc(list){
   const d=TODAY();
   let pages="";
@@ -1279,7 +1288,7 @@ function sheetsDoc(list){
   @page{size:A4 portrait;margin:8mm}
   body{margin:0;font-family:"BIZ UDPGothic","BIZ UDPゴシック","BIZ UDGothic",sans-serif;color:#000}
   .page{page-break-after:always;height:279mm;display:flex;flex-direction:column}
-  .gcut{margin-top:auto;border-top:1.5px dashed #555;text-align:center;height:0;margin-bottom:5mm}
+  .gcut{margin-top:auto;border-top:1.5px dashed #555;text-align:center;height:0;margin-bottom:4mm;padding-top:0}
   .gcut span{position:relative;top:-2.8mm;background:#fff;padding:0 3mm;font-size:10pt;color:#444}
   .gp{display:flex;gap:3mm;align-items:stretch;border:2px solid #000;border-radius:3.5mm;padding:3mm}
   .gpt{border-radius:2.2mm;writing-mode:horizontal-tb;width:14mm;background:#000;color:#fff;font-weight:bold;font-size:19pt;line-height:1.4;display:flex;align-items:center;justify-content:center;text-align:center}
@@ -1289,11 +1298,11 @@ function sheetsDoc(list){
   .gt th{white-space:nowrap}
   .gt th{background:#e8e8e8;font-size:10.5pt}
   .gt td.b{font-weight:bold;font-size:15pt}
-  .gt td.big{font-size:19pt}
-  .gt td.qty{text-align:right;font-size:22pt}
+  .gt td.big{font-size:17pt}
+  .gt td.qty{text-align:right;font-size:20pt}
   .gside{display:flex;gap:3mm;align-items:stretch}
   .gbc{width:62mm;text-align:center;overflow:hidden;display:flex;align-items:center;justify-content:center}.gbc svg{max-width:100%;height:auto}
-  .gin{flex:1;border:1px solid #000;border-radius:2.2mm;position:relative;min-height:20mm}
+  .gin{flex:1;border:1px solid #000;border-radius:2.2mm;position:relative;min-height:16mm}
   .gin span{position:absolute;left:1.5mm;top:1mm;font-size:9pt;color:#444}
   .page:last-child{page-break-after:auto}
   .sheet{height:279mm;border:2px solid #000;border-radius:4mm;padding:7mm 8mm 5mm;box-sizing:border-box;display:flex;flex-direction:column}
@@ -1302,14 +1311,52 @@ function sheetsDoc(list){
   .ttl{font-size:28pt;font-weight:bold;letter-spacing:.3em}
   .iss{font-size:11pt;margin-top:2mm}
   .t{border-collapse:separate;border-spacing:1.2mm;margin:-1.2mm -1.2mm 3.8mm;width:calc(100% + 2.4mm);table-layout:fixed}
-  .t th,.t td{border:1px solid #000;border-radius:2.2mm;padding:.9mm 2.5mm;font-size:12.5pt;vertical-align:middle;overflow:hidden;word-break:break-all}
+  .t th,.t td{border:1px solid #000;border-radius:2.2mm;padding:.6mm 2.5mm;font-size:12.5pt;vertical-align:middle;overflow:hidden;word-break:break-all}
   .t th{background:#e8e8e8;width:24mm;font-weight:bold;white-space:nowrap;font-size:11.5pt}
-  .t td.big{font-size:20pt;font-weight:bold;font-family:"BIZ UDPGothic","BIZ UDPゴシック","BIZ UDGothic",sans-serif}
+  .t td.big{font-size:18pt;font-weight:bold;font-family:"BIZ UDPGothic","BIZ UDPゴシック","BIZ UDGothic",sans-serif}
   .t td.big2{font-size:16pt;font-weight:bold;font-family:"BIZ UDPGothic","BIZ UDPゴシック","BIZ UDGothic",sans-serif}
-  .t td.qty{text-align:right;font-size:24pt}
+  .t td.qty{text-align:right;font-size:22pt}
   .proc th{width:auto;text-align:center;font-size:10.5pt;white-space:normal!important;line-height:1.15} .proc tr th:first-child{width:18mm}
-  .proc td{height:8mm}
+  .proc td{height:7mm}
   .ft{text-align:right;font-size:9pt;line-height:1}
+  /* ===== メカメカしいデザイン ===== */
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .sheet{position:relative;border:2.4px solid #000!important;border-radius:4mm;box-shadow:inset 0 0 0 1.6mm #fff,inset 0 0 0 2mm #000;padding:8mm 9mm 6mm!important}
+  .bolt{position:absolute;width:5mm;height:5mm}.bolt.tl{left:2.6mm;top:2.6mm}.bolt.tr{right:2.6mm;top:2.6mm}.bolt.bl{left:2.6mm;bottom:2.6mm}.bolt.br{right:2.6mm;bottom:2.6mm}
+  .hd{align-items:stretch!important;gap:4mm;margin-bottom:0!important}
+  .plate{flex:1;background:#111;color:#fff;border-radius:2.5mm;padding:2.6mm 5mm 2.4mm;clip-path:polygon(0 0,calc(100% - 7mm) 0,100% 7mm,100% 100%,0 100%)}
+  .ttl{font-size:24pt!important;letter-spacing:.32em!important;line-height:1.1}
+  .plate .en{font-size:8pt;letter-spacing:.28em;color:#bbb;margin-top:.8mm}
+  .iss{font-size:10.5pt!important;margin-top:1.6mm!important;letter-spacing:.04em}
+  .iss span{display:inline-block;background:#fff;color:#000;font-size:7pt;font-weight:bold;padding:0 1.4mm;margin:0 1.6mm 0 0;border-radius:1mm;letter-spacing:.1em;vertical-align:1px}
+  .iss span+*,.iss span:not(:first-child){margin-left:3mm}
+  .bc{border:1.6px solid #000;border-radius:2.5mm;padding:1.5mm 2.5mm;display:flex;align-items:center;justify-content:center;background:#fff}
+  .hz{height:2.6mm;margin:2.2mm 0 2.6mm;border-radius:1mm;background:repeating-linear-gradient(-45deg,#000 0 2.2mm,#fff 2.2mm 4.4mm);border:1px solid #000}
+  .hz.thin{height:2mm;margin:0 0 2.2mm}
+  .sec{display:flex;align-items:center;gap:2mm;font-weight:bold;font-size:11pt;margin:0 0 .8mm;border-bottom:1.6px solid #000;padding-bottom:.6mm}
+  .sec .no{background:#000;color:#fff;font-size:9pt;padding:.3mm 2mm;letter-spacing:.1em;clip-path:polygon(0 0,100% 0,calc(100% - 1.6mm) 100%,0 100%);padding-right:3mm}
+  .sec em{font-style:normal;font-size:7.5pt;letter-spacing:.3em;color:#555;margin-left:auto}
+  .t th,.gt th{background:#2a2a2a!important;color:#fff;border-color:#000!important;text-align:left;line-height:1.05;padding-top:.7mm!important;padding-bottom:.7mm!important}
+  .t th b,.gt th b{display:block;font-size:10.5pt}
+  .t th i,.gt th i{display:block;font-style:normal;font-size:5.6pt;letter-spacing:.12em;color:#bdbdbd;margin-top:.4mm;font-weight:normal}
+  .t td,.gt td{border:1.3px solid #000!important}
+  .mono{font-family:"BIZ UDGothic","BIZ UDゴシック","BIZ UDPGothic",monospace!important;letter-spacing:.02em}
+  .proc th.pn{text-align:center!important;font-size:9.5pt!important}
+  .proc th.pn u{display:block;text-decoration:none;font-size:6.5pt;color:#bdbdbd;letter-spacing:.1em;margin-bottom:.3mm}
+  .proc tr th:first-child{text-align:left!important}
+  .gcut{border-top:1.6px dashed #000!important}
+  .gcut span{color:#000!important;font-size:8.5pt!important;letter-spacing:.05em}
+  .sheet>*{flex-shrink:0}
+  .gp{display:block!important;border:2.4px solid #000!important;padding:0 3mm 2.6mm!important;border-radius:3.5mm;overflow:hidden}
+  .gp .hz.thin{margin:0 -3mm 2.4mm;border:none;border-bottom:1.4px solid #000;border-radius:0;height:2.6mm}
+  .gbody{display:flex;gap:3mm;align-items:stretch}
+  .gpt{flex-direction:column;gap:2mm;background:#111!important;clip-path:polygon(0 0,100% 0,100% calc(100% - 4mm),calc(100% - 4mm) 100%,0 100%)}
+  .gpt b{font-size:19pt;line-height:1.35}
+  .gpt i{font-style:normal;font-size:5.5pt;letter-spacing:.1em;writing-mode:vertical-rl;color:#bbb}
+  .gin{border:1.3px solid #000!important}
+  .gin span i{font-style:normal;font-size:6pt;letter-spacing:.1em;color:#666}
+  .gbc{border:1.3px solid #000;border-radius:2.2mm}
+  .ft{font-size:8pt!important;letter-spacing:.15em}
   @media screen{body{background:#999}.page{background:#fff;width:194mm;margin:8mm auto;padding:0}}
   </style></head><body>${pages}<script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`;
 }
