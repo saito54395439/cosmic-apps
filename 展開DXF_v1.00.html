@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>展開DXF</title>
+<style>
+:root{
+  --bg:#e9ecf0; --paper:#FFFFFF; --ink:#18202e; --sub:#6b778c; --line:#d9dee6; --line2:#c3cad6;
+  --main:#1e4fd8; --main2:#173fae; --pril:#e7eeff; --accent:#f08c2e; --orl:#fff1e2;
+  --soft:#f5f7fa; --ok:#13865a; --okl:#e3f5ec; --err:#d0161b; --errl:#fdecec; --steel:#3d4b63;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.6;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--main2);outline-offset:2px}
+
+.top{background:var(--paper);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.topin{max-width:1360px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;margin-right:auto}
+.brand .logo{width:44px;height:44px;flex:none}
+.brand .logo svg{width:100%;height:100%;display:block}
+.brand h1{font-size:22px;margin:0;letter-spacing:.04em}
+.ver{font-size:12px;color:var(--sub)}
+.ver .wip{color:var(--err);font-weight:bold;margin-left:6px}
+.tabs{max-width:1360px;margin:0 auto;padding:0 24px;display:flex;gap:4px}
+.tab{border:0;background:none;padding:10px 18px;border-bottom:3px solid transparent;cursor:pointer;font-weight:bold;color:var(--sub)}
+.tab[aria-selected=true]{color:var(--main);border-bottom-color:var(--main)}
+
+.btn{border:1px solid var(--line2);background:#fff;border-radius:8px;padding:9px 16px;cursor:pointer;font-weight:bold;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.btn:hover{background:var(--soft)}
+.btn.pri{background:var(--main);border-color:var(--main);color:#fff}.btn.pri:hover{background:var(--main2)}
+.btn.or{background:var(--accent);border-color:var(--accent);color:#fff}.btn.or:hover{filter:brightness(.93)}
+.btn.sm{padding:4px 10px;font-size:13px}
+.btn.del{border-color:transparent;color:var(--sub);padding:4px 8px}.btn.del:hover{background:var(--errl);color:var(--err)}
+
+main{max-width:1360px;margin:0 auto;padding:18px 24px 80px}
+.view{display:none}.view.on{display:block}
+.cols{display:grid;grid-template-columns:minmax(560px,620px) 1fr;gap:16px;align-items:start}
+@media (max-width:1200px){.cols{grid-template-columns:1fr}}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.panel+.panel{margin-top:14px}
+.ptitle{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:16px;font-weight:bold}
+.step{width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13px;flex:none}
+.hint{font-weight:normal;color:var(--sub);font-size:12.5px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--steel);font-weight:bold}
+input.in,select.in{border:1px solid var(--line2);border-radius:8px;padding:7px 10px;background:#fff;font-size:15px;font-weight:normal;color:var(--ink);width:100%}
+input.in.bad{border-color:var(--err);background:var(--errl)}
+.unit{display:flex;align-items:center;gap:6px}.unit span{color:var(--sub);font-weight:normal}
+.pill{display:inline-block;background:var(--pril);color:var(--main2);border-radius:20px;padding:2px 12px;font-weight:bold}
+
+table.t{border-collapse:collapse;width:100%;font-size:14px}
+table.t th{background:var(--soft);font-size:12.5px;color:var(--steel);text-align:left;padding:6px 6px;border-bottom:1px solid var(--line)}
+table.t td{padding:4px 4px;border-bottom:1px solid #eef1f5;vertical-align:middle}
+table.t input.in,table.t select.in{padding:5px 6px;font-size:14px}
+#holeT td:nth-child(2) select{min-width:100px}#holeT td:nth-child(3) select{min-width:70px}#notchT td:nth-child(2) select{min-width:70px}#notchT td:nth-child(3) select{min-width:64px}
+table.t td.no{color:var(--sub);text-align:center;width:28px}
+.addrow{margin-top:8px}
+
+.res{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.kpi{background:var(--soft);border-radius:10px;padding:10px 12px}
+.kpi b{display:block;font-size:22px;letter-spacing:.02em}
+.kpi span{font-size:12px;color:var(--sub)}
+.warns{margin:0 0 12px;padding:0;list-style:none}
+.warns li{background:var(--errl);color:var(--err);border:1px solid #f3b9ba;border-radius:8px;padding:6px 12px;margin-bottom:6px;font-weight:bold}
+.okmsg{background:var(--okl);color:var(--ok);border-radius:8px;padding:6px 12px;font-weight:bold;margin-bottom:12px}
+.canvas{background:#1e222a;border-radius:10px;overflow:hidden}
+.canvas svg{display:block;width:100%;height:auto}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--sub);margin-top:8px}
+.legend i{display:inline-block;width:22px;border-top:2px solid;vertical-align:middle;margin-right:4px}
+.sect{background:#fff;border:1px solid var(--line);border-radius:10px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.note{font-size:12.5px;color:var(--sub);margin-top:8px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 20px;border-radius:10px;font-weight:bold;opacity:0;transition:opacity .2s;pointer-events:none;z-index:99}
+.toast.on{opacity:1}.toast.ng{background:var(--err)}
+.help{background:var(--orl);border:1px solid #f6c08a;border-radius:10px;padding:10px 14px;font-size:13.5px;margin-bottom:14px}
+.help b{color:#a4520c}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="topin">
+    <div class="brand">
+      <div class="logo" id="logoSlot" aria-hidden="true"></div>
+      <div>
+        <h1>展開DXF <small style="font-size:11px;color:#8a93a8;letter-spacing:.14em;font-weight:normal">COSMIC</small></h1>
+        <div class="ver">v<span id="verNo"></span> ／ 作成時間 約<span id="verTime"></span> <span class="wip" id="wip">工事中</span></div>
+      </div>
+    </div>
+    <button class="btn" id="btnOpen">部品データを開く</button>
+    <button class="btn" id="btnSaveJson">部品データを保存</button>
+    <button class="btn or" id="btnDxf">DXFを保存</button>
+    <input type="file" id="fileJson" accept=".json" hidden>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="make" aria-selected="true">展開をつくる</button>
+    <button class="tab" role="tab" data-tab="table" aria-selected="false">伸び値の表</button>
+  </nav>
+</header>
+
+<main>
+<section class="view on" id="v-make">
+ <div class="cols">
+  <div>
+   <div class="panel">
+    <div class="ptitle"><span class="step">1</span>部品の情報</div>
+    <div class="grid2">
+      <label class="f">図番<input class="in" id="zuban" placeholder="例:2-FCV2-85-01-07"></label>
+      <label class="f">品名<input class="in" id="hinmei" placeholder="例:防火戸中補強"></label>
+      <label class="f">板厚(伸び値の表から)<select class="in" id="thick"></select></label>
+      <label class="f">長さ L(曲げ線の方向)<div class="unit"><input class="in" id="len" type="number" step="0.1" min="0"><span>mm</span></div></label>
+    </div>
+    <div class="note">伸び値:<span class="pill" id="bdShow">-</span> 1曲げごとに引く値です。板厚を増やすときは「伸び値の表」に入れてください。</div>
+   </div>
+
+   <div class="panel">
+    <div class="ptitle"><span class="step">2</span>断面(外寸) <span class="hint">図面の断面図の外寸を、端から順に入れます</span></div>
+    <table class="t" id="segT"><thead><tr><th>辺</th><th>外寸 mm</th><th>次の曲げ</th><th></th></tr></thead><tbody></tbody></table>
+    <button class="btn sm addrow" id="addSeg">＋ 辺を足す</button>
+    <div class="note">曲げはすべて90°です。「次の曲げ」の上・下は、展開図を上から見て、板が手前(上)に立つか、向こう(下)に曲がるかです。</div>
+   </div>
+
+   <div class="panel">
+    <div class="ptitle"><span class="step">3</span>穴 <span class="hint">丸穴・長穴・角穴</span></div>
+    <table class="t" id="holeT"><thead><tr><th></th><th>形</th><th>辺</th><th>X</th><th>Y</th><th>径・大きさ</th><th></th></tr></thead><tbody></tbody></table>
+    <button class="btn sm addrow" id="addHole">＋ 穴を足す</button>
+    <div class="note">X=左の端から穴の中心まで。Y=その辺の始まり(前の辺との角の外側)から穴の中心まで。どちらも外寸で入れます。長穴は「長さ×幅」、角穴は「横×縦」です。</div>
+   </div>
+
+   <div class="panel">
+    <div class="ptitle"><span class="step">4</span>切り欠き <span class="hint">板の端を切り取る形</span></div>
+    <table class="t" id="notchT"><thead><tr><th></th><th>端</th><th>形</th><th>位置</th><th>幅</th><th>深さ</th><th>入口C</th><th></th></tr></thead><tbody></tbody></table>
+    <button class="btn sm addrow" id="addNotch">＋ 切り欠きを足す</button>
+    <div class="grid2" style="margin-top:10px">
+      <label class="f">板の四すみの面取り C<div class="unit"><input class="in" id="cornerC" type="number" step="0.5" min="0" value="0"><span>mm(0=なし)</span></div></label>
+    </div>
+    <div class="note">位置=下端・上端は左の端から中心まで、左端・右端は下の端から中心まで(展開図の寸法)。深さは端から測ります。U字は奥が半円(R=幅÷2)になります。</div>
+   </div>
+  </div>
+
+  <div>
+   <div class="panel" style="position:sticky;top:110px">
+    <div class="ptitle">展開図(プレビュー)</div>
+    <div class="res">
+      <div class="kpi"><span>展開の大きさ</span><b id="rSize">-</b></div>
+      <div class="kpi"><span>曲げの数</span><b id="rBends">-</b></div>
+      <div class="kpi"><span>伸び値の合計</span><b id="rBd">-</b></div>
+    </div>
+    <ul class="warns" id="warns"></ul>
+    <div class="okmsg" id="okmsg" style="display:none">入力に問題はありません。「DXFを保存」で保存できます。</div>
+    <div class="canvas" id="flatView"></div>
+    <div class="legend"><span><i style="border-color:#e8edf5"></i>外形</span><span><i style="border-color:#4dd6e8"></i>穴</span><span><i style="border-color:#ff5a5a;border-top-style:dashed"></i>曲げ線(上)</span><span><i style="border-color:#6a8cff;border-top-style:dashed"></i>曲げ線(下)</span></div>
+    <div class="ptitle" style="margin-top:16px">断面(確認用)</div>
+    <div class="sect" id="sectView"></div>
+    <div class="acts"><button class="btn or" id="btnDxf2">DXFを保存</button><button class="btn" id="btnClear">新しい部品にする</button></div>
+    <div class="note">DXFは単位mm。外形と穴は実線、曲げ線は点線(レイヤー BEND_UP / BEND_DOWN)で書き出します。</div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="view" id="v-table">
+  <div class="panel" style="max-width:760px">
+    <div class="ptitle">伸び値の表 <span class="hint">90°に1回曲げるごとに、外寸の合計から引く値</span></div>
+    <div class="help">例:t1.6 で伸び値2.5mm のとき、外寸 20+36.5+40 の2曲げは、展開幅 = 96.5 − 2.5×2 = <b>91.5mm</b>。<br>材質や金型で値が変わるときは、メモ欄に書いて行を分けてください。</div>
+    <table class="t" id="bdT"><thead><tr><th>板厚 t(mm)</th><th>伸び値(mm)</th><th>メモ(材質・金型など)</th><th></th></tr></thead><tbody></tbody></table>
+    <div class="acts"><button class="btn sm" id="addBd">＋ 行を足す</button><button class="btn sm" id="bdSave">表をファイルに保存</button><button class="btn sm" id="bdOpen">表をファイルから開く</button><input type="file" id="fileBd" accept=".json" hidden></div>
+    <div class="note">表はこのパソコンのブラウザに自動で残ります。ほかのパソコンで使うときは「表をファイルに保存」→ そのパソコンで「表をファイルから開く」。</div>
+  </div>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const APP={name:'展開DXF',ver:'1.00',time:'2時間',wip:true};
+const LOGO_SVG=`<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0E1A3A"/><g transform="translate(9.6,9.6) scale(.7)"><circle cx="11" cy="11" r="3.6" fill="#FFFFFF"/><circle cx="32" cy="11" r="4.6" fill="#FFFFFF"/><circle cx="53" cy="11" r="5.6" fill="#FFFFFF"/><circle cx="53" cy="32" r="6.6" fill="#8FB0FF"/><circle cx="53" cy="53" r="7.6" fill="#8FB0FF"/><circle cx="32" cy="53" r="8.4" fill="#8FB0FF"/><circle cx="11" cy="53" r="3.0" fill="#FFFFFF"/><circle cx="11" cy="32" r="3.3" fill="#FFFFFF"/><circle cx="32" cy="32" r="8.4" fill="#FF8A3D"/></g></svg>`;
+const $=id=>document.getElementById(id);
+const KEY='cosmic_tenkai_dxf_v1';
+const DEFAULT_BD=[{t:1.6,bd:2.5,memo:''}];
+
+/* ===== 保存データ ===== */
+function blankPart(){return {zuban:'',hinmei:'',t:1.6,len:600,segs:[{o:20,dir:'up'},{o:36.5,dir:'up'},{o:40}],holes:[],notches:[],cornerC:0}}
+function loadState(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&Array.isArray(j.bd))return j}catch(e){}return {bd:JSON.parse(JSON.stringify(DEFAULT_BD)),part:blankPart()}}
+let S=loadState(); if(!S.part) S.part=blankPart();
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+/* ===== 計算 ===== */
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:NaN};
+const r2=v=>Math.round(v*1000)/1000;
+const fmt=v=>(Math.round(v*100)/100).toString();
+function bdOf(t){const row=S.bd.find(r=>Math.abs(r.t-t)<1e-6);return row?row.bd:NaN}
+
+function compute(P){
+  const W=[]; const bd=bdOf(P.t); const n=P.segs.length; const L=num(P.len);
+  if(!(L>0)) W.push('長さ L を入れてください');
+  if(!isFinite(bd)) W.push('この板厚の伸び値が表にありません(「伸び値の表」に入れてください)');
+  if(n<1) W.push('断面の辺を1つ以上入れてください');
+  const segs=[]; let y=0;
+  P.segs.forEach((s,i)=>{
+    const o=num(s.o); if(!(o>0)) W.push(`断面の辺${i+1}の外寸を入れてください`);
+    const cut=(i>0?bd/2:0)+(i<n-1?bd/2:0);
+    const f=o-cut; if(o>0&&f<=0) W.push(`断面の辺${i+1}が短すぎます(伸び値より小さい)`);
+    segs.push({o,f,y0:y,y1:y+f,ostart:y-(i>0?bd/2:0)}); y+=f;
+  });
+  const Wd=y;
+  const bends=[]; for(let i=0;i<n-1;i++) bends.push({y:segs[i].y1,dir:P.segs[i].dir==='down'?'down':'up'});
+  return {L,W:Wd,bd,segs,bends,warn:W};
+}
+
+/* 外形(切り欠き・面取りつき)をつくる。要素: {t:'L',a:[x,y],b:[x,y]} / {t:'A',c,r,from,to,cw} */
+function buildOutline(G,P,W){
+  const L=G.L,H=G.W,C=Math.max(0,num(P.cornerC)||0);
+  if(C>0&&(C*2>=L||C*2>=H)) W.push('四すみの面取りが大きすぎます');
+  const edges=[
+    {key:'bottom',p0:[0,0],u:[1,0],len:L},
+    {key:'right',p0:[L,0],u:[0,1],len:H},
+    {key:'top',p0:[L,H],u:[-1,0],len:L},
+    {key:'left',p0:[0,H],u:[0,-1],len:H}];
+  const out=[]; let cur=null;
+  const P2=(e,s,d)=>[r2(e.p0[0]+e.u[0]*s+(-e.u[1])*d), r2(e.p0[1]+e.u[1]*s+(e.u[0])*d)];
+  const lineTo=p=>{if(cur&&(Math.abs(cur[0]-p[0])>1e-9||Math.abs(cur[1]-p[1])>1e-9)) out.push({t:'L',a:cur,b:p}); cur=p;};
+  edges.forEach((e,ei)=>{
+    // 位置は「下端・上端は左から」「左端・右端は下から」。辺の進む向きの距離に直す
+    const list=(P.notches||[]).filter(nt=>nt.edge===e.key).map(nt=>{
+      const pos=num(nt.pos),w=num(nt.w),d=num(nt.d),c=Math.max(0,num(nt.c)||0);
+      let s=pos; if(e.key==='top'||e.key==='left') s=e.len-pos;
+      return {s,w,d,c,shape:nt.shape,src:nt};
+    }).sort((a,b)=>a.s-b.s);
+    const start=C, end=e.len-C;
+    if(ei===0) cur=P2(e,start,0); else lineTo(P2(e,start,0));
+    let last=start;
+    list.forEach(nt=>{
+      const lab=`切り欠き(${({bottom:'下端',top:'上端',left:'左端',right:'右端'})[e.key]} 位置${isFinite(num(nt.src.pos))?fmt(num(nt.src.pos)):'未入力'})`;
+      if(!(nt.w>0&&nt.d>0)){W.push(lab+':幅と深さを入れてください');return}
+      const a=nt.s-nt.w/2-nt.c, b=nt.s+nt.w/2+nt.c;
+      const other=(e.key==='bottom'||e.key==='top')?H:L;
+      if(a<last-1e-6||b>end+1e-6){W.push(lab+':ほかの切り欠きや板の角と重なっています');return}
+      if(nt.d>=other){W.push(lab+':深さが板の幅をこえています');return}
+      if(nt.shape==='u'&&nt.d<nt.w/2){W.push(lab+':U字は深さを幅の半分以上にしてください');return}
+      if(nt.c>=nt.d){W.push(lab+':入口のCが深さより大きいです');return}
+      lineTo(P2(e,a,0));
+      if(nt.c>0) lineTo(P2(e,nt.s-nt.w/2,nt.c));
+      if(nt.shape==='u'){
+        const r=nt.w/2, cd=nt.d-r;
+        lineTo(P2(e,nt.s-nt.w/2,cd));
+        const c=P2(e,nt.s,cd), to=P2(e,nt.s+nt.w/2,cd);
+        out.push({t:'A',c,r,from:cur,to,cw:true}); cur=to;
+      }else{
+        lineTo(P2(e,nt.s-nt.w/2,nt.d)); lineTo(P2(e,nt.s+nt.w/2,nt.d));
+      }
+      lineTo(P2(e,nt.s+nt.w/2,nt.c)); if(nt.c>0) lineTo(P2(e,b,0));
+      last=b; nt.ok=true;
+    });
+    lineTo(P2(e,end,0));
+    if(C>0){const ne=edges[(ei+1)%4]; lineTo(P2(ne,C,0));}
+  });
+  return {els:out,notches:(P.notches||[])};
+}
+
+/* 穴 */
+function buildHoles(G,P,W){
+  const out=[];
+  (P.holes||[]).forEach((h,i)=>{
+    const k=parseInt(h.seg)-1, sg=G.segs[k], lab=`穴${i+1}`;
+    const x=num(h.x), yy=num(h.y), a=num(h.a), b=num(h.b);
+    if(!sg){W.push(lab+':辺の番号がちがいます');return}
+    if(!(x>=0)||!(yy>=0)||!(a>0)){W.push(lab+':位置と大きさを入れてください');return}
+    if(h.shape!=='round'&&!(b>0)){W.push(lab+':大きさ(2つ目の数字)を入れてください');return}
+    const cx=x, cy=sg.ostart+yy;
+    let hw,hh; if(h.shape==='round'){hw=hh=a/2} else if(h.shape==='slotH'){hw=a/2;hh=b/2} else if(h.shape==='slotV'){hw=b/2;hh=a/2} else {hw=a/2;hh=b/2}
+    if(cx-hw<0||cx+hw>G.L||cy-hh<0||cy+hh>G.W){W.push(lab+':板の外にはみ出しています')}
+    else if(cy-hh<sg.y0-1e-6||cy+hh>sg.y1+1e-6){W.push(lab+':曲げ線にかかっています(辺'+(k+1)+'の中に入りません)')}
+    else {const t=P.t||1.6; const near=G.bends.some(bn=>Math.min(Math.abs(cy-hh-bn.y),Math.abs(cy+hh-bn.y))<t*1.5&&cy-hh<bn.y+t*1.5&&cy+hh>bn.y-t*1.5);
+      if(near) W.push(lab+':曲げ線に近すぎます(曲げると穴がゆがむおそれ)')}
+    out.push({shape:h.shape,cx:r2(cx),cy:r2(cy),a,b,hw,hh});
+  });
+  return out;
+}
+function holeEls(h){ // 穴を線と円弧に
+  if(h.shape==='round') return [{t:'C',c:[h.cx,h.cy],r:h.a/2}];
+  const els=[]; const x0=h.cx-h.hw,x1=h.cx+h.hw,y0=h.cy-h.hh,y1=h.cy+h.hh;
+  if(h.shape==='rect'){[[x0,y0,x1,y0],[x1,y0,x1,y1],[x1,y1,x0,y1],[x0,y1,x0,y0]].forEach(q=>els.push({t:'L',a:[r2(q[0]),r2(q[1])],b:[r2(q[2]),r2(q[3])]}));return els}
+  if(h.shape==='slotH'){const r=h.hh; if(h.hw<=r) return [{t:'C',c:[h.cx,h.cy],r}];
+    els.push({t:'L',a:[r2(x0+r),r2(y0)],b:[r2(x1-r),r2(y0)]},{t:'A',c:[r2(x1-r),h.cy],r,from:[r2(x1-r),r2(y0)],to:[r2(x1-r),r2(y1)],cw:false},
+             {t:'L',a:[r2(x1-r),r2(y1)],b:[r2(x0+r),r2(y1)]},{t:'A',c:[r2(x0+r),h.cy],r,from:[r2(x0+r),r2(y1)],to:[r2(x0+r),r2(y0)],cw:false});return els}
+  const r=h.hw; if(h.hh<=r) return [{t:'C',c:[h.cx,h.cy],r}];
+  els.push({t:'L',a:[r2(x1),r2(y0+r)],b:[r2(x1),r2(y1-r)]},{t:'A',c:[h.cx,r2(y1-r)],r,from:[r2(x1),r2(y1-r)],to:[r2(x0),r2(y1-r)],cw:false},
+           {t:'L',a:[r2(x0),r2(y1-r)],b:[r2(x0),r2(y0+r)]},{t:'A',c:[h.cx,r2(y0+r)],r,from:[r2(x0),r2(y0+r)],to:[r2(x1),r2(y0+r)],cw:false});
+  return els;
+}
+
+/* 曲げ線(切り欠きのところは切る) */
+function bendLines(G,P,W){
+  const lines=[]; const C=Math.max(0,num(P.cornerC)||0);
+  G.bends.forEach((bn,i)=>{
+    const y=bn.y; let cuts=[]; let xs=0,xe=G.L;
+    if(C>0){ if(y<C){const d=C-y;xs=Math.max(xs,d);xe=Math.min(xe,G.L-d)} if(G.W-y<C){const d=C-(G.W-y);xs=Math.max(xs,d);xe=Math.min(xe,G.L-d)} }
+    (P.notches||[]).forEach(nt=>{
+      const pos=num(nt.pos),w=num(nt.w),d=num(nt.d); if(!(w>0&&d>0)) return;
+      if(nt.edge==='bottom'||nt.edge==='top'){
+        const dist=nt.edge==='bottom'?y:G.W-y; if(dist>=d) return;
+        let hw=w/2; if(nt.shape==='u'){const r=w/2,cd=d-r; if(dist>cd) hw=Math.sqrt(Math.max(0,r*r-(dist-cd)**2));}
+        cuts.push([pos-hw,pos+hw]);
+      }else{
+        let hw=w/2; const off=Math.abs(y-pos); if(off>=hw) return;
+        let dep=d; if(nt.shape==='u'){const r=w/2,cd=d-r; dep=cd+Math.sqrt(Math.max(0,r*r-off*off));}
+        if(nt.edge==='left') xs=Math.max(xs,dep); else xe=Math.min(xe,G.L-dep);
+      }
+    });
+    cuts.sort((a,b)=>a[0]-b[0]); let s=xs;
+    cuts.forEach(c=>{if(c[0]>s) lines.push({a:[r2(s),r2(y)],b:[r2(Math.min(c[0],xe)),r2(y)],dir:bn.dir}); s=Math.max(s,c[1]);});
+    if(xe>s) lines.push({a:[r2(s),r2(y)],b:[r2(xe),r2(y)],dir:bn.dir});
+  });
+  return lines;
+}
+
+function buildAll(){
+  const P=S.part; const G=compute(P); const W=G.warn;
+  let out={els:[]},holes=[],bl=[];
+  if(G.L>0&&G.W>0){out=buildOutline(G,P,W); holes=buildHoles(G,P,W); bl=bendLines(G,P,W);}
+  return {P,G,W,out,holes,bl};
+}
+
+/* ===== 表示 ===== */
+function arcPath(e,s,ox,oy){ // SVG用
+  const [x1,y1]=e.to; const large=0; const sweep=e.cw?1:0; // y反転するので向きも反転
+  return `A ${e.r*s} ${e.r*s} 0 ${large} ${sweep} ${ox+x1*s} ${oy-y1*s}`;
+}
+function drawFlat(R){
+  const {G,out,holes,bl}=R; const box=$('flatView');
+  if(!(G.L>0&&G.W>0)){box.innerHTML='<div style="color:#8a93a8;padding:40px;text-align:center">長さと断面を入れると、ここに展開図が出ます</div>';return}
+  const VW=900,pad=60,padR=110; const s=Math.min((VW-pad-padR)/G.L,(420-pad*2)/G.W); const VH=Math.max(180,G.W*s+pad*2);
+  const ox=pad+(VW-pad-padR-G.L*s)/2, oy=VH-pad;
+  let d=''; let started=false;
+  out.els.forEach(e=>{
+    if(!started){d+=`M ${ox+(e.t==='A'?e.from:e.a)[0]*s} ${oy-(e.t==='A'?e.from:e.a)[1]*s} `;started=true}
+    if(e.t==='L') d+=`L ${ox+e.b[0]*s} ${oy-e.b[1]*s} `; else d+=arcPath(e,s,ox,oy)+' ';
+  });
+  let svg=`<svg viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg">`;
+  svg+=`<path d="${d} Z" fill="#2a303b" stroke="#e8edf5" stroke-width="1.6"/>`;
+  holes.forEach(h=>holeEls(h).forEach(e=>{
+    if(e.t==='C') svg+=`<circle cx="${ox+e.c[0]*s}" cy="${oy-e.c[1]*s}" r="${e.r*s}" fill="#1e222a" stroke="#4dd6e8" stroke-width="1.4"/>`;
+    else if(e.t==='L') svg+=`<line x1="${ox+e.a[0]*s}" y1="${oy-e.a[1]*s}" x2="${ox+e.b[0]*s}" y2="${oy-e.b[1]*s}" stroke="#4dd6e8" stroke-width="1.4"/>`;
+    else svg+=`<path d="M ${ox+e.from[0]*s} ${oy-e.from[1]*s} ${arcPath(e,s,ox,oy)}" fill="none" stroke="#4dd6e8" stroke-width="1.4"/>`;
+  }));
+  bl.forEach(l=>svg+=`<line x1="${ox+l.a[0]*s}" y1="${oy-l.a[1]*s}" x2="${ox+l.b[0]*s}" y2="${oy-l.b[1]*s}" stroke="${l.dir==='down'?'#6a8cff':'#ff5a5a'}" stroke-width="1.4" stroke-dasharray="8 5"/>`);
+  // 寸法
+  const tc='#c9d1de';
+  svg+=`<line x1="${ox}" y1="${oy+26}" x2="${ox+G.L*s}" y2="${oy+26}" stroke="${tc}" stroke-width="1"/><text x="${ox+G.L*s/2}" y="${oy+46}" fill="${tc}" font-size="15" text-anchor="middle" font-family="BIZ UDPGothic,sans-serif">${fmt(G.L)}</text>`;
+  svg+=`<line x1="${ox+G.L*s+22}" y1="${oy}" x2="${ox+G.L*s+22}" y2="${oy-G.W*s}" stroke="${tc}" stroke-width="1"/><text x="${ox+G.L*s+30}" y="${oy-G.W*s/2+5}" fill="${tc}" font-size="15" font-family="BIZ UDPGothic,sans-serif">${fmt(G.W)}</text>`;
+  G.bends.forEach(bn=>svg+=`<text x="${ox-8}" y="${oy-bn.y*s+5}" fill="#ff8a8a" font-size="12" text-anchor="end" font-family="BIZ UDPGothic,sans-serif">${fmt(bn.y)}</text>`);
+  svg+='</svg>'; box.innerHTML=svg;
+}
+function drawSection(R){
+  const {P,G}=R; const box=$('sectView');
+  if(!G.segs.length||G.segs.some(s=>!(s.o>0))){box.innerHTML='';return}
+  let x=0,y=0,ang=90; const pts=[[0,0]];
+  G.segs.forEach((sg,i)=>{x+=sg.o*Math.cos(ang*Math.PI/180);y+=sg.o*Math.sin(ang*Math.PI/180);pts.push([x,y]);
+    if(i<G.segs.length-1) ang+= (P.segs[i].dir==='down'?-90:90);});
+  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]); const minx=Math.min(...xs),maxx=Math.max(...xs),miny=Math.min(...ys),maxy=Math.max(...ys);
+  const VW=900,VH=220,pad=40; const s=Math.min((VW-pad*2)/Math.max(1,maxx-minx),(VH-pad*2)/Math.max(1,maxy-miny));
+  const tx=p=>pad+(p[0]-minx)*s+((VW-pad*2)-(maxx-minx)*s)/2, ty=p=>VH-pad-(p[1]-miny)*s;
+  let svg=`<svg viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg"><polyline points="${pts.map(p=>tx(p)+','+ty(p)).join(' ')}" fill="none" stroke="#18202e" stroke-width="4" stroke-linejoin="miter"/>`;
+  for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];const mx=(tx(a)+tx(b))/2,my=(ty(a)+ty(b))/2;
+    svg+=`<text x="${mx+8}" y="${my-6}" fill="#1e4fd8" font-size="15" font-weight="bold" font-family="BIZ UDPGothic,sans-serif">${i+1}: ${fmt(G.segs[i].o)}</text>`;}
+  svg+=`<circle cx="${tx(pts[0])}" cy="${ty(pts[0])}" r="4" fill="#f08c2e"/></svg>`;
+  box.innerHTML=svg;
+}
+function render(){
+  const R=buildAll(); const {G,W}=R;
+  $('bdShow').textContent=isFinite(G.bd)?`${fmt(G.bd)} mm`:'表にありません';
+  $('bdShow').style.color=isFinite(G.bd)?'':'var(--err)';
+  $('rSize').textContent=(G.L>0&&G.W>0)?`${fmt(G.L)} × ${fmt(G.W)}`:'-';
+  $('rBends').textContent=G.bends.length;
+  $('rBd').textContent=isFinite(G.bd)?`${fmt(G.bd*G.bends.length)} mm`:'-';
+  $('warns').innerHTML=W.map(w=>`<li>⚠ ${esc(w)}</li>`).join('');
+  $('okmsg').style.display=W.length?'none':'';
+  drawFlat(R); drawSection(R); persist(); return R;
+}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ===== 入力欄 ===== */
+function fillThick(){const sel=$('thick'); const cur=S.part.t;
+  sel.innerHTML=S.bd.slice().sort((a,b)=>a.t-b.t).map(r=>`<option value="${r.t}">t${fmt(r.t)}(伸び値 ${fmt(r.bd)})${r.memo?' '+esc(r.memo):''}</option>`).join('');
+  if(!S.bd.some(r=>Math.abs(r.t-cur)<1e-6)&&S.bd.length) S.part.t=S.bd[0].t; sel.value=S.part.t;}
+function renderInputs(){
+  const P=S.part; $('zuban').value=P.zuban||''; $('hinmei').value=P.hinmei||''; $('len').value=P.len??''; $('cornerC').value=P.cornerC||0; fillThick();
+  const n=P.segs.length;
+  $('segT').querySelector('tbody').innerHTML=P.segs.map((s,i)=>`<tr><td class="no">${i+1}</td>
+    <td><input class="in" type="number" step="0.1" data-k="segs.${i}.o" value="${s.o??''}"></td>
+    <td>${i<n-1?`<select class="in" data-k="segs.${i}.dir"><option value="up"${s.dir!=='down'?' selected':''}>上に曲げる</option><option value="down"${s.dir==='down'?' selected':''}>下に曲げる</option></select>`:'<span class="hint">(最後の辺)</span>'}</td>
+    <td>${n>1?`<button class="btn del" data-del="segs.${i}" title="この辺を消す">✕</button>`:''}</td></tr>`).join('');
+  const segOpts=i=>P.segs.map((_,k)=>`<option value="${k+1}"${String(i)===String(k+1)?' selected':''}>辺${k+1}</option>`).join('');
+  $('holeT').querySelector('tbody').innerHTML=P.holes.map((h,i)=>`<tr><td class="no">${i+1}</td>
+    <td><select class="in" data-k="holes.${i}.shape">${[['round','丸穴'],['slotH','長穴(横)'],['slotV','長穴(縦)'],['rect','角穴']].map(o=>`<option value="${o[0]}"${h.shape===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></td>
+    <td><select class="in" data-k="holes.${i}.seg">${segOpts(h.seg)}</select></td>
+    <td><input class="in" type="number" step="0.1" data-k="holes.${i}.x" value="${h.x??''}" style="width:78px"></td>
+    <td><input class="in" type="number" step="0.1" data-k="holes.${i}.y" value="${h.y??''}" style="width:70px"></td>
+    <td style="white-space:nowrap">${h.shape==='round'?'φ':''}<input class="in" type="number" step="0.1" data-k="holes.${i}.a" value="${h.a??''}" style="width:62px">${h.shape!=='round'?`×<input class="in" type="number" step="0.1" data-k="holes.${i}.b" value="${h.b??''}" style="width:56px">`:''}</td>
+    <td><button class="btn del" data-del="holes.${i}" title="この穴を消す">✕</button></td></tr>`).join('');
+  $('notchT').querySelector('tbody').innerHTML=P.notches.map((nt,i)=>`<tr><td class="no">${i+1}</td>
+    <td><select class="in" data-k="notches.${i}.edge">${[['bottom','下端'],['top','上端'],['left','左端'],['right','右端']].map(o=>`<option value="${o[0]}"${nt.edge===o[0]?' selected':''}>${o[1]}</option>`).join('')}</select></td>
+    <td><select class="in" data-k="notches.${i}.shape"><option value="rect"${nt.shape!=='u'?' selected':''}>角</option><option value="u"${nt.shape==='u'?' selected':''}>U字</option></select></td>
+    <td><input class="in" type="number" step="0.1" data-k="notches.${i}.pos" value="${nt.pos??''}" style="width:72px"></td>
+    <td><input class="in" type="number" step="0.1" data-k="notches.${i}.w" value="${nt.w??''}" style="width:58px"></td>
+    <td><input class="in" type="number" step="0.1" data-k="notches.${i}.d" value="${nt.d??''}" style="width:58px"></td>
+    <td><input class="in" type="number" step="0.5" data-k="notches.${i}.c" value="${nt.c??0}" style="width:50px"></td>
+    <td><button class="btn del" data-del="notches.${i}" title="この切り欠きを消す">✕</button></td></tr>`).join('');
+  render();
+}
+function setPath(obj,path,val){const ks=path.split('.');let o=obj;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];o[ks[ks.length-1]]=val}
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.k; if(!k) return;
+  const v=e.target.type==='number'?(e.target.value===''?'':parseFloat(e.target.value)):e.target.value; setPath(S.part,k,v); render();});
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.k; if(k&&e.target.tagName==='SELECT') renderInputs();});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-del]'); if(!b) return; const [arr,i]=b.dataset.del.split('.'); S.part[arr].splice(+i,1); renderInputs();});
+['zuban','hinmei'].forEach(id=>$(id).addEventListener('input',e=>{S.part[id]=e.target.value;persist()}));
+$('len').addEventListener('input',e=>{S.part.len=e.target.value===''?'':parseFloat(e.target.value);render()});
+$('cornerC').addEventListener('input',e=>{S.part.cornerC=parseFloat(e.target.value)||0;render()});
+$('thick').addEventListener('change',e=>{S.part.t=parseFloat(e.target.value);render()});
+$('addSeg').onclick=()=>{const P=S.part;if(P.segs.length) P.segs[P.segs.length-1].dir=P.segs[P.segs.length-1].dir||'up';P.segs.push({o:''});renderInputs()};
+$('addHole').onclick=()=>{S.part.holes.push({shape:'round',seg:1,x:'',y:'',a:'',b:''});renderInputs()};
+$('addNotch').onclick=()=>{S.part.notches.push({edge:'bottom',shape:'rect',pos:'',w:'',d:'',c:0});renderInputs()};
+$('btnClear').onclick=()=>{if(!confirm('入力をすべて消して、新しい部品にします。よろしいですか?'))return;S.part=blankPart();S.part.t=S.bd.length?S.bd[0].t:1.6;renderInputs()};
+
+/* ===== 伸び値の表 ===== */
+function renderBd(){
+  $('bdT').querySelector('tbody').innerHTML=S.bd.map((r,i)=>`<tr>
+    <td><input class="in" type="number" step="0.1" data-bd="${i}.t" value="${r.t??''}"></td>
+    <td><input class="in" type="number" step="0.01" data-bd="${i}.bd" value="${r.bd??''}"></td>
+    <td><input class="in" data-bd="${i}.memo" value="${esc(r.memo||'')}"></td>
+    <td><button class="btn del" data-bddel="${i}" title="この行を消す">✕</button></td></tr>`).join('');
+}
+$('bdT').addEventListener('input',e=>{const k=e.target.dataset.bd;if(!k)return;const [i,f]=k.split('.');
+  S.bd[+i][f]=f==='memo'?e.target.value:parseFloat(e.target.value); persist(); fillThick(); render();});
+$('bdT').addEventListener('click',e=>{const b=e.target.closest('[data-bddel]');if(!b)return;if(S.bd.length<=1){toast('最後の1行は消せません',true);return}
+  if(!confirm('この行を消しますか?'))return; S.bd.splice(+b.dataset.bddel,1);persist();renderBd();fillThick();render();});
+$('addBd').onclick=()=>{S.bd.push({t:'',bd:'',memo:''});renderBd()};
+$('bdSave').onclick=async()=>{const n=await saveBlob(new Blob([JSON.stringify({app:APP.name,kind:'bdtable',bd:S.bd},null,1)],{type:'application/json'}),'伸び値の表.json','伸び値の表',{'application/json':['.json']});if(n)toast('保存しました:'+n)};
+$('bdOpen').onclick=()=>$('fileBd').click();
+$('fileBd').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);if(!Array.isArray(j.bd))throw 0;
+  if(!confirm('いまの表を、開いたファイルの表に置きかえます。よろしいですか?'))return;S.bd=j.bd;persist();renderBd();fillThick();render();toast('表を開きました')}catch(err){toast('伸び値の表のファイルではありません',true)}};r.readAsText(f);e.target.value=''};
+
+/* ===== タブ ===== */
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===t));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t.dataset.tab)); if(t.dataset.tab==='table') renderBd(); else {fillThick();render();}});
+
+/* ===== 保存(保存先フォルダーを選ぶ) ===== */
+async function saveBlob(blob,name,desc,accept){
+  if(window.showSaveFilePicker){
+    try{const h=await showSaveFilePicker({suggestedName:name,types:[{description:desc,accept}]});const w=await h.createWritable();await w.write(blob);await w.close();return h.name;}
+    catch(e){if(e.name==='AbortError')return null;}
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);return name;
+}
+function baseName(){const P=S.part;const nm=[P.zuban,P.hinmei].filter(Boolean).join('_')||'展開';return nm.replace(/[\\/:*?"<>|]/g,'_')}
+$('btnSaveJson').onclick=async()=>{const n=await saveBlob(new Blob([JSON.stringify({app:APP.name,ver:APP.ver,kind:'part',part:S.part},null,1)],{type:'application/json'}),baseName()+'_展開データ.json','展開の部品データ',{'application/json':['.json']});if(n)toast('保存しました:'+n)};
+$('btnOpen').onclick=()=>$('fileJson').click();
+$('fileJson').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);if(!j.part||!Array.isArray(j.part.segs))throw 0;
+  S.part=Object.assign(blankPart(),j.part);renderInputs();toast('部品データを開きました')}catch(err){toast('展開の部品データではありません',true)}};r.readAsText(f);e.target.value=''};
+
+/* ===== DXF(R12) ===== */
+function dxf(R){
+  const {G,out,holes,bl}=R; const L=[];
+  const p=(c,v)=>L.push(String(c),String(v));
+  const n=v=>(Math.round(v*10000)/10000).toString();
+  p(0,'SECTION');p(2,'HEADER');p(9,'$ACADVER');p(1,'AC1009');p(9,'$INSUNITS');p(70,4);p(9,'$EXTMIN');p(10,0);p(20,0);p(9,'$EXTMAX');p(10,n(G.L));p(20,n(G.W));p(0,'ENDSEC');
+  p(0,'SECTION');p(2,'TABLES');
+  p(0,'TABLE');p(2,'LTYPE');p(70,2);
+  p(0,'LTYPE');p(2,'CONTINUOUS');p(70,0);p(3,'Solid line');p(72,65);p(73,0);p(40,0);
+  p(0,'LTYPE');p(2,'DASHED');p(70,0);p(3,'Dashed __ __ __');p(72,65);p(73,2);p(40,9);p(49,6);p(49,-3);
+  p(0,'ENDTAB');
+  p(0,'TABLE');p(2,'LAYER');p(70,5);
+  [['0',7,'CONTINUOUS'],['OUTLINE',7,'CONTINUOUS'],['CUT',4,'CONTINUOUS'],['BEND_UP',1,'DASHED'],['BEND_DOWN',5,'DASHED']].forEach(l=>{p(0,'LAYER');p(2,l[0]);p(70,0);p(62,l[1]);p(6,l[2]);});
+  p(0,'ENDTAB');p(0,'ENDSEC');
+  p(0,'SECTION');p(2,'ENTITIES');
+  const line=(a,b,lay,lt)=>{p(0,'LINE');p(8,lay);if(lt)p(6,lt);p(10,n(a[0]));p(20,n(a[1]));p(30,0);p(11,n(b[0]));p(21,n(b[1]));p(31,0);};
+  const arc=(e,lay)=>{let a0=Math.atan2(e.from[1]-e.c[1],e.from[0]-e.c[0])*180/Math.PI,a1=Math.atan2(e.to[1]-e.c[1],e.to[0]-e.c[0])*180/Math.PI;
+    if(e.cw){const t=a0;a0=a1;a1=t} a0=(a0+360)%360;a1=(a1+360)%360;
+    p(0,'ARC');p(8,lay);p(10,n(e.c[0]));p(20,n(e.c[1]));p(30,0);p(40,n(e.r));p(50,n(a0));p(51,n(a1));};
+  out.els.forEach(e=>e.t==='L'?line(e.a,e.b,'OUTLINE'):arc(e,'OUTLINE'));
+  holes.forEach(h=>holeEls(h).forEach(e=>{if(e.t==='C'){p(0,'CIRCLE');p(8,'CUT');p(10,n(e.c[0]));p(20,n(e.c[1]));p(30,0);p(40,n(e.r));}else if(e.t==='L')line(e.a,e.b,'CUT');else arc(e,'CUT');}));
+  bl.forEach(l=>line(l.a,l.b,l.dir==='down'?'BEND_DOWN':'BEND_UP','DASHED'));
+  p(0,'ENDSEC');p(0,'EOF');
+  return L.join('\r\n')+'\r\n';
+}
+async function saveDxf(){
+  const R=render();
+  if(!(R.G.L>0&&R.G.W>0)){toast('長さと断面を入れてください',true);return}
+  if(R.W.length&&!confirm('赤い注意があります。このままDXFを保存しますか?'))return;
+  const n=await saveBlob(new Blob([dxf(R)],{type:'application/dxf'}),baseName()+'_展開.dxf','DXF',{'application/dxf':['.dxf']});
+  if(n)toast('DXFを保存しました:'+n);
+}
+$('btnDxf').onclick=saveDxf; $('btnDxf2').onclick=saveDxf;
+
+let tt;function toast(m,ng){const t=$('toast');t.textContent=m;t.classList.toggle('ng',!!ng);t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+
+/* ===== はじめ ===== */
+$('logoSlot').innerHTML=LOGO_SVG; $('verNo').textContent=APP.ver; $('verTime').textContent=APP.time; $('wip').style.display=APP.wip?'':'none';
+renderInputs();
+window.__tenkai={S,buildAll,dxf,compute};
+</script>
+</body>
+</html>
