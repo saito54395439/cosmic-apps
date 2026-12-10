@@ -78,6 +78,19 @@ table.t td.no{color:var(--sub);text-align:center;width:28px}
 .toast.on{opacity:1}.toast.ng{background:var(--err)}
 .help{background:var(--orl);border:1px solid #f6c08a;border-radius:10px;padding:10px 14px;font-size:13.5px;margin-bottom:14px}
 .help b{color:#a4520c}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--soft);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.bar .lab{font-weight:bold;color:var(--steel);min-width:150px}
+.bar .val{flex:1;min-width:200px;font-weight:bold}
+.bar .val.none{color:var(--err)}
+.st{display:inline-block;border-radius:20px;padding:1px 10px;font-size:12.5px;font-weight:bold}
+.st.new{background:var(--orl);color:#a4520c}.st.done{background:var(--okl);color:var(--ok)}
+tr.pick td{background:var(--pril)!important}
+.chk td.ok{color:var(--ok);font-weight:bold}.chk td.ng{color:var(--err);font-weight:bold}
+.notes{margin:0;padding-left:20px}.notes li{margin-bottom:4px}
+.modelimg{width:100%;border-radius:10px;border:1px solid var(--line);display:block}
+label.f.req b.r{color:var(--err);margin-left:6px;font-size:11.5px}
+.empty{color:var(--sub);text-align:center;padding:30px}
+.big{font-size:17px;padding:12px 22px}
 </style>
 </head>
 <body>
@@ -90,19 +103,88 @@ table.t td.no{color:var(--sub);text-align:center;width:28px}
         <div class="ver">v<span id="verNo"></span> ／ 作成時間 約<span id="verTime"></span> <span class="wip" id="wip">工事中</span></div>
       </div>
     </div>
-    <button class="btn" id="btnOpen">部品データを開く</button>
-    <button class="btn" id="btnSaveJson">部品データを保存</button>
-    <button class="btn or" id="btnDxf">DXFを保存</button>
+    <button class="btn manualOnly" id="btnOpen">部品データを開く</button>
+    <button class="btn manualOnly" id="btnSaveJson">部品データを保存</button>
+    <button class="btn or manualOnly" id="btnDxf">DXFを保存</button>
     <input type="file" id="fileJson" accept=".json" hidden>
   </div>
   <nav class="tabs" role="tablist">
-    <button class="tab" role="tab" data-tab="make" aria-selected="true">展開をつくる</button>
+    <button class="tab" role="tab" data-tab="inbox" aria-selected="true">Claudeから受け取る</button>
+    <button class="tab" role="tab" data-tab="saved" aria-selected="false">保存した部品</button>
+    <button class="tab" role="tab" data-tab="make" aria-selected="false">手で入れて展開</button>
     <button class="tab" role="tab" data-tab="table" aria-selected="false">伸び値の表</button>
   </nav>
 </header>
 
 <main>
-<section class="view on" id="v-make">
+<section class="view on" id="v-inbox">
+  <div class="panel">
+    <div class="ptitle">Claudeが展開したデータ <span class="hint">Claudeに図面PDFを添付して「展開して」と頼むと、ここに届きます</span></div>
+    <div class="bar"><span class="lab">受け渡しフォルダー</span><span class="val" id="inDirName">-</span><button class="btn sm" id="pickIn">フォルダーを選ぶ</button><button class="btn sm" id="reloadIn">一覧を更新</button></div>
+    <div class="bar"><span class="lab">DXFの保存先</span><span class="val" id="outDirName">-</span><button class="btn sm" id="pickOut">フォルダーを選ぶ</button></div>
+    <table class="t" id="inT"><thead><tr><th>届いた日時</th><th>図番</th><th>品名</th><th>材質・板厚</th><th>展開の大きさ</th><th>状態</th><th></th></tr></thead><tbody></tbody></table>
+    <div class="acts"><button class="btn sm" id="openInFile">ファイルを選んで開く</button><input type="file" id="fileIn1" accept=".json" hidden></div>
+    <div class="note">はじめに「受け渡しフォルダー」で D:\展開データ_受け渡し、「DXFの保存先」で D:\DXF を選んでください(次からは選ばなくてOK。ブラウザに聞かれたら「許可」を押します)。</div>
+  </div>
+  <div id="detail" style="display:none;margin-top:14px">
+   <div class="cols">
+    <div>
+     <div class="panel">
+      <div class="ptitle"><span class="step">1</span>展開図を確認 <span class="hint" id="dSrc"></span></div>
+      <div class="res">
+        <div class="kpi"><span>展開の大きさ</span><b id="dSize">-</b></div>
+        <div class="kpi"><span>曲げの数</span><b id="dBends">-</b></div>
+        <div class="kpi"><span>穴・切り抜き</span><b id="dCuts">-</b></div>
+      </div>
+      <div class="canvas" id="dFlat"></div>
+      <div class="legend"><span><i style="border-color:#e8edf5"></i>外形</span><span><i style="border-color:#4dd6e8"></i>穴</span><span><i style="border-color:#ff5a5a;border-top-style:dashed"></i>曲げ線(上)</span><span><i style="border-color:#6a8cff;border-top-style:dashed"></i>曲げ線(下)</span></div>
+     </div>
+     <div class="panel" id="dModelP">
+      <div class="ptitle">SolidCraftの3Dモデル</div>
+      <img class="modelimg" id="dModel" alt="3Dモデル">
+     </div>
+     <div class="panel">
+      <div class="ptitle">寸法のチェック <span class="hint">図面の寸法と、SolidCraftで作ったモデルの比較</span></div>
+      <table class="t chk" id="dChk"><thead><tr><th>項目</th><th>図面</th><th>モデル</th><th>結果</th></tr></thead><tbody></tbody></table>
+      <div class="ptitle" style="margin-top:14px">Claudeが決めたところ <span class="hint">図面から読み切れず、Claudeが決めた所です。確かめてください</span></div>
+      <ul class="notes" id="dNotes"></ul>
+     </div>
+    </div>
+    <div>
+     <div class="panel" style="position:sticky;top:110px">
+      <div class="ptitle"><span class="step">2</span>基礎情報を入れて保存</div>
+      <div class="grid2">
+        <label class="f">図番<input class="in" id="fZuban"></label>
+        <label class="f">品名<input class="in" id="fHinmei"></label>
+        <label class="f req"><span>客先<b class="r">必須</b></span><input class="in" id="fCustomer" list="custList" placeholder="例:イトーキ"></label>
+        <label class="f req"><span>材質<b class="r">必須</b></span><input class="in" id="fMaterial" list="matList" placeholder="例:SPCC"></label>
+        <label class="f">板厚 t<div class="unit"><input class="in" id="fT" type="number" step="0.1"><span>mm</span></div></label>
+        <label class="f req"><span>数量<b class="r">必須</b></span><div class="unit"><input class="in" id="fQty" type="number" min="1" step="1"><span>個</span></div></label>
+        <label class="f req"><span>確認者<b class="r">必須</b></span><input class="in" id="fChecker" list="chkList" placeholder="例:齋藤"></label>
+        <label class="f">備考<input class="in" id="fNote"></label>
+      </div>
+      <datalist id="custList"></datalist><datalist id="chkList"></datalist>
+      <datalist id="matList"><option value="SPCC"><option value="SECC"><option value="SPHC"><option value="SEHC"><option value="SGCC"><option value="SS400"><option value="SUS304"><option value="SUS304-HL"><option value="SUS430"><option value="A5052"><option value="A1100"><option value="C1100"></datalist>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:bold"><input type="checkbox" id="fOk" style="width:20px;height:20px"> 展開図と寸法のチェックを確認しました</label>
+      <ul class="warns" id="fWarn" style="margin-top:10px"></ul>
+      <div class="acts"><button class="btn or big" id="btnSaveIn">DXFを保存</button><button class="btn pri big" id="btnEstIn" disabled>見積計算アプリで見積する</button></div>
+      <div class="note" id="savedMsg"></div>
+     </div>
+    </div>
+   </div>
+  </div>
+</section>
+
+<section class="view" id="v-saved">
+  <div class="panel">
+    <div class="ptitle">保存した部品 <span class="hint">DXFの保存先に保存した部品です。「見積」を押すと見積計算アプリに送ります</span></div>
+    <div class="bar"><span class="lab">さがす</span><input class="in" id="svQ" placeholder="図番・品名・客先で探す" style="flex:1"></div>
+    <table class="t" id="svT"><thead><tr><th>保存日</th><th>図番</th><th>品名</th><th>客先</th><th>材質・板厚</th><th>数量</th><th>展開</th><th>確認者</th><th></th></tr></thead><tbody></tbody></table>
+    <div class="acts"><button class="btn sm" id="svOpen">展開データ(.json)を選んで見積へ送る</button><input type="file" id="fileSv" accept=".json" hidden></div>
+  </div>
+</section>
+
+<section class="view" id="v-make">
  <div class="cols">
   <div>
    <div class="panel">
@@ -155,7 +237,7 @@ table.t td.no{color:var(--sub);text-align:center;width:28px}
     <div class="legend"><span><i style="border-color:#e8edf5"></i>外形</span><span><i style="border-color:#4dd6e8"></i>穴</span><span><i style="border-color:#ff5a5a;border-top-style:dashed"></i>曲げ線(上)</span><span><i style="border-color:#6a8cff;border-top-style:dashed"></i>曲げ線(下)</span></div>
     <div class="ptitle" style="margin-top:16px">断面(確認用)</div>
     <div class="sect" id="sectView"></div>
-    <div class="acts"><button class="btn or" id="btnDxf2">DXFを保存</button><button class="btn" id="btnClear">新しい部品にする</button></div>
+    <div class="acts"><button class="btn or" id="btnDxf2">DXFを保存</button><button class="btn pri" id="btnEstMan">見積計算アプリへ送る</button><button class="btn" id="btnClear">新しい部品にする</button></div>
     <div class="note">DXFは単位mm。外形と穴は実線、曲げ線は点線(レイヤー BEND_UP / BEND_DOWN)で書き出します。</div>
    </div>
   </div>
@@ -175,7 +257,7 @@ table.t td.no{color:var(--sub);text-align:center;width:28px}
 <div class="toast" id="toast"></div>
 
 <script>
-const APP={name:'展開DXF',ver:'1.00',time:'2時間',wip:true};
+const APP={name:'展開DXF',ver:'1.10',time:'3時間30分',wip:true};
 const LOGO_SVG=`<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0E1A3A"/><g transform="translate(9.6,9.6) scale(.7)"><circle cx="11" cy="11" r="3.6" fill="#FFFFFF"/><circle cx="32" cy="11" r="4.6" fill="#FFFFFF"/><circle cx="53" cy="11" r="5.6" fill="#FFFFFF"/><circle cx="53" cy="32" r="6.6" fill="#8FB0FF"/><circle cx="53" cy="53" r="7.6" fill="#8FB0FF"/><circle cx="32" cy="53" r="8.4" fill="#8FB0FF"/><circle cx="11" cy="53" r="3.0" fill="#FFFFFF"/><circle cx="11" cy="32" r="3.3" fill="#FFFFFF"/><circle cx="32" cy="32" r="8.4" fill="#FF8A3D"/></g></svg>`;
 const $=id=>document.getElementById(id);
 const KEY='cosmic_tenkai_dxf_v1';
@@ -444,8 +526,11 @@ $('fileBd').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new File
   if(!confirm('いまの表を、開いたファイルの表に置きかえます。よろしいですか?'))return;S.bd=j.bd;persist();renderBd();fillThick();render();toast('表を開きました')}catch(err){toast('伸び値の表のファイルではありません',true)}};r.readAsText(f);e.target.value=''};
 
 /* ===== タブ ===== */
-document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===t));
-  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t.dataset.tab)); if(t.dataset.tab==='table') renderBd(); else {fillThick();render();}});
+function showTab(name){document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab===name));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+name));
+  document.querySelectorAll('.manualOnly').forEach(b=>b.style.display=name==='make'?'':'none');
+  if(name==='table') renderBd(); else if(name==='make'){fillThick();render();} else if(name==='saved') renderSaved(); else if(name==='inbox') refreshInbox();}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>showTab(t.dataset.tab));
 
 /* ===== 保存(保存先フォルダーを選ぶ) ===== */
 async function saveBlob(blob,name,desc,accept){
@@ -462,8 +547,10 @@ $('fileJson').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new Fi
   S.part=Object.assign(blankPart(),j.part);renderInputs();toast('部品データを開きました')}catch(err){toast('展開の部品データではありません',true)}};r.readAsText(f);e.target.value=''};
 
 /* ===== DXF(R12) ===== */
-function dxf(R){
-  const {G,out,holes,bl}=R; const L=[];
+function geoFromManual(R){return {L:R.G.L,W:R.G.W,outline:R.out.els,cuts:R.holes.flatMap(holeEls),bends:R.bl}}
+function dxf(R){return dxfGeneric(geoFromManual(R))}
+function dxfGeneric(G){
+  const L=[];
   const p=(c,v)=>L.push(String(c),String(v));
   const n=v=>(Math.round(v*10000)/10000).toString();
   p(0,'SECTION');p(2,'HEADER');p(9,'$ACADVER');p(1,'AC1009');p(9,'$INSUNITS');p(70,4);p(9,'$EXTMIN');p(10,0);p(20,0);p(9,'$EXTMAX');p(10,n(G.L));p(20,n(G.W));p(0,'ENDSEC');
@@ -480,9 +567,10 @@ function dxf(R){
   const arc=(e,lay)=>{let a0=Math.atan2(e.from[1]-e.c[1],e.from[0]-e.c[0])*180/Math.PI,a1=Math.atan2(e.to[1]-e.c[1],e.to[0]-e.c[0])*180/Math.PI;
     if(e.cw){const t=a0;a0=a1;a1=t} a0=(a0+360)%360;a1=(a1+360)%360;
     p(0,'ARC');p(8,lay);p(10,n(e.c[0]));p(20,n(e.c[1]));p(30,0);p(40,n(e.r));p(50,n(a0));p(51,n(a1));};
-  out.els.forEach(e=>e.t==='L'?line(e.a,e.b,'OUTLINE'):arc(e,'OUTLINE'));
-  holes.forEach(h=>holeEls(h).forEach(e=>{if(e.t==='C'){p(0,'CIRCLE');p(8,'CUT');p(10,n(e.c[0]));p(20,n(e.c[1]));p(30,0);p(40,n(e.r));}else if(e.t==='L')line(e.a,e.b,'CUT');else arc(e,'CUT');}));
-  bl.forEach(l=>line(l.a,l.b,l.dir==='down'?'BEND_DOWN':'BEND_UP','DASHED'));
+  const ent=(e,lay)=>{if(e.t==='C'){p(0,'CIRCLE');p(8,lay);p(10,n(e.c[0]));p(20,n(e.c[1]));p(30,0);p(40,n(e.r));}else if(e.t==='L')line(e.a,e.b,lay);else arc(e,lay);};
+  (G.outline||[]).forEach(e=>ent(e,'OUTLINE'));
+  (G.cuts||[]).forEach(e=>ent(e,'CUT'));
+  (G.bends||[]).forEach(l=>line(l.a,l.b,l.dir==='down'?'BEND_DOWN':'BEND_UP','DASHED'));
   p(0,'ENDSEC');p(0,'EOF');
   return L.join('\r\n')+'\r\n';
 }
@@ -497,10 +585,161 @@ $('btnDxf').onclick=saveDxf; $('btnDxf2').onclick=saveDxf;
 
 let tt;function toast(m,ng){const t=$('toast');t.textContent=m;t.classList.toggle('ng',!!ng);t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
 
+/* ===== 汎用の展開図(SVG) ===== */
+function flatSvg(G){
+  const VW=900,pad=60,padR=110; if(!(G.L>0&&G.W>0)) return '';
+  const s=Math.min((VW-pad-padR)/G.L,(420-pad*2)/G.W); const VH=Math.max(180,G.W*s+pad*2);
+  const ox=pad+(VW-pad-padR-G.L*s)/2, oy=VH-pad; const X=x=>ox+x*s, Y=y=>oy-y*s;
+  const one=(e,col,fill)=>{
+    if(e.t==='C') return `<circle cx="${X(e.c[0])}" cy="${Y(e.c[1])}" r="${e.r*s}" fill="${fill||'none'}" stroke="${col}" stroke-width="1.4"/>`;
+    if(e.t==='L') return `<line x1="${X(e.a[0])}" y1="${Y(e.a[1])}" x2="${X(e.b[0])}" y2="${Y(e.b[1])}" stroke="${col}" stroke-width="1.5"/>`;
+    return `<path d="M ${X(e.from[0])} ${Y(e.from[1])} A ${e.r*s} ${e.r*s} 0 0 ${e.cw?1:0} ${X(e.to[0])} ${Y(e.to[1])}" fill="none" stroke="${col}" stroke-width="1.5"/>`;};
+  let svg=`<svg viewBox="0 0 ${VW} ${VH}" xmlns="http://www.w3.org/2000/svg"><rect x="${X(0)}" y="${Y(G.W)}" width="${G.L*s}" height="${G.W*s}" fill="#262b35"/>`;
+  (G.outline||[]).forEach(e=>svg+=one(e,'#e8edf5'));
+  (G.cuts||[]).forEach(e=>svg+=one(e,'#4dd6e8'));
+  (G.bends||[]).forEach(l=>svg+=`<line x1="${X(l.a[0])}" y1="${Y(l.a[1])}" x2="${X(l.b[0])}" y2="${Y(l.b[1])}" stroke="${l.dir==='down'?'#6a8cff':'#ff5a5a'}" stroke-width="1.3" stroke-dasharray="8 5"/>`);
+  const tc='#c9d1de',ff='font-family="BIZ UDPGothic,sans-serif"';
+  svg+=`<line x1="${X(0)}" y1="${oy+26}" x2="${X(G.L)}" y2="${oy+26}" stroke="${tc}"/><text x="${X(G.L/2)}" y="${oy+46}" fill="${tc}" font-size="15" text-anchor="middle" ${ff}>${fmt(G.L)}</text>`;
+  svg+=`<line x1="${X(G.L)+22}" y1="${Y(0)}" x2="${X(G.L)+22}" y2="${Y(G.W)}" stroke="${tc}"/><text x="${X(G.L)+30}" y="${Y(G.W/2)+5}" fill="${tc}" font-size="15" ${ff}>${fmt(G.W)}</text>`;
+  return svg+'</svg>';
+}
+
+/* ===== フォルダーを覚える(IndexedDB) ===== */
+const IDB={db:null,
+  open(){return this.db?Promise.resolve(this.db):new Promise((ok,ng)=>{try{const r=indexedDB.open('cosmic_tenkai',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>{this.db=r.result;ok(this.db)};r.onerror=()=>ng(r.error)}catch(e){ng(e)}})},
+  async get(k){try{const db=await this.open();return await new Promise(ok=>{const q=db.transaction('h').objectStore('h').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})}catch(e){return null}},
+  async set(k,v){try{const db=await this.open();await new Promise(ok=>{const t=db.transaction('h','readwrite');t.objectStore('h').put(v,k);t.oncomplete=ok;t.onerror=ok})}catch(e){}}};
+const DIRS={inbox:null,out:null};
+async function canUse(h,ask){if(!h)return false;try{const o={mode:'readwrite'};if(await h.queryPermission(o)==='granted')return true;if(ask&&await h.requestPermission(o)==='granted')return true}catch(e){}return false}
+async function pickDir(which){
+  if(!window.showDirectoryPicker){toast('このブラウザではフォルダーを選べません(Edge か Chrome で開いてください)',true);return}
+  try{const h=await showDirectoryPicker({mode:'readwrite',id:which==='inbox'?'tenkaiIn':'tenkaiOut'});DIRS[which]=h;await IDB.set(which,h);showDirs();if(which==='inbox')refreshInbox(true)}catch(e){}
+}
+function showDirs(){const a=$('inDirName'),b=$('outDirName');
+  a.textContent=DIRS.inbox?DIRS.inbox.name:'まだ選んでいません';a.classList.toggle('none',!DIRS.inbox);
+  b.textContent=DIRS.out?DIRS.out.name:'まだ選んでいません';b.classList.toggle('none',!DIRS.out);}
+$('pickIn').onclick=()=>pickDir('inbox'); $('pickOut').onclick=()=>pickDir('out'); $('reloadIn').onclick=()=>refreshInbox(true);
+
+/* ===== 受け取り一覧 ===== */
+let INBOX=[]; let CUR=null; // CUR={data, fileName, handle}
+function validIncoming(j){return j&&j.kind==='cosmic-tenkai'&&j.flat&&Array.isArray(j.flat.outline)&&Array.isArray(j.flat.size)}
+async function refreshInbox(ask){
+  showDirs();
+  if(DIRS.inbox&&await canUse(DIRS.inbox,ask)){
+    const list=[];
+    try{for await (const [name,h] of DIRS.inbox.entries()){
+      if(h.kind!=='file'||!/\.json$/i.test(name))continue;
+      try{const f=await h.getFile();const j=JSON.parse(await f.text());if(validIncoming(j))list.push({name,handle:h,data:j,mtime:f.lastModified})}catch(e){}
+    }}catch(e){toast('受け渡しフォルダーを読めませんでした',true)}
+    INBOX=list.sort((a,b)=>(b.data.created||'').localeCompare(a.data.created||'')||b.mtime-a.mtime);
+  }
+  renderInbox();
+}
+function dt(iso){if(!iso)return '-';const d=new Date(iso);if(isNaN(d))return iso;return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}
+function renderInbox(){
+  const tb=$('inT').querySelector('tbody');
+  if(!INBOX.length){tb.innerHTML=`<tr><td colspan="7" class="empty">${DIRS.inbox?'まだ届いていません。Claudeに図面を添付して「展開して」と頼んでください。':'受け渡しフォルダーを選んでください。'}</td></tr>`;return}
+  tb.innerHTML=INBOX.map((it,i)=>{const d=it.data,p=d.part||{};const done=d.status==='saved';
+    return `<tr class="${CUR&&CUR.fileName===it.name?'pick':''}"><td>${dt(d.created)}</td><td>${esc(p.zuban||'')}</td><td>${esc(p.hinmei||'')}</td><td>${esc(p.material||'')} t${fmt(+p.t||0)}</td><td>${fmt(d.flat.size[0])} × ${fmt(d.flat.size[1])}</td>
+      <td><span class="st ${done?'done':'new'}">${done?'保存済み':'未確認'}</span></td><td><button class="btn sm ${done?'':'pri'}" data-open="${i}">${done?'見る':'確認する'}</button></td></tr>`}).join('');
+}
+$('inT').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(!b)return;const it=INBOX[+b.dataset.open];openDetail(it.data,it.name,it.handle)});
+$('openInFile').onclick=()=>$('fileIn1').click();
+$('fileIn1').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(!validIncoming(j))throw 0;openDetail(j,f.name,null)}catch(err){toast('Claudeが作った展開データではありません',true)}};
+
+/* ===== 確認画面 ===== */
+function geoOf(d){return {L:+d.flat.size[0],W:+d.flat.size[1],outline:d.flat.outline,cuts:d.flat.cuts||[],bends:d.flat.bends||[]}}
+function lastVals(k){try{return JSON.parse(localStorage.getItem('cosmic_tenkai_last_'+k)||'[]')}catch(e){return []}}
+function pushVal(k,v){if(!v)return;const a=lastVals(k).filter(x=>x!==v);a.unshift(v);try{localStorage.setItem('cosmic_tenkai_last_'+k,JSON.stringify(a.slice(0,30)))}catch(e){}}
+function openDetail(d,fileName,handle){
+  CUR={data:d,fileName,handle,saved:d.status==='saved'?d.saved:null};
+  const p=d.part||{},G=geoOf(d);
+  $('detail').style.display='';
+  $('dSrc').textContent=(d.source&&d.source.pdf?'図面:'+d.source.pdf+' ・ ':'')+'届いた日時 '+dt(d.created);
+  $('dSize').textContent=`${fmt(G.L)} × ${fmt(G.W)}`;
+  $('dBends').textContent=(G.bends.length?new Set(G.bends.map(b=>b.a[0]===b.b[0]?'x'+b.a[0]:'y'+b.a[1])).size:0)+' か所';
+  $('dCuts').textContent=G.cuts.filter(e=>e.t==='C').length+'穴＋α';
+  const nC=G.cuts.filter(e=>e.t==='C').length; $('dCuts').textContent=`丸穴 ${nC}`;
+  $('dFlat').innerHTML=flatSvg(G);
+  if(d.image){$('dModel').src=d.image;$('dModelP').style.display=''}else $('dModelP').style.display='none';
+  $('dChk').querySelector('tbody').innerHTML=(d.checks||[]).map(c=>`<tr><td>${esc(c.label)}</td><td>${esc(c.drawing??'')}</td><td>${esc(c.model??'')}</td><td class="${c.ok?'ok':'ng'}">${c.ok?'✓ 合っています':'⚠ ちがいます'}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">チェックの記録がありません</td></tr>';
+  $('dNotes').innerHTML=(d.notes||[]).map(n=>`<li>${esc(n)}</li>`).join('')||'<li>ありません</li>';
+  const sv=d.saved||{};
+  $('fZuban').value=sv.zuban??p.zuban??''; $('fHinmei').value=sv.hinmei??p.hinmei??''; $('fCustomer').value=sv.customer??p.customer??'';
+  $('fMaterial').value=sv.material??p.material??''; $('fT').value=sv.t??p.t??''; $('fQty').value=sv.qty??p.qty??''; $('fChecker').value=sv.checker??''; $('fNote').value=sv.note??'';
+  $('fOk').checked=!!CUR.saved;
+  $('custList').innerHTML=lastVals('cust').map(v=>`<option value="${esc(v)}">`).join(''); $('chkList').innerHTML=lastVals('chk').map(v=>`<option value="${esc(v)}">`).join('');
+  $('btnEstIn').disabled=!CUR.saved; $('savedMsg').textContent=CUR.saved?`保存済み:${CUR.saved.dxfName}(${dt(CUR.saved.savedAt)})`:'';
+  checkForm(); renderInbox();
+  $('detail').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function formInfo(){return {zuban:$('fZuban').value.trim(),hinmei:$('fHinmei').value.trim(),customer:$('fCustomer').value.trim(),material:$('fMaterial').value.trim(),
+  t:parseFloat($('fT').value)||'',qty:parseInt($('fQty').value)||'',checker:$('fChecker').value.trim(),note:$('fNote').value.trim()}}
+function checkForm(){const f=formInfo(),W=[];
+  [['fCustomer','客先'],['fMaterial','材質'],['fQty','数量'],['fChecker','確認者']].forEach(([id,lab])=>{const bad=!$(id).value.trim()||(id==='fQty'&&!(parseInt($(id).value)>0));$(id).classList.toggle('bad',bad);if(bad)W.push(lab+'を入れてください')});
+  if(!f.zuban&&!f.hinmei)W.push('図番か品名を入れてください');
+  if(CUR&&(CUR.data.checks||[]).some(c=>!c.ok))W.push('寸法のチェックに「ちがいます」があります。確かめてから保存してください');
+  if(!$('fOk').checked)W.push('展開図とチェックを確かめたら、「確認しました」にチェックを入れてください');
+  $('fWarn').innerHTML=W.map(w=>`<li>⚠ ${esc(w)}</li>`).join(''); return W;}
+['fZuban','fHinmei','fCustomer','fMaterial','fT','fQty','fChecker','fNote','fOk'].forEach(id=>$(id).addEventListener('input',checkForm));
+const safe=s=>String(s).replace(/[\\/:*?"<>|]/g,'_').trim();
+async function writeFile(dir,name,data){const h=await dir.getFileHandle(name,{create:true});const w=await h.createWritable();await w.write(data);await w.close()}
+async function exists(dir,name){try{await dir.getFileHandle(name);return true}catch(e){return false}}
+async function saveIncoming(){
+  if(!CUR)return; const W=checkForm(); if(W.length){toast('赤い所を直してください',true);return}
+  if(!DIRS.out||!await canUse(DIRS.out,true)){toast('DXFの保存先フォルダーを選んでください',true);await pickDir('out');if(!DIRS.out||!await canUse(DIRS.out,true))return}
+  const f=formInfo(); const base=safe([f.zuban,f.hinmei].filter(Boolean).join('_'));
+  const dxfName=base+'.dxf', jsonName=base+'_展開データ.json';
+  if(!CUR.saved&&await exists(DIRS.out,dxfName)&&!confirm(`「${dxfName}」はもうあります。上書きしますか?`))return;
+  const d=CUR.data; const dxfText=dxfGeneric(geoOf(d));
+  const savedAt=new Date().toISOString();
+  const rec={kind:'cosmic-tenkai-saved',ver:1,app:APP.name+' v'+APP.ver,info:Object.assign({},f,{savedAt}),dxfName,dxfText,flat:d.flat,checks:d.checks||[],notes:d.notes||[],source:{pdf:d.source&&d.source.pdf||''},pdf:d.pdf||null,image:d.image||null};
+  try{await writeFile(DIRS.out,dxfName,new Blob([dxfText],{type:'application/dxf'}));await writeFile(DIRS.out,jsonName,new Blob([JSON.stringify(rec)],{type:'application/json'}))}
+  catch(e){toast('保存できませんでした:'+e.message,true);return}
+  CUR.saved=Object.assign({},f,{savedAt,dxfName,jsonName});
+  // 受け渡しファイルに「保存済み」を書く
+  if(CUR.handle){try{d.status='saved';d.saved=CUR.saved;const w=await CUR.handle.createWritable();await w.write(JSON.stringify(d));await w.close()}catch(e){}}
+  // 保存した部品の一覧に入れる
+  const SV=loadSaved().filter(x=>x.jsonName!==jsonName); SV.unshift({zuban:f.zuban,hinmei:f.hinmei,customer:f.customer,material:f.material,t:f.t,qty:f.qty,checker:f.checker,note:f.note,savedAt,dxfName,jsonName,size:d.flat.size});
+  saveSavedList(SV); pushVal('cust',f.customer); pushVal('chk',f.checker);
+  $('btnEstIn').disabled=false; $('savedMsg').textContent=`保存しました:${DIRS.out.name}\\${dxfName}(と ${jsonName})`;
+  toast('DXFを保存しました:'+dxfName); renderInbox();
+}
+$('btnSaveIn').onclick=saveIncoming;
+
+/* ===== 保存した部品 ===== */
+function loadSaved(){try{return JSON.parse(localStorage.getItem('cosmic_tenkai_saved')||'[]')}catch(e){return []}}
+function saveSavedList(a){try{localStorage.setItem('cosmic_tenkai_saved',JSON.stringify(a.slice(0,2000)))}catch(e){}}
+function renderSaved(){
+  const q=($('svQ').value||'').trim().toLowerCase(); const a=loadSaved().filter(x=>!q||[x.zuban,x.hinmei,x.customer].join(' ').toLowerCase().includes(q));
+  $('svT').querySelector('tbody').innerHTML=a.length?a.map((x,i)=>`<tr><td>${dt(x.savedAt)}</td><td>${esc(x.zuban||'')}</td><td>${esc(x.hinmei||'')}</td><td>${esc(x.customer||'')}</td><td>${esc(x.material||'')} t${fmt(+x.t||0)}</td><td>${esc(x.qty||'')}</td><td>${x.size?fmt(x.size[0])+'×'+fmt(x.size[1]):''}</td><td>${esc(x.checker||'')}</td><td><button class="btn sm pri" data-est="${esc(x.jsonName)}">見積</button></td></tr>`).join('')
+    :'<tr><td colspan="9" class="empty">まだありません</td></tr>';
+}
+$('svQ').addEventListener('input',renderSaved);
+$('svT').addEventListener('click',async e=>{const b=e.target.closest('[data-est]');if(!b)return;
+  if(!DIRS.out||!await canUse(DIRS.out,true)){toast('DXFの保存先フォルダーを選んでください',true);return}
+  try{const h=await DIRS.out.getFileHandle(b.dataset.est);const j=JSON.parse(await (await h.getFile()).text());sendEstimate(j)}catch(err){toast('展開データのファイルが見つかりません('+b.dataset.est+')',true)}});
+$('svOpen').onclick=()=>$('fileSv').click();
+$('fileSv').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(j.kind!=='cosmic-tenkai-saved')throw 0;sendEstimate(j)}catch(err){toast('展開DXFで保存した展開データではありません',true)}};
+
+/* ===== 見積計算アプリへ送る ===== */
+function estHost(){try{if(window.parent&&window.parent!==window&&typeof window.parent.cosmicSendTo==='function')return window.parent}catch(e){}return null}
+function sendEstimate(rec){
+  const host=estHost();
+  if(!host){alert('この画面は単独で開いているので、見積計算アプリへ直接は送れません。\nCOSMIC業務アプリの中の「展開DXF」で使うか、見積計算アプリの「展開DXFから呼び出す」で '+(rec.dxfName||'')+' の展開データ(.json)を開いてください。');return}
+  host.cosmicSendTo('multi',{kind:'tenkai',info:rec.info,dxfText:rec.dxfText,dxfName:rec.dxfName,pdf:rec.pdf||null});
+}
+$('btnEstIn').onclick=async()=>{if(!CUR||!CUR.saved)return;
+  try{const h=await DIRS.out.getFileHandle(CUR.saved.jsonName);sendEstimate(JSON.parse(await (await h.getFile()).text()))}catch(e){toast('保存した展開データが見つかりません',true)}};
+$('btnEstMan').onclick=()=>{const R=render();if(!(R.G.L>0&&R.G.W>0)){toast('長さと断面を入れてください',true);return}
+  const P=S.part;const dxfName=baseName()+'_展開.dxf';
+  sendEstimate({info:{zuban:P.zuban,hinmei:P.hinmei,t:P.t},dxfText:dxf(R),dxfName})};
+
 /* ===== はじめ ===== */
 $('logoSlot').innerHTML=LOGO_SVG; $('verNo').textContent=APP.ver; $('verTime').textContent=APP.time; $('wip').style.display=APP.wip?'':'none';
 renderInputs();
-window.__tenkai={S,buildAll,dxf,compute};
+(async()=>{DIRS.inbox=await IDB.get('inbox')||null;DIRS.out=await IDB.get('out')||null;showTab('inbox');})();
+window.__tenkai={S,buildAll,dxf,dxfGeneric,compute,openDetail,flatSvg,saveIncoming,DIRS,formInfo};
 </script>
 </body>
 </html>

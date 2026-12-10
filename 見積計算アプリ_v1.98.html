@@ -884,7 +884,7 @@ body.isKid [data-b="qty"]{background:#f1f5f9;color:#64748b}
       <div id="dtabs"></div>
       <div id="vtools">
         <button id="btnAddDwg" class="small"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.5 3.5 0 0 1 5 5l-8.6 8.6a2 2 0 0 1-2.8-2.8l7.9-7.9"/></svg>図面を添付</button>
-        <input type="file" id="fileIn" accept=".pdf,.dxf,image/*" multiple hidden>
+        <input type="file" id="fileIn" accept=".pdf,.dxf,.json,image/*" multiple hidden><button id="btnTenkai" class="small" title="展開DXFで保存した展開データ(.json)を開いて、展開図(DXF)と基礎情報で見積します">展開DXFから呼び出す</button><input type="file" id="fileTenkai" accept=".json" hidden>
         <button id="btnDelDwg" class="small danger" title="この部品から、表示中の図面を削除します" disabled><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>図面を削除</button>
         <span class="sp" style="width:8px"></span>
         <button id="pgPrev" class="small"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
@@ -904,7 +904,7 @@ body.isKid [data-b="qty"]{background:#f1f5f9;color:#64748b}
         <div id="drop">
           <svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="#64748b" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-7M9 14l3-3 3 3" stroke="#2563eb" stroke-width="1.8"/></svg>
           <div style="font-size:15px;font-weight:600">図面をここにドラッグ＆ドロップ</div>
-          <div>PDF / DXF(展開図)/ JPG / PNG に対応(複数可)<br>DXFを入れると、展開寸法・曲げ・穴から自動で見積計算します<br>同じ名前の製品図PDFとDXFは1つの部品にまとまります</div>
+          <div>PDF / DXF(展開図)/ JPG / PNG に対応(複数可)<br>DXFを入れると、展開寸法・曲げ・穴から自動で見積計算します<br>展開DXFで保存した展開データ(.json)を入れると、客先・材質・数量も入ります<br>同じ名前の製品図PDFとDXFは1つの部品にまとまります</div>
           <button id="btnAddDwg2" class="primary">ファイルを選ぶ</button>
         </div>
       </div>
@@ -2022,6 +2022,8 @@ function animateNums(){
 /* ============ drawings / viewer ============ */
 const V={idx:0,page:1,pages:1,zoom:1,rot:0,pdf:null,pdfKey:null,renderTask:null};
 async function addFiles(files){
+  const tj=[...files].filter(f=>/\.json$/i.test(f.name));
+  if(tj.length){for(const f of tj)await loadTenkaiJson(f);files=[...files].filter(f=>!/\.json$/i.test(f.name));if(!files.length)return}
   files=[...files].filter(f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name)||/\.dxf$/i.test(f.name)||(f.type||'').startsWith('image/'));
   // 同じ名前のPDFとDXF(製品図と展開図)は1つの部品にまとめる
   const base=f=>f.name.replace(/\.[^.]+$/,'').replace(/[(（]?展開[図]?[)）]?$/,'').trim().toLowerCase();
@@ -3488,6 +3490,7 @@ function readTanpinMaster(){return new Promise(res=>{try{const r=indexedDB.open(
 
 /* ===== ほかのアプリ(バラ図一括登録)から、1製品分の図面を受け取る ===== */
 window.cosmicReceive=async function(pl){
+  if(pl&&pl.kind==='tenkai')return applyTenkai(pl);
   if(!pl||pl.kind!=='drawings'||!pl.items||!pl.items.length)return;
   for(let i=0;i<150&&!P;i++)await new Promise(r=>setTimeout(r,100));
   if(!P){alert('見積計算アプリの準備ができていません。もう一度送ってください');return}
@@ -3521,6 +3524,42 @@ window.cosmicReceive=async function(pl){
   markDirty();renderParts();
   toast(`「${label}」の図面 ${items.length} 枚を入れました`);
 };
+
+/* ===== 展開DXF(展開データ)から呼び出して見積する ===== */
+function b64Bytes(b){const s=atob(b);const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
+async function applyTenkai(d){
+  for(let i=0;i<150&&!P;i++)await new Promise(r=>setTimeout(r,100));
+  if(!P){alert('見積計算アプリの準備ができていません。もう一度送ってください');return}
+  if(!d||!d.dxfText){toast('展開データにDXFがありません',true);return}
+  const info=d.info||{};const label=[info.zuban,info.hinmei].filter(Boolean).join(' ')||'部品';
+  const blank=TOP().length===1&&!(P.parts[0].drawings||[]).length&&!P.parts[0].partName;
+  if(!blank){
+    const nw=await confirmDlg(`「${esc(label)}」の展開データを呼び出しました。<br>どこに入れますか?`,'展開データの呼び出し','新しい見積を作って入れる','今の見積に部品として追加する');
+    if(nw){if(!await guardDirty())return;endPick();P=newProject();E=null;switchPart(0);dirty=false;await setNewNo()}
+    else addPart(null,true);
+  }
+  const files=[];
+  if(d.pdf&&d.pdf.b64){try{files.push(new File([b64Bytes(d.pdf.b64)],d.pdf.name||'製品図.pdf',{type:'application/pdf'}))}catch(e){}}
+  files.push(new File([d.dxfText],d.dxfName||(label+'.dxf'),{type:'application/dxf'}));
+  await addFilesOne(files);
+  if(info.customer)setField('customer',info.customer);
+  if(info.zuban)setField('drawingNo',info.zuban);
+  if(info.hinmei)setField('partName',info.hinmei);
+  if(info.qty)setField('qty',info.qty);
+  if(info.t)setField('mat.t',info.t);
+  let matMsg='';
+  if(info.material){const sel=$('#matSel');const code=String(info.material).toUpperCase().replace(/\s/g,'');
+    const opt=sel&&[...sel.options].find(o=>o.value.toUpperCase()===code)||sel&&[...sel.options].find(o=>o.value.toUpperCase().startsWith(code));
+    if(opt)setField('mat.code',opt.value);else{matMsg=`材質「${info.material}」は材料マスターにないので、材質を選んでください`;const ms=$('#matSel');if(ms){ms.classList.add('dxfAuto');ms.title='材質「'+info.material+'」はマスターにありません。選んでください'}}}
+  const nt=[info.note,info.checker?('展開確認:'+info.checker):''].filter(Boolean).join(' ');if(nt)setField('note',nt,true);
+  fmtTInput();markDirty();renderParts();
+  toast(`「${label}」を展開データから呼び出しました`+(matMsg?'。'+matMsg:''),!!matMsg,8000);
+}
+async function loadTenkaiJson(f){let j;try{j=JSON.parse(await f.text())}catch(e){}
+  if(!j||j.kind!=='cosmic-tenkai-saved'||!j.dxfText){toast(f.name+':展開DXFで保存した展開データではありません',true);return}
+  await applyTenkai(j)}
+$('#btnTenkai').onclick=()=>$('#fileTenkai').click();
+$('#fileTenkai').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f)await loadTenkaiJson(f)};
 
 /* 板厚の入力欄を 2.0 のように表示 */
 function fmtTInput(){const el=document.querySelector('[data-b="mat.t"]');if(el&&document.activeElement!==el&&el.value!=='')el.value=fmtT(el.value)}
@@ -3850,5 +3889,5 @@ function noteStyleCss(){const n=noteStyleGet();return `font-size:${+n.size||9}pt
 .nchip-x:hover{color:var(--red,#e5384a)}
 .nchip-empty{font-size:11.5px;color:#94a3b8;font-weight:400}
 </style>
-<div id="cosmicVer" title="作成時間はチャットのやりとり回数からの目安です(受注出荷アプリの実際の記録をもとに、1往復 約6分で計算)" style="position:fixed;left:8px;bottom:6px;z-index:2147483000;font:11px/1.5 'Noto Sans JP','Meiryo',sans-serif;color:#334155;background:rgba(255,255,255,.92);border:1px solid #d5dbe2;border-radius:999px;padding:1px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);user-select:none">Ver.1.97 ・ 作成時間 約10時間45分(2026/11/23時点)</div><style>@media print{#cosmicVer{display:none!important}}</style></body>
+<div id="cosmicVer" title="作成時間はチャットのやりとり回数からの目安です(受注出荷アプリの実際の記録をもとに、1往復 約6分で計算)" style="position:fixed;left:8px;bottom:6px;z-index:2147483000;font:11px/1.5 'Noto Sans JP','Meiryo',sans-serif;color:#334155;background:rgba(255,255,255,.92);border:1px solid #d5dbe2;border-radius:999px;padding:1px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);user-select:none">Ver.1.98 ・ 作成時間 約11時間15分(2026/12/10時点)</div><style>@media print{#cosmicVer{display:none!important}}</style></body>
 </html>
