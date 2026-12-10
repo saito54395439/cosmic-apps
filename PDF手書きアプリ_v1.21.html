@@ -144,6 +144,7 @@ input[type=range]{flex:1;accent-color:var(--accent)}
 .sh.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .sh canvas{width:24px;height:24px}
 .shapebtn{background:#0f8a5f}.shapebtn:hover{background:#0b744f}.shapebtn.on{background:#141a2b}
+.markbtn{background:#d9a400;color:#1d2433}.markbtn:hover{background:#c89600}.markbtn.on{background:#141a2b;color:#fff}
 .ghost{position:absolute;pointer-events:none;opacity:.55;display:none}
 .layer.stamp{cursor:copy}
 .box.stampbox:hover{outline-color:rgba(215,40,40,.6)}
@@ -203,6 +204,7 @@ table th{color:#4a5470}
     <button class="tb" id="bCreate" disabled title="ドラッグで文字枠を作る (T)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="1" stroke-dasharray="3 2"/><path d="M8 9h8M12 9v7"/></svg>文字枠を作る <kbd>T</kbd></button>
     <button class="tb on" id="bSelect" disabled title="選択・移動 (V)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l14 8-6 2-2 6z"/></svg>選択 <kbd>V</kbd></button>
     <button class="tb" id="bStamp" disabled title="クリックした所に印鑑を押す (H)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9 10h6"/></svg>印鑑を押す <kbd>H</kbd></button>
+    <button class="tb" id="bMark" disabled title="ドラッグで範囲を決めて色を付ける(蛍光ペン) (M)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="9" width="18" height="8" rx="1" fill="rgba(255,214,0,.55)" stroke="none"/><path d="M15 3l5 5-8 8H7v-5z"/></svg>範囲を色付け <kbd>M</kbd></button>
     <div class="sep"></div>
     <button class="tb" id="bUndo" disabled title="元に戻す (Ctrl+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
     <button class="tb" id="bRedo" disabled title="やり直し (Ctrl+Y)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
@@ -265,6 +267,21 @@ table th{color:#4a5470}
           <input type="range" id="sOp" min="0.2" max="1" step="0.05"><span class="unit" id="sOpV" style="width:34px;text-align:right"></span>
         </div>
         <button class="stampbtn" id="bStamp2">印鑑を押す(クリックで連続して押せます)</button>
+      </div>
+
+      <div class="grp" id="markLib">
+        <label>範囲を色付け(蛍光ペン)</label>
+        <div class="row">
+          <span class="unit" style="width:56px">色</span>
+          <input type="color" id="mColor">
+          <div class="swatches" id="mColorSw"></div>
+        </div>
+        <div class="row">
+          <span class="unit" style="width:56px">濃さ</span>
+          <input type="range" id="mOp" min="0.1" max="1" step="0.05"><span class="unit" id="mOpV" style="width:38px;text-align:right"></span>
+        </div>
+        <button class="stampbtn markbtn" id="bMark2">範囲を色付け(ドラッグで範囲を決める)</button>
+        <p class="pnote" style="margin:6px 0 0">色を付けたあとは、四隅の■で大きくしたり小さくしたりできます。</p>
       </div>
 
       <div class="grp" id="shapeLib">
@@ -369,6 +386,7 @@ table th{color:#4a5470}
       <div class="help">
         <b>操作のヒント</b><br>
         ・「印鑑を押す」→ クリックした所に何回でも押せます(Escで終了)<br>
+        ・<b>範囲を色付け</b>(M キー)→ ドラッグした範囲に蛍光ペンのように色を付けます。四隅の■で大きさを変えられます<br>
         ・図形(〇・レ点・✓など)を選ぶ → クリックした所に何回でも置けます(G キー)<br>
         ・文字を入れた枠を選んで「クリックで連続して書く」(R キー)→ 同じ文字をクリックで何回でも書けます<br>
         ・枠をダブルクリック → 文字を入力<br>
@@ -640,7 +658,7 @@ async function loadPdf(buf, name, state){
     boxes = []; selId = editId = null; history = []; hIdx = -1; dirty = false;
     await buildPages();
     $('drop').style.display = 'none';
-    ['bCreate','bSelect','bStamp','bZoomIn','bZoomOut','bFit','bSave','bPrint','bProj','bFlat','bRotL','bRotR','bFax'].forEach(id => $(id).disabled = false);
+    ['bCreate','bSelect','bStamp','bZoomIn','bZoomOut','bFit','bSave','bPrint','bProj','bFlat','bRotL','bRotR','bFax','bMark'].forEach(id => $(id).disabled = false);
     fitWidth();
     if (state){
       restore(state);
@@ -858,7 +876,9 @@ function setMode(m){
   $('bStamp').classList.toggle('on', m==='stamp');
   $('bStamp2').classList.toggle('on', m==='stamp');
   $('bStamp2').textContent = m==='stamp' ? '押印中 … クリックで終了(Esc)' : '印鑑を押す(クリックで連続して押せます)';
-  pages.forEach(pg => { pg.layer.classList.toggle('create', m==='create'); pg.layer.classList.toggle('stamp', m==='stamp' || m==='clone' || m==='shape'); });
+  $('bMark').classList.toggle('on', m==='mark'); $('bMark2').classList.toggle('on', m==='mark');
+  $('bMark2').textContent = m==='mark' ? '色付け中 … ドラッグで範囲を決める(Escで終了)' : '範囲を色付け(ドラッグで範囲を決める)';
+  pages.forEach(pg => { pg.layer.classList.toggle('create', m==='create' || m==='mark'); pg.layer.classList.toggle('stamp', m==='stamp' || m==='clone' || m==='shape'); });
   $('bShape').classList.toggle('on', m==='shape');
   $('bShape').textContent = m==='shape' ? '図形を置いています … クリックで終了(Esc)' : '図形を置く(クリックで連続して置けます)';
   $('bClone').classList.toggle('on', m==='clone');
@@ -943,6 +963,7 @@ function layoutText(ctx, text, maxW, ls){
 
 /* ctx は pt 単位で描けるよう scale 済みで渡す */
 function drawBoxContent(ctx, b, withText=true, img=null){
+  if (isShape(b) && b.shape === 'mark'){ ctx.save(); ctx.globalAlpha = b.op ?? 0.4; ctx.fillStyle = b.color; ctx.fillRect(0, 0, b.w, b.h); ctx.restore(); return; }
   if (isShape(b)){ drawShape(ctx, b.shape, b.w, b.h, b.color, b.lw); return; }
   if (isStamp(b)){
     if (img){ ctx.save(); ctx.globalAlpha = b.opacity ?? 1; ctx.drawImage(img, 0, 0, b.w, b.h); ctx.restore(); }
@@ -1085,10 +1106,12 @@ function onLayerDown(e, pg){
   if (e.target !== pg.layer) return;
   if (editId) endEdit();
   if (isPlaceMode()){ e.preventDefault(); placeTemplate(e, pg); return; }
-  if (mode !== 'create'){ select(null); return; }
+  if (mode !== 'create' && mode !== 'mark'){ select(null); return; }
   e.preventDefault();
+  const isMark = mode === 'mark';
   const p0 = layerPoint(e, pg);
   const draft = document.createElement('div'); draft.className = 'draft'; pg.layer.append(draft);
+  if (mode === 'mark'){ draft.style.background = markColor; draft.style.opacity = Math.max(0.25, markOp); draft.style.borderColor = markColor; }
   let p1 = p0;
   const upd = () => {
     const x = Math.min(p0.x,p1.x), y = Math.min(p0.y,p1.y);
@@ -1099,6 +1122,13 @@ function onLayerDown(e, pg){
     window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up);
     draft.remove();
     let x = Math.min(p0.x,p1.x), y = Math.min(p0.y,p1.y), w = Math.abs(p1.x-p0.x), h = Math.abs(p1.y-p0.y);
+    if (isMark){                         // 色付け:ドラッグした範囲に色を付ける(続けて何回でも)
+      if (w*zoom < 8 && h*zoom < 8){ w = 40*MM; h = 6*MM; x = p0.x - w/2; y = p0.y - h/2; }
+      w = Math.max(w, 2); h = Math.max(h, 2);
+      const mb = addBox(pg.idx, x, y, w, h, {kind:'shape', shape:'mark', color:markColor, lw:0, op:markOp});
+      dirty = true; pushHistory(); select(null);   // 色は次の色付けに使う。大きさを変えるときは、その色付けをクリック
+      return;
+    }
     if (w*zoom < 8 && h*zoom < 8){      // クリックだけ → 標準サイズの枠
       w = Math.max(120, defStyle.size*10); h = defStyle.size*defStyle.lineHeight + defStyle.padding*2 + 2;
       x = p0.x; y = p0.y - h/2;
@@ -1177,6 +1207,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'v' || e.key === 'V'){ setMode('select'); return; }
   if (e.key === 'h' || e.key === 'H'){ setMode('stamp'); return; }
   if (e.key === 'g' || e.key === 'G'){ setMode('shape'); return; }
+  if (e.key === 'm' || e.key === 'M'){ setMode('mark'); return; }
   if ((e.key === 'r' || e.key === 'R') && selId){ startClone(getBox(selId)); return; }
   if (e.key === 'Escape'){ select(null); setMode('select'); return; }
   if (!b) return;
@@ -1188,8 +1219,8 @@ document.addEventListener('keydown', e => {
 });
 
 let clip = null;
-function snapshotBox(b){ const o = {page:b.page, x:b.x, y:b.y, w:b.w, h:b.h, text:b.text, style:{...b.style}}; if (isStamp(b)){ o.kind = 'stamp'; o.stampKey = b.stampKey; o.opacity = b.opacity; } if (isShape(b)){ o.kind = 'shape'; o.shape = b.shape; o.color = b.color; o.lw = b.lw; } return o; }
-function extraOf(o){ const e = {text:o.text, style:{...o.style}}; if (o.kind === 'stamp'){ e.kind = 'stamp'; e.stampKey = o.stampKey; e.opacity = o.opacity; } if (o.kind === 'shape'){ e.kind = 'shape'; e.shape = o.shape; e.color = o.color; e.lw = o.lw; } return e; }
+function snapshotBox(b){ const o = {page:b.page, x:b.x, y:b.y, w:b.w, h:b.h, text:b.text, style:{...b.style}}; if (isStamp(b)){ o.kind = 'stamp'; o.stampKey = b.stampKey; o.opacity = b.opacity; } if (isShape(b)){ o.kind = 'shape'; o.shape = b.shape; o.color = b.color; o.lw = b.lw; if (b.op != null) o.op = b.op; } return o; }
+function extraOf(o){ const e = {text:o.text, style:{...o.style}}; if (o.kind === 'stamp'){ e.kind = 'stamp'; e.stampKey = o.stampKey; e.opacity = o.opacity; } if (o.kind === 'shape'){ e.kind = 'shape'; e.shape = o.shape; e.color = o.color; e.lw = o.lw; if (o.op != null) e.op = o.op; } return e; }
 function duplicate(b){
   // 印鑑は右どなりに並べて複製(続けて押すと横に並ぶ)、文字枠は少しずらして複製
   const dx = isObj(b) ? b.w + 2*MM : 12, dy = isObj(b) ? 0 : 12;
@@ -1364,6 +1395,27 @@ if (document.fonts && document.fonts.load){
   }).catch(() => {});
 }
 
+/* ---- 範囲を色付け(蛍光ペン) ---- */
+let markColor = '#ffe600', markOp = 0.4;
+try { const o = JSON.parse(localStorage.getItem('pdfTegakiMarkPrefs') || '{}'); if (o.c) markColor = o.c; if (o.op) markOp = o.op; } catch(e){}
+function setMarkProp(patch){
+  if (patch.color) markColor = patch.color;
+  if (patch.op) markOp = patch.op;
+  try { localStorage.setItem('pdfTegakiMarkPrefs', JSON.stringify({c: markColor, op: markOp})); } catch(e){}
+  const b = selId && getBox(selId);
+  if (isShape(b) && b.shape === 'mark'){ Object.assign(b, patch); renderBox(b); dirty = true; pushHistoryDebounced(); }
+  updatePanel();
+}
+[['#ffe600','黄色'],['#ff8fc8','ピンク'],['#6fd3ff','水色'],['#7ee07e','緑'],['#ffae42','オレンジ'],['#ff4d4d','赤'],['#9aa3b2','灰色']].forEach(([cl, nm]) => {
+  const sw = document.createElement('button'); sw.className = 'swc'; sw.style.background = cl; sw.dataset.c = cl; sw.title = nm;
+  sw.onclick = () => setMarkProp({color: cl});
+  $('mColorSw').append(sw);
+});
+$('mColor').oninput = e => setMarkProp({color: e.target.value});
+$('mOp').oninput = e => setMarkProp({op: +e.target.value});
+const toggleMark = () => { if (!pdfDoc){ toast('先にPDFを開いてください'); return; } if (editId) endEdit(); setMode(mode === 'mark' ? 'select' : 'mark'); if (mode === 'mark') toast('色を付けたい範囲をドラッグしてください(続けて何回でも。Escで終了)', 3500); };
+$('bMark').onclick = toggleMark; $('bMark2').onclick = toggleMark;
+
 /* ---- 図形パネル ---- */
 function renderShapeLib(){
   const wrap = $('shapes'); wrap.innerHTML = '';
@@ -1501,16 +1553,19 @@ function setStyle(patch, opt={}){
 function updatePanel(){
   const b = selId && getBox(selId), st = curStyle();
   $('panel').classList.toggle('nosel', !b && mode !== 'clone');
-  const stp = isStamp(b), shp = isShape(b), obj = stp || shp;
+  const mk = isShape(b) && b.shape === 'mark';
+  const stp = isStamp(b), shp = isShape(b) && !mk, obj = stp || isShape(b);
   $('textProps').classList.toggle('hidden', obj);
-  $('stampLib').classList.toggle('hidden', shp);
+  $('stampLib').classList.toggle('hidden', shp || mk);
+  $('markLib').classList.toggle('hidden', stp || shp);
+  { const mc = mk ? b.color : markColor, mo = mk ? (b.op ?? 0.4) : markOp; $('mColor').value = mc; $('mOp').value = mo; $('mOpV').textContent = Math.round(mo*100) + '%'; document.querySelectorAll('#mColorSw .swc').forEach(x => x.classList.toggle('on', x.dataset.c.toLowerCase() === mc.toLowerCase())); }
   if (typeof updateDateRow === 'function') updateDateRow();
-  $('shapeLib').classList.toggle('hidden', stp);
+  $('shapeLib').classList.toggle('hidden', stp || mk);
   $('bEdit').classList.toggle('hidden', obj);
   $('bClone').classList.toggle('hidden', obj);
   $('bApplyAll').classList.toggle('hidden', obj);
   $('bDup').textContent = obj ? '⧉ 右に並べて複製' : '⧉ 複製';
-  $('pTitle').textContent = stp ? '選んだ印鑑' : shp ? '選んだ図形' : b ? '選んだ枠の書式' : '文字の書式(次に作る枠)';
+  $('pTitle').textContent = stp ? '選んだ印鑑' : mk ? '選んだ色付け' : shp ? '選んだ図形' : b ? '選んだ枠の書式' : '文字の書式(次に作る枠)';
   $('pNote').textContent = stp ? '大きさ・濃さを変えられます。Ctrl+D を押すたびに右どなりへ複製されます。' : shp ? '色・線の太さ・大きさを変えられます。四隅の■で縦横の大きさも自由に変えられます。Ctrl+D で右どなりへ複製。' : b ? '変更はすぐに枠へ反映されます。' : '枠を選ぶとその枠の書式を変えられます。何も選んでいないときは、次に作る枠の書式になります。';
   const ssz = stp ? Math.round(b.w / MM * 10) / 10 : stampSizeMm;
   if (document.activeElement !== $('sSize')) $('sSize').value = ssz;
@@ -1851,5 +1906,5 @@ updatePanel();
 window.__app = { get boxes(){ return boxes; }, get pages(){ return pages; }, get zoom(){ return zoom; } };
 })();
 </script>
-<div id="cosmicVer" title="作成時間はチャットのやりとり回数からの目安です(受注出荷アプリの実際の記録をもとに、1往復 約6分で計算)" style="position:fixed;left:8px;bottom:6px;z-index:2147483000;font:11px/1.5 'Noto Sans JP','Meiryo',sans-serif;color:#334155;background:rgba(255,255,255,.92);border:1px solid #d5dbe2;border-radius:999px;padding:1px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);user-select:none">Ver.1.20 ・ 作成時間 約2時間30分(2026/12/04時点)</div><style>@media print{#cosmicVer{display:none!important}}</style></body>
+<div id="cosmicVer" title="作成時間はチャットのやりとり回数からの目安です(受注出荷アプリの実際の記録をもとに、1往復 約6分で計算)" style="position:fixed;left:8px;bottom:6px;z-index:2147483000;font:11px/1.5 'Noto Sans JP','Meiryo',sans-serif;color:#334155;background:rgba(255,255,255,.92);border:1px solid #d5dbe2;border-radius:999px;padding:1px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);user-select:none">Ver.1.21 ・ 作成時間 約2時間45分(2026/12/10時点)</div><style>@media print{#cosmicVer{display:none!important}}</style></body>
 </html>
