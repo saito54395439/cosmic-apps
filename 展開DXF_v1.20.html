@@ -91,6 +91,11 @@ tr.pick td{background:var(--pril)!important}
 label.f.req b.r{color:var(--err);margin-left:6px;font-size:11.5px}
 .empty{color:var(--sub);text-align:center;padding:30px}
 .big{font-size:17px;padding:12px 22px}
+.pdrop{border:3px dashed #9fb3d6;border-radius:14px;background:#fafcff;padding:22px;text-align:center;cursor:pointer;margin-bottom:12px;transition:background .15s}
+.pdrop b{display:block;font-size:20px;color:#35507f}.pdrop small{color:var(--sub)}
+.pdrop.over{background:var(--pril);border-color:var(--main)}
+.st.wait{background:#eef2ff;color:var(--main2)}
+.pdfv{width:100%;height:560px;border:1px solid var(--line);border-radius:10px;background:#59647a}
 </style>
 </head>
 <body>
@@ -119,7 +124,12 @@ label.f.req b.r{color:var(--err);margin-left:6px;font-size:11.5px}
 <main>
 <section class="view on" id="v-inbox">
   <div class="panel">
-    <div class="ptitle">Claudeが展開したデータ <span class="hint">Claudeに図面PDFを添付して「展開して」と頼むと、ここに届きます</span></div>
+    <div class="ptitle"><span class="step">1</span>図面PDFを貼る <span class="hint">ここに貼った図面を、Claudeが SolidCraft で展開して下の一覧に届けます</span></div>
+    <div class="pdrop" id="pdrop"><b>📄 図面PDFをここにドラッグ、または貼り付け(Ctrl+V)</b><small>押してファイルを選ぶこともできます。何枚でもOK</small></div>
+    <input type="file" id="pdfIn" accept=".pdf,application/pdf" multiple hidden>
+    <table class="t" id="reqT" style="margin-bottom:6px"><thead><tr><th>貼った日時</th><th>図面</th><th>状態</th></tr></thead><tbody></tbody></table>
+    <div class="note" style="margin-bottom:14px">Claudeは平日の8時〜18時に1時間ごとに見に来ます。すぐに展開してほしいときは、Claudeに「依頼の図面を展開して」と言ってください。(パソコンとClaudeのアプリ、SolidCraftを開いておいてください)</div>
+    <div class="ptitle"><span class="step">2</span>Claudeが展開したデータ <span class="hint">「確認する」を押して、展開図を確かめます</span></div>
     <div class="bar"><span class="lab">受け渡しフォルダー</span><span class="val" id="inDirName">-</span><button class="btn sm" id="pickIn">フォルダーを選ぶ</button><button class="btn sm" id="reloadIn">一覧を更新</button></div>
     <div class="bar"><span class="lab">DXFの保存先</span><span class="val" id="outDirName">-</span><button class="btn sm" id="pickOut">フォルダーを選ぶ</button></div>
     <table class="t" id="inT"><thead><tr><th>届いた日時</th><th>図番</th><th>品名</th><th>材質・板厚</th><th>展開の大きさ</th><th>状態</th><th></th></tr></thead><tbody></tbody></table>
@@ -130,7 +140,7 @@ label.f.req b.r{color:var(--err);margin-left:6px;font-size:11.5px}
    <div class="cols">
     <div>
      <div class="panel">
-      <div class="ptitle"><span class="step">1</span>展開図を確認 <span class="hint" id="dSrc"></span></div>
+      <div class="ptitle"><span class="step">3</span>展開図を確認 <span class="hint" id="dSrc"></span></div>
       <div class="res">
         <div class="kpi"><span>展開の大きさ</span><b id="dSize">-</b></div>
         <div class="kpi"><span>曲げの数</span><b id="dBends">-</b></div>
@@ -138,6 +148,10 @@ label.f.req b.r{color:var(--err);margin-left:6px;font-size:11.5px}
       </div>
       <div class="canvas" id="dFlat"></div>
       <div class="legend"><span><i style="border-color:#e8edf5"></i>外形</span><span><i style="border-color:#4dd6e8"></i>穴</span><span><i style="border-color:#ff5a5a;border-top-style:dashed"></i>曲げ線(上)</span><span><i style="border-color:#6a8cff;border-top-style:dashed"></i>曲げ線(下)</span></div>
+     </div>
+     <div class="panel" id="dPdfP">
+      <div class="ptitle">元の図面 <span class="hint">展開図と見比べてください</span></div>
+      <iframe class="pdfv" id="dPdf" title="元の図面"></iframe>
      </div>
      <div class="panel" id="dModelP">
       <div class="ptitle">SolidCraftの3Dモデル</div>
@@ -152,7 +166,7 @@ label.f.req b.r{color:var(--err);margin-left:6px;font-size:11.5px}
     </div>
     <div>
      <div class="panel" style="position:sticky;top:110px">
-      <div class="ptitle"><span class="step">2</span>基礎情報を入れて保存</div>
+      <div class="ptitle"><span class="step">4</span>基礎情報を入れて保存</div>
       <div class="grid2">
         <label class="f">図番<input class="in" id="fZuban"></label>
         <label class="f">品名<input class="in" id="fHinmei"></label>
@@ -257,7 +271,7 @@ label.f.req b.r{color:var(--err);margin-left:6px;font-size:11.5px}
 <div class="toast" id="toast"></div>
 
 <script>
-const APP={name:'展開DXF',ver:'1.10',time:'3時間30分',wip:true};
+const APP={name:'展開DXF',ver:'1.20',time:'4時間15分',wip:true};
 const LOGO_SVG=`<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0E1A3A"/><g transform="translate(9.6,9.6) scale(.7)"><circle cx="11" cy="11" r="3.6" fill="#FFFFFF"/><circle cx="32" cy="11" r="4.6" fill="#FFFFFF"/><circle cx="53" cy="11" r="5.6" fill="#FFFFFF"/><circle cx="53" cy="32" r="6.6" fill="#8FB0FF"/><circle cx="53" cy="53" r="7.6" fill="#8FB0FF"/><circle cx="32" cy="53" r="8.4" fill="#8FB0FF"/><circle cx="11" cy="53" r="3.0" fill="#FFFFFF"/><circle cx="11" cy="32" r="3.3" fill="#FFFFFF"/><circle cx="32" cy="32" r="8.4" fill="#FF8A3D"/></g></svg>`;
 const $=id=>document.getElementById(id);
 const KEY='cosmic_tenkai_dxf_v1';
@@ -632,8 +646,9 @@ async function refreshInbox(ask){
       try{const f=await h.getFile();const j=JSON.parse(await f.text());if(validIncoming(j))list.push({name,handle:h,data:j,mtime:f.lastModified})}catch(e){}
     }}catch(e){toast('受け渡しフォルダーを読めませんでした',true)}
     INBOX=list.sort((a,b)=>(b.data.created||'').localeCompare(a.data.created||'')||b.mtime-a.mtime);
+    await listReqs();
   }
-  renderInbox();
+  renderInbox(); renderReqs();
 }
 function dt(iso){if(!iso)return '-';const d=new Date(iso);if(isNaN(d))return iso;return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}
 function renderInbox(){
@@ -646,6 +661,41 @@ function renderInbox(){
 $('inT').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(!b)return;const it=INBOX[+b.dataset.open];openDetail(it.data,it.name,it.handle)});
 $('openInFile').onclick=()=>$('fileIn1').click();
 $('fileIn1').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(!validIncoming(j))throw 0;openDetail(j,f.name,null)}catch(err){toast('Claudeが作った展開データではありません',true)}};
+
+/* ===== 図面PDFを貼る(依頼) ===== */
+let REQS=[];
+async function reqDir(ask){if(!DIRS.inbox||!await canUse(DIRS.inbox,ask))return null;try{return await DIRS.inbox.getDirectoryHandle('依頼',{create:true})}catch(e){return null}}
+async function addPdfs(files){
+  files=[...files].filter(f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name));
+  if(!files.length){toast('PDFの図面を入れてください',true);return}
+  if(!DIRS.inbox||!await canUse(DIRS.inbox,true)){toast('先に「受け渡しフォルダー」を選んでください',true);await pickDir('inbox');if(!DIRS.inbox)return}
+  const rd=await reqDir(true); if(!rd){toast('受け渡しフォルダーに書き込めませんでした',true);return}
+  let n=0;
+  for(const f of files){
+    const name=safe(f.name.replace(/\.pdf$/i,''))+'.pdf';
+    if(await exists(rd,name)&&!confirm(`「${name}」はもう依頼しています。置きかえますか?`))continue;
+    try{await writeFile(rd,name,f);n++}catch(e){toast(name+' を置けませんでした',true)}
+  }
+  if(n){toast(`${n} 枚の図面を依頼しました。Claudeの展開を待ってください`);refreshInbox()}
+}
+async function listReqs(){
+  REQS=[]; const rd=await reqDir(false); if(!rd) return;
+  const doneNames=new Set(INBOX.map(it=>(it.data.source&&it.data.source.pdf)||'').filter(Boolean));
+  try{for await (const [name,h] of rd.entries()){if(h.kind!=='file'||!/\.pdf$/i.test(name))continue;
+    const f=await h.getFile(); REQS.push({name,mtime:f.lastModified,done:doneNames.has(name)})}}catch(e){}
+  REQS.sort((a,b)=>b.mtime-a.mtime);
+}
+function renderReqs(){const tb=$('reqT').querySelector('tbody');
+  const pend=REQS.filter(r=>!r.done).concat(REQS.filter(r=>r.done).slice(0,5));
+  tb.innerHTML=pend.length?pend.map(r=>`<tr><td>${dt(new Date(r.mtime).toISOString())}</td><td>${esc(r.name)}</td><td>${r.done?'<span class="st done">展開ずみ(下の一覧に届いています)</span>':'<span class="st wait">Claudeの展開待ち</span>'}</td></tr>`).join('')
+    :'<tr><td colspan="3" class="empty">まだ図面を貼っていません</td></tr>';}
+const pdrop=$('pdrop');
+pdrop.onclick=()=>$('pdfIn').click();
+$('pdfIn').onchange=e=>{const fs=[...e.target.files];e.target.value='';addPdfs(fs)};
+pdrop.addEventListener('dragover',e=>{e.preventDefault();pdrop.classList.add('over')});
+pdrop.addEventListener('dragleave',()=>pdrop.classList.remove('over'));
+pdrop.addEventListener('drop',e=>{e.preventDefault();pdrop.classList.remove('over');addPdfs(e.dataTransfer.files)});
+document.addEventListener('paste',e=>{if(!$('v-inbox').classList.contains('on'))return;const fs=[...(e.clipboardData&&e.clipboardData.files||[])];if(fs.length){e.preventDefault();addPdfs(fs)}});
 
 /* ===== 確認画面 ===== */
 function geoOf(d){return {L:+d.flat.size[0],W:+d.flat.size[1],outline:d.flat.outline,cuts:d.flat.cuts||[],bends:d.flat.bends||[]}}
@@ -662,6 +712,10 @@ function openDetail(d,fileName,handle){
   const nC=G.cuts.filter(e=>e.t==='C').length; $('dCuts').textContent=`丸穴 ${nC}`;
   $('dFlat').innerHTML=flatSvg(G);
   if(d.image){$('dModel').src=d.image;$('dModelP').style.display=''}else $('dModelP').style.display='none';
+  if(window.__pdfUrl){URL.revokeObjectURL(window.__pdfUrl);window.__pdfUrl=null}
+  if(d.pdf&&d.pdf.b64){try{const bin=atob(d.pdf.b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    window.__pdfUrl=URL.createObjectURL(new Blob([u],{type:'application/pdf'}));$('dPdf').src=window.__pdfUrl;$('dPdfP').style.display=''}catch(e){$('dPdfP').style.display='none'}}
+  else $('dPdfP').style.display='none';
   $('dChk').querySelector('tbody').innerHTML=(d.checks||[]).map(c=>`<tr><td>${esc(c.label)}</td><td>${esc(c.drawing??'')}</td><td>${esc(c.model??'')}</td><td class="${c.ok?'ok':'ng'}">${c.ok?'✓ 合っています':'⚠ ちがいます'}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">チェックの記録がありません</td></tr>';
   $('dNotes').innerHTML=(d.notes||[]).map(n=>`<li>${esc(n)}</li>`).join('')||'<li>ありません</li>';
   const sv=d.saved||{};
@@ -739,7 +793,8 @@ $('btnEstMan').onclick=()=>{const R=render();if(!(R.G.L>0&&R.G.W>0)){toast('長�
 $('logoSlot').innerHTML=LOGO_SVG; $('verNo').textContent=APP.ver; $('verTime').textContent=APP.time; $('wip').style.display=APP.wip?'':'none';
 renderInputs();
 (async()=>{DIRS.inbox=await IDB.get('inbox')||null;DIRS.out=await IDB.get('out')||null;showTab('inbox');})();
-window.__tenkai={S,buildAll,dxf,dxfGeneric,compute,openDetail,flatSvg,saveIncoming,DIRS,formInfo};
+window.__tenkai={S,buildAll,dxf,dxfGeneric,compute,openDetail,flatSvg,saveIncoming,DIRS,formInfo,addPdfs,refreshInbox};
+setInterval(()=>{if($('v-inbox').classList.contains('on')&&DIRS.inbox)refreshInbox(false)},60000);
 </script>
 </body>
 </html>
