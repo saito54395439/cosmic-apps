@@ -199,7 +199,7 @@ table th{color:#4a5470}
 <div class="app">
   <div class="top">
     <div class="brand"><div class="mark">文</div>PDF手書きアプリ</div>
-    <button class="tb" id="bOpen" title="PDF・作業データを開く"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>PDFを開く</button>
+    <button class="tb" id="bOpen" title="PDF・TIF・作業データを開く"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>PDFを開く</button>
     <div class="sep"></div>
     <button class="tb" id="bCreate" disabled title="ドラッグで文字枠を作る (T)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="1" stroke-dasharray="3 2"/><path d="M8 9h8M12 9v7"/></svg>文字枠を作る <kbd>T</kbd></button>
     <button class="tb on" id="bSelect" disabled title="選択・移動 (V)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l14 8-6 2-2 6z"/></svg>選択 <kbd>V</kbd></button>
@@ -230,9 +230,9 @@ table th{color:#4a5470}
     <div class="viewer" id="viewer">
       <div class="drop" id="drop">
         <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#2747d6" stroke-width="1.6"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>
-        <h2>PDF・作業データをここにドロップ</h2>
-        <p>または下のボタンからファイルを選んでください<br>(作業データ=「作業データ保存」で残したファイル。続きから直せます)</p>
-        <button class="big" id="bOpen2">PDF・作業データを開く</button>
+        <h2>PDF・TIF・作業データをここにドロップ</h2>
+        <p>または下のボタンからファイルを選んでください<br>(TIFは自動でPDFに変換して開きます)<br>(作業データ=「作業データ保存」で残したファイル。続きから直せます)</p>
+        <button class="big" id="bOpen2">PDF・TIF・作業データを開く</button>
         <div id="resumeBox" style="display:none;margin-top:14px">
           <button class="big" id="bResume" style="background:#0f8a5f;margin-top:0">前回の続きを開く</button>
           <p id="resumeInfo" style="margin-top:6px;font-size:12px"></p>
@@ -397,6 +397,7 @@ table th{color:#4a5470}
         ・Esc で入力終了<br>
         ・<b>作業データ保存</b>(Ctrl+S)→ 書き込みを残したまま保存。あとで「PDFを開く」から開くと続きから直せます<br>
         ・<b>FAX送信</b>→ 送り先を選ぶと番号をコピーして印刷画面が開きます。FAXのプリンターを選んで印刷し、宛先に貼り付けて送信<br>
+        ・<b>TIFをドロップ</b>→ 自動でPDFに変換して開きます(書き込まずに「PDFを保存」でPDFだけ保存もできます)<br>
         ・<b>左回転・右回転</b>→ 表示しているページを90°回転(「全ページ」にチェックで全部まとめて)。保存したPDFも回転します<br>
         ・<b>画像で保存(隠す)</b>→ ページを画像にして保存。塗りつぶした所の下の文字は完全に消えます(文字の検索・コピーはできなくなります)<br>
         ・保存するときは保存先フォルダーとファイル名を選べます(直前に保存したフォルダーが最初に開きます)
@@ -405,7 +406,7 @@ table th{color:#4a5470}
   </div>
 </div>
 
-<input type="file" id="file" accept="application/pdf,.pdf,.json,application/json" hidden>
+<input type="file" id="file" accept="application/pdf,.pdf,.json,application/json,.tif,.tiff,image/tiff" hidden>
 <div class="toast" id="toast"></div>
 <div class="modal faxm" id="faxModal"><div class="mbox">
   <div class="fh"><span>FAX送信</span><button type="button" id="fxClose" title="閉じる">✕</button></div>
@@ -632,8 +633,8 @@ viewer.addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); 
 viewer.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth-1); if (!dragDepth) setDragUI(false); });
 viewer.addEventListener('drop', e => {
   e.preventDefault(); dragDepth = 0; setDragUI(false);
-  const f = [...(e.dataTransfer.files||[])].find(f => /pdf$/i.test(f.type) || /\.(pdf|json)$/i.test(f.name));
-  if (f) openFile(f); else toast('PDFか作業データのファイルをドロップしてください');
+  const f = [...(e.dataTransfer.files||[])].find(f => /pdf$/i.test(f.type) || /tiff$/i.test(f.type) || /\.(pdf|json|tiff?)$/i.test(f.name));
+  if (f) openFile(f); else toast('PDF・TIF・作業データのファイルをドロップしてください');
 });
 function hasFiles(e){ return e.dataTransfer && [...e.dataTransfer.types].includes('Files'); }
 function setDragUI(on){ if (pdfDoc) viewer.classList.toggle('dragover', on); else $('drop').classList.toggle('over', on); }
@@ -646,7 +647,64 @@ async function openFile(file){
   }
   if (/\.json$/i.test(file.name) || /json/.test(file.type)){ await openProjectFile(file); return; }
   const buf = new Uint8Array(await file.arrayBuffer());
+  // TIFかどうかは中身(先頭の4バイト)で見分ける。名前が .pdf でもTIFならTIFとして扱う
+  const isTif = (buf[0] === 0x49 && buf[1] === 0x49 && buf[2] === 0x2A && buf[3] === 0) || (buf[0] === 0x4D && buf[1] === 0x4D && buf[2] === 0 && buf[3] === 0x2A);
+  if (isTif){
+    const pdfName = (file.name || 'document.tif').replace(/\.tiff?$/i, '') + '.pdf';
+    let pdf;
+    try { busy(true, 'TIFをPDFに変換中…'); pdf = await tifToPdf(buf); }
+    catch(err){ console.error(err); busy(false); toast('TIFをPDFに変換できませんでした:' + (err && err.message || err), 5000); return; }
+    busy(false);
+    if (await loadPdf(pdf, pdfName)){ srcWasTif = true; toast(`TIFをPDFに変換して開きました(${pages.length}ページ)`, 3500); }
+    return;
+  }
+  srcWasTif = false;
   await loadPdf(buf, file.name || 'document.pdf');
+}
+
+/* ---- TIF → PDF 自動変換(TIF→PDF変換アプリと同じ読み方) ---- */
+let srcWasTif = false;
+function loadScript(src){
+  return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = () => rej(new Error('部品を読み込めませんでした。ネット接続を確認してください')); document.head.append(sc); });
+}
+async function ensureUTIF(){
+  if (window.UTIF) return;
+  if (!window.pako) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js');
+  await loadScript('https://cdn.jsdelivr.net/npm/utif@3.1.0/UTIF.js');
+}
+async function tifToPdf(buf){
+  await ensureUTIF();
+  const ab = buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+  let ifds = UTIF.decode(ab);
+  const pagesIfd = ifds.filter(ifd => !(ifd.t254 && (ifd.t254[0] & 1)));
+  const list = pagesIfd.length ? pagesIfd : ifds;
+  if (!list.length) throw new Error('ページが見つかりません');
+  const out = await PDFLib.PDFDocument.create();
+  for (let n = 0; n < list.length; n++){
+    busy(true, `TIFをPDFに変換中… ${n+1} / ${list.length} ページ`);
+    const ifd = list[n];
+    UTIF.decodeImage(ab, ifd, ifds);
+    const w = ifd.width, h = ifd.height;
+    const rgba = UTIF.toRGBA8(ifd);
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d');
+    const id = ctx.createImageData(w, h); id.data.set(rgba); ctx.putImageData(id, 0, 0);
+    let dx = ifd.t282 ? ifd.t282[0] : 0, dy = ifd.t283 ? ifd.t283[0] : 0;
+    if ((ifd.t296 ? ifd.t296[0] : 2) === 3){ dx *= 2.54; dy *= 2.54; }
+    if (!dx || dx < 20) dx = 200;
+    if (!dy || dy < 20) dy = dx;
+    const photo = ifd.t262 ? ifd.t262[0] : 0, gray = (photo === 0 || photo === 1);
+    // 白黒・グレーの図面はくっきり(PNG)、カラーは軽く(JPEG)
+    const blob = await new Promise(r => cv.toBlob(r, gray ? 'image/png' : 'image/jpeg', 0.92));
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const img = gray ? await out.embedPng(bytes) : await out.embedJpg(bytes);
+    const pw = w / dx * 72, ph = h / dy * 72;
+    const page = out.addPage([pw, ph]);
+    page.drawImage(img, {x: 0, y: 0, width: pw, height: ph});
+    cv.width = cv.height = 1;
+  }
+  out.setProducer('PDF手書きアプリ(TIFから変換)');
+  return await out.save();
 }
 async function loadPdf(buf, name, state){
   busy(true, 'PDFを読み込み中…');
@@ -1676,8 +1734,9 @@ async function buildPdf(){
 async function savePdf(){
   if (!pdfDoc) return;
   if (editId) endEdit();
-  if (!pages.some(p => p.extraRot) && !boxes.some(b => isObj(b) || b.text || b.style.bg || b.style.border)){ toast('書き込みがありません。「文字枠を作る」で文字を入れてください', 3500); return; }
-  const name = fileName.replace(/\.pdf$/i, '') + '_書込み.PDF';
+  if (!srcWasTif && !pages.some(p => p.extraRot) && !boxes.some(b => isObj(b) || b.text || b.style.bg || b.style.border)){ toast('書き込みがありません。「文字枠を作る」で文字を入れてください', 3500); return; }
+  const noMarks = !pages.some(p => p.extraRot) && !boxes.some(b => isObj(b) || b.text || b.style.bg || b.style.border);
+  const name = fileName.replace(/\.pdf$/i, '') + (srcWasTif && noMarks ? '.PDF' : '_書込み.PDF');
   const pick = await pickSaveFile(name, 'pdf');
   if (pick.r === 'cancel'){ toast('保存をキャンセルしました'); return; }
   busy(true, 'PDFを作成中…');
@@ -1907,5 +1966,5 @@ updatePanel();
 window.__app = { get boxes(){ return boxes; }, get pages(){ return pages; }, get zoom(){ return zoom; } };
 })();
 </script>
-<div id="cosmicVer" title="作成時間はチャットのやりとり回数からの目安です(受注出荷アプリの実際の記録をもとに、1往復 約6分で計算)" style="position:fixed;left:8px;bottom:6px;z-index:2147483000;font:11px/1.5 'Noto Sans JP','Meiryo',sans-serif;color:#334155;background:rgba(255,255,255,.92);border:1px solid #d5dbe2;border-radius:999px;padding:1px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);user-select:none">Ver.1.22 ・ 作成時間 約2時間50分(2026/12/10時点)</div><style>@media print{#cosmicVer{display:none!important}}</style></body>
+<div id="cosmicVer" title="作成時間はチャットのやりとり回数からの目安です(受注出荷アプリの実際の記録をもとに、1往復 約6分で計算)" style="position:fixed;left:8px;bottom:6px;z-index:2147483000;font:11px/1.5 'Noto Sans JP','Meiryo',sans-serif;color:#334155;background:rgba(255,255,255,.92);border:1px solid #d5dbe2;border-radius:999px;padding:1px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);user-select:none">Ver.1.23 ・ 作成時間 約3時間05分(2026/12/10時点)</div><style>@media print{#cosmicVer{display:none!important}}</style></body>
 </html>
