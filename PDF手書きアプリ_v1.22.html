@@ -963,7 +963,7 @@ function layoutText(ctx, text, maxW, ls){
 
 /* ctx は pt 単位で描けるよう scale 済みで渡す */
 function drawBoxContent(ctx, b, withText=true, img=null){
-  if (isShape(b) && b.shape === 'mark'){ ctx.save(); ctx.globalAlpha = b.op ?? 0.4; ctx.fillStyle = b.color; ctx.fillRect(0, 0, b.w, b.h); ctx.restore(); return; }
+  if (isShape(b) && b.shape === 'mark'){ ctx.save(); ctx.globalAlpha = b.op ?? 0.4; ctx.fillStyle = b.color; ctx.fillRect(-1, -1, b.w + 2, b.h + 2); ctx.restore(); return; }   // 端まですき間なく塗る
   if (isShape(b)){ drawShape(ctx, b.shape, b.w, b.h, b.color, b.lw); return; }
   if (isStamp(b)){
     if (img){ ctx.save(); ctx.globalAlpha = b.opacity ?? 1; ctx.drawImage(img, 0, 0, b.w, b.h); ctx.restore(); }
@@ -1406,9 +1406,10 @@ function setMarkProp(patch){
   if (isShape(b) && b.shape === 'mark'){ Object.assign(b, patch); renderBox(b); dirty = true; pushHistoryDebounced(); }
   updatePanel();
 }
-[['#ffe600','黄色'],['#ff8fc8','ピンク'],['#6fd3ff','水色'],['#7ee07e','緑'],['#ffae42','オレンジ'],['#ff4d4d','赤'],['#9aa3b2','灰色']].forEach(([cl, nm]) => {
+[['#ffe600','黄色'],['#ff8fc8','ピンク'],['#6fd3ff','水色'],['#7ee07e','緑'],['#ffae42','オレンジ'],['#ff4d4d','赤'],['#9aa3b2','灰色'],['#ffffff','白(下を隠す)']].forEach(([cl, nm]) => {
   const sw = document.createElement('button'); sw.className = 'swc'; sw.style.background = cl; sw.dataset.c = cl; sw.title = nm;
-  sw.onclick = () => setMarkProp({color: cl});
+  // 白は下の文字を隠す用なので、濃さ100%にする
+  sw.onclick = () => setMarkProp(cl === '#ffffff' ? {color: cl, op: 1} : {color: cl});
   $('mColorSw').append(sw);
 });
 $('mColor').oninput = e => setMarkProp({color: e.target.value});
@@ -1906,5 +1907,5 @@ updatePanel();
 window.__app = { get boxes(){ return boxes; }, get pages(){ return pages; }, get zoom(){ return zoom; } };
 })();
 </script>
-<div id="cosmicVer" title="作成時間はチャットのやりとり回数からの目安です(受注出荷アプリの実際の記録をもとに、1往復 約6分で計算)" style="position:fixed;left:8px;bottom:6px;z-index:2147483000;font:11px/1.5 'Noto Sans JP','Meiryo',sans-serif;color:#334155;background:rgba(255,255,255,.92);border:1px solid #d5dbe2;border-radius:999px;padding:1px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);user-select:none">Ver.1.21 ・ 作成時間 約2時間45分(2026/12/10時点)</div><style>@media print{#cosmicVer{display:none!important}}</style></body>
+<div id="cosmicVer" title="作成時間はチャットのやりとり回数からの目安です(受注出荷アプリの実際の記録をもとに、1往復 約6分で計算)" style="position:fixed;left:8px;bottom:6px;z-index:2147483000;font:11px/1.5 'Noto Sans JP','Meiryo',sans-serif;color:#334155;background:rgba(255,255,255,.92);border:1px solid #d5dbe2;border-radius:999px;padding:1px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);user-select:none">Ver.1.22 ・ 作成時間 約2時間50分(2026/12/10時点)</div><style>@media print{#cosmicVer{display:none!important}}</style></body>
 </html>
