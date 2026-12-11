@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FAX設定ガイド</title>
+<style>
+:root{
+  --bg:#e9ecf0; --paper:#fff; --ink:#18202e; --sub:#6b778c; --line:#d9dee6; --line2:#c3cad6;
+  --main:#1e4fd8; --main2:#173fae; --pril:#e7eeff; --accent:#f08c2e; --orl:#fff1e2;
+  --soft:#f5f7fa; --ok:#13865a; --okl:#e3f5ec; --err:#d0161b; --errl:#fdecec; --steel:#3d4b63;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.75}
+button,input{font-family:inherit;font-size:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+.top{background:var(--paper);border-bottom:1px solid var(--line)}
+.topin{max-width:1180px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;margin-right:auto}
+.logo{width:44px;height:44px;flex:none}.logo svg{width:100%;height:100%;display:block}
+.brand h1{font-size:22px;margin:0;letter-spacing:.04em}
+.brand h1 small{font-size:11px;color:#8a93a8;letter-spacing:.14em;font-weight:normal;margin-left:6px}
+.ver{font-size:12px;color:var(--sub)}
+.ver .wip{color:var(--err);font-weight:bold;margin-left:6px}
+.model{font-size:13px;color:var(--steel);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:5px 12px}
+
+.wrap{max-width:1180px;margin:0 auto;padding:22px 24px 60px;display:grid;grid-template-columns:250px 1fr;gap:24px;align-items:start}
+
+/* 左:工程の一覧 */
+.rail{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px;position:sticky;top:14px}
+.rail ol{list-style:none;margin:0;padding:0}
+.rail li button{width:100%;display:flex;align-items:center;gap:10px;border:0;background:none;text-align:left;padding:9px 10px;border-radius:8px;cursor:pointer;line-height:1.4}
+.rail li button:hover{background:var(--soft)}
+.rail .n{width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:bold;font-size:14px;border:2px solid var(--line2);color:var(--sub);background:#fff}
+.rail li.done .n{background:var(--ok);border-color:var(--ok);color:#fff}
+.rail li.cur button{background:var(--pril)}
+.rail li.cur .n{border-color:var(--main);color:var(--main)}
+.rail li.cur .t{font-weight:bold;color:var(--main2)}
+.rail .t{font-size:14px}
+.rail .foot{border-top:1px solid var(--line);margin-top:8px;padding:10px 6px 2px;font-size:12px;color:var(--sub)}
+.rail .foot button{border:0;background:none;color:var(--sub);text-decoration:underline;cursor:pointer;padding:0;font-size:12px}
+
+/* 漫画のコマ */
+.koma{position:relative;display:grid;grid-template-columns:170px 1fr;gap:0;align-items:end;
+  background:#fff;border:3px solid var(--ink);border-radius:4px;min-height:200px;overflow:hidden;
+  box-shadow:6px 6px 0 var(--ink)}
+.koma::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background-image:radial-gradient(rgba(24,32,46,.16) 1.1px,transparent 1.3px);background-size:7px 7px;
+  -webkit-mask-image:linear-gradient(100deg,#000 0%,transparent 55%);mask-image:linear-gradient(100deg,#000 0%,transparent 55%)}
+.koma .chara{position:relative;align-self:end;height:200px}
+.koma .chara svg{display:block;height:100%;width:auto;margin-left:8px}
+.fuki{position:relative;margin:20px 22px 30px 10px;background:#fff;border:2.5px solid var(--ink);border-radius:26px;
+  padding:16px 22px;font-size:19px;line-height:1.65;font-weight:bold;align-self:center}
+.fuki::before{content:"";position:absolute;left:-17px;bottom:26px;border:9px solid transparent;border-right:16px solid var(--ink)}
+.fuki::after{content:"";position:absolute;left:-11px;bottom:28px;border:7px solid transparent;border-right:13px solid #fff}
+.koma .nm{position:absolute;left:12px;top:8px;font-size:12px;color:var(--steel);background:#fff;padding:0 6px;border:1.5px solid var(--ink)}
+.koma.pop{animation:pop .35s ease-out}
+@keyframes pop{from{transform:translateY(6px);opacity:.3}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.koma.pop{animation:none}}
+
+/* 説明 */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:22px 26px;margin-top:22px}
+.card h2{margin:0 0 4px;font-size:22px}
+.card .lead{color:var(--sub);margin:0 0 14px;font-size:15px}
+.steps{margin:0;padding:0;list-style:none;counter-reset:s}
+.steps>li{counter-increment:s;position:relative;padding:10px 0 10px 46px;border-top:1px dashed var(--line)}
+.steps>li:first-child{border-top:0}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:10px;width:30px;height:30px;border-radius:8px;background:var(--steel);color:#fff;display:grid;place-items:center;font-weight:bold;font-size:15px}
+.ui{display:inline-block;background:var(--soft);border:1px solid var(--line2);border-bottom-width:3px;border-radius:6px;padding:0 8px;margin:0 2px;font-weight:bold;white-space:nowrap;line-height:1.6}
+.key{display:inline-block;background:#fff;border:1px solid var(--line2);border-bottom-width:3px;border-radius:5px;padding:0 7px;font-size:14px;font-weight:bold}
+.note{font-size:14px;color:var(--sub)}
+.warn{background:var(--errl);border-left:4px solid var(--err);color:#7a0d10;padding:10px 14px;border-radius:6px;margin:14px 0 0;font-size:15px}
+.tip{background:var(--orl);border-left:4px solid var(--accent);padding:10px 14px;border-radius:6px;margin:14px 0 0;font-size:15px}
+.okbox{background:var(--okl);border-left:4px solid var(--ok);padding:10px 14px;border-radius:6px;margin:14px 0 0;font-size:15px}
+
+.btn{border:1px solid var(--line2);background:#fff;border-radius:8px;padding:10px 18px;cursor:pointer;font-weight:bold;display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink)}
+.btn.pri,.btn.or{color:#fff}
+.btn:hover{background:var(--soft)}
+.btn.pri{background:var(--main);border-color:var(--main);color:#fff}
+.btn.pri:hover{background:var(--main2)}
+.btn.or{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.sm{padding:6px 12px;font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.in{border:1px solid var(--line2);border-radius:8px;padding:9px 12px;background:#fff;min-width:220px;font-size:18px;letter-spacing:.04em}
+.in.bad{border-color:var(--err);background:var(--errl)}
+.err{color:var(--err);font-weight:bold;font-size:14px}
+
+/* 答える所 */
+.ask{margin-top:22px;background:var(--paper);border:2px solid var(--main);border-radius:12px;padding:18px 22px}
+.ask .q{font-weight:bold;font-size:18px;margin-bottom:12px}
+.ask .acts{display:flex;gap:12px;flex-wrap:wrap}
+.ask .acts .btn{font-size:18px;padding:14px 26px}
+.ask .yes{background:var(--ok);border-color:var(--ok);color:#fff}
+.ask .yes:hover{filter:brightness(.93)}
+.ask .no{background:#fff;border:2px solid var(--err);color:var(--err)}
+.ask .no:hover{background:var(--errl)}
+.ask .back{margin-left:auto}
+
+.trouble{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+.trouble .q{color:var(--err)}
+.sym{display:flex;flex-direction:column;gap:8px}
+.sym button{text-align:left;border:1px solid var(--line2);background:#fff;border-radius:8px;padding:10px 14px;cursor:pointer;font-weight:bold}
+.sym button:hover,.sym button[aria-expanded=true]{border-color:var(--err);background:var(--errl)}
+.fix{border:1px solid var(--line);border-radius:8px;padding:12px 16px;background:var(--soft);margin:-2px 0 4px;font-size:15px}
+.fix b.c{color:var(--err)}
+.fix ol{margin:6px 0 0;padding-left:22px}
+
+.hidden{display:none!important}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 20px;border-radius:8px;font-weight:bold;z-index:50}
+.toast.e{background:var(--err)}
+
+@media (max-width:860px){
+  .wrap{grid-template-columns:1fr}
+  .rail{position:static}
+  .koma{grid-template-columns:110px 1fr}
+  .koma .chara{height:150px}
+  .fuki{font-size:16px}
+}
+@media print{
+  .rail,.ask,.top .model{display:none}.wrap{display:block}.koma{box-shadow:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="topin">
+    <div class="brand">
+      <div class="logo" id="logoSlot" aria-hidden="true"></div>
+      <div>
+        <h1>FAX設定ガイド<small>COSMIC</small></h1>
+        <div class="ver">v<span id="verNo"></span> ／ 作成時間 約<span id="verTime"></span> <span class="wip" id="wip">工事中</span></div>
+      </div>
+    </div>
+    <div class="model">複合機:Apeos C3070(富士フイルム/旧 富士ゼロックス)</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav class="rail" aria-label="工程">
+    <ol id="railList"></ol>
+    <div class="foot">進み具合はこのパソコンに残ります。<br><button id="btnReset">はじめからやり直す</button></div>
+  </nav>
+
+  <main>
+    <div class="koma" id="koma">
+      <span class="nm">職人さん</span>
+      <div class="chara" id="chara"></div>
+      <div class="fuki" id="fuki"></div>
+    </div>
+
+    <section class="card" id="card"></section>
+
+    <section class="ask" id="ask">
+      <div class="q" id="askQ"></div>
+      <div class="acts">
+        <button class="btn yes" id="btnYes">できた</button>
+        <button class="btn no" id="btnNo">うまくいかない</button>
+        <button class="btn back" id="btnBack">ひとつ前へ戻る</button>
+      </div>
+      <div class="trouble hidden" id="trouble">
+        <div class="q">どうなりましたか? あてはまるものを押してください</div>
+        <div class="sym" id="sym"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+const APP={name:'FAX設定ガイド',ver:'1.00',time:'1時間',wip:true};
+const LOGO_SVG=`<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0E1A3A"/><g transform="translate(9.6,9.6) scale(.7)"><circle cx="11" cy="11" r="3.6" fill="#FFFFFF"/><circle cx="32" cy="11" r="4.6" fill="#FFFFFF"/><circle cx="53" cy="11" r="5.6" fill="#FFFFFF"/><circle cx="53" cy="32" r="6.6" fill="#8FB0FF"/><circle cx="53" cy="53" r="7.6" fill="#8FB0FF"/><circle cx="32" cy="53" r="8.4" fill="#8FB0FF"/><circle cx="11" cy="53" r="3.0" fill="#FFFFFF"/><circle cx="11" cy="32" r="3.3" fill="#FFFFFF"/><circle cx="32" cy="32" r="8.4" fill="#FF8A3D"/></g></svg>`;
+const DL_URL='https://fujifilm.com/fb/download/apeos/c7070/win10_64e/fax_w';
+const HELP_URL='https://www.fujifilm.com/fb/ja/support/multifunction-printers/apeos/027';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='cosmic_faxguide_v1';
+
+/* ===== 職人さん(SVG) ===== */
+function chara(mood){
+  // mood: talk / point / ok / worry / yay
+  const skin='#f3cfae',suit='#2f5c9e',suitD='#22467d',ink='#18202e';
+  let mouth='<path d="M52 72 Q60 78 68 72" stroke="'+ink+'" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
+  let brow='<path d="M44 50 l10 -2 M66 48 l10 2" stroke="'+ink+'" stroke-width="2.6" stroke-linecap="round"/>';
+  let eyes='<circle cx="50" cy="60" r="3.2" fill="'+ink+'"/><circle cx="70" cy="60" r="3.2" fill="'+ink+'"/>';
+  let armR='<path d="M88 112 Q100 140 92 168" stroke="'+suit+'" stroke-width="16" fill="none" stroke-linecap="round"/><circle cx="92" cy="170" r="8" fill="'+skin+'"/>';
+  let armL='<path d="M32 112 Q20 140 28 168" stroke="'+suit+'" stroke-width="16" fill="none" stroke-linecap="round"/><circle cx="28" cy="170" r="8" fill="'+skin+'"/>';
+  let extra='';
+  if(mood==='point'){
+    armR='<path d="M88 110 Q110 104 124 86" stroke="'+suit+'" stroke-width="16" fill="none" stroke-linecap="round"/><circle cx="127" cy="82" r="8" fill="'+skin+'"/><path d="M130 78 l10 -8" stroke="'+skin+'" stroke-width="6" stroke-linecap="round"/>';
+    mouth='<path d="M52 71 Q60 80 68 71 Z" fill="'+ink+'"/>';
+  }
+  if(mood==='ok'||mood==='yay'){
+    armR='<path d="M88 112 Q108 108 116 88" stroke="'+suit+'" stroke-width="16" fill="none" stroke-linecap="round"/><circle cx="117" cy="84" r="9" fill="'+skin+'"/><path d="M117 76 v-12" stroke="'+skin+'" stroke-width="7" stroke-linecap="round"/>';
+    eyes='<path d="M45 61 q5 -6 10 0 M65 61 q5 -6 10 0" stroke="'+ink+'" stroke-width="3" fill="none" stroke-linecap="round"/>';
+    mouth='<path d="M50 70 Q60 84 70 70 Z" fill="'+ink+'"/><path d="M54 75 Q60 80 66 75" fill="#e8747c"/>';
+  }
+  if(mood==='yay'){
+    armL='<path d="M32 112 Q12 104 6 84" stroke="'+suit+'" stroke-width="16" fill="none" stroke-linecap="round"/><circle cx="5" cy="80" r="9" fill="'+skin+'"/>';
+    extra='<g stroke="#f08c2e" stroke-width="3" stroke-linecap="round"><path d="M14 40 l-8 -6 M22 26 l-3 -10 M108 26 l3 -10 M116 40 l8 -6"/></g>';
+  }
+  if(mood==='worry'){
+    armR='<path d="M88 112 Q104 92 92 64" stroke="'+suit+'" stroke-width="16" fill="none" stroke-linecap="round"/><circle cx="90" cy="60" r="8" fill="'+skin+'"/>';
+    brow='<path d="M44 48 l10 4 M66 52 l10 -4" stroke="'+ink+'" stroke-width="2.6" stroke-linecap="round"/>';
+    mouth='<path d="M52 76 q4 -4 8 0 q4 4 8 0" stroke="'+ink+'" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
+    extra='<path d="M86 38 q4 8 0 12 q-4 -4 0 -12z" fill="#7fb3ff"/>';
+  }
+  return `<svg viewBox="0 0 140 200" role="img" aria-label="作業着の職人さん">
+  ${extra}
+  <!-- 体 -->
+  <path d="M26 200 V122 Q26 104 46 100 H74 Q94 104 94 122 V200 Z" fill="${suit}" stroke="${ink}" stroke-width="2.5"/>
+  <path d="M60 100 V200" stroke="${suitD}" stroke-width="2"/>
+  <path d="M46 100 L60 118 L74 100" fill="#fff" stroke="${ink}" stroke-width="2.5" stroke-linejoin="round"/>
+  <rect x="68" y="132" width="16" height="14" rx="2" fill="${suitD}" stroke="${ink}" stroke-width="1.6"/>
+  <rect x="70" y="128" width="3" height="10" fill="#f08c2e"/>
+  ${armL}${armR}
+  <!-- 首と頭 -->
+  <rect x="52" y="86" width="16" height="16" fill="${skin}"/>
+  <ellipse cx="60" cy="60" rx="28" ry="31" fill="${skin}" stroke="${ink}" stroke-width="2.5"/>
+  <ellipse cx="32" cy="62" rx="5" ry="8" fill="${skin}" stroke="${ink}" stroke-width="2"/>
+  <ellipse cx="88" cy="62" rx="5" ry="8" fill="${skin}" stroke="${ink}" stroke-width="2"/>
+  <!-- 髪とねじりはちまき -->
+  <path d="M32 46 Q34 24 60 24 Q86 24 88 46 Q74 36 60 37 Q46 36 32 46Z" fill="${ink}"/>
+  <path d="M31 44 Q60 32 89 44 L89 50 Q60 38 31 50Z" fill="#fff" stroke="${ink}" stroke-width="2.2"/>
+  <path d="M38 41 l4 6 M50 37 l4 6 M62 36 l4 6 M74 38 l4 6" stroke="#c3cad6" stroke-width="2"/>
+  <path d="M88 45 q12 -6 14 4 q-8 2 -14 -2 M88 47 q10 6 6 14" stroke="${ink}" stroke-width="2" fill="#fff"/>
+  ${brow}${eyes}
+  <ellipse cx="44" cy="70" rx="5" ry="3" fill="#f2a5a0" opacity=".6"/><ellipse cx="76" cy="70" rx="5" ry="3" fill="#f2a5a0" opacity=".6"/>
+  ${mouth}
+</svg>`;
+}
+
+/* ===== 工程 ===== */
+const S={step:0,ip:'',done:[]};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+function keep(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+const STEPS=[
+{ t:'はじめに', mood:'talk',
+  say:'よう!これから、このパソコンでFAXが送れるようにするぞ。CDはいらねえ。順番どおりにやれば大丈夫だ。',
+  body:()=>`<h2>はじめに確かめること</h2><p class="lead">作業はぜんぶで30分くらいです。途中でやめても、次に開いたときに続きから始まります。</p>
+  <ol class="steps">
+    <li>このパソコンが、会社のネットワーク(複合機と同じLAN)につながっていること。</li>
+    <li>複合機 <b>Apeos C3070</b> の電源が入っていること。</li>
+    <li>パソコンが <b>Windows 11 か Windows 10 の64ビット</b> であること。<br>
+      <span class="note">確かめ方:<span class="key">Windows</span> キーを押して「バージョン情報」と打ち、出てきた画面の <span class="ui">システムの種類</span> に「64 ビット オペレーティング システム」と書いてあればOKです。</span></li>
+  </ol>
+  <div class="tip">このパソコンですでにFAXが使えていないかも見ておきます。<span class="ui">設定</span>→<span class="ui">Bluetoothとデバイス</span>→<span class="ui">プリンターとスキャナー</span>を開き、名前に「FAX」が付いたものがあれば、もう入っています。そのときは左の「6 試しに送る」へ進んでください。</div>`,
+  q:'3つとも確かめられましたか?',
+  tr:[
+    ['「32 ビット」と書いてある','<b class="c">原因:</b>このガイドの手順は64ビット用です。<ol><li>32ビットのWindows 10用のドライバーも公式サイトにありますが、手順が少し違います。</li><li>Claudeに「32ビットだった」と伝えてください。合わせて直します。</li></ol>'],
+    ['Windows 7 や 8 だった','<b class="c">原因:</b>このドライバーが動く対象に入っていません。<ol><li>そのパソコンでは送れない可能性が高いです。</li><li>別のパソコン(Windows 11)で設定するか、Claudeに相談してください。</li></ol>'],
+    ['ネットワークにつながっているか分からない','<b class="c">確かめ方:</b><ol><li>このパソコンで、複合機に印刷できていればつながっています。</li><li>印刷もできないときは、LANケーブルが抜けていないか、Wi-Fiが会社のものかを見てください。</li></ol>']
+  ]},
+
+{ t:'複合機の番号(IPアドレス)を調べる', mood:'point',
+  say:'まずは複合機の「住所」を調べる。IPアドレスってやつだ。インストールのときに使うから、メモしとこう。',
+  body:()=>`<h2>複合機のIPアドレスを調べる</h2><p class="lead">IPアドレスは「192.168.1.50」のように、点で区切った4つの数字です。インストールの途中で、正しい複合機を選んだか確かめるのに使います。</p>
+  <ol class="steps">
+    <li>複合機の画面で、ホーム画面の <span class="ui">⚙ 歯車</span> を押します。</li>
+    <li><span class="ui">機械確認(メーター確認)</span> を押します。</li>
+    <li><span class="ui">IPアドレス</span> の欄に出ている数字を、下の欄に入れて <span class="ui">メモする</span> を押します。</li>
+  </ol>
+  <div class="row"><input class="in" id="ipIn" inputmode="decimal" placeholder="例:192.168.1.50" value="${esc(S.ip)}"><button class="btn pri" id="ipSave">メモする</button><span id="ipMsg"></span></div>
+  <p class="note">複合機の画面の名前は、機械の設定によって少し違うことがあります。見つからないときは「うまくいかない」を押してください。</p>`,
+  q:'IPアドレスをメモできましたか?',
+  check:()=>{ if(!validIp(S.ip)){toast('先にIPアドレスを入れて「メモする」を押してください',true);return false} return true; },
+  tr:[
+    ['「機械確認」のボタンが見つからない','<b class="c">別の調べ方:</b>今FAXやプリンターが使えているパソコンで調べられます。<ol><li><span class="ui">設定</span>→<span class="ui">Bluetoothとデバイス</span>→<span class="ui">プリンターとスキャナー</span>を開く。</li><li>複合機のプリンター(「FX」「Apeos」などの名前)を押し、<span class="ui">プリンターのプロパティ</span>を開く。</li><li><span class="ui">ポート</span>のタブで、チェックが付いた行に出ている数字がIPアドレスです。</li></ol>'],
+    ['数字が4つに分かれていない・文字が入っている','<b class="c">確かめ方:</b><ol><li>「192.168.1.50」のように、0〜255の数字4つを「.」(点)でつなぎます。</li><li>全角の数字や「。」は使えません。半角で入れ直してください。</li></ol>'],
+    ['IPアドレスが「0.0.0.0」になっている','<b class="c">原因:</b>複合機がネットワークにつながっていない可能性があります。<ol><li>複合機の裏のLANケーブルが抜けていないか見てください。</li><li>直らないときは、複合機を入れた業者さんに連絡してください。</li></ol>']
+  ]},
+
+{ t:'ドライバーをダウンロード', mood:'talk',
+  say:'次はFAX用の部品(ドライバー)を、メーカーのサイトから持ってくる。CDの中身と同じもんだ。',
+  body:()=>`<h2>FAX用ドライバーをダウンロードする</h2><p class="lead">入れるのは「ART EX ダイレクトファクスドライバー(Microsoft WHQL認証取得ドライバー)」です。Apeos C3070 に対応し、Windows 11/10(64ビット)日本語版で使えます。</p>
+  <ol class="steps">
+    <li>下の <span class="ui">ダウンロードページを開く</span> を押します(メーカーの公式サイトが開きます)。</li>
+    <li>ページの注意書きと使用許諾をよく読み、ダウンロードのボタンを押します。<br><span class="note">ページは英語の表示になることがありますが、日本語のWindowsで使えるドライバーです。</span></li>
+    <li>ファイル(最後が <b>.exe</b>)が、パソコンの <span class="ui">ダウンロード</span> フォルダーに入ります。</li>
+  </ol>
+  <div class="row"><a class="btn or" href="${DL_URL}" target="_blank" rel="noopener">ダウンロードページを開く</a><a class="btn sm" href="${HELP_URL}" target="_blank" rel="noopener">メーカーの説明ページ</a></div>
+  <div class="warn">メーカーのサイト(fujifilm.com)以外からは、ダウンロードしないでください。</div>`,
+  q:'.exe のファイルがダウンロードできましたか?',
+  tr:[
+    ['ブラウザに「危険かもしれません」と出た','<b class="c">直し方:</b><ol><li>ダウンロード元が fujifilm.com なら、メーカーの正式なファイルです。</li><li>ブラウザのダウンロード一覧で、そのファイルの <span class="ui">…</span>→<span class="ui">保存</span>(または <span class="ui">保持する</span>)を押します。</li><li>fujifilm.com 以外のサイトだったら、保存せずに消してください。</li></ol>'],
+    ['ダウンロードしたファイルが見つからない','<b class="c">探し方:</b><ol><li><span class="key">Windows</span>+<span class="key">E</span> でエクスプローラーを開き、左の <span class="ui">ダウンロード</span> を押します。</li><li>いちばん新しい「.exe」のファイルがそれです。</li></ol>'],
+    ['ページが開かない・ダウンロードが止まる','<b class="c">直し方:</b><ol><li>インターネットにつながっているか確かめます。</li><li>会社のネットの制限で止められることがあります。別のパソコンでダウンロードし、USBメモリで持ってきても大丈夫です。</li></ol>']
+  ]},
+
+{ t:'インストールする', mood:'point',
+  say:'持ってきたファイルを開いて、インストールだ。「ネットワーク接続」を選ぶのがコツだぞ。',
+  body:()=>`<h2>ドライバーをインストールする</h2><p class="lead">メーカーの説明ページの手順どおりです。メモしたIPアドレス:<b id="ipShow">${S.ip?esc(S.ip):'<span class="err">まだメモしていません(手順2)</span>'}</b></p>
+  <ol class="steps">
+    <li>ダウンロードしたファイルを <b>ダブルクリック</b> します。</li>
+    <li><span class="ui">インストールの開始</span> を押します。<br><span class="note">「このアプリがデバイスに変更を加えることを許可しますか?」と出たら <span class="ui">はい</span> を押します。</span></li>
+    <li><span class="ui">使用許諾契約の条項に同意する</span> にチェックを付け、<span class="ui">次へ</span> を押します。</li>
+    <li><span class="ui">ネットワーク接続</span> にチェックを付け、<span class="ui">次へ</span> を押します。</li>
+    <li>一覧の <b>Apeos C3070</b> にチェックを付け、IPアドレスが上のメモと同じか確かめて、<span class="ui">次へ</span> を押します。</li>
+    <li>複合機が表示されていることを確かめ、<span class="ui">インストール</span> を押します。</li>
+    <li>終わったら <span class="ui">完了</span> を押します。</li>
+  </ol>`,
+  q:'「完了」まで進めましたか?',
+  tr:[
+    ['一覧に複合機が出てこない','<b class="c">原因:</b>パソコンが複合機を見つけられていません。<ol><li>パソコンと複合機が同じネットワークにつながっているか確かめます。</li><li>画面にIPアドレスを入れる欄や <span class="ui">検索</span> のボタンがあれば、手順2でメモした番号を入れて探します。</li><li>それでも出ないときは、画面の写真をClaudeに送ってください。</li></ol>'],
+    ['IPアドレスがメモと違う','<b class="c">原因:</b>別の複合機かプリンターを選んでいます。<ol><li>チェックを外し、メモと同じIPアドレスの行を選び直します。</li></ol>'],
+    ['パスワードを聞かれた・「管理者」と出た','<b class="c">原因:</b>このパソコンの管理者の許可がいります。<ol><li>パソコンの管理者のパスワードを知っている人に入れてもらってください。</li></ol>'],
+    ['エラーが出て止まった','<b class="c">直し方:</b><ol><li>出た文字を、そのまま写真に撮ってClaudeに送ってください。</li><li>パソコンを再起動して、もう一度ファイルをダブルクリックすると直ることもあります。</li></ol>']
+  ]},
+
+{ t:'入ったか確かめる', mood:'talk',
+  say:'ちゃんと入ったか見てみよう。プリンターの一覧に、FAXが増えてるはずだ。',
+  body:()=>`<h2>FAX用のプリンターが増えたか確かめる</h2>
+  <ol class="steps">
+    <li><span class="ui">スタート</span>→<span class="ui">設定</span>→<span class="ui">Bluetoothとデバイス</span>→<span class="ui">プリンターとスキャナー</span> を開きます。</li>
+    <li>一覧に、名前に <b>FAX</b> が付いたもの(例:「FF Apeos C3070 … FAX」のような名前)があるか見ます。</li>
+  </ol>
+  <p class="note">名前は、インストールしたときの設定で少し変わることがあります。「FAX」の文字が入っていれば大丈夫です。</p>`,
+  q:'名前に「FAX」が付いたプリンターがありましたか?',
+  tr:[
+    ['見当たらない','<b class="c">直し方:</b><ol><li>パソコンを再起動して、もう一度一覧を見ます。</li><li>それでもないときは、手順4のインストールをもう一度やります(左の「4」を押すと戻れます)。</li></ol>'],
+    ['「オフライン」と出ている','<b class="c">原因:</b>複合機とつながっていません。<ol><li>複合機の電源が入っているか確かめます。</li><li>複合機のIPアドレスが、手順2のメモと変わっていないか確かめます。</li></ol>']
+  ]},
+
+{ t:'試しに送る', mood:'point',
+  say:'最後は試し送信だ。Excelの印刷画面から、FAXのプリンターを選んで送ってみるぞ。',
+  body:()=>`<h2>Excelから試しにFAXを送る</h2><p class="lead">送り先は、送っても困らない番号(社内のもう1台のFAXや、了解をもらった相手)にしてください。</p>
+  <ol class="steps">
+    <li>Excelで、1枚だけの簡単な表を開きます。</li>
+    <li><span class="ui">ファイル</span>→<span class="ui">印刷</span> を開きます(<span class="key">Ctrl</span>+<span class="key">P</span> でも開きます)。</li>
+    <li><span class="ui">プリンター</span> の一覧から、名前に <b>FAX</b> が付いたものを選びます。</li>
+    <li><span class="ui">印刷</span> を押します。</li>
+    <li>宛先を入れる画面が出るので、FAX番号を入れて送信します。</li>
+    <li>複合機の画面や、届いた相手に、送れたかを確かめます。</li>
+  </ol>
+  <div class="tip">今FAXが使えている別のパソコンで、番号の前に「0」などを付けて送っているなら、ここでも同じように入れてください。</div>`,
+  q:'相手にFAXが届きましたか?',
+  tr:[
+    ['「ダイレクトファクスは使えません」のように出た','<b class="c">原因:</b>複合機側で、パソコンからのFAXが許可されていません。<ol><li>複合機の <b>機械管理者モード</b> で、<span class="ui">⚙</span>→<span class="ui">設定</span>→<span class="ui">アプリ設定</span>→<span class="ui">ファクス設定</span>→<span class="ui">ファクス動作制御</span>→<span class="ui">ダイレクトファクスの使用</span> を「許可」にします。</li><li>機械管理者のIDとパスワードが分からないときは、複合機を入れた業者さんに聞いてください。</li></ol><span class="note">ほかのパソコンでPC-FAXが使えているなら、もう許可されているはずです。</span>'],
+    ['宛先を入れる画面が出ない','<b class="c">原因:</b>FAXではなく普通のプリンターを選んでいるかもしれません。<ol><li>印刷画面のプリンター名に「FAX」が付いているか確かめ、選び直します。</li><li>紙が印刷されて出てきた場合も、同じ理由です。</li></ol>'],
+    ['送ったのに相手に届かない','<b class="c">確かめ方:</b><ol><li>FAX番号が正しいか、外線の「0」がいるかを確かめます。</li><li>複合機の画面で、送信の記録(ジョブの一覧)に失敗と出ていないか見ます。</li><li>相手が話し中だと、時間をおいて送り直しになることがあります。</li></ol>']
+  ]},
+
+{ t:'完了', mood:'yay', final:true,
+  say:'おつかれさん!これでこのパソコンから、ExcelでもPDFでもFAXが送れるぞ。',
+  body:()=>`<h2>設定が終わりました</h2>
+  <div class="okbox">このパソコンで、印刷画面からFAXが送れるようになりました。Excel・Word・PDFなど、印刷できるものならどれでも同じやり方で送れます。</div>
+  <ol class="steps" style="margin-top:14px">
+    <li>送るときは、印刷画面で <b>FAX</b> の付いたプリンターを選びます。</li>
+    <li>ふだんの印刷は、元の複合機のプリンターに戻してから印刷します。</li>
+  </ol>
+  <p>ほかのパソコンでも、このガイドを開けば同じ手順で設定できます。</p>
+  <div class="row"><label class="note">このパソコンの名前(例:事務所1)<br><input class="in" id="pcName" style="font-size:16px" placeholder="事務所1"></label></div>
+  <div class="row"><button class="btn pri" id="btnMemo">作業メモを保存する</button><span class="note">いつ・どのパソコンで設定したかを、保存先のフォルダーを選んでテキストで残します</span></div>`,
+  q:'',
+  tr:[]}
+];
+
+function validIp(v){const m=/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(v||'');return !!m&&m.slice(1).every(n=>+n<=255)&&v!=='0.0.0.0'}
+
+/* ===== 画面 ===== */
+function renderRail(){
+  $('railList').innerHTML=STEPS.map((s,i)=>{
+    const cls=[S.done.includes(i)?'done':'',S.step===i?'cur':''].join(' ');
+    return `<li class="${cls}"><button data-i="${i}" ${S.step===i?'aria-current="step"':''}><span class="n">${S.done.includes(i)?'✓':(i===STEPS.length-1?'★':i+1)}</span><span class="t">${esc(s.t)}</span></button></li>`;
+  }).join('');
+}
+function render(){
+  const s=STEPS[S.step];
+  $('chara').innerHTML=chara(s.mood);
+  $('fuki').textContent=s.say;
+  const k=$('koma');k.classList.remove('pop');void k.offsetWidth;k.classList.add('pop');
+  $('card').innerHTML=s.body();
+  $('ask').classList.toggle('hidden',!!s.final);
+  $('askQ').textContent=s.q;
+  $('trouble').classList.add('hidden');
+  $('btnBack').classList.toggle('hidden',S.step===0);
+  $('sym').innerHTML=s.tr.map((t,i)=>`<button data-t="${i}" aria-expanded="false">${esc(t[0])}</button><div class="fix hidden" id="fix${i}">${t[1]}</div>`).join('')+
+    `<div class="note" style="margin-top:4px">どれにもあてはまらないときは、画面の写真をClaudeに送ってください。</div>`;
+  renderRail(); bindStep(); keep();
+}
+function bindStep(){
+  const ipSave=$('ipSave');
+  if(ipSave){
+    const go=()=>{const v=$('ipIn').value.trim().replace(/[０-９．]/g,c=>c==='．'?'.':String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/。/g,'.');
+      $('ipIn').value=v;
+      if(!validIp(v)){$('ipIn').classList.add('bad');$('ipMsg').innerHTML='<span class="err">数字4つを「.」でつないで入れてください(例:192.168.1.50)</span>';return}
+      $('ipIn').classList.remove('bad');S.ip=v;keep();$('ipMsg').innerHTML='<span style="color:var(--ok);font-weight:bold">メモしました</span>';};
+    ipSave.onclick=go; $('ipIn').onkeydown=e=>{if(e.key==='Enter')go()};
+  }
+  const memo=$('btnMemo'); if(memo){ $('pcName').value=S.pc||''; $('pcName').oninput=e=>{S.pc=e.target.value;keep()}; memo.onclick=saveMemo; }
+}
+function go(i){S.step=Math.max(0,Math.min(STEPS.length-1,i));render();window.scrollTo({top:0,behavior:'smooth'})}
+
+$('railList').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)go(+b.dataset.i)});
+$('btnYes').onclick=()=>{const s=STEPS[S.step];if(s.check&&!s.check())return;
+  if(!S.done.includes(S.step))S.done.push(S.step);
+  // 「はじめに」でFAXがすでにある人も順番に進む
+  go(S.step+1);};
+$('btnNo').onclick=()=>{$('trouble').classList.remove('hidden');$('chara').innerHTML=chara('worry');
+  $('fuki').textContent='あわてなくていい。どうなったか下から選んでくれ。直し方を教えるぞ。';$('trouble').scrollIntoView({behavior:'smooth',block:'nearest'})};
+$('btnBack').onclick=()=>go(S.step-1);
+$('sym').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;
+  const f=$('fix'+b.dataset.t);const open=f.classList.contains('hidden');
+  document.querySelectorAll('#sym .fix').forEach(x=>x.classList.add('hidden'));document.querySelectorAll('#sym [data-t]').forEach(x=>x.setAttribute('aria-expanded','false'));
+  if(open){f.classList.remove('hidden');b.setAttribute('aria-expanded','true')}});
+$('btnReset').onclick=()=>{if(!confirm('進み具合を消して、はじめからやり直しますか?(メモしたIPアドレスは残ります)'))return;S.step=0;S.done=[];go(0)};
+
+/* ===== 作業メモの保存(フォルダーを選んでから) ===== */
+async function saveMemo(){
+  const d=new Date(),p=n=>String(n).padStart(2,'0');
+  const stamp=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`;
+  const pc=(S.pc||'').trim()||'名前なし';
+  const text=['FAX設定ガイド 作業メモ',`設定した日時:${d.toLocaleString('ja-JP')}`,`パソコン:${pc}`,'複合機:Apeos C3070',`複合機のIPアドレス:${S.ip||'(未メモ)'}`,'入れたもの:ART EX ダイレクトファクスドライバー',`ガイドの版:v${APP.ver}`].join('\r\n');
+  const name=`FAX設定メモ_${pc.replace(/[\\/:*?"<>|]/g,'')}_${stamp}.txt`;
+  if(!window.showDirectoryPicker){toast('このブラウザではフォルダーを選べません。EdgeかChromeで開いてください',true);return}
+  try{
+    const dir=await window.showDirectoryPicker({id:'cosmic-faxguide',mode:'readwrite'});
+    const fh=await dir.getFileHandle(name,{create:true});const w=await fh.createWritable();
+    await w.write(new Blob(['﻿'+text],{type:'text/plain'}));await w.close();
+    toast('保存しました:'+dir.name+'\\'+name);
+  }catch(e){if(e&&e.name==='AbortError')return;toast('保存できませんでした:'+(e&&e.message||e),true)}
+}
+let tt;function toast(m,bad){let t=document.querySelector('.toast');if(!t){t=document.createElement('div');t.className='toast';document.body.appendChild(t)}
+  t.textContent=m;t.classList.toggle('e',!!bad);t.classList.remove('hidden');clearTimeout(tt);tt=setTimeout(()=>t.classList.add('hidden'),3500)}
+
+/* ===== はじめ ===== */
+$('logoSlot').innerHTML=LOGO_SVG;$('verNo').textContent=APP.ver;$('verTime').textContent=APP.time;$('wip').style.display=APP.wip?'':'none';
+render();
+</script>
+</body>
+</html>
