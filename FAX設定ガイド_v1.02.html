@@ -196,7 +196,7 @@ button,input{font-family:inherit;font-size:inherit;color:inherit}
 
 <div id="printAll" aria-hidden="true"></div>
 <script>
-const APP={name:'FAX設定ガイド',ver:'1.01',time:'1時間20分',wip:true};
+const APP={name:'FAX設定ガイド',ver:'1.02',time:'1時間30分',wip:true};
 const LOGO_SVG=`<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0E1A3A"/><g transform="translate(9.6,9.6) scale(.7)"><circle cx="11" cy="11" r="3.6" fill="#FFFFFF"/><circle cx="32" cy="11" r="4.6" fill="#FFFFFF"/><circle cx="53" cy="11" r="5.6" fill="#FFFFFF"/><circle cx="53" cy="32" r="6.6" fill="#8FB0FF"/><circle cx="53" cy="53" r="7.6" fill="#8FB0FF"/><circle cx="32" cy="53" r="8.4" fill="#8FB0FF"/><circle cx="11" cy="53" r="3.0" fill="#FFFFFF"/><circle cx="11" cy="32" r="3.3" fill="#FFFFFF"/><circle cx="32" cy="32" r="8.4" fill="#FF8A3D"/></g></svg>`;
 const DL_URL='https://fujifilm.com/fb/download/apeos/c7070/win10_64e/fax_w';
 const HELP_URL='https://www.fujifilm.com/fb/ja/support/multifunction-printers/apeos/027';
@@ -308,9 +308,11 @@ const STEPS=[
     <li>ファイル(最後が <b>.exe</b>)が、パソコンの <span class="ui">ダウンロード</span> フォルダーに入ります。</li>
   </ol>
   <div class="row"><a class="btn or" href="${DL_URL}" target="_blank" rel="noopener">ダウンロードページを開く</a><a class="btn sm" href="${HELP_URL}" target="_blank" rel="noopener">メーカーの説明ページ</a></div>
+  <div class="warn"><b>まちがえやすい所:</b>「推奨」と付いた <b>「Apeosシリーズ用 ART EXドライバー」は印刷用</b>です。これを入れてもFAXは増えません。見出しが「プリンタードライバー」の所ではなく、<b>「ファクス」の見出しの所にある「ダイレクトファクスドライバー」</b>(名前に「ファクス」か「FAX」が入っているもの)を選んでください。</div>
   <div class="warn">メーカーのサイト(fujifilm.com)以外からは、ダウンロードしないでください。</div>`,
   q:'.exe のファイルがダウンロードできましたか?',
   tr:[
+    ['「ART EXドライバー」(推奨)をダウンロードした','<b class="c">原因:</b>それは印刷用のドライバーです。FAX用ではありません。<ol><li>同じページを下へスクロールし、「ファクス」の見出しを探します。</li><li>その中の「ダイレクトファクスドライバー」をダウンロードします。</li><li>入れてしまった印刷用のドライバーは、そのままで問題ありません。</li></ol>'],
     ['ブラウザに「危険かもしれません」と出た','<b class="c">直し方:</b><ol><li>ダウンロード元が fujifilm.com なら、メーカーの正式なファイルです。</li><li>ブラウザのダウンロード一覧で、そのファイルの <span class="ui">…</span>→<span class="ui">保存</span>(または <span class="ui">保持する</span>)を押します。</li><li>fujifilm.com 以外のサイトだったら、保存せずに消してください。</li></ol>'],
     ['ダウンロードしたファイルが見つからない','<b class="c">探し方:</b><ol><li><span class="key">Windows</span>+<span class="key">E</span> でエクスプローラーを開き、左の <span class="ui">ダウンロード</span> を押します。</li><li>いちばん新しい「.exe」のファイルがそれです。</li></ol>'],
     ['ページが開かない・ダウンロードが止まる','<b class="c">直し方:</b><ol><li>インターネットにつながっているか確かめます。</li><li>会社のネットの制限で止められることがあります。別のパソコンでダウンロードし、USBメモリで持ってきても大丈夫です。</li></ol>']
@@ -346,7 +348,7 @@ const STEPS=[
   <p class="note">名前は、インストールしたときの設定で少し変わることがあります。「FAX」の文字が入っていれば大丈夫です。</p>`,
   q:'名前に「FAX」が付いたプリンターがありましたか?',
   tr:[
-    ['見当たらない','<b class="c">直し方:</b><ol><li>パソコンを再起動して、もう一度一覧を見ます。</li><li>それでもないときは、手順4のインストールをもう一度やります(左の「4」を押すと戻れます)。</li></ol>'],
+    ['見当たらない(何も増えていない)','<b class="c">いちばん多い原因:</b>印刷用の「ART EXドライバー」を入れています。左の「3」に戻り、「ダイレクトファクスドライバー」を入れ直してください。<br><b class="c">それでもないとき:</b><ol><li>パソコンを再起動して、もう一度一覧を見ます。</li><li>それでもないときは、手順4のインストールをもう一度やります(左の「4」を押すと戻れます)。</li></ol>'],
     ['「オフライン」と出ている','<b class="c">原因:</b>複合機とつながっていません。<ol><li>複合機の電源が入っているか確かめます。</li><li>複合機のIPアドレスが、手順2のメモと変わっていないか確かめます。</li></ol>']
   ]},
 
