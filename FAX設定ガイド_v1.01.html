@@ -118,8 +118,34 @@ button,input{font-family:inherit;font-size:inherit;color:inherit}
   .koma .chara{height:150px}
   .fuki{font-size:16px}
 }
+#printAll{display:none}
 @media print{
-  .rail,.ask,.top .model{display:none}.wrap{display:block}.koma{box-shadow:none}
+  @page{size:A4;margin:12mm}
+  body{background:#fff;font-size:12.5px;line-height:1.6}
+  body>*:not(#printAll){display:none!important}
+  #printAll{display:block}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .pa-head{display:flex;align-items:center;gap:10px;border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:10px}
+  .pa-head .logo{width:34px;height:34px}
+  .pa-head h1{font-size:20px;margin:0}
+  .pa-head .m{margin-left:auto;font-size:11px;color:var(--sub);text-align:right}
+  .pa-step{break-inside:avoid-page;page-break-inside:avoid;margin:0 0 14px}
+  .pa-step+.pa-step{break-before:page;page-break-before:always}
+  .pa-no{display:inline-block;background:var(--steel);color:#fff;font-weight:bold;border-radius:6px;padding:1px 10px;font-size:13px;margin-bottom:6px}
+  .koma{box-shadow:none;min-height:0;grid-template-columns:96px 1fr;border-width:2px}
+  .koma .chara{height:120px}
+  .koma .nm{display:none}
+  .fuki{font-size:14px;margin:10px 14px 14px 8px;padding:8px 14px}
+  .card{border:0;padding:8px 0 0;margin-top:6px}
+  .card h2{font-size:17px}
+  .card .row{display:none}
+  .card .warn,.card .tip,.card .okbox{font-size:12px}
+  .pa-tr{border:1px solid var(--line2);border-radius:8px;padding:8px 12px;margin-top:8px}
+  .pa-tr h3{font-size:13px;margin:0 0 4px;color:var(--err)}
+  .pa-tr .s{font-weight:bold;margin-top:6px}
+  .pa-tr .fix{margin:2px 0 0;font-size:12px;padding:6px 10px}
+  .pa-memo{border:1px dashed var(--line2);padding:8px 12px;margin-top:8px;font-size:12.5px}
+  .pa-memo span{display:inline-block;border-bottom:1px solid var(--ink);min-width:200px;margin-left:6px}
 }
 </style>
 </head>
@@ -134,6 +160,7 @@ button,input{font-family:inherit;font-size:inherit;color:inherit}
       </div>
     </div>
     <div class="model">複合機:Apeos C3070(富士フイルム/旧 富士ゼロックス)</div>
+    <button class="btn or" id="btnPdf">全手順をPDFで保存</button>
   </div>
 </header>
 
@@ -167,8 +194,9 @@ button,input{font-family:inherit;font-size:inherit;color:inherit}
   </main>
 </div>
 
+<div id="printAll" aria-hidden="true"></div>
 <script>
-const APP={name:'FAX設定ガイド',ver:'1.00',time:'1時間',wip:true};
+const APP={name:'FAX設定ガイド',ver:'1.01',time:'1時間20分',wip:true};
 const LOGO_SVG=`<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0E1A3A"/><g transform="translate(9.6,9.6) scale(.7)"><circle cx="11" cy="11" r="3.6" fill="#FFFFFF"/><circle cx="32" cy="11" r="4.6" fill="#FFFFFF"/><circle cx="53" cy="11" r="5.6" fill="#FFFFFF"/><circle cx="53" cy="32" r="6.6" fill="#8FB0FF"/><circle cx="53" cy="53" r="7.6" fill="#8FB0FF"/><circle cx="32" cy="53" r="8.4" fill="#8FB0FF"/><circle cx="11" cy="53" r="3.0" fill="#FFFFFF"/><circle cx="11" cy="32" r="3.3" fill="#FFFFFF"/><circle cx="32" cy="32" r="8.4" fill="#FF8A3D"/></g></svg>`;
 const DL_URL='https://fujifilm.com/fb/download/apeos/c7070/win10_64e/fax_w';
 const HELP_URL='https://www.fujifilm.com/fb/ja/support/multifunction-printers/apeos/027';
@@ -423,6 +451,30 @@ async function saveMemo(){
 }
 let tt;function toast(m,bad){let t=document.querySelector('.toast');if(!t){t=document.createElement('div');t.className='toast';document.body.appendChild(t)}
   t.textContent=m;t.classList.toggle('e',!!bad);t.classList.remove('hidden');clearTimeout(tt);tt=setTimeout(()=>t.classList.add('hidden'),3500)}
+
+/* ===== 全手順をPDFで(印刷画面の「PDFとして保存」を使う) ===== */
+function buildPrint(){
+  const d=new Date();
+  let h=`<div class="pa-head"><div class="logo">${LOGO_SVG}</div><h1>FAX設定ガイド(全手順)</h1><div class="m">複合機:Apeos C3070<br>v${APP.ver} ／ ${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 出力</div></div>`;
+  STEPS.forEach((s,i)=>{
+    const fin=!!s.final;
+    h+=`<section class="pa-step"><div class="pa-no">${fin?'完了':'手順 '+(i+1)}  ${esc(s.t)}</div>
+      <div class="koma"><div class="chara">${chara(s.mood)}</div><div class="fuki">${esc(s.say)}</div></div>
+      <div class="card">${s.body()}</div>`;
+    if(i===1)h+=`<div class="pa-memo">複合機のIPアドレス:<span>${esc(S.ip||'')}</span></div>`;
+    if(fin)h+=`<div class="pa-memo">設定したパソコン:<span></span>  設定した日:<span></span></div>`;
+    if(s.tr.length)h+=`<div class="pa-tr"><h3>うまくいかないとき</h3>${s.tr.map(t=>`<div class="s">● ${esc(t[0])}</div><div class="fix">${t[1]}</div>`).join('')}</div>`;
+    h+=`</section>`;
+  });
+  const box=$('printAll');box.innerHTML=h;
+  box.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
+}
+$('btnPdf').onclick=()=>{
+  buildPrint();
+  alert('印刷の画面が開きます。\n\n1. 「プリンター」を「PDFとして保存」(または「Microsoft Print to PDF」)にします。\n2. 「保存」(または「印刷」)を押します。\n3. 保存先のフォルダーを選び、ファイル名を確かめて保存します。');
+  window.print();
+};
+window.addEventListener('afterprint',()=>{$('printAll').innerHTML=''});
 
 /* ===== はじめ ===== */
 $('logoSlot').innerHTML=LOGO_SVG;$('verNo').textContent=APP.ver;$('verTime').textContent=APP.time;$('wip').style.display=APP.wip?'':'none';
