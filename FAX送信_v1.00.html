@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FAX送信</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root{
+  --bg:#e9ecf0; --paper:#fff; --ink:#18202e; --sub:#6b778c; --line:#d9dee6; --line2:#c3cad6;
+  --main:#1e4fd8; --main2:#173fae; --pril:#e7eeff; --accent:#f08c2e; --orl:#fff1e2;
+  --soft:#f5f7fa; --ok:#13865a; --okl:#e3f5ec; --err:#d0161b; --errl:#fdecec; --steel:#3d4b63;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.65}
+button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.hidden{display:none!important}
+
+.top{background:var(--paper);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.topin{max-width:1320px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;margin-right:auto}
+.logo{width:44px;height:44px;flex:none}.logo svg{width:100%;height:100%;display:block}
+.brand h1{font-size:22px;margin:0;letter-spacing:.04em}
+.brand h1 small{font-size:11px;color:#8a93a8;letter-spacing:.14em;font-weight:normal;margin-left:6px}
+.ver{font-size:12px;color:var(--sub)}
+.ver .wip{color:var(--err);font-weight:bold;margin-left:6px}
+.tabs{max-width:1320px;margin:0 auto;padding:0 24px;display:flex;gap:4px;flex-wrap:wrap}
+.tab{border:0;background:none;padding:10px 18px;border-bottom:3px solid transparent;cursor:pointer;font-weight:bold;color:var(--sub)}
+.tab[aria-selected=true]{color:var(--main);border-bottom-color:var(--main)}
+.tab .cnt{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:10px;background:var(--soft);font-size:12px;color:var(--steel)}
+
+main{max-width:1320px;margin:0 auto;padding:20px 24px 60px}
+.view{display:none}.view.on{display:block}
+
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+.ptitle{display:flex;align-items:center;gap:10px;font-weight:bold;font-size:17px;margin-bottom:12px;flex-wrap:wrap}
+.step{width:28px;height:28px;border-radius:8px;background:var(--steel);color:#fff;display:grid;place-items:center;font-size:15px;flex:none}
+.step.ok{background:var(--ok)}
+.hint{font-weight:normal;font-size:13px;color:var(--sub)}
+.note{font-size:13px;color:var(--sub)}
+.err{color:var(--err);font-weight:bold}
+
+.btn{border:1px solid var(--line2);background:#fff;border-radius:8px;padding:9px 16px;cursor:pointer;font-weight:bold;display:inline-flex;align-items:center;gap:7px;white-space:nowrap;text-decoration:none;color:var(--ink)}
+.btn:hover{background:var(--soft)}
+.btn.pri{background:var(--main);border-color:var(--main);color:#fff}.btn.pri:hover{background:var(--main2)}
+.btn.or{background:var(--accent);border-color:var(--accent);color:#fff}.btn.or:hover{filter:brightness(.95)}
+.btn.dan{color:var(--err);border-color:#efb3b5}.btn.dan:hover{background:var(--errl)}
+.btn.sm{padding:5px 11px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.in{border:1px solid var(--line2);border-radius:8px;padding:8px 11px;background:#fff;width:100%}
+.in:focus{border-color:var(--main)}
+textarea.in{resize:vertical;min-height:84px;line-height:1.6}
+.fld{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--steel);font-weight:bold}
+.fld .in{font-weight:normal;font-size:15px;color:var(--ink)}
+.grid{display:grid;gap:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+
+/* 送る画面 */
+.send{display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:16px;align-items:start}
+.book{display:flex;flex-direction:column;gap:8px}
+.book .q{position:relative}
+.dest{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;max-height:330px;overflow:auto;padding:2px}
+.dest button{text-align:left;border:1px solid var(--line2);background:#fff;border-radius:10px;padding:10px 12px;cursor:pointer;line-height:1.45}
+.dest button:hover{border-color:var(--main);background:var(--pril)}
+.dest button[aria-pressed=true]{border:2px solid var(--main);background:var(--pril);padding:9px 11px}
+.dest .co{font-weight:bold}
+.dest .pe{font-size:13px;color:var(--sub)}
+.dest .no{font-size:16px;font-weight:bold;letter-spacing:.06em;color:var(--steel);margin-top:2px}
+.dest .empty{grid-column:1/-1;color:var(--sub);padding:14px;text-align:center;border:1px dashed var(--line2);border-radius:10px}
+.picked{display:flex;align-items:center;gap:14px;background:var(--pril);border:1px solid #c5d3fb;border-radius:10px;padding:10px 14px}
+.picked .big{font-size:24px;font-weight:bold;letter-spacing:.08em;color:var(--main2)}
+.picked.none{background:var(--errl);border-color:#efb3b5;color:var(--err);font-weight:bold}
+
+.drop{border:2px dashed var(--line2);border-radius:12px;padding:22px;text-align:center;background:var(--soft);cursor:pointer}
+.drop:hover,.drop.over{border-color:var(--main);background:var(--pril)}
+.drop b{display:block;font-size:16px}
+.files{list-style:none;margin:10px 0 0;padding:0}
+.files li{display:flex;align-items:center;gap:10px;padding:7px 4px;border-bottom:1px dashed var(--line)}
+.files li .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.files li .pg{font-size:13px;color:var(--steel);white-space:nowrap}
+.files li.bad .pg{color:var(--err);font-weight:bold}
+
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:14px;cursor:pointer;margin-right:12px}
+.chk input{width:17px;height:17px}
+
+/* 送付状の見本 */
+.prev{border:1px solid var(--line);border-radius:10px;background:var(--soft);padding:12px;position:sticky;top:120px}
+.prev .cap{display:flex;justify-content:space-between;align-items:center;font-weight:bold;margin-bottom:8px}
+.sheetBox{width:100%;aspect-ratio:210/297;background:#fff;box-shadow:0 2px 10px rgba(24,32,46,.12);overflow:hidden;position:relative}
+.sheetBox .sheet{position:absolute;left:0;top:0;transform-origin:0 0}
+
+.sheet{width:210mm;height:297mm;padding:18mm 18mm 16mm;background:#fff;color:#000;font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;display:flex;flex-direction:column}
+.sheet .h{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #000;padding-bottom:4mm}
+.sheet .h .t{font-size:30pt;font-weight:bold;letter-spacing:.18em}
+.sheet .h .d{font-size:11pt;text-align:right}
+.sheet .to{margin-top:8mm;font-size:16pt;font-weight:bold;line-height:1.5}
+.sheet .to small{font-size:12pt;font-weight:normal}
+.sheet .tofax{font-size:12pt;margin-top:1mm}
+.sheet .from{margin-left:auto;margin-top:6mm;width:88mm;font-size:10.5pt;line-height:1.55;border-left:2px solid #000;padding-left:4mm}
+.sheet .from .c{font-size:13pt;font-weight:bold}
+.sheet table{width:100%;border-collapse:collapse;margin-top:8mm;font-size:12pt}
+.sheet th,.sheet td{border:1.4px solid #000;padding:2.6mm 3.5mm;text-align:left;vertical-align:top}
+.sheet th{width:32mm;background:#eee;font-weight:bold}
+.sheet .marks{display:flex;gap:6mm;flex-wrap:wrap}
+.sheet .marks span{white-space:nowrap}
+.sheet .body{border:1.4px solid #000;border-top:0;padding:4mm;font-size:12pt;line-height:1.8;flex:1;white-space:pre-wrap}
+.sheet .bodyh{border:1.4px solid #000;border-top:0;background:#eee;padding:1.5mm 3.5mm;font-weight:bold;font-size:12pt}
+.sheet .foot{margin-top:4mm;font-size:9.5pt}
+
+/* 送る手順 */
+.go{background:var(--paper);border:2px solid var(--main);border-radius:12px;padding:16px 20px}
+.go .big{font-size:18px;padding:13px 24px}
+.how{margin:12px 0 0;padding:0;list-style:none;counter-reset:h}
+.how li{counter-increment:h;position:relative;padding:6px 0 6px 36px}
+.how li::before{content:counter(h);position:absolute;left:0;top:6px;width:26px;height:26px;border-radius:50%;background:var(--main);color:#fff;display:grid;place-items:center;font-weight:bold;font-size:13px}
+.key{display:inline-block;background:#fff;border:1px solid var(--line2);border-bottom-width:3px;border-radius:5px;padding:0 7px;font-size:13px;font-weight:bold}
+.after{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--okl);border:1px solid #b5dfc9}
+
+/* 表 */
+table.t{width:100%;border-collapse:collapse;background:#fff}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:middle}
+table.t th{background:var(--soft);font-size:13px;color:var(--steel);position:sticky;top:0}
+table.t td.num{font-weight:bold;letter-spacing:.05em;white-space:nowrap}
+table.t .acts{white-space:nowrap;text-align:right}
+.empty{color:var(--sub);text-align:center;padding:26px}
+
+.modal{position:fixed;inset:0;background:rgba(24,32,46,.45);display:grid;place-items:center;z-index:60;padding:16px}
+.modal .box{background:#fff;border-radius:14px;padding:22px;width:min(560px,100%);box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.modal h3{margin:0 0 12px}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 20px;border-radius:8px;font-weight:bold;z-index:80;max-width:90vw}
+.toast.e{background:var(--err)}
+.busy{position:fixed;inset:0;background:rgba(255,255,255,.75);display:grid;place-items:center;z-index:70;font-weight:bold;font-size:17px}
+
+#printArea{display:none}
+@media (max-width:1000px){.send{grid-template-columns:1fr}.prev{position:static}}
+@media print{
+  @page{size:A4 portrait;margin:0}
+  @page land{size:A4 landscape;margin:0}
+  html,body{background:#fff}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block}
+  #printArea .pp{width:210mm;height:297mm;overflow:hidden;break-after:page;page-break-after:always;display:flex;align-items:center;justify-content:center}
+  #printArea .pp.land{page:land;width:297mm;height:210mm}
+  #printArea .pp:last-child{break-after:auto;page-break-after:auto}
+  #printArea .pp img{max-width:100%;max-height:100%;display:block}
+  #printArea .sheet{box-shadow:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="topin">
+    <div class="brand">
+      <div class="logo" id="logoSlot" aria-hidden="true"></div>
+      <div>
+        <h1>FAX送信<small>COSMIC</small></h1>
+        <div class="ver">v<span id="verNo"></span> ／ 作成時間 約<span id="verTime"></span> <span class="wip" id="wip">工事中</span></div>
+      </div>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="send" aria-selected="true">送る</button>
+    <button class="tab" role="tab" data-tab="book" aria-selected="false">宛先一覧<span class="cnt" id="bookCnt">0</span></button>
+    <button class="tab" role="tab" data-tab="log" aria-selected="false">送った記録</button>
+    <button class="tab" role="tab" data-tab="conf" aria-selected="false">送付状の設定</button>
+  </nav>
+</header>
+
+<main>
+<!-- ===== 送る ===== -->
+<section class="view on" id="v-send">
+  <div class="send">
+    <div>
+      <div class="panel">
+        <div class="ptitle"><span class="step" id="s1">1</span>宛先を選ぶ<span class="hint">押すと選べます。宛先は「宛先一覧」で増やせます</span></div>
+        <div class="book">
+          <div class="row"><input class="in" id="q" placeholder="会社名・担当者・番号で探す" style="flex:1;min-width:200px"><button class="btn sm" id="addFromSend">＋ 宛先を登録</button></div>
+          <div class="dest" id="dest"></div>
+          <div class="picked none" id="picked">宛先がまだ選ばれていません</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="ptitle"><span class="step" id="s2">2</span>送るPDFを入れる<span class="hint">何枚でもOK。上から順に送ります</span></div>
+        <div class="drop" id="drop" tabindex="0" role="button"><b>📄 PDFをここにドラッグ</b><span class="note">押してファイルを選ぶこともできます</span></div>
+        <input type="file" id="fileIn" accept=".pdf,application/pdf" multiple hidden>
+        <ul class="files" id="files"></ul>
+      </div>
+
+      <div class="panel">
+        <div class="ptitle"><span class="step ok" id="s3">3</span>送付状<label class="chk" style="margin-left:auto;font-weight:normal"><input type="checkbox" id="useCover" checked>送付状を付ける</label></div>
+        <div class="grid" id="coverFields" style="grid-template-columns:1fr 1fr">
+          <label class="fld">先方のご担当者(空でもOK)<input class="in" id="cPerson" placeholder="例:山田 様"></label>
+          <label class="fld">件名<input class="in" id="cSubject" placeholder="例:注文書の送付"></label>
+          <div class="fld" style="grid-column:1/-1">お願い(当てはまるものに印)
+            <div><label class="chk"><input type="checkbox" class="mk" value="ご確認ください">ご確認ください</label><label class="chk"><input type="checkbox" class="mk" value="ご返信ください">ご返信ください</label><label class="chk"><input type="checkbox" class="mk" value="ご連絡ください">ご連絡ください</label><label class="chk"><input type="checkbox" class="mk" value="至急">至急</label><label class="chk"><input type="checkbox" class="mk" value="ご参考まで">ご参考まで</label></div></div>
+          <label class="fld" style="grid-column:1/-1">本文<textarea class="in" id="cBody"></textarea></label>
+        </div>
+      </div>
+
+      <div class="go">
+        <div class="ptitle" style="margin-bottom:6px"><span class="step" id="s4">4</span>送る</div>
+        <div id="goMsg" class="note"></div>
+        <div class="row" style="margin-top:10px"><button class="btn or big" id="btnSend">FAXで送る(印刷画面を開く)</button><button class="btn" id="btnCopy">番号だけコピー</button></div>
+        <ol class="how">
+          <li>ボタンを押すと、FAX番号がコピーされ、印刷画面が開きます。</li>
+          <li>印刷画面の <b>プリンター</b> で、名前に <b>FAX</b>(ファクス)が付いたものを選び、<span class="key">印刷</span> を押します。</li>
+          <li>宛先を入れる画面が出たら、番号の欄を押して <span class="key">Ctrl</span>+<span class="key">V</span> で貼り付け、送信します。</li>
+        </ol>
+        <div class="after hidden" id="after">
+          <b>FAXは送れましたか?</b> 送れたら記録に残します。
+          <div class="row" style="margin-top:8px"><button class="btn pri" id="logYes">送った(記録する)</button><button class="btn" id="logNo">送らなかった</button></div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="prev" id="prevWrap">
+      <div class="cap">送付状の見本<span class="note" id="pageInfo"></span></div>
+      <div class="sheetBox" id="sheetBox"></div>
+      <p class="note" style="margin:8px 0 0">差出人は「送付状の設定」で変えられます。</p>
+    </aside>
+  </div>
+</section>
+
+<!-- ===== 宛先一覧 ===== -->
+<section class="view" id="v-book">
+  <div class="panel">
+    <div class="ptitle">宛先一覧<span class="hint">FAXの送り先をここに登録します</span>
+      <span style="margin-left:auto" class="row"><button class="btn pri" id="addDest">＋ 宛先を登録</button></span></div>
+    <div class="row" style="margin-bottom:10px"><input class="in" id="bq" placeholder="探す" style="max-width:320px"></div>
+    <div style="overflow:auto"><table class="t" id="bookT"><thead><tr><th>会社名</th><th>部署・ご担当者</th><th>FAX番号</th><th>電話番号</th><th>メモ</th><th></th></tr></thead><tbody></tbody></table></div>
+  </div>
+  <div class="panel">
+    <div class="ptitle">ほかのパソコンへ移す<span class="hint">宛先一覧はこのパソコンの中に残ります。別のパソコンでも使うときは、ファイルに保存して読み込みます</span></div>
+    <div class="row"><button class="btn" id="bookSave">宛先一覧を保存</button><button class="btn" id="bookLoad">宛先一覧を読み込む</button><input type="file" id="bookFile" accept=".json" hidden></div>
+  </div>
+</section>
+
+<!-- ===== 送った記録 ===== -->
+<section class="view" id="v-log">
+  <div class="panel">
+    <div class="ptitle">送った記録<span class="hint">「送った(記録する)」を押したものが残ります。相手に届いたかは、複合機の送信の記録で確かめてください</span>
+      <span style="margin-left:auto" class="row"><button class="btn" id="logCsv">記録をCSVで保存</button></span></div>
+    <div class="row" style="margin-bottom:10px"><input class="in" id="lq" placeholder="探す" style="max-width:320px"></div>
+    <div style="overflow:auto"><table class="t" id="logT"><thead><tr><th>日時</th><th>宛先</th><th>FAX番号</th><th>送ったもの</th><th>枚数</th><th>件名</th><th></th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<!-- ===== 送付状の設定 ===== -->
+<section class="view" id="v-conf">
+  <div class="panel">
+    <div class="ptitle">送付状の差出人<span class="hint">送付状の右側に入ります。このパソコンに残ります</span></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;max-width:820px">
+      <label class="fld">会社名<input class="in" id="fCo"></label>
+      <label class="fld">部署・担当者<input class="in" id="fPerson" placeholder="例:営業 齋藤"></label>
+      <label class="fld" style="grid-column:1/-1">住所<input class="in" id="fAddr"></label>
+      <label class="fld">電話番号<input class="in" id="fTel"></label>
+      <label class="fld">FAX番号<input class="in" id="fFax"></label>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="ptitle">本文のひな形<span class="hint">送る画面の本文に、はじめから入る文です</span></div>
+    <textarea class="in" id="fBody" style="max-width:820px;min-height:110px"></textarea>
+    <div class="row" style="margin-top:12px"><button class="btn pri" id="confSave">設定を保存</button><span id="confMsg" class="note"></span></div>
+  </div>
+</section>
+</main>
+
+<div id="printArea" aria-hidden="true"></div>
+
+<script>
+const APP={name:'FAX送信',ver:'1.00',time:'1時間30分',wip:true};
+const LOGO_SVG=`<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0E1A3A"/><g transform="translate(9.6,9.6) scale(.7)"><circle cx="11" cy="11" r="3.6" fill="#FFFFFF"/><circle cx="32" cy="11" r="4.6" fill="#FFFFFF"/><circle cx="53" cy="11" r="5.6" fill="#FFFFFF"/><circle cx="53" cy="32" r="6.6" fill="#8FB0FF"/><circle cx="53" cy="53" r="7.6" fill="#8FB0FF"/><circle cx="32" cy="53" r="8.4" fill="#8FB0FF"/><circle cx="11" cy="53" r="3.0" fill="#FFFFFF"/><circle cx="11" cy="32" r="3.3" fill="#FFFFFF"/><circle cx="32" cy="32" r="8.4" fill="#FF8A3D"/></g></svg>`;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=t=>String(t||'').normalize('NFKC').toLowerCase().replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96)).replace(/[\s\-‐ー()]/g,'');
+if(window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+/* ===== 保存(このパソコンのブラウザ) ===== */
+const K={book:'cosmic_fax_book',log:'cosmic_fax_log',conf:'cosmic_fax_conf'};
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('保存できませんでした(ブラウザの保存場所がいっぱいです)',true)}};
+let BOOK=load(K.book,[]);
+let LOG=load(K.log,[]);
+const DEF_BODY='いつもお世話になっております。\n下記のとおり送付いたします。\nご査収のほど、よろしくお願いいたします。';
+let CONF=Object.assign({co:'株式会社コスミック',person:'',addr:'',tel:'',fax:'',body:DEF_BODY},load(K.conf,{}));
+
+/* ===== タブ ===== */
+function showTab(t){document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+t));
+  if(t==='book')renderBook(); if(t==='log')renderLog(); if(t==='conf')fillConf(); if(t==='send'){renderDest();renderCover()}}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+
+/* ===== FAX番号 ===== */
+function cleanNo(v){return String(v||'').normalize('NFKC').replace(/[ー－―‐]/g,'-').replace(/[^\d\-]/g,'').replace(/-{2,}/g,'-').replace(/^-|-$/g,'')}
+function okNo(v){const d=cleanNo(v).replace(/-/g,'');return d.length>=10&&d.length<=11&&d[0]==='0'}
+
+/* ===== 1. 宛先を選ぶ ===== */
+let PICK=null;
+function renderDest(){
+  const q=norm($('q').value);
+  const list=BOOK.filter(b=>!q||norm(b.co+b.person+b.fax+(b.memo||'')).includes(q)).sort((a,b)=>(b.used||0)-(a.used||0)||a.co.localeCompare(b.co,'ja'));
+  $('dest').innerHTML=list.length?list.map(b=>`<button data-id="${b.id}" aria-pressed="${PICK===b.id}"><div class="co">${esc(b.co)}</div>${b.person?`<div class="pe">${esc(b.person)}</div>`:''}<div class="no">FAX ${esc(b.fax)}</div></button>`).join('')
+    :`<div class="empty">${BOOK.length?'合う宛先がありません':'宛先がまだありません。「＋ 宛先を登録」から入れてください'}</div>`;
+  const p=BOOK.find(b=>b.id===PICK);
+  if(!p){PICK=null;$('picked').className='picked none';$('picked').textContent='宛先がまだ選ばれていません'}
+  else{$('picked').className='picked';$('picked').innerHTML=`<div><div style="font-weight:bold">${esc(p.co)}${p.person?' <span class="note">'+esc(p.person)+'</span>':''}</div><div class="big">${esc(p.fax)}</div></div><button class="btn sm" id="unpick" style="margin-left:auto">選び直す</button>`;
+    $('unpick').onclick=()=>{PICK=null;renderDest();renderCover()};
+    if(!$('cPerson').dataset.touched) $('cPerson').value=p.person?p.person.replace(/(様|殿)?$/,'')+(p.person.match(/(様|殿|御中)$/)?'':' 様'):'';}
+  $('s1').classList.toggle('ok',!!p); readyMsg();
+}
+$('q').oninput=renderDest;
+$('dest').onclick=e=>{const b=e.target.closest('[data-id]');if(!b)return;PICK=b.dataset.id;$('cPerson').dataset.touched='';renderDest();renderCover()};
+$('cPerson').oninput=e=>{e.target.dataset.touched='1';renderCover()};
+
+/* ===== 2. PDF ===== */
+let FILES=[]; // {name, buf, pages, land:[], err}
+async function addFiles(list){
+  const pdfs=[...list].filter(f=>/\.pdf$/i.test(f.name)||f.type==='application/pdf');
+  if(!pdfs.length){toast('PDFのファイルを入れてください',true);return}
+  if(!window.pdfjsLib){toast('PDFを読む部品が読み込めませんでした。インターネットにつながっているか確かめてください',true);return}
+  for(const f of pdfs){
+    const item={name:f.name,buf:await f.arrayBuffer(),pages:0,err:''};
+    try{const doc=await pdfjsLib.getDocument({data:item.buf.slice(0)}).promise;item.pages=doc.numPages;await doc.destroy()}
+    catch(e){item.err='読めないPDFです'+(/password/i.test(e&&e.name||'')?'(パスワード付き)':'')}
+    FILES.push(item);
+  }
+  renderFiles();
+}
+function renderFiles(){
+  $('files').innerHTML=FILES.map((f,i)=>`<li class="${f.err?'bad':''}"><span>📄</span><span class="nm" title="${esc(f.name)}">${esc(f.name)}</span><span class="pg">${f.err?esc(f.err):f.pages+'枚'}</span>
+    <button class="btn sm" data-up="${i}" ${i?'':'disabled'} aria-label="上へ">↑</button><button class="btn sm" data-dn="${i}" ${i<FILES.length-1?'':'disabled'} aria-label="下へ">↓</button><button class="btn sm dan" data-rm="${i}">外す</button></li>`).join('');
+  $('s2').classList.toggle('ok',FILES.some(f=>!f.err)); renderCover();
+}
+$('files').onclick=e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+  if(d.rm!=null)FILES.splice(+d.rm,1);
+  if(d.up!=null){const i=+d.up;[FILES[i-1],FILES[i]]=[FILES[i],FILES[i-1]]}
+  if(d.dn!=null){const i=+d.dn;[FILES[i+1],FILES[i]]=[FILES[i],FILES[i+1]]}
+  renderFiles()};
+const drop=$('drop');
+drop.onclick=()=>$('fileIn').click(); drop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('fileIn').click()}};
+$('fileIn').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
+window.addEventListener('dragover',e=>e.preventDefault());window.addEventListener('drop',e=>{e.preventDefault();if(!drop.contains(e.target))addFiles(e.dataTransfer.files)});
+
+/* ===== 3. 送付状 ===== */
+const docPages=()=>FILES.filter(f=>!f.err).reduce((a,f)=>a+f.pages,0);
+const totalPages=()=>docPages()+($('useCover').checked?1:0);
+function today(){const d=new Date();return `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`}
+function coverHTML(){
+  const p=BOOK.find(b=>b.id===PICK)||{co:'(宛先)',fax:''};
+  const marks=[...document.querySelectorAll('.mk')].map(c=>`<span>${c.checked?'■':'□'} ${esc(c.value)}</span>`).join('');
+  const person=$('cPerson').value.trim();
+  return `<div class="sheet"><div class="h"><div class="t">FAX送信票</div><div class="d">${today()}</div></div>
+    <div class="to">${esc(p.co)} ${person?'':'<small>御中</small>'}${person?'<br><small>'+esc(person)+'</small>':''}</div>
+    <div class="tofax">FAX:${esc(p.fax)}</div>
+    <div class="from"><div class="c">${esc(CONF.co)}</div>${CONF.addr?esc(CONF.addr)+'<br>':''}${CONF.tel?'TEL:'+esc(CONF.tel)+'　':''}${CONF.fax?'FAX:'+esc(CONF.fax):''}${CONF.person?'<br>担当:'+esc(CONF.person):''}</div>
+    <table><tr><th>件名</th><td>${esc($('cSubject').value.trim())||'　'}</td></tr>
+    <tr><th>送信枚数</th><td>${totalPages()} 枚(この送信票を含む)</td></tr>
+    <tr><th>お願い</th><td><div class="marks">${marks}</div></td></tr></table>
+    <div class="bodyh">ご連絡</div><div class="body">${esc($('cBody').value)}</div>
+    <div class="foot">送信枚数が足りない、読みにくいなどの場合は、お手数ですが上記までご連絡ください。</div></div>`;
+}
+function renderCover(){
+  const on=$('useCover').checked;
+  $('coverFields').classList.toggle('hidden',!on);
+  $('prevWrap').classList.toggle('hidden',!on);
+  if(on){$('sheetBox').innerHTML=coverHTML();fitSheet()}
+  $('pageInfo').textContent=FILES.length?`送信枚数 ${totalPages()}枚`:'';
+  readyMsg();
+}
+function fitSheet(){const box=$('sheetBox'),sh=box.querySelector('.sheet');if(!sh)return;sh.style.transform=`scale(${box.clientWidth/sh.offsetWidth})`}
+window.addEventListener('resize',fitSheet);
+['cSubject','cBody'].forEach(id=>$(id).addEventListener('input',renderCover));
+document.querySelectorAll('.mk').forEach(c=>c.onchange=renderCover);
+$('useCover').onchange=renderCover;
+
+/* ===== 4. 送る ===== */
+function readyMsg(){
+  const p=BOOK.find(b=>b.id===PICK), n=docPages(), bad=FILES.some(f=>f.err);
+  const m=[]; if(!p)m.push('宛先を選んでください'); if(!n)m.push('送るPDFを入れてください'); if(bad)m.push('読めないPDFは「外す」を押してください');
+  $('goMsg').innerHTML=m.length?`<span class="err">${m.join('/')}</span>`:`<b>${esc(p.co)}</b>(FAX ${esc(p.fax)})へ、合計 <b>${totalPages()}枚</b> を送ります。`;
+  $('btnSend').disabled=!!m.length; $('btnCopy').disabled=!p; $('s4').classList.toggle('ok',!m.length);
+}
+async function copyNo(){
+  const p=BOOK.find(b=>b.id===PICK);if(!p)return false;
+  const v=cleanNo(p.fax).replace(/-/g,'');
+  try{await navigator.clipboard.writeText(v);return true}catch(e){}
+  try{const t=document.createElement('textarea');t.value=v;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();const ok=document.execCommand('copy');t.remove();return ok}catch(e){return false}
+}
+$('btnCopy').onclick=async()=>{toast(await copyNo()?'FAX番号をコピーしました。宛先の画面で Ctrl+V で貼れます':'コピーできませんでした。番号を見て入れてください',!1)};
+let SENDING=null;
+$('btnSend').onclick=async()=>{
+  const p=BOOK.find(b=>b.id===PICK);if(!p)return;
+  const busy=document.createElement('div');busy.className='busy';busy.textContent='送る準備をしています…';document.body.appendChild(busy);
+  try{
+    let h='';
+    if($('useCover').checked)h+=`<div class="pp">${coverHTML()}</div>`;
+    for(const f of FILES.filter(f=>!f.err)){
+      const doc=await pdfjsLib.getDocument({data:f.buf.slice(0)}).promise;
+      for(let i=1;i<=doc.numPages;i++){
+        busy.textContent=`送る準備をしています…(${esc(f.name)} ${i}/${doc.numPages}枚目)`;
+        const pg=await doc.getPage(i);const v1=pg.getViewport({scale:1});
+        const scale=Math.min(3,2600/Math.max(v1.width,v1.height)); // FAXに十分な細かさ(約200dpi)
+        const vp=pg.getViewport({scale});const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);
+        const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);
+        await pg.render({canvasContext:ctx,viewport:vp}).promise;
+        h+=`<div class="pp${vp.width>vp.height?' land':''}"><img src="${c.toDataURL('image/png')}" alt=""></div>`;
+        c.width=c.height=0;
+      }
+      await doc.destroy();
+    }
+    $('printArea').innerHTML=h;
+    await Promise.all([...$('printArea').querySelectorAll('img')].map(im=>im.decode?im.decode().catch(()=>{}):0));
+    const copied=await copyNo();
+    SENDING={at:Date.now(),id:p.id,co:p.co,fax:p.fax,files:FILES.filter(f=>!f.err).map(f=>f.name),pages:totalPages(),subject:$('cSubject').value.trim()};
+    busy.remove();
+    toast(copied?'FAX番号をコピーしました。宛先の画面で Ctrl+V で貼ってください':'番号をコピーできませんでした。宛先の画面で番号を入れてください',!copied);
+    setTimeout(()=>{window.print();$('after').classList.remove('hidden');$('after').scrollIntoView({behavior:'smooth',block:'nearest'})},200);
+  }catch(e){busy.remove();toast('準備でエラーになりました:'+(e&&e.message||e),true)}
+};
+window.addEventListener('afterprint',()=>{setTimeout(()=>{$('printArea').innerHTML=''},500)});
+$('logYes').onclick=()=>{if(!SENDING)return;LOG.unshift(SENDING);LOG=LOG.slice(0,3000);keep(K.log,LOG);
+  const b=BOOK.find(x=>x.id===SENDING.id);if(b){b.used=Date.now();keep(K.book,BOOK)}
+  SENDING=null;$('after').classList.add('hidden');
+  if(confirm('記録しました。\n入れたPDFを外して、次のFAXの準備をしますか?')){FILES=[];renderFiles();$('cSubject').value='';document.querySelectorAll('.mk').forEach(c=>c.checked=false);$('cBody').value=CONF.body;renderCover()}
+  toast('送った記録に残しました')};
+$('logNo').onclick=()=>{SENDING=null;$('after').classList.add('hidden')};
+
+/* ===== 宛先一覧 ===== */
+function renderBook(){
+  $('bookCnt').textContent=BOOK.length;
+  const q=norm($('bq').value);
+  const list=BOOK.filter(b=>!q||norm(b.co+b.person+b.fax+b.tel+(b.memo||'')).includes(q)).sort((a,b)=>a.co.localeCompare(b.co,'ja'));
+  $('bookT').querySelector('tbody').innerHTML=list.length?list.map(b=>`<tr><td><b>${esc(b.co)}</b></td><td>${esc(b.person)}</td><td class="num">${esc(b.fax)}</td><td>${esc(b.tel)}</td><td class="note">${esc(b.memo)}</td>
+    <td class="acts"><button class="btn sm" data-ed="${b.id}">直す</button> <button class="btn sm dan" data-del="${b.id}">消す</button></td></tr>`).join('')
+    :`<tr><td colspan="6" class="empty">${BOOK.length?'合う宛先がありません':'まだありません。「＋ 宛先を登録」から入れてください'}</td></tr>`;
+}
+$('bq').oninput=renderBook;
+$('bookT').onclick=e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.ed)editDest(t.dataset.ed);
+  if(t.dataset.del){const b=BOOK.find(x=>x.id===t.dataset.del);if(!b)return;
+    if(!confirm(`「${b.co}」(FAX ${b.fax})を宛先一覧から消しますか?\n消すと元に戻せません。`))return;
+    BOOK=BOOK.filter(x=>x.id!==b.id);keep(K.book,BOOK);if(PICK===b.id)PICK=null;renderBook();toast('消しました')}};
+$('addDest').onclick=()=>editDest(null);
+$('addFromSend').onclick=()=>editDest(null,true);
+function editDest(id,pickAfter){
+  const b=BOOK.find(x=>x.id===id)||{co:'',person:'',fax:'',tel:'',memo:''};
+  const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div class="box" role="dialog" aria-modal="true"><h3>${id?'宛先を直す':'宛先を登録'}</h3>
+    <div class="grid"><label class="fld">会社名(必須)<input class="in" id="eCo" value="${esc(b.co)}"></label>
+    <label class="fld">部署・ご担当者<input class="in" id="ePerson" value="${esc(b.person)}" placeholder="例:購買部 山田 様"></label>
+    <label class="fld">FAX番号(必須)<input class="in" id="eFax" value="${esc(b.fax)}" inputmode="tel" placeholder="例:03-1234-5678"></label>
+    <label class="fld">電話番号<input class="in" id="eTel" value="${esc(b.tel)}" inputmode="tel"></label>
+    <label class="fld">メモ<input class="in" id="eMemo" value="${esc(b.memo)}"></label>
+    <div id="eErr" class="err"></div></div>
+    <div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" id="eNo">やめる</button><button class="btn pri" id="eOk">保存する</button></div></div>`;
+  document.body.appendChild(m);const q=s=>m.querySelector(s);q('#eCo').focus();
+  const close=()=>m.remove();q('#eNo').onclick=close;m.onclick=e=>{if(e.target===m)close()};
+  m.onkeydown=e=>{if(e.key==='Escape')close();if(e.key==='Enter'&&e.target.tagName==='INPUT')q('#eOk').click()};
+  q('#eOk').onclick=()=>{
+    const co=q('#eCo').value.trim(),fax=cleanNo(q('#eFax').value);
+    const errs=[];if(!co)errs.push('会社名を入れてください');if(!okNo(fax))errs.push('FAX番号は、0から始まる10〜11けたの数字で入れてください(「-」はあってもなくてもOK)');
+    const dup=BOOK.find(x=>x.id!==id&&cleanNo(x.fax).replace(/-/g,'')===fax.replace(/-/g,''));
+    if(dup&&!errs.length&&!confirm(`同じFAX番号が「${dup.co}」で登録されています。それでも保存しますか?`))return;
+    if(errs.length){q('#eErr').innerHTML=errs.join('<br>');return}
+    const rec={id:id||('d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),co,person:q('#ePerson').value.trim(),fax,tel:cleanNo(q('#eTel').value),memo:q('#eMemo').value.trim(),used:b.used||0};
+    if(id)BOOK=BOOK.map(x=>x.id===id?rec:x);else BOOK.push(rec);
+    keep(K.book,BOOK);close();if(pickAfter)PICK=rec.id;renderBook();renderDest();renderCover();toast('保存しました');
+  };
+}
+/* 宛先一覧の保存・読み込み(フォルダーを選んでから保存) */
+async function saveToFolder(name,text,pickId){
+  if(!window.showDirectoryPicker){toast('このブラウザではフォルダーを選べません。EdgeかChromeで開いてください',true);return}
+  try{const dir=await window.showDirectoryPicker({id:pickId,mode:'readwrite'});
+    const fh=await dir.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(new Blob([text]));await w.close();
+    toast('保存しました:'+dir.name+'\\'+name)}catch(e){if(e&&e.name==='AbortError')return;toast('保存できませんでした:'+(e&&e.message||e),true)}
+}
+const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`};
+$('bookSave').onclick=()=>saveToFolder(`FAX宛先一覧_${stamp()}.json`,JSON.stringify({kind:'cosmic-fax-book',ver:1,saved:Date.now(),book:BOOK},null,1),'cosmic-fax-book');
+$('bookLoad').onclick=()=>$('bookFile').click();
+$('bookFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const j=JSON.parse(await f.text());if(j.kind!=='cosmic-fax-book'||!Array.isArray(j.book))throw 0;
+    let add=0,same=0;const have=new Set(BOOK.map(b=>cleanNo(b.fax).replace(/-/g,'')+'|'+b.co));
+    j.book.forEach(b=>{if(!b||!b.co||!b.fax)return;const k=cleanNo(b.fax).replace(/-/g,'')+'|'+b.co;if(have.has(k)){same++;return}
+      BOOK.push({id:'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),co:b.co,person:b.person||'',fax:cleanNo(b.fax),tel:b.tel||'',memo:b.memo||'',used:0});have.add(k);add++});
+    keep(K.book,BOOK);renderBook();toast(`${add}件を足しました`+(same?`(同じものが${same}件あったので足していません)`:''))}
+  catch(err){toast('FAX送信で保存した宛先一覧のファイルではありません',true)}};
+
+/* ===== 送った記録 ===== */
+const dt=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}/${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`};
+function renderLog(){
+  const q=norm($('lq').value);
+  const list=LOG.filter(l=>!q||norm(l.co+l.fax+l.files.join('')+l.subject).includes(q));
+  $('logT').querySelector('tbody').innerHTML=list.length?list.map(l=>`<tr><td style="white-space:nowrap">${dt(l.at)}</td><td><b>${esc(l.co)}</b></td><td class="num">${esc(l.fax)}</td><td>${l.files.map(esc).join('<br>')}</td><td>${l.pages}枚</td><td>${esc(l.subject)}</td><td class="acts"><button class="btn sm dan" data-lrm="${l.at}">消す</button></td></tr>`).join('')
+    :`<tr><td colspan="7" class="empty">${LOG.length?'合う記録がありません':'まだありません。FAXを送って「送った(記録する)」を押すと、ここに残ります'}</td></tr>`;
+}
+$('lq').oninput=renderLog;
+$('logT').onclick=e=>{const t=e.target.closest('[data-lrm]');if(!t)return;if(!confirm('この記録を消しますか?元に戻せません。'))return;LOG=LOG.filter(l=>String(l.at)!==t.dataset.lrm);keep(K.log,LOG);renderLog()};
+$('logCsv').onclick=()=>{if(!LOG.length){toast('記録がまだありません',true);return}
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const csv='﻿'+[['日時','宛先','FAX番号','送ったもの','枚数','件名'].map(q).join(',')].concat(LOG.map(l=>[dt(l.at),l.co,l.fax,l.files.join(' / '),l.pages,l.subject].map(q).join(','))).join('\r\n');
+  saveToFolder(`FAX送信記録_${stamp()}.csv`,csv,'cosmic-fax-log')};
+
+/* ===== 送付状の設定 ===== */
+function fillConf(){$('fCo').value=CONF.co;$('fPerson').value=CONF.person;$('fAddr').value=CONF.addr;$('fTel').value=CONF.tel;$('fFax').value=CONF.fax;$('fBody').value=CONF.body}
+$('confSave').onclick=()=>{CONF={co:$('fCo').value.trim(),person:$('fPerson').value.trim(),addr:$('fAddr').value.trim(),tel:$('fTel').value.trim(),fax:$('fFax').value.trim(),body:$('fBody').value};
+  keep(K.conf,CONF);$('confMsg').innerHTML='<span style="color:var(--ok);font-weight:bold">保存しました</span>';if(!$('cBody').dataset.touched)$('cBody').value=CONF.body;renderCover()};
+$('cBody').addEventListener('input',e=>e.target.dataset.touched='1');
+
+/* ===== トースト ===== */
+let tt;function toast(m,bad){let t=document.querySelector('.toast');if(!t){t=document.createElement('div');t.className='toast';t.setAttribute('role','status');document.body.appendChild(t)}
+  t.textContent=m;t.classList.toggle('e',!!bad);t.classList.remove('hidden');clearTimeout(tt);tt=setTimeout(()=>t.classList.add('hidden'),4200)}
+
+/* ===== はじめ ===== */
+$('logoSlot').innerHTML=LOGO_SVG;$('verNo').textContent=APP.ver;$('verTime').textContent=APP.time;$('wip').style.display=APP.wip?'':'none';
+$('cBody').value=CONF.body;
+$('bookCnt').textContent=BOOK.length;
+renderDest();renderFiles();renderCover();
+window.__fax={get BOOK(){return BOOK},get FILES(){return FILES}};
+</script>
+</body>
+</html>
