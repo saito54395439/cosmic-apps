@@ -133,7 +133,10 @@ button,input{font-family:inherit;font-size:inherit;color:inherit}
   .pa-step+.pa-step{break-before:page;page-break-before:always}
   .pa-no{display:inline-block;background:var(--steel);color:#fff;font-weight:bold;border-radius:6px;padding:1px 10px;font-size:13px;margin-bottom:6px}
   .koma{box-shadow:none;min-height:0;grid-template-columns:96px 1fr;border-width:2px}
-  .koma .chara{height:120px}
+  .koma .chara{height:100px}
+  .steps>li{padding:5px 0 5px 40px}
+  .steps>li::before{top:5px;width:26px;height:26px}
+  .card .lead{margin-bottom:6px}
   .koma .nm{display:none}
   .fuki{font-size:14px;margin:10px 14px 14px 8px;padding:8px 14px}
   .card{border:0;padding:8px 0 0;margin-top:6px}
@@ -196,9 +199,9 @@ button,input{font-family:inherit;font-size:inherit;color:inherit}
 
 <div id="printAll" aria-hidden="true"></div>
 <script>
-const APP={name:'FAX設定ガイド',ver:'1.02',time:'1時間30分',wip:true};
+const APP={name:'FAX設定ガイド',ver:'1.03',time:'1時間40分',wip:true};
 const LOGO_SVG=`<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0E1A3A"/><g transform="translate(9.6,9.6) scale(.7)"><circle cx="11" cy="11" r="3.6" fill="#FFFFFF"/><circle cx="32" cy="11" r="4.6" fill="#FFFFFF"/><circle cx="53" cy="11" r="5.6" fill="#FFFFFF"/><circle cx="53" cy="32" r="6.6" fill="#8FB0FF"/><circle cx="53" cy="53" r="7.6" fill="#8FB0FF"/><circle cx="32" cy="53" r="8.4" fill="#8FB0FF"/><circle cx="11" cy="53" r="3.0" fill="#FFFFFF"/><circle cx="11" cy="32" r="3.3" fill="#FFFFFF"/><circle cx="32" cy="32" r="8.4" fill="#FF8A3D"/></g></svg>`;
-const DL_URL='https://fujifilm.com/fb/download/apeos/c7070/win10_64e/fax_w';
+const DL_URL='https://www.fujifilm.com/fb/ja/support/multifunction-printers/color/apeos-c7070-c6570-c5570-c4570-c3570-c3070-c2570';
 const HELP_URL='https://www.fujifilm.com/fb/ja/support/multifunction-printers/apeos/027';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -301,10 +304,11 @@ const STEPS=[
 
 { t:'ドライバーをダウンロード', mood:'talk',
   say:'次はFAX用の部品(ドライバー)を、メーカーのサイトから持ってくる。CDの中身と同じもんだ。',
-  body:()=>`<h2>FAX用ドライバーをダウンロードする</h2><p class="lead">入れるのは「ART EX ダイレクトファクスドライバー(Microsoft WHQL認証取得ドライバー)」です。Apeos C3070 に対応し、Windows 11/10(64ビット)日本語版で使えます。</p>
+  body:()=>`<h2>FAX用ドライバーをダウンロードする</h2><p class="lead">入れるのは「ART EXダイレクトファクスドライバー」です。Apeos C3070 に対応し、Windows 11/10(64ビット)で使えます。</p>
   <ol class="steps">
     <li>下の <span class="ui">ダウンロードページを開く</span> を押します(メーカーの公式サイトが開きます)。</li>
-    <li>ページの注意書きと使用許諾をよく読み、ダウンロードのボタンを押します。<br><span class="note">ページは英語の表示になることがありますが、日本語のWindowsで使えるドライバーです。</span></li>
+    <li>ページを下へスクロールし、<b>「ファクスドライバー」</b>の見出しを探します(「プリンタードライバー」の見出しより下にあります)。</li>
+    <li>その中の <b>「ART EXダイレクトファクスドライバー」</b> の右にあるボタンを押し、注意書きと使用許諾をよく読んでダウンロードします。</li>
     <li>ファイル(最後が <b>.exe</b>)が、パソコンの <span class="ui">ダウンロード</span> フォルダーに入ります。</li>
   </ol>
   <div class="row"><a class="btn or" href="${DL_URL}" target="_blank" rel="noopener">ダウンロードページを開く</a><a class="btn sm" href="${HELP_URL}" target="_blank" rel="noopener">メーカーの説明ページ</a></div>
