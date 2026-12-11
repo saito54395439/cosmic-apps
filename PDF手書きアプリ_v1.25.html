@@ -147,6 +147,7 @@ input[type=range]{flex:1;accent-color:var(--accent)}
 .markbtn{background:#d9a400;color:#1d2433}.markbtn:hover{background:#c89600}.markbtn.on{background:#141a2b;color:#fff}
 .ghost{position:absolute;pointer-events:none;opacity:.55;display:none}
 .layer.stamp{cursor:copy}
+.box.erasebox{outline:1px dashed rgba(210,59,59,.55)}
 .box.stampbox:hover{outline-color:rgba(215,40,40,.6)}
 .hidden{display:none!important}
 .help{margin-top:14px;font-size:11px;color:var(--sub);line-height:1.8;background:#f6f7fa;border-radius:8px;padding:10px 12px}
@@ -205,7 +206,7 @@ table th{color:#4a5470}
     <button class="tb on" id="bSelect" disabled title="選択・移動 (V)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3l14 8-6 2-2 6z"/></svg>選択 <kbd>V</kbd></button>
     <button class="tb" id="bStamp" disabled title="クリックした所に印鑑を押す (H)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9 10h6"/></svg>印鑑を押す <kbd>H</kbd></button>
     <button class="tb" id="bMark" disabled title="ドラッグで範囲を決めて色を付ける(蛍光ペン) (M)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="9" width="18" height="8" rx="1" fill="rgba(255,214,0,.55)" stroke="none"/><path d="M15 3l5 5-8 8H7v-5z"/></svg>範囲を色付け <kbd>M</kbd></button>
-    <button class="tb" id="bCrop" disabled title="ドラッグで囲った範囲だけを切り取って、PDF・画像で保存またはコピー (K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2v14h14"/><path d="M2 6h14v14"/></svg>範囲を切り取り <kbd>K</kbd></button>
+    <button class="tb" id="bCrop" disabled title="ドラッグで囲った範囲を削除(白く消して、保存したPDFからも中身を消す) (K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2v14h14"/><path d="M2 6h14v14"/></svg>範囲を切り取り <kbd>K</kbd></button>
     <div class="sep"></div>
     <button class="tb" id="bUndo" disabled title="元に戻す (Ctrl+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
     <button class="tb" id="bRedo" disabled title="やり直し (Ctrl+Y)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
@@ -398,7 +399,7 @@ table th{color:#4a5470}
         ・Esc で入力終了<br>
         ・<b>作業データ保存</b>(Ctrl+S)→ 書き込みを残したまま保存。あとで「PDFを開く」から開くと続きから直せます<br>
         ・<b>FAX送信</b>→ 送り先を選ぶと番号をコピーして印刷画面が開きます。FAXのプリンターを選んで印刷し、宛先に貼り付けて送信<br>
-        ・<b>範囲を切り取り</b>(K キー)→ ドラッグで囲った範囲だけを、PDF・画像で保存またはコピー<br>
+        ・<b>範囲を切り取り</b>(K キー)→ ドラッグで囲った範囲を削除。保存したPDFからも中身が消えます(Ctrl+Zで戻せます)<br>
         ・<b>TIFをドロップ</b>→ 自動でPDFに変換して開きます(書き込まずに「PDFを保存」でPDFだけ保存もできます)<br>
         ・<b>左回転・右回転</b>→ 表示しているページを90°回転(「全ページ」にチェックで全部まとめて)。保存したPDFも回転します<br>
         ・<b>画像で保存(隠す)</b>→ ページを画像にして保存。塗りつぶした所の下の文字は完全に消えます(文字の検索・コピーはできなくなります)<br>
@@ -429,18 +430,6 @@ table th{color:#4a5470}
   <div class="ft"><button type="button" id="fxCancel">キャンセル</button><button type="button" class="go" id="fxGo">番号をコピーして送信へ進む</button></div>
 </div></div>
 <div class="faxguide" id="faxGuide" style="display:none"></div>
-<div class="modal faxm" id="cropModal"><div class="mbox" style="width:min(640px,94vw)">
-  <div class="fh" style="background:linear-gradient(180deg,#4d6bff,#2747d6)"><span>囲った範囲の切り取り</span><button type="button" id="cpClose" title="閉じる">✕</button></div>
-  <div class="fb">
-    <div style="background:#eef0f4;border-radius:10px;padding:10px;display:grid;place-items:center;max-height:52vh;overflow:auto"><img id="cpImg" style="max-width:100%;max-height:48vh;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2)"></div>
-    <p class="pnote" id="cpInfo" style="margin:8px 0 0"></p>
-  </div>
-  <div class="ft" style="flex-wrap:wrap">
-    <button type="button" id="cpCopy">コピー(貼り付け用)</button>
-    <button type="button" id="cpPng">画像(PNG)で保存</button>
-    <button type="button" class="go" id="cpPdf" style="background:linear-gradient(180deg,#4d6bff,#2747d6);border-color:#2747d6">PDFで保存</button>
-  </div>
-</div></div>
 <div class="modal" id="modal"><div class="mbox"><p id="mMsg"></p><div class="mbtns"><button id="mNo">キャンセル</button><button class="ok" id="mYes">OK</button></div></div></div>
 <div class="busy" id="busy"><div><div class="spin"></div><span id="busyMsg">処理中…</span></div></div>
 
@@ -987,6 +976,7 @@ function layoutBox(b){
   s.left = b.x*zoom+'px'; s.top = b.y*zoom+'px'; s.width = b.w*zoom+'px'; s.height = b.h*zoom+'px';
   b.el.classList.toggle('sel', b.id === selId);
   b.el.classList.toggle('empty', !isObj(b) && !b.text && b.id !== selId);
+  b.el.classList.toggle('erasebox', isShape(b) && b.shape === 'erase');
   b.ph.style.display = (!isObj(b) && !b.text && b.id !== editId && !b.style.bg) ? 'flex' : 'none';
   if (b.ta) styleTextarea(b);
 }
@@ -1037,6 +1027,7 @@ function layoutText(ctx, text, maxW, ls){
 
 /* ctx は pt 単位で描けるよう scale 済みで渡す */
 function drawBoxContent(ctx, b, withText=true, img=null){
+  if (isShape(b) && b.shape === 'erase'){ ctx.save(); ctx.fillStyle = '#ffffff'; ctx.fillRect(-1, -1, b.w + 2, b.h + 2); ctx.restore(); return; }
   if (isShape(b) && b.shape === 'mark'){ ctx.save(); ctx.globalAlpha = b.op ?? 0.4; ctx.fillStyle = b.color; ctx.fillRect(-1, -1, b.w + 2, b.h + 2); ctx.restore(); return; }   // 端まですき間なく塗る
   if (isShape(b)){ drawShape(ctx, b.shape, b.w, b.h, b.color, b.lw); return; }
   if (isStamp(b)){
@@ -1631,20 +1622,20 @@ function setStyle(patch, opt={}){
 function updatePanel(){
   const b = selId && getBox(selId), st = curStyle();
   $('panel').classList.toggle('nosel', !b && mode !== 'clone');
-  const mk = isShape(b) && b.shape === 'mark';
-  const stp = isStamp(b), shp = isShape(b) && !mk, obj = stp || isShape(b);
+  const mk = isShape(b) && b.shape === 'mark', er = isShape(b) && b.shape === 'erase';
+  const stp = isStamp(b), shp = isShape(b) && !mk && !er, obj = stp || isShape(b);
   $('textProps').classList.toggle('hidden', obj);
-  $('stampLib').classList.toggle('hidden', shp || mk);
-  $('markLib').classList.toggle('hidden', stp || shp);
+  $('stampLib').classList.toggle('hidden', shp || mk || er);
+  $('markLib').classList.toggle('hidden', stp || shp || er);
   { const mc = mk ? b.color : markColor, mo = mk ? (b.op ?? 0.4) : markOp; $('mColor').value = mc; $('mOp').value = mo; $('mOpV').textContent = Math.round(mo*100) + '%'; document.querySelectorAll('#mColorSw .swc').forEach(x => x.classList.toggle('on', x.dataset.c.toLowerCase() === mc.toLowerCase())); }
   if (typeof updateDateRow === 'function') updateDateRow();
-  $('shapeLib').classList.toggle('hidden', stp || mk);
+  $('shapeLib').classList.toggle('hidden', stp || mk || er);
   $('bEdit').classList.toggle('hidden', obj);
   $('bClone').classList.toggle('hidden', obj);
   $('bApplyAll').classList.toggle('hidden', obj);
   $('bDup').textContent = obj ? '⧉ 右に並べて複製' : '⧉ 複製';
-  $('pTitle').textContent = stp ? '選んだ印鑑' : mk ? '選んだ色付け' : shp ? '選んだ図形' : b ? '選んだ枠の書式' : '文字の書式(次に作る枠)';
-  $('pNote').textContent = stp ? '大きさ・濃さを変えられます。Ctrl+D を押すたびに右どなりへ複製されます。' : shp ? '色・線の太さ・大きさを変えられます。四隅の■で縦横の大きさも自由に変えられます。Ctrl+D で右どなりへ複製。' : b ? '変更はすぐに枠へ反映されます。' : '枠を選ぶとその枠の書式を変えられます。何も選んでいないときは、次に作る枠の書式になります。';
+  $('pTitle').textContent = er ? '選んだ削除範囲' : stp ? '選んだ印鑑' : mk ? '選んだ色付け' : shp ? '選んだ図形' : b ? '選んだ枠の書式' : '文字の書式(次に作る枠)';
+  $('pNote').textContent = er ? 'この範囲は保存するときにPDFから消えます。四隅の■で大きさを変えられます。元に戻すときは Delete で消してください。' : stp ? '大きさ・濃さを変えられます。Ctrl+D を押すたびに右どなりへ複製されます。' : shp ? '色・線の太さ・大きさを変えられます。四隅の■で縦横の大きさも自由に変えられます。Ctrl+D で右どなりへ複製。' : b ? '変更はすぐに枠へ反映されます。' : '枠を選ぶとその枠の書式を変えられます。何も選んでいないときは、次に作る枠の書式になります。';
   const ssz = stp ? Math.round(b.w / MM * 10) / 10 : stampSizeMm;
   if (document.activeElement !== $('sSize')) $('sSize').value = ssz;
   const sop = stp ? (b.opacity ?? 1) : stampOpacity;
@@ -1748,7 +1739,7 @@ async function buildPdf(){
       const [px, py] = pg.vp1.convertToPdfPoint(b.x, b.y + b.h);    // 枠の左下 → PDF座標
       outPages[b.page].drawImage(img, {x:px, y:py, width:b.w, height:b.h, rotate:degrees(pg.rot)});
     }
-    return await out.save();
+    return await flattenErasedPages(await out.save());
 }
 async function savePdf(){
   if (!pdfDoc) return;
@@ -1907,15 +1898,14 @@ $('fxClose').onclick = $('fxCancel').onclick = () => $('faxModal').classList.rem
 $('fxNum').addEventListener('keydown', e => { if (e.key === 'Enter') faxGo(); });
 $('fxNum').addEventListener('input', () => { $('fxErr').textContent = ''; });
 
-/* ======================= 範囲を切り取り ======================= */
-// ドラッグで囲った範囲だけを、書き込みも入れた状態で切り取る
-let cropReq = null;
+/* ======================= 範囲を切り取り(削除) ======================= */
+// ドラッグで囲った範囲を削除する(白くなり、保存したPDFからも中身が消える)
 function startCropDrag(e, pg){
   if (editId) endEdit();
   select(null);
   const p0 = layerPoint(e, pg); let p1 = p0;
   const draft = document.createElement('div'); draft.className = 'draft';
-  Object.assign(draft.style, {background:'rgba(255,255,255,.55)', border:'2px dashed #d23b3b', boxShadow:'0 0 0 9999px rgba(20,26,43,.28)'});
+  Object.assign(draft.style, {background:'rgba(255,255,255,.85)', border:'2px dashed #d23b3b'});
   pg.layer.append(draft);
   const upd = () => {
     const x = Math.min(p0.x,p1.x), y = Math.min(p0.y,p1.y);
@@ -1928,106 +1918,45 @@ function startCropDrag(e, pg){
     draft.remove();
     const x = Math.max(0, Math.min(p0.x, p1.x)), y = Math.max(0, Math.min(p0.y, p1.y));
     const w = Math.min(pg.w, Math.max(p0.x, p1.x)) - x, h = Math.min(pg.h, Math.max(p0.y, p1.y)) - y;
-    if (w < 5 || h < 5){ toast('切り取りたい範囲をドラッグで囲ってください'); return; }
-    openCrop({page: pg.idx, x, y, w, h});
+    if (w < 3 || h < 3){ toast('削除したい範囲をドラッグで囲ってください'); return; }
+    addBox(pg.idx, x, y, w, h, {kind:'shape', shape:'erase', color:'#ffffff', lw:0});
+    dirty = true; pushHistory();
+    toast('囲った範囲を削除しました(Ctrl+Z で元に戻せます)', 2500);
   };
   window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
 }
-async function renderCropCanvas(bytes, r, dpi){
-  const doc = await pdfjsLib.getDocument({data: bytes.slice()}).promise;
-  try {
-    const page = await doc.getPage(r.page + 1);
-    let sc = dpi / 72;
-    sc = Math.min(sc, Math.sqrt(40e6 / Math.max(1, r.w * r.h)));      // 大きすぎるときは少し下げる
-    const vp = page.getViewport({scale: sc, rotation: pages[r.page].rot});
-    const c = document.createElement('canvas');
-    c.width = Math.max(1, Math.round(r.w * sc)); c.height = Math.max(1, Math.round(r.h * sc));
-    const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
-    ctx.translate(-r.x * sc, -r.y * sc);
-    await page.render({canvasContext: ctx, viewport: vp}).promise;
-    return c;
-  } finally { doc.destroy(); }
-}
-async function openCrop(r){
-  busy(true, '切り取り中…');
-  try {
-    const bytes = await buildPdf();
-    const pv = await renderCropCanvas(bytes, r, 110);
-    $('cpImg').src = pv.toDataURL('image/png');
-    $('cpInfo').textContent = `${r.page + 1}ページ目の 横 ${Math.round(r.w / MM)}mm × 縦 ${Math.round(r.h / MM)}mm の範囲。書き込み・印鑑・図形も入ります。`;
-    cropReq = {r, bytes, n: (cropReq ? cropReq.n : 0) + 1};
-    busy(false);
-    $('cropModal').classList.add('show');
-  } catch(err){ console.error(err); busy(false); toast('切り取りに失敗しました:' + (err && err.message || err), 5000); }
-}
-const cropName = ext => fileName.replace(/\.pdf$/i, '') + '_切り取り' + (cropReq.n > 1 ? '_' + cropReq.n : '') + ext;
-async function saveBlobAs(blob, name, kind, okMsg){
-  const pick = await pickSaveFile(name, kind);
-  if (pick.r === 'cancel'){ toast('保存をキャンセルしました'); return false; }
-  if (pick.r === 'ok'){ await writeToHandle(pick.handle, blob); toast(`「${pick.handle.name}」を保存しました`, 3500); return true; }
-  if (downloads){
-    try { await downloads.save({filename: name, data: blob}); toast(okMsg || '保存しました'); return true; }
-    catch(err){ if (err && err.code === 'declined'){ toast('保存をキャンセルしました'); return false; } }
-  }
-  const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 30000); toast(`「${name}」を保存しました`); return true;
-}
-async function cropPdfBlob(){
-  // 書き込み入りPDFのそのページを、囲った範囲だけが見えるように切り詰める(線や文字はきれいなまま)
-  const {r, bytes} = cropReq, pg = pages[r.page];
+const hasErase = () => boxes.some(b => isShape(b) && b.shape === 'erase');
+// 削除した範囲があるページは、保存するときに1枚の画像にして、下の文字・線をPDFから完全に消す
+async function flattenErasedPages(bytes){
+  const erasePages = new Set(boxes.filter(b => isShape(b) && b.shape === 'erase').map(b => b.page));
+  if (!erasePages.size) return bytes;
   const src = await PDFLib.PDFDocument.load(bytes);
+  const doc = await pdfjsLib.getDocument({data: bytes.slice()}).promise;
   const out = await PDFLib.PDFDocument.create();
-  const [cp] = await out.copyPages(src, [r.page]);
-  const [ax, ay] = pg.vp1.convertToPdfPoint(r.x, r.y), [bx, by] = pg.vp1.convertToPdfPoint(r.x + r.w, r.y + r.h);
-  const x0 = Math.min(ax, bx), y0 = Math.min(ay, by), w = Math.abs(bx - ax), h = Math.abs(by - ay);
-  cp.setMediaBox(x0, y0, w, h); cp.setCropBox(x0, y0, w, h);
-  try { cp.node.delete(PDFLib.PDFName.of('TrimBox')); cp.node.delete(PDFLib.PDFName.of('BleedBox')); cp.node.delete(PDFLib.PDFName.of('ArtBox')); } catch(e){}
-  out.addPage(cp);
+  try {
+    for (let i = 0; i < src.getPageCount(); i++){
+      if (!erasePages.has(i)){ const [cp] = await out.copyPages(src, [i]); out.addPage(cp); continue; }
+      const pg = await doc.getPage(i + 1), vp1 = pg.getViewport({scale: 1});
+      const sc = Math.min(250 / 72, Math.sqrt(30e6 / (vp1.width * vp1.height)));
+      const vp = pg.getViewport({scale: sc});
+      const c = document.createElement('canvas'); c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+      const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      await pg.render({canvasContext: ctx, viewport: vp}).promise;
+      const jpg = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
+      const img = await out.embedJpg(new Uint8Array(await jpg.arrayBuffer()));
+      const page = out.addPage([vp1.width, vp1.height]);
+      page.drawImage(img, {x: 0, y: 0, width: vp1.width, height: vp1.height});
+      c.width = c.height = 1;
+    }
+  } finally { doc.destroy(); }
   out.setProducer('PDF手書きアプリ');
-  return new Blob([await out.save()], {type: 'application/pdf'});
+  return await out.save();
 }
-$('cpPdf').onclick = async () => {
-  if (!cropReq) return;
-  const name = cropName('.PDF');
-  const pick = await pickSaveFile(name, 'pdf');           // 押した直後に保存画面を出す
-  if (pick.r === 'cancel'){ toast('保存をキャンセルしました'); return; }
-  busy(true, 'PDFを作成中…');
-  try {
-    const blob = await cropPdfBlob(); busy(false);
-    if (pick.r === 'ok'){ await writeToHandle(pick.handle, blob); toast(`「${pick.handle.name}」を保存しました`, 3500); }
-    else { busy(false); await saveBlobAs(blob, name, 'pdf'); }
-    $('cropModal').classList.remove('show');
-  } catch(err){ console.error(err); busy(false); toast('保存に失敗しました:' + (err && err.message || err), 5000); }
-};
-$('cpPng').onclick = async () => {
-  if (!cropReq) return;
-  const name = cropName('.png');
-  const pick = await pickSaveFile(name, 'png');
-  if (pick.r === 'cancel'){ toast('保存をキャンセルしました'); return; }
-  busy(true, '画像を作成中…');
-  try {
-    const c = await renderCropCanvas(cropReq.bytes, cropReq.r, 300);
-    const blob = await new Promise(res => c.toBlob(res, 'image/png')); busy(false);
-    if (pick.r === 'ok'){ await writeToHandle(pick.handle, blob); toast(`「${pick.handle.name}」を保存しました`, 3500); }
-    else await saveBlobAs(blob, name, 'png');
-    $('cropModal').classList.remove('show');
-  } catch(err){ console.error(err); busy(false); toast('保存に失敗しました:' + (err && err.message || err), 5000); }
-};
-$('cpCopy').onclick = async () => {
-  if (!cropReq) return;
-  try {
-    const pr = renderCropCanvas(cropReq.bytes, cropReq.r, 200).then(c => new Promise(res => c.toBlob(res, 'image/png')));
-    await navigator.clipboard.write([new ClipboardItem({'image/png': pr})]);
-    toast('コピーしました。Excel・Word・メールなどに Ctrl+V で貼り付けられます', 4000);
-    $('cropModal').classList.remove('show');
-  } catch(err){ console.warn(err); toast('この画面ではコピーできませんでした。「画像(PNG)で保存」を使ってください', 5000); }
-};
-$('cpClose').onclick = () => $('cropModal').classList.remove('show');
 $('bCrop').onclick = () => {
   if (!pdfDoc) return;
   if (editId) endEdit();
   setMode(mode === 'crop' ? 'select' : 'crop');
-  if (mode === 'crop') toast('切り取りたい範囲をドラッグで囲ってください(Escで終了)', 3500);
+  if (mode === 'crop') toast('削除したい範囲をドラッグで囲ってください(続けて何か所でも。Escで終了)', 3500);
 };
 
 /* ======================= 印刷 ======================= */
@@ -2108,5 +2037,5 @@ updatePanel();
 window.__app = { get boxes(){ return boxes; }, get pages(){ return pages; }, get zoom(){ return zoom; } };
 })();
 </script>
-<div id="cosmicVer" title="作成時間はチャットのやりとり回数からの目安です(受注出荷アプリの実際の記録をもとに、1往復 約6分で計算)" style="position:fixed;left:8px;bottom:6px;z-index:2147483000;font:11px/1.5 'Noto Sans JP','Meiryo',sans-serif;color:#334155;background:rgba(255,255,255,.92);border:1px solid #d5dbe2;border-radius:999px;padding:1px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);user-select:none">Ver.1.24 ・ 作成時間 約3時間25分(2026/12/11時点)</div><style>@media print{#cosmicVer{display:none!important}}</style></body>
+<div id="cosmicVer" title="作成時間はチャットのやりとり回数からの目安です(受注出荷アプリの実際の記録をもとに、1往復 約6分で計算)" style="position:fixed;left:8px;bottom:6px;z-index:2147483000;font:11px/1.5 'Noto Sans JP','Meiryo',sans-serif;color:#334155;background:rgba(255,255,255,.92);border:1px solid #d5dbe2;border-radius:999px;padding:1px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);user-select:none">Ver.1.25 ・ 作成時間 約3時間35分(2026/12/11時点)</div><style>@media print{#cosmicVer{display:none!important}}</style></body>
 </html>
