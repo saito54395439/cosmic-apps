@@ -89,66 +89,32 @@ body.mini .collapse svg{transform:rotate(180deg)}
 .hero h1{margin:0;font-size:26px;letter-spacing:.04em}
 .hero p{margin:6px 0 0;color:#c3cbe6;font-size:14px}
 .hero .date{font:600 13px Inter,sans-serif;color:#8fb0ff;letter-spacing:.08em;margin-bottom:8px}
-/* ===== ダッシュボード(表紙) ===== */
-.dash{font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;margin-bottom:30px}
-.dash .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
-.dash .kpi{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:0 8px 24px rgba(20,30,70,.08);position:relative;overflow:hidden}
-.dash .kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--kc)}
-.dash .kpi .kl{font-size:12.5px;color:var(--ink2);display:flex;align-items:center;gap:7px}
-.dash .kpi .kl i{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;color:#fff;background:var(--kc);font-style:normal}
-.dash .kpi .kv{font-size:30px;font-weight:700;color:var(--ink);margin:8px 0 2px;letter-spacing:.02em}
-.dash .kpi .kv small{font-size:14px;font-weight:400;color:var(--ink2);margin-left:3px}
-.dash .kpi .ks{font-size:12px;color:var(--ink3)}
-.dash .kpi .bar{height:7px;background:#edf0f6;border-radius:9px;margin-top:8px;overflow:hidden}
-.dash .kpi .bar b{display:block;height:100%;background:var(--kc);border-radius:9px}
-.dash .kpi.warn .kv{color:#c92a2a}
-.dash .grid{display:grid;grid-template-columns:1.55fr 1fr;gap:14px}
-.dash .pan{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:0 4px 14px rgba(20,30,70,.05);min-width:0}
-.dash .pan h3{margin:0 0 12px;font-size:14px;color:var(--ink);display:flex;align-items:center;gap:8px}
-.dash .pan h3 span{font-size:11.5px;color:var(--ink3);font-weight:400;margin-left:auto}
-.dash .chart{display:flex;align-items:flex-end;gap:6px;height:230px;padding-top:6px;border-bottom:1px solid var(--line)}
-.dash .chart .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;min-width:0}
-.dash .chart .c b{display:block;width:100%;max-width:26px;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#5c7cfa,#3b5bdb);min-height:2px}
-.dash .chart .c.today b{background:linear-gradient(180deg,#ffa94d,#f76707)}
-.dash .chart .c em{font-style:normal;font-size:11px;color:var(--ink2)}
-.dash .xl{display:flex;gap:6px;margin-top:5px}.dash .xl span{flex:1;text-align:center;font-size:10.5px;color:var(--ink3);min-width:0}
-.dash .xl span.sun{color:#e03131}.dash .xl span.sat{color:#1c7ed6}
-.dash .note{font-size:12px;color:var(--ink3);margin-top:8px}
-.dash .rank{display:flex;flex-direction:column;gap:9px}
-.dash .rk{display:block;width:100%;border:0;background:none;padding:6px 8px;cursor:pointer;text-align:left;font:inherit;border-radius:8px}
-.dash .rk:hover{background:#f3f6fc}
-.dash .rk .r1{display:flex;align-items:center;gap:10px}
-.dash .rk .n{width:20px;flex:none;font-weight:700;color:var(--ink3);font-size:13px;text-align:center}
-.dash .rk:nth-child(1) .n{color:#e8590c}.dash .rk:nth-child(2) .n{color:#5c7cfa}.dash .rk:nth-child(3) .n{color:#20c997}
-.dash .rk .tt{flex:1;min-width:0;font-size:13.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dash .rk .v{flex:none;font-size:12.5px;color:var(--ink2)}
-.dash .rk .g{display:block;height:6px;background:#edf0f6;border-radius:9px;overflow:hidden;margin:5px 0 0 30px}
-.dash .rk .g b{display:block;height:100%;background:linear-gradient(90deg,#3b5bdb,#7048e8);border-radius:9px}
-.dash .empty{font-size:13px;color:var(--ink3);padding:18px 4px;text-align:center}
-.dash .grid2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:14px}
-.dash .cal{width:100%;border-collapse:collapse;table-layout:fixed}
-.dash .cal th{font-size:11px;color:var(--ink3);font-weight:400;padding:2px 0 6px}
-.dash .cal th:first-child{color:#e03131}.dash .cal th:last-child{color:#1c7ed6}
-.dash .cal td{text-align:center;font-size:12.5px;padding:3px 0;color:var(--ink)}
-.dash .cal td span{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%}
-.dash .cal td.sun{color:#e03131}.dash .cal td.sat{color:#1c7ed6}.dash .cal td.past{opacity:.45}
-.dash .cal td.today span{background:#3b5bdb;color:#fff;font-weight:700}
-.dash .cal td.shime span{box-shadow:inset 0 0 0 2px #f76707;font-weight:700}
-.dash .cal td.today.shime span{box-shadow:0 0 0 2px #f76707}
-.dash .legend{display:flex;gap:14px;font-size:11.5px;color:var(--ink2);margin-top:8px}
-.dash .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
-.dash .rc .t,.dash .ex span{display:block}
-.dash .recent{display:flex;flex-direction:column;gap:6px}
-.dash .rc{display:flex;align-items:center;gap:10px;border:0;background:none;padding:6px 4px;border-radius:9px;cursor:pointer;text-align:left;font:inherit}
-.dash .rc:hover{background:#f3f6fc}
-.dash .rc .t{flex:1;font-size:13.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dash .rc .w{font-size:11.5px;color:var(--ink3);white-space:nowrap}
-.dash .ext{display:flex;flex-direction:column;gap:8px}
-.dash .ex{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:#fafbfe;padding:8px 10px;border-radius:10px;cursor:pointer;text-align:left;font:inherit;color:var(--ink);font-size:13px}
-.dash .ex:hover{border-color:#5cc98a;background:#f2fbf5}
-.dash .ex span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dash .ex em{font-style:normal;color:#1f7a45;font-size:12px}
-@media (max-width:980px){.dash .kpis{grid-template-columns:repeat(2,1fr)}.dash .grid,.dash .grid2{grid-template-columns:1fr}}
+/* ===== 天気予報(1時間ごと) ===== */
+.wx{font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 8px 24px rgba(20,30,70,.08);padding:14px 16px 12px;margin-bottom:24px}
+.wx .wh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.wx .wh b{font-size:15px;color:var(--ink)}
+.wx .now{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2)}
+.wx .now .bi{font-size:26px;line-height:1}
+.wx .now .bt{font-size:22px;font-weight:700;color:var(--ink)}
+.wx .sp{flex:1}
+.wx .up{font-size:11.5px;color:var(--ink3)}
+.wx .rf{font:inherit;font-size:12px;border:1px solid var(--line);background:#f6f8fc;border-radius:8px;padding:5px 10px;cursor:pointer;color:var(--ink2)}
+.wx .rf:hover{background:#eef2fb}
+.wx .strip{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+.wx .h{flex:none;width:62px;border-radius:12px;padding:8px 4px;text-align:center;background:#f7f9fd;border:1px solid transparent}
+.wx .h.cur{background:linear-gradient(180deg,#eef3ff,#e3ebff);border-color:#9fb4f5}
+.wx .h.nd{margin-left:10px;position:relative}
+.wx .h.nd::before{content:attr(data-day);position:absolute;left:-12px;top:-2px;writing-mode:vertical-rl;font-size:10.5px;color:#7048e8;letter-spacing:.1em}
+.wx .h .t{font-size:12px;color:var(--ink2)}
+.wx .h .i{font-size:24px;line-height:1.3;margin:2px 0}
+.wx .h .c{font-size:15px;font-weight:700;color:var(--ink)}
+.wx .h .c.hot{color:#e8590c}.wx .h .c.cold{color:#1c7ed6}
+.wx .h .p{font-size:11.5px;color:#1c7ed6;margin-top:3px}
+.wx .h .p.hi{color:#fff;background:#1c7ed6;border-radius:6px;padding:0 2px}
+.wx .h .w{font-size:10.5px;color:var(--ink3)}
+.wx .msg{font-size:13px;color:var(--ink3);padding:10px 2px}
+.wx .msg.err{color:#c92a2a;font-weight:700}
+.wx .src{font-size:10.5px;color:var(--ink3);margin-top:4px;text-align:right}
 .wrap{max-width:1080px;margin:-52px auto 0;padding:0 32px 56px;position:relative;z-index:2}
 .sec{margin-bottom:26px}
 .sec h2{font-size:13px;color:var(--ink2);letter-spacing:.12em;margin:0 0 12px;display:flex;align-items:center;gap:10px;font-weight:700}
@@ -565,7 +531,7 @@ body.mini .brand .lg-h{display:none}body.mini .brand .lg-m{display:block}
     <button class="setbtn" id="setBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>設定</span></button>
     <button class="setbtn" id="pcBtn" style="margin-top:6px"><span style="font-size:14px;line-height:1">🖥️</span><span>社内パソコン一覧</span></button>
     <div class="safe"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg><span>ファイルは外部に送信されません</span></div>
-    <div class="safe" id="portalVer" title="作成時間はチャットのやりとり回数からの目安です(受注出荷アプリの実際の記録をもとに、1往復 約6分で計算)" style="font-size:11px;opacity:.85"><span>COSMIC業務アプリ Ver.4.29 ・ 作成 約85時間42分(2026/12/12時点)</span></div>
+    <div class="safe" id="portalVer" title="作成時間はチャットのやりとり回数からの目安です(受注出荷アプリの実際の記録をもとに、1往復 約6分で計算)" style="font-size:11px;opacity:.85"><span>COSMIC業務アプリ Ver.4.31 ・ 作成 約86時間10分(2026/12/12時点)</span></div>
     <button class="collapse" id="collapse"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg><span>メニューを小さくする</span></button>
     <button class="collapse" id="hideSide" title="左のメニューを全部隠して、アプリを広く使います"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/></svg><span>メニューを隠す</span></button>
   </div>
@@ -573,7 +539,7 @@ body.mini .brand .lg-h{display:none}body.mini .brand .lg-m{display:block}
 <button id="showSide" title="左のメニューを出す" aria-label="メニューを出す"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>メニュー</span></button>
 <section class="main" id="main">
   <div class="home on" id="home">
-    <div class="hero"><div class="hero-in"><div class="clock" aria-live="off"><div class="ck-t" id="ckT">--:--</div><div class="ck-d" id="ckD"></div></div><div class="date" id="today" hidden></div><div class="eyebrow"><i></i>COSMIC WORKSPACE</div><h1>COSMIC 業務アプリ</h1><p>今日の状況をひと目で。使いたいアプリは、下のカードか検索から開けます。</p><div class="find" id="find"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" autocomplete="off" placeholder="やりたいことを入力して探す(例:見積、印刷)" aria-label="アプリを探す"><button type="button" class="clr" id="qClr" aria-label="入力を消す">×</button></div>
+    <div class="hero"><div class="hero-in"><div class="clock" aria-live="off"><div class="ck-t" id="ckT">--:--</div><div class="ck-d" id="ckD"></div></div><div class="date" id="today" hidden></div><div class="eyebrow"><i></i>COSMIC WORKSPACE</div><h1>COSMIC 業務アプリ</h1><p>使いたいアプリのカードを押すと開きます。下の検索からも探せます。</p><div class="find" id="find"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" autocomplete="off" placeholder="やりたいことを入力して探す(例:見積、印刷)" aria-label="アプリを探す"><button type="button" class="clr" id="qClr" aria-label="入力を消す">×</button></div>
 <div class="chips" id="chips">よく探される言葉:<button>見積</button><button>図面</button><button>注文書</button><button>PDF</button><button>印刷</button><button>伝票</button></div><div class="stats" id="stats"></div></div><svg class="heromark" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="8" cy="8" r="3.58" fill="#0E1A3A"/><circle cx="8" cy="20" r="2.96" fill="#0E1A3A"/><circle cx="8" cy="32" r="2.57" fill="#0E1A3A"/><circle cx="8" cy="44" r="2.56" fill="#0E1A3A"/><circle cx="8" cy="56" r="2.90" fill="#0E1A3A"/><circle cx="20" cy="8" r="3.24" fill="#0E1A3A"/><circle cx="20" cy="20" r="2.43" fill="#0E1A3A"/><circle cx="20" cy="32" r="4.46" fill="#2F5BEA"/><circle cx="20" cy="44" r="4.46" fill="#2F5BEA"/><circle cx="20" cy="56" r="4.99" fill="#2F5BEA"/><circle cx="32" cy="8" r="3.25" fill="#0E1A3A"/><circle cx="32" cy="20" r="2.44" fill="#0E1A3A"/><circle cx="32" cy="32" r="5.2" fill="#FF8A3D"/><circle cx="32" cy="44" r="3.79" fill="#0E1A3A"/><circle cx="32" cy="56" r="4.59" fill="#2F5BEA"/><circle cx="44" cy="8" r="3.64" fill="#0E1A3A"/><circle cx="44" cy="20" r="3.11" fill="#0E1A3A"/><circle cx="44" cy="32" r="3.11" fill="#0E1A3A"/><circle cx="44" cy="44" r="3.78" fill="#0E1A3A"/><circle cx="44" cy="56" r="4.59" fill="#2F5BEA"/><circle cx="56" cy="8" r="4.25" fill="#2F5BEA"/><circle cx="56" cy="20" r="3.91" fill="#2F5BEA"/><circle cx="56" cy="32" r="3.92" fill="#2F5BEA"/><circle cx="56" cy="44" r="4.31" fill="#2F5BEA"/><circle cx="56" cy="56" r="4.93" fill="#2F5BEA"/></svg></div>
     <div class="wrap" id="homeWrap"></div>
   </div>
@@ -806,67 +772,48 @@ const hit=a=>{const q=norm(query);return !q||norm(a.title+a.desc+(a.sub||"")+a.c
 const ARW='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 function cardHTML(a){const g=a.cat;
   return `<button class="card" data-id="${a.id}" style="--c1:${GRAD[g][0]};--c2:${GRAD[g][1]};--c3:${GRAD[g][0]}40" aria-label="${a.title} を開く">${frames[a.id]&&frames[a.id].ready?'<span class="live">使用中</span>':""}${tile(a.id,a.cat,56)}<div><div class="ct">${a.title}${isLocked(a.id)?LOCKICON:""}</div><div class="cd">${a.desc}</div><div class="go">${frames[a.id]&&frames[a.id].ready?"続きを開く":"開く"}${ARW}</div></div></button>`;}
-/* ===== ダッシュボード:利用の記録(このパソコン・このブラウザーの中だけ) ===== */
-const DLOGKEY="cosmic-suite-log";let ulog={d:{},t:{}};try{const o=JSON.parse(localStorage.getItem(DLOGKEY)||"null");if(o&&o.d&&o.t)ulog=o;}catch(e){}
-const dkey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-function logUse(id){const k=dkey(new Date());(ulog.d[k]=ulog.d[k]||{})[id]=(ulog.d[k][id]||0)+1;ulog.t[id]=Date.now();
-  const ks=Object.keys(ulog.d).sort();while(ks.length>400)delete ulog.d[ks.shift()];
-  try{localStorage.setItem(DLOGKEY,JSON.stringify(ulog))}catch(e){}}
-function dashHTML(){
-  const now=new Date(),y=now.getFullYear(),m=now.getMonth(),d=now.getDate(),tk=dkey(now);
-  const dayTotal=k=>Object.values(ulog.d[k]||{}).reduce((a,b)=>a+b,0);
-  const todayApps=Object.keys(ulog.d[tk]||{}).length;
-  let monthTotal=0;Object.keys(ulog.d).forEach(k=>{if(k.startsWith(tk.slice(0,7)))monthTotal+=dayTotal(k);});
-  /* 給料の締め日(毎月20日) */
-  let sh=new Date(y,m,20);if(d>20)sh=new Date(y,m+1,20);const toShime=Math.round((sh-new Date(y,m,d))/864e5);
-  /* 決算期 4月〜翌3月 */
-  const fy=m>=3?y:y-1,fs=new Date(fy,3,1),fe=new Date(fy+1,3,1),fpct=Math.min(100,Math.max(0,Math.round((now-fs)/(fe-fs)*1000)/10)),fleft=Math.ceil((fe-now)/864e5)-1;
-  const IC=p=>`<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
-  const kpi=(c,ic,l,v,u,sub,extra,cls)=>`<div class="kpi ${cls||""}" style="--kc:${c}"><div class="kl"><i>${IC(ic)}</i>${l}</div><div class="kv">${v}<small>${u}</small></div><div class="ks">${sub}</div>${extra||""}</div>`;
-  let h=`<div class="dash"><div class="kpis">`
-   +kpi("#3b5bdb",'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',"今日使ったアプリ",todayApps,"種類",`今日 ${dayTotal(tk)} 回 開きました`)
-   +kpi("#0f7f86",'<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>',"今月の利用回数",monthTotal,"回",`${m+1}月1日からの合計`)
-   +kpi("#f76707",'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',"給料の締め日まで",toShime===0?"今日":toShime,toShime===0?"":"日",`${sh.getMonth()+1}月20日 締め`,"",toShime<=3?"warn":"")
-   +kpi("#7048e8",'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',"今期の経過",fpct,"%",`${fy}年4月〜${fy+1}年3月・のこり ${fleft} 日`,`<div class="bar"><b style="width:${fpct}%"></b></div>`)
-   +`</div><div class="grid">`;
-  /* 14日間の利用回数グラフ */
-  const days=[];for(let i=13;i>=0;i--){const dd=new Date(y,m,d-i);days.push({k:dkey(dd),v:dayTotal(dkey(dd)),w:dd.getDay(),l:`${dd.getMonth()+1}/${dd.getDate()}`,t:i===0});}
-  const mx=Math.max(1,...days.map(x=>x.v)),sum14=days.reduce((a,b)=>a+b.v,0);
-  h+=`<div class="pan"><h3>📈 アプリを開いた回数<span>最近14日間</span></h3><div class="chart">`+days.map(x=>`<div class="c${x.t?" today":""}" title="${x.l}:${x.v}回">${x.v?`<em>${x.v}</em>`:""}<b style="height:${Math.round(x.v/mx*100)}%"></b></div>`).join("")
-   +`</div><div class="xl">`+days.map(x=>`<span class="${x.w===0?"sun":x.w===6?"sat":""}">${x.l}</span>`).join("")+`</div>`
-   +(sum14?"":`<div class="note">アプリを使うと、ここに回数がたまっていきます。</div>`)+`</div>`;
-  /* よく使うアプリ ランキング */
-  const rk=APPS.filter(a=>visible(a)&&uses[a.id]).sort((a,b)=>uses[b.id]-uses[a.id]).slice(0,6),rmx=rk.length?uses[rk[0].id]:1;
-  h+=`<div class="pan"><h3>🏆 よく使うアプリ<span>押すと開きます</span></h3>`+(rk.length?`<div class="rank">`+rk.map((a,i)=>`<button type="button" class="rk" data-go="${a.id}"><span class="r1"><span class="n">${i+1}</span><span class="tt">${a.title}</span><span class="v">${uses[a.id]}回</span></span><span class="g"><b style="width:${Math.round(uses[a.id]/rmx*100)}%"></b></span></button>`).join("")+`</div>`:`<div class="empty">まだ記録がありません。<br>アプリを開くと、ここに順位が出ます。</div>`)+`</div></div><div class="grid2">`;
-  /* 今月のカレンダー */
-  const first=new Date(y,m,1).getDay(),last=new Date(y,m+1,0).getDate();let cal=`<table class="cal"><tr>${"日月火水木金土".split("").map(w=>`<th>${w}</th>`).join("")}</tr><tr>`;
-  for(let i=0;i<first;i++)cal+="<td></td>";
-  for(let dd=1;dd<=last;dd++){const w=(first+dd-1)%7;cal+=`<td class="${w===0?"sun":w===6?"sat":""}${dd<d?" past":""}${dd===d?" today":""}${dd===20?" shime":""}"><span>${dd}</span></td>`;if(w===6&&dd<last)cal+="</tr><tr>";}
-  cal+="</tr></table>";
-  h+=`<div class="pan"><h3>🗓️ ${y}年${m+1}月</h3>${cal}<div class="legend"><span><i style="background:#3b5bdb"></i>今日</span><span><i style="box-shadow:inset 0 0 0 2px #f76707"></i>給料の締め日</span></div></div>`;
-  /* 最近使ったアプリ */
-  const rec=APPS.filter(a=>visible(a)&&ulog.t[a.id]).sort((a,b)=>ulog.t[b.id]-ulog.t[a.id]).slice(0,6);
-  const ago=t=>{const s=(Date.now()-t)/1e3;if(s<60)return"いま";if(s<3600)return Math.floor(s/60)+"分前";if(s<86400)return Math.floor(s/3600)+"時間前";return Math.floor(s/86400)+"日前";};
-  h+=`<div class="pan"><h3>🕒 最近使ったアプリ</h3>`+(rec.length?`<div class="recent">`+rec.map(a=>`<button type="button" class="rc" data-go="${a.id}">${tile(a.id,a.cat,26)}<span class="t">${a.title}</span><span class="w">${ago(ulog.t[a.id])}</span></button>`).join("")+`</div>`:`<div class="empty">まだ記録がありません。</div>`)+`</div>`;
-  /* 外部サイト */
-  const ex=APPS.filter(a=>a.url&&visible(a));
-  h+=`<div class="pan"><h3>🌐 外部サイト<span>新しいタブで開きます</span></h3>`+(ex.length?`<div class="ext">`+ex.map(a=>`<button type="button" class="ex" data-go="${a.id}">${tile(a.id,a.cat,24)}<span>${a.title}</span><em>開く ↗</em></button>`).join("")+`</div>`:`<div class="empty">表示する外部サイトがありません。</div>`)+`</div>`;
-  return h+`</div></div>`;
+/* ===== 天気予報(1時間ごと)。Open-Meteo(無料・登録なし)から八街市の予報を取ってくる ===== */
+const WX={name:"八街市",lat:35.6656,lon:140.3183,key:"cosmic-suite-wx"};
+let wxData=null,wxErr="",wxBusy=false;try{wxData=JSON.parse(localStorage.getItem(WX.key)||"null")}catch(e){}
+const WXC=c=>c===0?["☀️","晴れ"]:c<=2?["🌤️","晴れ時々くもり"]:c===3?["☁️","くもり"]:c<=48?["🌫️","霧"]:c<=57?["🌦️","霧雨"]:c<=65?["🌧️","雨"]:c<=67?["🌧️","冷たい雨"]:c<=77?["🌨️","雪"]:c<=82?["🌦️","にわか雨"]:c<=86?["🌨️","にわか雪"]:["⛈️","雷雨"];
+function wxHTML(){
+  const head=`<div class="wh"><b>🌤️ ${WX.name}の天気(1時間ごと)</b>`;
+  if(!wxData||!wxData.h) return head+`<span class="sp"></span><button type="button" class="rf" id="wxRf">更新</button></div><div class="msg${wxErr?" err":""}">${wxErr||"天気予報を読み込んでいます…"}</div>`;
+  const now=new Date(),nowH=new Date(now.getFullYear(),now.getMonth(),now.getDate(),now.getHours()).getTime();
+  const H=wxData.h.filter(x=>x.ts>=nowH).slice(0,24);
+  const c0=H[0]||wxData.h[wxData.h.length-1],cc=WXC(c0.code);
+  const up=new Date(wxData.at);
+  let prevDay=null;
+  const cells=H.map((x,i)=>{const d=new Date(x.ts),day=d.getDate(),nd=prevDay!==null&&day!==prevDay;prevDay=day;const w=WXC(x.code);
+    return `<div class="h${i===0?" cur":""}${nd?" nd":""}" data-day="${nd?(d.getMonth()+1)+"/"+day:""}" title="${d.getMonth()+1}/${day} ${d.getHours()}時 ${w[1]}"><div class="t">${i===0?"いま":d.getHours()+"時"}</div><div class="i">${w[0]}</div><div class="c${x.t>=30?" hot":x.t<=3?" cold":""}">${Math.round(x.t)}°</div><div class="p${x.p>=50?" hi":""}">☂${x.p}%</div><div class="w">風${Math.round(x.w)}m</div></div>`;}).join("");
+  return head+`<span class="now"><span class="bi">${cc[0]}</span><span class="bt">${Math.round(c0.t)}°</span>${cc[1]}・降水 ${c0.p}%</span><span class="sp"></span>`
+    +`<span class="up">${wxErr?`<span style="color:#c92a2a;font-weight:700">${wxErr}(前に取った予報を表示中)</span> `:""}更新 ${up.getMonth()+1}/${up.getDate()} ${String(up.getHours()).padStart(2,"0")}:${String(up.getMinutes()).padStart(2,"0")}</span><button type="button" class="rf" id="wxRf">更新</button></div>`
+    +`<div class="strip">${cells}</div><div class="src">予報:Open-Meteo(無料の天気予報サービス)/ 風は秒速</div>`;
 }
-$("homeWrap").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;
-  const a=APPS.find(x=>x.id===b.dataset.go);if(!a)return;
-  if(a.url&&!a.embed&&alive(a)&&!(LOCKED[a.id]&&isLocked(a.id)&&!lockOK[a.id]))window.open(a.url,"_blank","noopener");
-  show(a.id);});
+function wxPaint(){const el=document.getElementById("wx");if(el)el.innerHTML=wxHTML();}
+async function wxLoad(){if(wxBusy)return;wxBusy=true;
+  try{const u=`https://api.open-meteo.com/v1/forecast?latitude=${WX.lat}&longitude=${WX.lon}&hourly=temperature_2m,precipitation_probability,weather_code,wind_speed_10m&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=3`;
+    const r=await fetch(u);if(!r.ok)throw new Error(r.status);const j=await r.json(),hh=j.hourly;
+    const h=hh.time.map((t,i)=>{const [dt,tm]=t.split("T"),[Y,M,D]=dt.split("-").map(Number),hr=Number(tm.slice(0,2));
+      return {ts:new Date(Y,M-1,D,hr).getTime(),t:hh.temperature_2m[i],p:hh.precipitation_probability[i]??0,code:hh.weather_code[i],w:hh.wind_speed_10m[i]};});
+    wxData={at:Date.now(),h};wxErr="";try{localStorage.setItem(WX.key,JSON.stringify(wxData))}catch(e){}
+  }catch(e){wxErr="天気予報を取れませんでした(インターネットにつながっているか確認してください)";}
+  wxBusy=false;wxPaint();}
+document.addEventListener("click",e=>{if(e.target.id==="wxRf"){wxErr="";wxLoad();}});
+setInterval(()=>{if(!wxData||Date.now()-wxData.at>30*60e3)wxLoad();else wxPaint();},60e3);
+setTimeout(wxLoad,300);
 function build(){
   const nav=$("nav");
   nav.innerHTML=`<button class="item" data-id="home">${tile("home","home",28)}<span class="t">ホーム(アプリ一覧)</span></button>`;
   let home="",n=0;
-  if(!query) home+=dashHTML();
+  if(!query) home+=`<div class="wx" id="wx">${wxHTML()}</div>`;
   if(!guideOff&&!query) home+=`<div class="guide"><button class="x" id="gX">閉じる</button><h3><em>はじめての方へ</em>使い方は3つだけ</h3><div class="steps">
     <div class="st"><i>1</i><div><b>アプリを選ぶ</b><span>下のカード、または左のメニューを押します。</span></div></div>
     <div class="st"><i>2</i><div><b>ファイルを入れる</b><span>画面の案内どおりに、PDFなどをドラッグして入れます。</span></div></div>
     <div class="st"><i>3</i><div><b>保存・印刷する</b><span>終わったら左上の「ホーム」で、この画面に戻れます。</span></div></div></div>
     <div class="more">💡 文字が小さいときは、左下の「文字の大きさ」で大きくできます。ファイルの置き場所は、左下の「📁 フォルダーの管理図」で確認できます。</div></div>`;
+  if(!query){const fav=APPS.filter(a=>visible(a)&&uses[a.id]).sort((x,y)=>uses[y.id]-uses[x.id]).slice(0,3);
+    if(fav.length) home+=`<div class="sec fav"><h2><i class="cdot" style="background:linear-gradient(135deg,#f59f00,#ffd43b)"></i>よく使うアプリ<span class="cdesc">よく開くものが自動でここに並びます</span></h2><div class="cards">`+fav.map(cardHTML).join("")+`</div></div>`;}
   GROUPS.forEach(g=>{
     const list=APPS.filter(a=>a.cat===g&&visible(a)); if(!list.length) return;
     nav.insertAdjacentHTML("beforeend",`<div class="grp">${g}</div>`+list.map(a=>
@@ -968,7 +915,7 @@ function show(id){
   if(id!=="home"&&id!=="settings"&&id!=="folders"&&id!=="pclist"&&!APPS.find(a=>a.id===id&&alive(a))) id="home";
   $("pw").classList.remove("on"); $("kpw").classList.remove("on");
   if(id==="settings"){ buildSettings(); $("spMsg").textContent=""; ["spOld","spNew","spNew2"].forEach(i=>$(i).value=""); }
-  if(APPS.some(a=>a.id===id)&&current!==id){uses[id]=(uses[id]||0)+1;logUse(id);try{localStorage.setItem(UKEY,JSON.stringify(uses))}catch(e){}}
+  if(APPS.some(a=>a.id===id)&&current!==id){uses[id]=(uses[id]||0)+1;try{localStorage.setItem(UKEY,JSON.stringify(uses))}catch(e){}}
   current=id;
   if(id==="home") build();
   document.querySelectorAll(".item").forEach(b=>b.classList.toggle("on",b.dataset.id===id));
