@@ -420,6 +420,18 @@ body.mini .brand .lg-h{display:none}body.mini .brand .lg-m{display:block}
 .pcl-me.ng p{margin:6px 0;color:#4a5470;font-size:13.5px;line-height:1.8}
 .pcl-me.ng ol{margin:6px 0 10px 20px;padding:0;color:#4a5470;font-size:13.5px;line-height:1.9}
 .pcl-me .wait{color:#fff}
+.pcl-auto{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px}
+.pcl-auto-st{font-size:13.5px;color:var(--ink2)}
+.pcl-auto-st.ok{color:#1e7a46;font-weight:700}
+.pcl-auto-st.ng{color:#d93025;font-weight:700}
+.pcl-auto-st a{color:#1e4fd8;cursor:pointer;text-decoration:underline;font-weight:700}
+.pcl-guide{margin-top:12px;border-radius:14px;padding:16px 20px;background:#fff5f4;border:1px solid #f3c4bf}
+.pcl-guide b.t{display:block;color:#d93025;font-size:15px;margin-bottom:6px}
+.pcl-guide p,.pcl-guide ol{color:#4a5470;font-size:13.5px;line-height:1.8;margin:6px 0}
+.pcl-guide ol{padding-left:20px}
+.pcl-guide .sm{font-size:12.5px;color:#6b7590}
+.pcl-tbl .me{display:inline-block;margin-left:8px;font-size:11px;color:#fff;background:linear-gradient(135deg,#2f6bff,#5b8cff);border-radius:999px;padding:2px 8px;vertical-align:middle;font-weight:700}
+.pcl-auto-fill{background:#eefaf2!important;border-color:#7cc79a!important}
 .pcl-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px}
 .pcl-form label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:#4a5878}
 .pcl-form .req{display:inline-block;margin-left:6px;font-size:11px;color:#fff;background:#d93025;border-radius:6px;padding:1px 6px;font-weight:700}
@@ -531,7 +543,7 @@ body.mini .brand .lg-h{display:none}body.mini .brand .lg-m{display:block}
     <button class="setbtn" id="setBtn"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>設定</span></button>
     <button class="setbtn" id="pcBtn" style="margin-top:6px"><span style="font-size:14px;line-height:1">🖥️</span><span>社内パソコン一覧</span></button>
     <div class="safe"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg><span>ファイルは外部に送信されません</span></div>
-    <div class="safe" id="portalVer" title="作成時間はチャットのやりとり回数からの目安です(受注出荷アプリの実際の記録をもとに、1往復 約6分で計算)" style="font-size:11px;opacity:.85"><span>COSMIC業務アプリ Ver.4.31 ・ 作成 約86時間10分(2026/12/12時点)</span></div>
+    <div class="safe" id="portalVer" title="作成時間はチャットのやりとり回数からの目安です(受注出荷アプリの実際の記録をもとに、1往復 約6分で計算)" style="font-size:11px;opacity:.85"><span>COSMIC業務アプリ Ver.4.32 ・ 作成 約86時間30分(2026/12/13時点)</span></div>
     <button class="collapse" id="collapse"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg><span>メニューを小さくする</span></button>
     <button class="collapse" id="hideSide" title="左のメニューを全部隠して、アプリを広く使います"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/></svg><span>メニューを隠す</span></button>
   </div>
@@ -621,6 +633,19 @@ body.mini .brand .lg-h{display:none}body.mini .brand .lg-m{display:block}
         <label><span>IPアドレス<b class="req">必須</b></span><input id="pcfIp" placeholder="例:192.168.1.21" inputmode="decimal"></label>
         <label><span>使っている人</span><input id="pcfUser" placeholder="例:齋藤"></label>
         <label><span>場所・メモ</span><input id="pcfMemo" placeholder="例:事務所の入口"></label>
+      </div>
+      <div class="pcl-auto">
+        <button class="sbtn" id="pcAutoBtn">🔍 このパソコンのIPを自動で入れる</button>
+        <span class="pcl-auto-st" id="pcAutoSt"></span>
+      </div>
+      <div class="pcl-guide" id="pcGuide" hidden>
+        <b class="t">要確認:ブラウザーがIPアドレスを隠しているため、自動で調べられませんでした。</b>
+        <p>EdgeやChromeは、ふだんIPアドレスを外に見せない設定になっています。<b>このパソコンで最初に1回だけ</b>、次の設定をすると自動で入るようになります(パソコンの中のファイルを開いたときだけIPを見せる設定です)。</p>
+        <ol><li>下の「設定ファイルを保存」を押して、保存する場所(Dドライブなど)を選びます。</li>
+        <li>保存した「IPアドレス表示の設定.reg」をダブルクリックし、出てくる確認に「はい」を押します。</li>
+        <li>EdgeやChromeを<b>全部閉じてから</b>開き直し、もう一度「このパソコンのIPを自動で入れる」を押します。</li></ol>
+        <button class="sbtn pri" id="pcRegBtn">💾 設定ファイルを保存</button>
+        <p class="sm">※ 設定のあと、ブラウザーの設定画面に「組織によって管理されています」と出ることがありますが、問題ありません。<br>※ それでも入らないときは、IPは今までどおり手で入力してください(入力欄の下の「ipconfig」の調べ方)。</p>
       </div>
       <div class="pcl-ferr" id="pcfErr"></div>
       <div class="pcl-bar" style="margin-top:12px">
@@ -1040,7 +1065,7 @@ $("kpForgot").onclick=()=>{
 (function(){
   const esc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const DB="cosmic-pclist",ST="h",KEY="dir",FILE="社内パソコン一覧.json";
-  let dirH=null,rows=[],editId=null;
+  let dirH=null,rows=[],editId=null,myIps=[];
   function db(){return new Promise((ok,ng)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore(ST);r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)})}
   async function saveH(h){try{const d=await db();await new Promise((ok,ng)=>{const t=d.transaction(ST,"readwrite");t.objectStore(ST).put(h,KEY);t.oncomplete=ok;t.onerror=()=>ng(t.error)})}catch(e){}}
   async function loadH(){try{const d=await db();return await new Promise(ok=>{const t=d.transaction(ST,"readonly");const r=t.objectStore(ST).get(KEY);r.onsuccess=()=>ok(r.result||null);r.onerror=()=>ok(null)})}catch(e){return null}}
@@ -1070,7 +1095,7 @@ $("kpForgot").onclick=()=>{
     $("pcCnt").textContent=rows.length?`登録 ${rows.length} 台`:"";
     if(!rows.length){tb.innerHTML=`<tr><td colspan="6" class="pcl-empty">${dirH?"まだ登録がありません。上の「入力」から追加してください。":"共有フォルダを選ぶと、ここに一覧が出ます。"}</td></tr>`;return}
     const cnt={}; rows.forEach(r=>cnt[r.ip]=(cnt[r.ip]||0)+1);
-    tb.innerHTML=rows.map(r=>`<tr${editId===r.id?' class="editing"':''}><td class="nm">${esc(r.name)}</td>
+    tb.innerHTML=rows.map(r=>`<tr${editId===r.id?' class="editing"':''}><td class="nm">${esc(r.name)}${myIps.includes(r.ip)?'<span class="me">このパソコン</span>':''}</td>
       <td class="ip">${esc(r.ip)}<button type="button" data-cp="${esc(r.id)}">コピー</button>${cnt[r.ip]>1?'<div class="warn" style="font-size:12px">同じIPがあります</div>':''}</td>
       <td>${esc(r.user)}</td><td>${esc(r.memo)}</td><td style="white-space:nowrap">${esc(r.updated)}</td>
       <td class="ops"><button type="button" data-ed="${esc(r.id)}">編集</button><button type="button" class="del" data-del="${esc(r.id)}">削除</button></td></tr>`).join("");
@@ -1121,7 +1146,60 @@ $("kpForgot").onclick=()=>{
       if(await change(list=>{const i=list.findIndex(x=>x.id===r.id);if(i<0)return false;list.splice(i,1)})){if(editId===r.id)clearForm();msg(`${esc(r.name)}を削除しました。`)}}
   });
   if(!("showDirectoryPicker" in window)){$("pcPick").disabled=true;msg("このブラウザーではフォルダを選べません。Edge か Chrome で開いてください。",true)}
-  $("pcBtn").onclick=()=>{show("pclist");refresh()};
+
+  /* ===== このパソコンのIPを自動で調べる(ブラウザーの通信機能 WebRTC)。ほかのパソコンのIPは調べられない ===== */
+  function findMyIps(){
+    return new Promise(done=>{
+      const ips=new Set(); let hidden=false, fin=false, pc;
+      const end=()=>{ if(fin) return; fin=true; try{pc.close()}catch(e){} done({ips:[...ips],hidden}); };
+      const take=c=>{ if(!c) return;
+        for(const m of String(c).matchAll(/(\d{1,3}(?:\.\d{1,3}){3})|([0-9a-f-]{8,}\.local)/gi)){
+          if(m[2]) hidden=true;
+          else if(m[1]&&!/^(0\.|127\.|169\.254\.)/.test(m[1])&&m[1].split(".").every(n=>+n<256)) ips.add(m[1]);
+        } };
+      try{
+        pc=new RTCPeerConnection({iceServers:[]});
+        pc.createDataChannel("ip");
+        pc.onicecandidate=e=>{ if(!e.candidate){ end(); return; } take(e.candidate.candidate); };
+        pc.createOffer().then(o=>{ take(o.sdp); return pc.setLocalDescription(o); }).catch(end);
+      }catch(e){ end(); }
+      setTimeout(end,3000);
+    });
+  }
+  const isLan=ip=>/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip);
+  const ast=(t,cls)=>{const e=$("pcAutoSt");e.className="pcl-auto-st"+(cls?" "+cls:"");e.innerHTML=t};
+  async function autoIp(byButton){
+    ast("調べています…");
+    const r=await findMyIps();
+    myIps=r.ips.sort((a,b)=>(isLan(b)?1:0)-(isLan(a)?1:0));
+    render();
+    if(!myIps.length){
+      if(byButton){ $("pcGuide").hidden=false; ast("自動で調べられませんでした。","ng"); }
+      else ast('このパソコンのIPは自動で調べられませんでした。<a id="pcGuideLink">設定のしかた</a>',"ng");
+      const l=$("pcGuideLink"); if(l) l.onclick=()=>{$("pcGuide").hidden=false;$("pcGuide").scrollIntoView({behavior:"smooth",block:"center"})};
+      return;
+    }
+    $("pcGuide").hidden=true;
+    const ip=myIps[0], inp=$("pcfIp");
+    /* 手で入れたIPや、編集中のIPは上書きしない(ボタンを押したときだけ入れかえる) */
+    if(byButton||(!editId&&!inp.value.trim())){ inp.value=ip; inp.classList.add("pcl-auto-fill"); setTimeout(()=>inp.classList.remove("pcl-auto-fill"),2500); }
+    const hit=rows.find(x=>x.ip===ip);
+    ast(`このパソコンのIPは <b>${esc(ip)}</b> です`+(hit?`(一覧では「${esc(hit.name)}」)`:"(まだ一覧にありません)")+(myIps.length>1?` ほかのIP:${myIps.slice(1).map(esc).join("、")}`:""),"ok");
+  }
+  $("pcAutoBtn").onclick=()=>autoIp(true);
+  async function saveReg(){
+    const keys=["HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Microsoft\\Edge\\WebRtcLocalIpsAllowedUrls","HKEY_LOCAL_MACHINE\\SOFTWARE\\Policies\\Google\\Chrome\\WebRtcLocalIpsAllowedUrls"];
+    const txt="Windows Registry Editor Version 5.00\r\n\r\n"+keys.map(k=>`[${k}]\r\n"1"="file:///*"\r\n"2"="file://*"\r\n`).join("\r\n");
+    const u=new Uint8Array(2+txt.length*2); u[0]=0xFF;u[1]=0xFE; for(let i=0;i<txt.length;i++){const c=txt.charCodeAt(i);u[2+i*2]=c&255;u[3+i*2]=c>>8;}
+    if(!("showSaveFilePicker" in window)){ alert("このブラウザーでは保存先を選べません。Edge か Chrome で開いてください。"); return; }
+    try{
+      const h=await window.showSaveFilePicker({suggestedName:"IPアドレス表示の設定.reg",id:"cosmicpcreg",types:[{description:"設定ファイル",accept:{"application/octet-stream":[".reg"]}}]});
+      const w=await h.createWritable(); await w.write(u); await w.close();
+      alert("保存しました。保存した「IPアドレス表示の設定.reg」をダブルクリックして「はい」を押し、ブラウザーを全部閉じてから開き直してください。");
+    }catch(e){ if(e&&e.name!=="AbortError") alert("保存できませんでした:"+e.message); }
+  }
+  $("pcRegBtn").onclick=saveReg;
+  $("pcBtn").onclick=()=>{show("pclist");refresh().then(()=>autoIp(false))};
   $("pcDone").onclick=()=>show("home");
   $("pcPick").onclick=async()=>{let h;try{h=await window.showDirectoryPicker({mode:"readwrite",id:"cosmicpclist"})}catch(e){return}dirH=h;await saveH(h);refresh()};
   $("pcReload").onclick=refresh;
@@ -1133,7 +1211,7 @@ $("kpForgot").onclick=()=>{
   loadH().then(h=>{if(h){dirH=h}});
 })();
 /* ===== フォルダーの管理図 ===== */
-const PORTAL_VER="4.28";
+const PORTAL_VER="4.32";
 $("fdBtn").onclick=()=>show("folders");
 $("fdDone").onclick=()=>show("home");
 (function(){
