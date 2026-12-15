@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>経理アプリ(領収書の整理) v1.12</title>
+<title>領収書処理アプリ v1.14</title>
 <script>/**
  * @licstart The following is the entire license notice for the
  * JavaScript code in this page
@@ -290,6 +290,44 @@ tr.dup td:first-child{border-left:5px solid #f08c4a}
   td.thumb,th.thumb,td.chk,th.chk,td.noprint,th.noprint{display:none}
   tr.need{background:#fff}
 }
+
+/* ===== CSV・Excel取り込み ===== */
+#csvModal{position:fixed;inset:0;background:rgba(20,26,50,.5);display:none;z-index:60;align-items:center;justify-content:center;padding:16px}
+#csvModal.show{display:flex}
+#csvModal .cbox{background:#fff;border-radius:18px;max-width:1180px;width:100%;max-height:94vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.25)}
+#csvModal .chead{padding:18px 24px 8px;display:flex;align-items:center;gap:12px}
+#csvModal .chead h3{margin:0;color:var(--navy);font-size:24px}
+#csvModal .chead .fn{color:var(--sub);font-size:15px}
+#csvModal .chead .x{margin-left:auto;border:none;background:var(--sky);color:var(--navy);width:42px;height:42px;border-radius:50%;font-size:24px;cursor:pointer}
+#csvModal .cbody{padding:4px 24px 10px;overflow:auto}
+#csvModal .cguide{background:var(--sky);border-radius:12px;padding:10px 16px;color:var(--navy);font-size:16px;margin-bottom:12px}
+.cmap{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 14px;margin-bottom:10px}
+.cmap label{display:block;font-weight:700;color:var(--navy);font-size:15px;margin-bottom:2px}
+.cmap label .req{color:var(--red);font-size:13px;margin-left:4px}
+.cmap select{width:100%;padding:8px 10px;border:2px solid var(--line);border-radius:10px;font-size:16px;background:#fff}
+.cmap select.unset{border-color:#f1c4c4;background:#fff5f5}
+.copts{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;margin:6px 0 12px;font-size:16px}
+.copts input[type=checkbox]{width:20px;height:20px;vertical-align:-4px}
+.csum{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.csum span{border-radius:10px;padding:4px 12px;font-size:16px;font-weight:700;background:var(--greenbg);color:var(--green)}
+.csum span.ng{background:#fdecec;color:var(--red)}
+.csum span.dp{background:var(--yellow);color:#a06d00}
+.cprev{width:100%;border-collapse:collapse;font-size:16px}
+.cprev th{font-size:15px;padding:8px}
+.cprev td{padding:6px 8px;border-bottom:1px solid var(--line)}
+.cprev td.amt{text-align:right;white-space:nowrap;font-weight:700}
+.cprev tr.bad td{background:#fff5f5}
+.cprev tr.dupr td{background:var(--yellow)}
+.cprev tr.off td{color:#9aa0b8}
+.cprev .st{font-size:14px;font-weight:700;white-space:nowrap}
+.cprev .st.ng{color:var(--red)} .cprev .st.dp{color:#a06d00} .cprev .st.ok{color:var(--green)}
+.cprev input[type=checkbox]{width:20px;height:20px}
+#csvModal .cfoot{padding:12px 24px 18px;display:flex;gap:10px;align-items:center;border-top:2px solid var(--line)}
+#csvModal .cfoot .msg{color:var(--sub);font-size:15px}
+#csvModal .cfoot .sp{flex:1}
+.csvnote{background:#eef1fd;border:2px solid #c9d1ee;color:var(--navy2);border-radius:12px;padding:10px 14px;font-size:16px;margin-bottom:10px}
+.srccsv{display:inline-block;font-size:12px;border-radius:6px;padding:0 6px;margin-left:6px;background:#eef1fd;color:var(--navy2);border:1px solid #c9d1ee;vertical-align:2px}
+@media(max-width:900px){.cmap{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -306,10 +344,10 @@ tr.dup td:first-child{border-left:5px solid #f08c4a}
     </g>
   </svg>
   <div>
-    <h1>経理アプリ</h1>
+    <h1>領収書処理アプリ</h1>
     <div class="sub">領収書の整理 ― スキャンした領収書を一覧表にまとめます</div>
   </div>
-  <div class="ver">バージョン v1.12<br>作成時間 約5.2時間<br><span id="ocrState">文字の自動読み取り:確認中…</span></div>
+  <div class="ver">バージョン v1.14<br>作成時間 約6.0時間<br><span id="ocrState">文字の自動読み取り:確認中…</span></div>
 </header>
 
 <main>
@@ -331,10 +369,13 @@ tr.dup td:first-child{border-left:5px solid #f08c4a}
     <h2>① 領収書を取り込む</h2>
     <div id="drop">
       <div class="big">📂 スキャンしたフォルダやPDFを、この画面にドラッグしてください</div>
-      <div class="hint">フォルダの名前(例:2026-11-19)が、そのまま日付になります。<br>いくつかの日付フォルダが入った大きいフォルダでも、まとめて入れられます。</div>
+      <div class="hint">フォルダの名前(例:2026-11-19)が、そのまま日付になります。<br>いくつかの日付フォルダが入った大きいフォルダでも、まとめて入れられます。<br>ほかのアプリやExcelで作った一覧(CSV・Excel)も、この画面にドラッグすると取り込めます。</div>
       <button class="btn btn-main" id="pickFolder">📁 フォルダを選ぶ</button>
       &nbsp;
       <button class="btn btn-sub" id="pickFiles">PDFを1枚ずつ選ぶ</button>
+      &nbsp;
+      <button class="btn btn-sub" id="pickCsv">📄 CSV・Excelの一覧から取り込む</button>
+      <input type="file" id="csvInput" accept=".csv,.txt,.xlsx,.xls" hidden>
       <input type="file" id="folderInput" webkitdirectory multiple hidden>
       <input type="file" id="fileInput" accept=".pdf,image/*" multiple hidden>
     </div>
@@ -500,6 +541,21 @@ tr.dup td:first-child{border-left:5px solid #f08c4a}
   </div>
 </div>
 <div id="toast"></div>
+<div id="csvModal"><div class="cbox">
+  <div class="chead"><h3>📄 CSV・Excelから取り込む</h3><span class="fn" id="csvFn"></span><button class="x" id="csvClose" title="閉じる">×</button></div>
+  <div class="cbody">
+    <div class="cguide">① どの列が「日付」「店名」「金額」かを選びます(自動で選んであります)。 ② 下の表で中身を確かめます。 ③ 「取り込む」を押します。<br>赤い行は日付か金額が読めないので取り込みません。黄色の行は、もう一覧にあるものです(チェックを入れると取り込みます)。</div>
+    <div class="cmap" id="csvMap"></div>
+    <div class="copts">
+      <label><input type="checkbox" id="csvHead"> 1行目は見出し(項目名)</label>
+      <label><input type="checkbox" id="csvOK" checked> 取り込んだ行を「✔ OK(確認ずみ)」にする</label>
+      <span>シート:<select id="csvSheet" style="font-size:16px;padding:4px 8px"></select></span>
+    </div>
+    <div class="csum" id="csvSum"></div>
+    <div style="overflow:auto"><table class="cprev"><thead><tr><th style="width:44px"><input type="checkbox" id="csvAll" checked title="すべて選ぶ"></th><th>行</th><th>日付</th><th>店名</th><th style="text-align:right">金額</th><th>用途</th><th>支払方法</th><th>メモ</th><th>状態</th></tr></thead><tbody id="csvBody"></tbody></table></div>
+  </div>
+  <div class="cfoot"><button class="btn btn-sub btn-small" id="csvTpl">📝 取り込み用のひな形CSVを保存</button><span class="msg" id="csvMsg"></span><span class="sp"></span><button class="btn btn-sub" id="csvCancel">やめる</button><button class="btn btn-ok" id="csvGo">取り込む</button></div>
+</div></div>
 <div id="cashModal"><div class="pcbox">
   <h3 id="cmTitle">入金を追加</h3>
   <div class="field"><label>日付</label><input type="date" id="cmDate"></div>
@@ -1010,6 +1066,8 @@ function setDone(msg){
 }
 async function importFiles(list){
   document.getElementById("errbox").style.display="none";
+  const tables=list.filter(x=>isTableFile(x.file));
+  if(tables.length){ list=list.filter(x=>!isTableFile(x.file)); openCsvImport(tables[0].file); if(tables.length>1) toast("CSV・Excelは1つずつ取り込みます(最初の「"+tables[0].file.name+"」を開きました)"); if(!list.length){ setBusy(null); return; } }
   const total0=list.length;
   list = list.filter(x=>isTarget(x.file));
   if(!list.length){ setBusy(null); showErr(`PDFが見つかりませんでした(入れたファイル ${total0}個)。PDF・JPG・PNGの領収書を入れてください。`); toast("PDFが見つかりませんでした"); return; }
@@ -1186,7 +1244,7 @@ function render(){
       <td class="amt">${x.amount!=null?yen(x.amount)+"円":"<span style='color:#d94848;font-size:16px'>金額なし</span>"}${x.pay?`<div class="paytag ${x.pay==="現金"?"cash":""}">${PAYICON[x.pay]||""} ${x.pay}</div>`:""}</td>
       <td>${x.purpose?`<span class="purpose">${esc(x.purpose)}</span>`:"<span style='color:#d94848'>未入力</span>"}</td>
       <td>${esc(x.memo)}</td>
-      <td class="thumb">${x.thumb?`<img src="${x.thumb}" alt="">`:(busy?'<div class="thumbwait"><span class="spin"></span></div>':"")}</td></tr>`;}).join("");
+      <td class="thumb">${x.src==="csv"?'<span class="srccsv">CSV</span>':x.thumb?`<img src="${x.thumb}" alt="">`:(busy?'<div class="thumbwait"><span class="spin"></span></div>':"")}</td></tr>`;}).join("");
   }
   const total = filtered.reduce((s,x)=>s+(+x.amount||0),0);
   const nd=Object.keys(dupMap).length, bn=document.getElementById("dupBanner");
@@ -1255,6 +1313,7 @@ async function openEdit(i){
   selPurpose=x.purpose||""; selPay=x.pay||""; document.getElementById("eCard").value=x.card||""; drawPay();
   [...document.querySelectorAll("#ePurpose button")].forEach(b=>b.classList.toggle("on",b.dataset.p===selPurpose));
   const v=document.getElementById("mview");
+  if(x.src==="csv"){ v.innerHTML=`<div class="csvnote">📄 この行は一覧(CSV・Excel)から取り込みました。領収書の画像はありません。<br><small>取り込んだファイル:${esc(x.fileName.replace(/^CSV:/,""))}</small></div>`; setTimeout(()=>{ const el=!x.shop?"eShop":(x.amount==null?"eAmount":null); if(el) document.getElementById(el).focus(); },50); return; }
   v.innerHTML = x.thumb?`<img src="${x.thumb}" style="width:100%;filter:blur(.3px)">`:"";
   const f = await dbGet("files",x.id);
   if(f && cur===i){
@@ -1854,7 +1913,7 @@ async function makeBackup(){
   const files=[];
   for(const x of items){ const f=await dbGet("files",x.id); if(f) files.push({id:x.id,type:x.type,b64:await blobToB64(f.blob)}); }
   let purposesLines=null, shops=null; try{ purposesLines=JSON.parse(localStorage.getItem("cosmicKeiriPurposes")); shops=JSON.parse(localStorage.getItem("cosmicKeiriShops")); }catch(e){}
-  return new Blob([JSON.stringify({app:"COSMIC経理アプリ",version:3,savedAt:new Date().toISOString(),items,files,purposes:purposesLines,shops,cash:cashEntries,cashStart})],{type:"application/json"});
+  return new Blob([JSON.stringify({app:"COSMIC領収書処理アプリ",version:3,savedAt:new Date().toISOString(),items,files,purposes:purposesLines,shops,cash:cashEntries,cashStart})],{type:"application/json"});
 }
 async function writeFile(dir,name,blob){ const fh=await dir.getFileHandle(name,{create:true}); const w=await fh.createWritable(); await w.write(blob); await w.close(); }
 async function getSaveRoot(choose){
@@ -1886,7 +1945,7 @@ async function saveAll(chooseAgain){
     // フォルダに保存できないブラウザ:ダウンロードフォルダへ
     setBusy("保存しています…");
     const ex=makeExcel(list,true); download(ex.blob,`領収書一覧_${day}.${ex.ext}`);
-    download(await makeBackup(),`経理アプリ_バックアップ_${day}.json`);
+    download(await makeBackup(),`領収書処理アプリ_バックアップ_${day}.json`);
     setDone(`ダウンロードフォルダに保存しました(${day})`); toast("ダウンロードフォルダに保存しました"); return;
   }
   try{
@@ -1902,7 +1961,7 @@ async function saveAll(chooseAgain){
       await writeFile(pdir,nm,f.blob);
     }
     setBusy("バックアップを作っています…",92);
-    await writeFile(dir,`経理アプリ_バックアップ_${day}.json`,await makeBackup());
+    await writeFile(dir,`領収書処理アプリ_バックアップ_${day}.json`,await makeBackup());
     const stamp=`${day.replace(/-/g,"/")} ${new Date().toTimeString().slice(0,5)}(${list.length}件)`;
     await kvPut("lastSave",stamp); showSaveDir();
     setDone(`保存しました:「${root.name}」→「${day}」フォルダ(一覧表・領収書PDF ${list.length}枚・バックアップ)`);
@@ -1928,7 +1987,7 @@ document.getElementById("savePurpose").onclick=()=>{
   buildPurposeButtons(); buildPurposeFilter(); render(); toast("用途を保存しました");
 };
 document.getElementById("backup").onclick=async()=>{
-  download(await makeBackup(),`経理アプリ_バックアップ_${todayStr()}.json`);
+  download(await makeBackup(),`領収書処理アプリ_バックアップ_${todayStr()}.json`);
   toast("バックアップを保存しました(ダウンロードフォルダ)");
 };
 document.getElementById("restoreBtn").onclick=()=>document.getElementById("restoreInput").click();
@@ -1950,6 +2009,226 @@ document.getElementById("restoreInput").onchange=async e=>{
     buildMonthFilter(); render(); toast(`${n}件を読み込みました`);
   }catch(err){ toast("読み込めませんでした"); }
   e.target.value="";
+};
+
+
+/* ===== CSV・Excelの一覧から取り込む ===== */
+function isTableFile(f){ return /\.(csv|txt|xlsx|xls)$/i.test(f.name); }
+const CSV_FIELDS=[
+  {k:"date",  n:"日付",     req:true, re:/日付|年月日|利用日|購入日|支払日|取引日|発行日|^date/i},
+  {k:"shop",  n:"店名",     re:/店名|店舗|支払先|取引先|購入先|利用先|利用店|相手|発行元|会社|^shop|^store/i},
+  {k:"amount",n:"金額",     req:true, re:/金額|合計|税込|支払額|利用額|出金|代金|^amount|^price/i},
+  {k:"purpose",n:"用途",    re:/用途|科目|勘定|分類|区分|^category/i},
+  {k:"pay",   n:"支払方法", re:/支払方法|支払い方法|支払区分|決済|^payment/i},
+  {k:"card",  n:"カード名", re:/カード名|カード会社|^card/i},
+  {k:"memo",  n:"メモ",     re:/メモ|備考|摘要|内容|品名|品目|但し書|但書|^memo|^note/i},
+];
+let csvState=null;
+function decodeText(buf){
+  const u=new Uint8Array(buf);
+  if(u[0]===0xEF&&u[1]===0xBB&&u[2]===0xBF) return new TextDecoder("utf-8").decode(u.subarray(3));
+  if(u[0]===0xFF&&u[1]===0xFE) return new TextDecoder("utf-16le").decode(u.subarray(2));
+  try{ return new TextDecoder("utf-8",{fatal:true}).decode(u); }catch(e){}
+  try{ return new TextDecoder("shift_jis").decode(u); }catch(e){ return new TextDecoder("utf-8").decode(u); }
+}
+function parseCSV(text){
+  const sep = (text.split(/\r?\n/,1)[0].split("\t").length > text.split(/\r?\n/,1)[0].split(",").length) ? "\t" : ",";
+  const rows=[]; let row=[], f="", q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){ f+='"'; i++; } else q=false; } else f+=c; continue; }
+    if(c==='"' && f===""){ q=true; continue; }
+    if(c===sep){ row.push(f); f=""; continue; }
+    if(c==="\n"||c==="\r"){ if(c==="\r"&&text[i+1]==="\n") i++; row.push(f); rows.push(row); row=[]; f=""; continue; }
+    f+=c;
+  }
+  if(f!==""||row.length){ row.push(f); rows.push(row); }
+  return rows.map(r=>r.map(v=>String(v).trim())).filter(r=>r.some(v=>v!==""));
+}
+function xlsDate(n){ const d=new Date(Math.round((n-25569)*86400000)); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`; }
+function sheetRows(ws){
+  const a=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:""});
+  return a.map(r=>r.map(v=> v instanceof Date ? `${v.getFullYear()}-${pad(v.getMonth()+1)}-${pad(v.getDate())}` : String(v??"").trim())).filter(r=>r.some(v=>v!==""));
+}
+function csvDate(v){
+  let t=toHalf(String(v||"")).trim(); if(!t) return "";
+  if(/^\d{5}(\.\d+)?$/.test(t)){ const n=+t; if(n>30000&&n<80000) return xlsDate(n); }
+  let m;
+  const era={"令和":2018,"R":2018,"平成":1988,"H":1988};
+  if((m=t.match(/^(令和|平成|R|H)\s*(\d{1,2}|元)[年.\/\-](\d{1,2})[月.\/\-](\d{1,2})/i))){ const y=era[m[1].toUpperCase()]+(m[2]==="元"?1:+m[2]); return validDate(y,+m[3],+m[4])?`${y}-${pad(+m[3])}-${pad(+m[4])}`:""; }
+  if((m=t.match(/^(\d{4})[年\/\-.](\d{1,2})[月\/\-.](\d{1,2})/))) return validDate(+m[1],+m[2],+m[3])?`${m[1]}-${pad(+m[2])}-${pad(+m[3])}`:"";
+  if((m=t.match(/^(\d{4})(\d{2})(\d{2})$/))) return validDate(+m[1],+m[2],+m[3])?`${m[1]}-${m[2]}-${m[3]}`:"";
+  if((m=t.match(/^(\d{2})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/))){ const y=2000+(+m[1]); return validDate(y,+m[2],+m[3])?`${y}-${pad(+m[2])}-${pad(+m[3])}`:""; }
+  if((m=t.match(/^(\d{1,2})[月\/\-.](\d{1,2})日?$/))){ const now=new Date(); let y=now.getFullYear(); if(+m[1]>now.getMonth()+1) y--; return validDate(y,+m[1],+m[2])?`${y}-${pad(+m[1])}-${pad(+m[2])}`:""; }
+  return "";
+}
+function csvAmount(v){
+  let t=toHalf(String(v??"")).replace(/[¥￥円,，\s]/g,"").replace(/^\((.*)\)$/,"-$1").replace(/^▲/,"-").replace(/^△/,"-");
+  if(!/^-?\d+(\.\d+)?$/.test(t)) return null;
+  return Math.round(Math.abs(parseFloat(t)));
+}
+function csvPurpose(v,shop){
+  const t=String(v||"").trim();
+  if(t){ const hit=purposes.find(p=>p.name===t)||purposes.find(p=>t.includes(p.name)||p.name.includes(t)); return hit?hit.name:t; }
+  return guessPurpose(shop||"");
+}
+function csvPay(v){
+  const t=toHalf(String(v||"")).trim(); if(!t) return "";
+  if(/現金|cash/i.test(t)) return "現金";
+  if(/カード|クレジット|card|visa|jcb|master|amex/i.test(t)) return "カード";
+  if(/電子|paypay|suica|pasmo|楽天ペイ|d払い|au\s*pay|qr|ic/i.test(t)) return "電子マネー";
+  if(/振込|振替|口座|銀行/.test(t)) return "振込";
+  return "その他";
+}
+function colLabel(i){ let s=""; i++; while(i>0){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; }
+function guessHeader(rows){
+  const r=rows[0]||[]; if(!r.length) return false;
+  const hits=r.filter(v=>CSV_FIELDS.some(f=>f.re.test(v))).length;
+  const looksData=r.some(v=>csvDate(v)) && r.some(v=>csvAmount(v)!=null);
+  return hits>0 && !looksData;
+}
+function guessMap(rows,head){
+  const map={}, used=new Set(), ncol=Math.max(...rows.slice(0,50).map(r=>r.length),0);
+  if(head){
+    const h=rows[0];
+    CSV_FIELDS.forEach(f=>{ const i=h.findIndex((v,j)=>!used.has(j)&&f.re.test(String(v).replace(/\s/g,""))); if(i>=0){ map[f.k]=i; used.add(i); } });
+  }
+  const body=rows.slice(head?1:0,(head?1:0)+30);
+  const score=(j,fn)=>body.filter(r=>fn(r[j])).length;
+  if(map.date==null){ let b=-1,bi=-1; for(let j=0;j<ncol;j++){ if(used.has(j)) continue; const s=score(j,v=>!!csvDate(v)); if(s>b){b=s;bi=j;} } if(b>0){ map.date=bi; used.add(bi); } }
+  if(map.amount==null){ let b=-1,bi=-1; for(let j=ncol-1;j>=0;j--){ if(used.has(j)) continue; const s=score(j,v=>{const a=csvAmount(v); return a!=null && a>0;}); if(s>b){b=s;bi=j;} } if(b>0){ map.amount=bi; used.add(bi); } }
+  if(map.shop==null){ let b=-1,bi=-1; for(let j=0;j<ncol;j++){ if(used.has(j)) continue; const s=score(j,v=>v&&!csvDate(v)&&csvAmount(v)==null&&/[぀-鿿A-Za-z]/.test(v)); if(s>b){b=s;bi=j;} } if(b>0){ map.shop=bi; used.add(bi); } }
+  return map;
+}
+function rowKey(d,a,s){ return d+"|"+a+"|"+normKey(s||""); }
+async function openCsvImport(file){
+  try{
+    let sheets;
+    if(/\.xlsx?$/i.test(file.name)){
+      if(!window.XLSX){ toast("Excelを読む部品が読み込めていません。インターネットにつないで開き直すか、CSVで保存して入れてください。"); return; }
+      const wb=XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:true});
+      sheets=wb.SheetNames.map(n=>({name:n,rows:sheetRows(wb.Sheets[n])})).filter(s=>s.rows.length);
+    }else{
+      sheets=[{name:"CSV",rows:parseCSV(decodeText(await file.arrayBuffer()))}];
+    }
+    if(!sheets.length||!sheets[0].rows.length){ toast("中身が空でした"); return; }
+    csvState={file:file.name,sheets,si:0,head:false,map:{},sel:{},def:{purpose:"__auto",pay:""}};
+    const sh=document.getElementById("csvSheet");
+    sh.innerHTML=sheets.map((s,i)=>`<option value="${i}">${esc(s.name)}(${s.rows.length}行)</option>`).join("");
+    sh.parentNode.style.display=sheets.length>1?"":"none";
+    document.getElementById("csvFn").textContent=file.name;
+    let best=0; sheets.forEach((s,i)=>{ if(s.rows.length>sheets[best].rows.length) best=i; });
+    sh.value=String(best); csvSetSheet(best);
+    document.getElementById("csvModal").classList.add("show");
+  }catch(e){ console.error(e); toast("このファイルは読めませんでした"); showErr("「"+file.name+"」を読めませんでした。CSV(カンマ区切り)かExcelのファイルか確かめてください。"); }
+}
+function csvSetSheet(i){
+  const st=csvState; st.si=i; const rows=st.sheets[i].rows;
+  st.head=guessHeader(rows); st.map=guessMap(rows,st.head); st.sel={};
+  document.getElementById("csvHead").checked=st.head;
+  csvDrawMap(); csvPreview();
+}
+function csvDrawMap(){
+  const st=csvState, rows=st.sheets[st.si].rows, ncol=Math.max(...rows.slice(0,50).map(r=>r.length),0);
+  const ex=j=>{ const r=rows[st.head?1:0]||[]; const v=String(r[j]??""); return v.length>12?v.slice(0,12)+"…":v; };
+  const opt=j=>`${colLabel(j)}列`+(st.head&&rows[0][j]?`「${esc(rows[0][j])}」`:"")+(ex(j)?` 例:${esc(ex(j))}`:"");
+  document.getElementById("csvMap").innerHTML=CSV_FIELDS.map(f=>{
+    let o=`<option value="">${f.req?"(選んでください)":"(使わない)"}</option>`;
+    for(let j=0;j<ncol;j++) o+=`<option value="${j}" ${st.map[f.k]===j?"selected":""}>${opt(j)}</option>`;
+    let extra="";
+    if(f.k==="purpose") extra=`<select data-def="purpose" style="margin-top:4px">${[["__auto","列がないとき:店名から自動"],["","列がないとき:空のまま"]].concat(purposes.map(p=>[p.name,"列がないとき:"+p.name])).map(([v,t])=>`<option value="${esc(v)}" ${st.def.purpose===v?"selected":""}>${esc(t)}</option>`).join("")}</select>`;
+    if(f.k==="pay") extra=`<select data-def="pay" style="margin-top:4px">${[["","列がないとき:空のまま"]].concat(PAYS.map(p=>[p[0],"列がないとき:"+p[0]])).map(([v,t])=>`<option value="${esc(v)}" ${st.def.pay===v?"selected":""}>${esc(t)}</option>`).join("")}</select>`;
+    return `<div><label>${f.n}${f.req?'<span class="req">必須</span>':""}</label><select data-k="${f.k}" class="${f.req&&st.map[f.k]==null?"unset":""}">${o}</select>${extra}</div>`;
+  }).join("");
+}
+function csvRows(){
+  const st=csvState, rows=st.sheets[st.si].rows.slice(st.head?1:0), M=st.map;
+  const have=new Set(items.map(x=>rowKey(x.date,x.amount,x.shop))), seen=new Set();
+  return rows.map((r,i)=>{
+    const g=k=>M[k]!=null?String(r[M[k]]??"").trim():"";
+    const shop=g("shop"), date=csvDate(g("date")), amount=M.amount!=null?csvAmount(g("amount")):null;
+    const purpose = M.purpose!=null ? csvPurpose(g("purpose"),shop) : (st.def.purpose==="__auto"?guessPurpose(shop):st.def.purpose);
+    let pay = M.pay!=null ? csvPay(g("pay")) : st.def.pay;
+    const card = g("card"); if(card && !pay) pay="カード";
+    const memo=g("memo");
+    let state="ok", why="";
+    if(!date){ state="ng"; why="日付が読めません"; }
+    else if(amount==null){ state="ng"; why="金額が読めません"; }
+    else if(amount===0){ state="ng"; why="金額が0円です"; }
+    else{ const k=rowKey(date,amount,shop); if(have.has(k)){ state="dup"; why="もう一覧にあります"; } else if(seen.has(k)){ state="dup"; why="このファイルの中で同じ行"; } seen.add(k); }
+    if(/^(合計|小計|総計|計)$/.test(shop.replace(/\s/g,""))){ state="ng"; why="合計の行です"; }
+    return {i:i+(st.head?2:1),date,shop,amount,purpose,pay,card,memo,state,why};
+  });
+}
+function csvPreview(){
+  const st=csvState, L=csvRows();
+  L.forEach(x=>{ if(st.sel[x.i]===undefined) st.sel[x.i]=x.state==="ok"; if(x.state==="ng") st.sel[x.i]=false; });
+  st.list=L;
+  const ok=L.filter(x=>x.state==="ok").length, ng=L.filter(x=>x.state==="ng").length, dp=L.filter(x=>x.state==="dup").length;
+  const on=L.filter(x=>st.sel[x.i]), sum=on.reduce((s,x)=>s+x.amount,0);
+  document.getElementById("csvSum").innerHTML=`<span>取り込める行 ${ok}</span>`+(dp?`<span class="dp">もう一覧にある行 ${dp}</span>`:"")+(ng?`<span class="ng">読めない行 ${ng}</span>`:"")+`<span style="background:var(--sky);color:var(--navy)">取り込む:${on.length}件 ・ ${yen(sum)}円</span>`;
+  const MAX=500;
+  document.getElementById("csvBody").innerHTML=L.slice(0,MAX).map(x=>`<tr class="${x.state==="ng"?"bad":x.state==="dup"?"dupr":""}${st.sel[x.i]?"":" off"}">
+    <td><input type="checkbox" data-r="${x.i}" ${st.sel[x.i]?"checked":""} ${x.state==="ng"?"disabled":""}></td><td>${x.i}</td>
+    <td style="white-space:nowrap">${x.date?x.date.replace(/-/g,"/"):'<span style="color:var(--red)">読めない</span>'}</td>
+    <td>${esc(x.shop)||'<span style="color:var(--red)">店名なし</span>'}</td>
+    <td class="amt">${x.amount!=null?yen(x.amount)+"円":'<span style="color:var(--red)">読めない</span>'}</td>
+    <td>${esc(x.purpose)}</td><td>${esc(x.pay)}${x.card?`(${esc(x.card)})`:""}</td><td>${esc(x.memo)}</td>
+    <td class="st ${x.state==="ng"?"ng":x.state==="dup"?"dp":"ok"}">${x.state==="ok"?"取り込む":esc(x.why)}</td></tr>`).join("")
+    +(L.length>MAX?`<tr><td colspan="9" style="color:var(--sub)">ほか ${L.length-MAX}行(表示はここまでですが、すべて取り込めます)</td></tr>`:"");
+  const miss=CSV_FIELDS.filter(f=>f.req&&st.map[f.k]==null).map(f=>f.n);
+  const go=document.getElementById("csvGo");
+  go.disabled=!!miss.length||!on.length;
+  go.textContent=on.length?`${on.length}件を取り込む`:"取り込む";
+  document.getElementById("csvMsg").innerHTML=miss.length?`<span style="color:var(--red);font-weight:700">「${miss.join("」「")}」の列を選んでください</span>`:"";
+  document.getElementById("csvAll").checked=L.filter(x=>x.state!=="ng").every(x=>st.sel[x.i]);
+}
+async function csvDoImport(){
+  const st=csvState; if(!st) return;
+  if(!db){ toast("データの保存場所が使えません"); return; }
+  const on=st.list.filter(x=>st.sel[x.i]&&x.state!=="ng");
+  if(!on.length) return;
+  const okFlag=document.getElementById("csvOK").checked, now=Date.now();
+  let n=0;
+  for(const x of on){
+    const rec={id:"c"+now+"_"+x.i+"_"+Math.random().toString(36).slice(2,6), key:`csv|${st.file}|${st.sheets[st.si].name}|${x.i}|${x.date}|${x.amount}`,
+      fileName:"CSV:"+st.file, path:"CSV:"+st.file+(st.sheets.length>1?"/"+st.sheets[st.si].name:"")+"#"+String(x.i).padStart(5,"0"), type:"csv", src:"csv",
+      date:x.date, dateFrom:"CSVから", shop:x.shop, amount:x.amount, purpose:x.purpose, memo:x.memo, pay:x.pay, card:x.card,
+      checked:okFlag, raw:"(CSV・Excelの一覧から取り込みました)", thumb:"", status:"done", sha:"", added:new Date().toISOString()};
+    await dbPut("receipts",rec); items.push(rec); n++;
+  }
+  document.getElementById("csvModal").classList.remove("show");
+  const ms=[...new Set(on.map(x=>x.date.slice(0,7)))].sort();
+  ["fPurpose","fText","fPay"].forEach(id=>document.getElementById(id).value="");
+  buildMonthFilter();
+  document.getElementById("fMonth").value = ms.length===1 ? ms[0] : "";
+  render(); csvState=null;
+  setDone(`「${st.file}」から ${n}件を取り込みました(${ms.map(m=>m.slice(0,4)+"年"+(+m.slice(5))+"月").join("・")})`);
+  toast(`${n}件を取り込みました`);
+}
+document.getElementById("pickCsv").onclick=()=>document.getElementById("csvInput").click();
+document.getElementById("csvInput").onchange=e=>{ const f=e.target.files[0]; if(f) openCsvImport(f); e.target.value=""; };
+document.getElementById("csvSheet").onchange=e=>csvSetSheet(+e.target.value);
+document.getElementById("csvHead").onchange=e=>{ csvState.head=e.target.checked; csvState.map=guessMap(csvState.sheets[csvState.si].rows,csvState.head); csvState.sel={}; csvDrawMap(); csvPreview(); };
+document.getElementById("csvMap").onchange=e=>{
+  const t=e.target;
+  if(t.dataset.k){ const v=t.value===""?null:+t.value; Object.keys(csvState.map).forEach(k=>{ if(v!=null&&csvState.map[k]===v&&k!==t.dataset.k) delete csvState.map[k]; }); if(v==null) delete csvState.map[t.dataset.k]; else csvState.map[t.dataset.k]=v; }
+  if(t.dataset.def) csvState.def[t.dataset.def]=t.value;
+  csvState.sel={}; csvDrawMap(); csvPreview();
+};
+document.getElementById("csvBody").onchange=e=>{ const r=e.target.dataset.r; if(r){ csvState.sel[r]=e.target.checked; csvPreview(); } };
+document.getElementById("csvAll").onchange=e=>{ csvState.list.forEach(x=>{ if(x.state!=="ng") csvState.sel[x.i]=e.target.checked; }); csvPreview(); };
+const csvClose=()=>{ document.getElementById("csvModal").classList.remove("show"); csvState=null; };
+document.getElementById("csvClose").onclick=csvClose;
+document.getElementById("csvCancel").onclick=csvClose;
+document.getElementById("csvGo").onclick=csvDoImport;
+document.getElementById("csvTpl").onclick=async()=>{
+  const txt="﻿日付,店名,金額,用途,支払方法,カード名,メモ\r\n2026/12/01,〇〇ホームセンター,1980,消耗品費,現金,,養生テープ\r\n2026/12/03,〇〇石油,5500,燃料費,カード,JCB,軽トラ給油\r\n";
+  const blob=new Blob([txt],{type:"text/csv"}), name="領収書_取り込み用ひな形.csv";
+  if(window.showSaveFilePicker){
+    try{ const h=await kvGet("saveDir"); const fh=await window.showSaveFilePicker({suggestedName:name,startIn:h||"documents",types:[{description:"CSVファイル",accept:{"text/csv":[".csv"]}}]}); const w=await fh.createWritable(); await w.write(blob); await w.close(); toast("ひな形を保存しました"); return; }catch(e){ if(e&&e.name==="AbortError") return; }
+  }
+  download(blob,name); toast("ひな形を保存しました");
 };
 
 /* ===== その他 ===== */
