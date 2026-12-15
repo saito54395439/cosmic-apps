@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>領収書処理アプリ v1.14</title>
+<title>領収書処理アプリ v1.15</title>
 <script>/**
  * @licstart The following is the entire license notice for the
  * JavaScript code in this page
@@ -328,6 +328,33 @@ tr.dup td:first-child{border-left:5px solid #f08c4a}
 .csvnote{background:#eef1fd;border:2px solid #c9d1ee;color:var(--navy2);border-radius:12px;padding:10px 14px;font-size:16px;margin-bottom:10px}
 .srccsv{display:inline-block;font-size:12px;border-radius:6px;padding:0 6px;margin-left:6px;background:#eef1fd;color:var(--navy2);border:1px solid #c9d1ee;vertical-align:2px}
 @media(max-width:900px){.cmap{grid-template-columns:1fr 1fr}}
+
+/* ===== 月のタブ・月の片づけ ===== */
+.mtabs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px 16px;margin:0 0 18px}
+.mtabs .lbl{font-weight:700;color:var(--navy);margin-right:4px}
+.mtab{border:2px solid #c9d1ee;background:#fff;color:var(--navy2);font-size:18px;font-weight:700;padding:8px 18px;border-radius:12px;cursor:pointer;line-height:1.3}
+.mtab small{display:block;font-size:12px;font-weight:500;color:var(--sub)}
+.mtab.on{background:var(--navy2);border-color:var(--navy2);color:#fff}
+.mtab.on small{color:#dfe5ff}
+.mtab.add{border-style:dashed;color:var(--green);border-color:#9fd8bf}
+.mtab.all{font-size:15px;padding:8px 14px}
+.mtab .sv{color:var(--green);font-weight:700}
+.mtab.on .sv{color:#b9f3d8}
+.closebar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:#f3f6ff;border:2px solid #c9d1ee;border-radius:14px;padding:12px 16px;margin:0 0 14px}
+.closebar .t{font-size:17px;color:var(--navy)}
+.closebar .t small{display:block;color:var(--sub);font-size:14px}
+.closebar .sp{flex:1}
+.btn-close{background:#fff;color:#b3541e;border:2px solid #f0c3a3;font-size:17px;padding:10px 18px}
+.btn-close:hover{background:#fff4ec}
+.closedlog{font-size:14px;color:var(--sub);margin:-8px 0 14px 4px}
+#closeModal{position:fixed;inset:0;background:rgba(20,26,50,.5);display:none;z-index:62;align-items:center;justify-content:center;padding:16px}
+#closeModal.show{display:flex}
+#closeModal .pcbox{max-width:640px;width:100%}
+#closeModal ol{margin:6px 0 12px;padding-left:22px}
+#closeModal .cmsg{font-size:16px;margin:8px 0}
+#closeModal .cmsg.red{color:var(--red);font-weight:700}
+#closeModal .cmsg.ok{color:var(--green);font-weight:700}
+@media print{.mtabs,.closebar,.closedlog{display:none!important}}
 </style>
 </head>
 <body>
@@ -347,7 +374,7 @@ tr.dup td:first-child{border-left:5px solid #f08c4a}
     <h1>領収書処理アプリ</h1>
     <div class="sub">領収書の整理 ― スキャンした領収書を一覧表にまとめます</div>
   </div>
-  <div class="ver">バージョン v1.14<br>作成時間 約6.0時間<br><span id="ocrState">文字の自動読み取り:確認中…</span></div>
+  <div class="ver">バージョン v1.15<br>作成時間 約7.0時間<br><span id="ocrState">文字の自動読み取り:確認中…</span></div>
 </header>
 
 <main>
@@ -387,10 +414,12 @@ tr.dup td:first-child{border-left:5px solid #f08c4a}
   </div>
 
   <!-- 2・3 一覧 -->
+  <div class="mtabs noprint" id="mTabs"></div>
   <div class="tabs noprint"><button class="tab on" data-tab="list">🧾 領収書の一覧</button><button class="tab" data-tab="cash">💴 現金出納帳</button><button class="tab" data-tab="card">💳 カード利用明細</button></div>
   <div class="card" id="listCard">
     <div class="printhead" id="printhead">領収書一覧</div>
     <h2 class="noprint">② 領収書の一覧</h2>
+    <div id="closeBar" class="noprint"></div>
     <div class="summary">
       <div class="sum"><div class="l">件数</div><div class="v" id="sCount">0件</div></div>
       <div class="sum"><div class="l">合計金額</div><div class="v" id="sTotal">0円</div></div>
@@ -541,18 +570,23 @@ tr.dup td:first-child{border-left:5px solid #f08c4a}
   </div>
 </div>
 <div id="toast"></div>
+<div id="closeModal"><div class="pcbox">
+  <h3 id="clTitle">📦 この月を保存して片づける</h3>
+  <div id="clBody"></div>
+  <div id="clBtns" style="display:flex;gap:10px;margin-top:12px"></div>
+</div></div>
 <div id="csvModal"><div class="cbox">
   <div class="chead"><h3>📄 CSV・Excelから取り込む</h3><span class="fn" id="csvFn"></span><button class="x" id="csvClose" title="閉じる">×</button></div>
   <div class="cbody">
     <div class="cguide">① どの列が「日付」「店名」「金額」かを選びます(自動で選んであります)。 ② 下の表で中身を確かめます。 ③ 「取り込む」を押します。<br>赤い行は日付か金額が読めないので取り込みません。黄色の行は、もう一覧にあるものです(チェックを入れると取り込みます)。</div>
     <div class="cmap" id="csvMap"></div>
     <div class="copts">
-      <label><input type="checkbox" id="csvHead"> 1行目は見出し(項目名)</label>
-      <label><input type="checkbox" id="csvOK" checked> 取り込んだ行を「✔ OK(確認ずみ)」にする</label>
+      <label><input type="checkbox" id="csvHead"> 見出し(項目名)の行がある <span id="csvHeadNo" style="color:var(--sub)"></span></label>
+      <label><input type="checkbox" id="csvOK" checked> 取り込んだ行を「✔ OK(確認ずみ)」にする(店名・用途が空の行は「要確認」のまま)</label>
       <span>シート:<select id="csvSheet" style="font-size:16px;padding:4px 8px"></select></span>
     </div>
-    <div class="csum" id="csvSum"></div>
-    <div style="overflow:auto"><table class="cprev"><thead><tr><th style="width:44px"><input type="checkbox" id="csvAll" checked title="すべて選ぶ"></th><th>行</th><th>日付</th><th>店名</th><th style="text-align:right">金額</th><th>用途</th><th>支払方法</th><th>メモ</th><th>状態</th></tr></thead><tbody id="csvBody"></tbody></table></div>
+    <div id="csvWarn"></div><div class="csum" id="csvSum"></div>
+    <div style="overflow:auto"><table class="cprev"><thead><tr><th style="width:44px"><input type="checkbox" id="csvAll" checked title="すべて選ぶ"></th><th>行</th><th>日付</th><th>店名</th><th style="text-align:right">金額</th><th>用途</th><th>支払方法</th><th>メモ(但し書き・登録番号)</th><th>状態</th></tr></thead><tbody id="csvBody"></tbody></table></div>
   </div>
   <div class="cfoot"><button class="btn btn-sub btn-small" id="csvTpl">📝 取り込み用のひな形CSVを保存</button><span class="msg" id="csvMsg"></span><span class="sp"></span><button class="btn btn-sub" id="csvCancel">やめる</button><button class="btn btn-ok" id="csvGo">取り込む</button></div>
 </div></div>
@@ -950,7 +984,7 @@ function findDups(){
     let why="";
     if(a.sha && a.sha===b.sha) why="同じファイル";
     else if(imgSim(a.dh,b.dh)>=0.93) why="そっくりな画像";
-    else if(textSim(a.raw,b.raw)>=0.8) why="書いてある文字がほぼ同じ";
+    else if(a.src!=="csv" && b.src!=="csv" && textSim(a.raw,b.raw)>=0.8) why="書いてある文字がほぼ同じ";
     else if(a.amount!=null && a.amount===b.amount && a.date && a.date===b.date){
       const ka=normKey(a.shop), kb=normKey(b.shop);
       if(!ka||!kb||ka===kb||lev(ka,kb)<=Math.max(1,Math.floor(Math.min(ka.length,kb.length)*0.3))) why="日付・金額・店名が同じ";
@@ -1200,7 +1234,7 @@ function fmtDate(d){ if(!d) return "<span style='color:#d94848'>日付なし</sp
 function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 function buildMonthFilter(){
   const sel=document.getElementById("fMonth"), keep=sel.value;
-  const ms=[...new Set(items.map(x=>(x.date||"").slice(0,7)).filter(Boolean))].sort().reverse();
+  const ms=[...new Set(items.map(x=>(x.date||"").slice(0,7)).filter(Boolean).concat(extraMonths()))].sort().reverse();
   sel.innerHTML = `<option value="">すべて</option>`+ms.map(m=>`<option value="${m}">${m.slice(0,4)}年${+m.slice(5)}月</option>`).join("")
     + (items.some(x=>!x.date)?`<option value="none">日付なし</option>`:"");
   if([...sel.options].some(o=>o.value===keep)) sel.value=keep;
@@ -1261,6 +1295,7 @@ function render(){
   document.getElementById("bypurpose").innerHTML = Object.keys(by).length? "<span style='color:var(--sub);font-size:16px;align-self:center'>用途別:</span>"+Object.entries(by).map(([k,v])=>`<div>${esc(k)} <b>${yen(v)}円</b></div>`).join(""):"";
   const mtxt = fm&&fm!=="none" ? `${fm.slice(0,4)}年${+fm.slice(5)}月分` : "";
   document.getElementById("printhead").textContent = `領収書一覧 ${mtxt}  (${filtered.length}件 合計 ${yen(total)}円)  株式会社コスミック`;
+  if(typeof renderMonthTabs==="function") renderMonthTabs();
   if(document.getElementById("cashCard") && document.getElementById("cashCard").style.display!=="none" && typeof renderCash==="function") renderCash();
   if(document.getElementById("cardCard") && document.getElementById("cardCard").style.display!=="none" && typeof renderCard==="function") renderCard();
 }
@@ -1281,7 +1316,8 @@ async function deleteRecords(ids){
   buildMonthFilter(); render(); toast(`${recs.length}件を一覧から削除しました`);
 }
 
-["fMonth","fPurpose","fPay"].forEach(id=>document.getElementById(id).onchange=render);
+["fPurpose","fPay"].forEach(id=>document.getElementById(id).onchange=render);
+document.getElementById("fMonth").onchange=e=>selectMonth(e.target.value);
 document.getElementById("fText").oninput=render;
 
 /* ===== 修正画面 ===== */
@@ -1549,7 +1585,7 @@ function cashAll(){
   return r.concat(m).sort((a,b)=>a.date.localeCompare(b.date)||(b.inn-a.inn)||a.desc.localeCompare(b.desc,"ja"));
 }
 function cashMonths(){
-  const s=new Set(cashAll().map(e=>e.date.slice(0,7))); s.add(todayStr().slice(0,7));
+  const s=new Set(cashAll().map(e=>e.date.slice(0,7))); s.add(todayStr().slice(0,7)); extraMonths().forEach(m=>s.add(m));
   if(cashStart) s.add(cashStart.date.slice(0,7));
   return [...s].sort().reverse();
 }
@@ -1708,7 +1744,7 @@ function guessCard(t){
 }
 let cardMonth="", cardFilter="";
 function cardItems(){ return items.filter(x=>x.pay==="カード" && x.status!=="wait" && x.status!=="reading"); }
-function cardMonths(){ const s=new Set(cardItems().filter(x=>x.date).map(x=>x.date.slice(0,7))); s.add(todayStr().slice(0,7)); return [...s].sort().reverse(); }
+function cardMonths(){ const s=new Set(cardItems().filter(x=>x.date).map(x=>x.date.slice(0,7))); s.add(todayStr().slice(0,7)); extraMonths().forEach(m=>s.add(m)); return [...s].sort().reverse(); }
 function renderCard(){
   const ms=cardMonths(), sel=document.getElementById("kMonth");
   if(!cardMonth || !ms.includes(cardMonth)) cardMonth=ms.find(m=>cardItems().some(x=>(x.date||"").startsWith(m)))||ms[0];
@@ -1898,7 +1934,11 @@ function makeExcel(list,withCash){
     const ws2=XLSX.utils.aoa_to_sheet([["用途","金額"],...Object.entries(by),["合計",total]]);
     ws2["!cols"]=[{wch:16},{wch:14}];
     XLSX.utils.book_append_sheet(wb,ws2,"用途別集計");
-    if(withCash){
+    if(typeof withCash==="string"){
+      const keep=cashMonth; cashMonth=withCash; XLSX.utils.book_append_sheet(wb,sheetFrom(cashMonthRows()),"現金出納帳"); cashMonth=keep;
+      const CL=list.filter(x=>x.pay==="カード");
+      if(CL.length){ const ws3=XLSX.utils.aoa_to_sheet(cardRows(CL)); ws3["!cols"]=[{wch:5},{wch:12},{wch:28},{wch:14},{wch:16},{wch:12},{wch:24}]; XLSX.utils.book_append_sheet(wb,ws3,"カード利用明細"); }
+    }else if(withCash){
       XLSX.utils.book_append_sheet(wb,sheetFrom(cashSheetRows()),"現金出納帳");
       const CL=cardItems().sort((a,b)=>(a.date||"9999").localeCompare(b.date||"9999"));
       if(CL.length){ const ws3=XLSX.utils.aoa_to_sheet(cardRows(CL)); ws3["!cols"]=[{wch:5},{wch:12},{wch:28},{wch:14},{wch:16},{wch:12},{wch:24}]; XLSX.utils.book_append_sheet(wb,ws3,"カード利用明細"); }
@@ -2012,16 +2052,147 @@ document.getElementById("restoreInput").onchange=async e=>{
 };
 
 
+
+/* ===== 月のタブ・月の片づけ(保存してから一覧から消す) ===== */
+function ymLabel(m){ return `${m.slice(0,4)}年${+m.slice(5)}月`; }
+function nextYm(m){ let y=+m.slice(0,4), mo=+m.slice(5)+1; if(mo>12){mo=1;y++;} return `${y}-${pad(mo)}`; }
+function monthEnd(m){ const y=+m.slice(0,4), mo=+m.slice(5); return `${m}-${pad(new Date(y,mo,0).getDate())}`; }
+function lsGet(k,d){ try{ const v=JSON.parse(localStorage.getItem(k)); return v==null?d:v; }catch(e){ return d; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+function extraMonths(){ return lsGet("cosmicKeiriMonths",[]).filter(m=>/^\d{4}-\d{2}$/.test(m)); }
+function dataMonths(){ return [...new Set(items.map(x=>(x.date||"").slice(0,7)).filter(Boolean).concat(cashEntries.map(e=>(e.date||"").slice(0,7)).filter(Boolean)))]; }
+function tabMonths(){ return [...new Set(dataMonths().concat(extraMonths()))].sort(); }
+function savedMonths(){ return lsGet("cosmicKeiriSavedMonths",{}); }
+function closedMonths(){ return lsGet("cosmicKeiriClosedMonths",{}); }
+function monthItems(m){ return items.filter(x=>(x.date||"").startsWith(m)); }
+function selectMonth(m){
+  const sel=document.getElementById("fMonth");
+  if(m && ![...sel.options].some(o=>o.value===m)) buildMonthFilter();
+  sel.value=m;
+  if(m && m!=="none"){ cashMonth=m; cardMonth=m; }
+  render();
+}
+function renderMonthTabs(){
+  const box=document.getElementById("mTabs"); if(!box) return;
+  const cur=document.getElementById("fMonth").value, ms=tabMonths(), sv=savedMonths();
+  const tabs=ms.map(m=>{ const L=monthItems(m), n=L.length, need=L.filter(x=>!x.checked).length;
+    return `<button class="mtab${cur===m?" on":""}" data-m="${m}">${ymLabel(m)}<small>${n}件${need?` ・ <span style="color:${cur===m?"#ffe08a":"#a06d00"}">要確認${need}</span>`:""}${sv[m]?' ・ <span class="sv">保存済</span>':""}</small></button>`; }).join("");
+  const last=ms.length?ms[ms.length-1]:null, nx=last?nextYm(last):todayStr().slice(0,7);
+  box.innerHTML=`<span class="lbl">📅 月:</span>`+tabs+`<button class="mtab add" data-add="${nx}">＋ 次の月(${ymLabel(nx)})<small>新しい月を取り込む</small></button>`
+    +(items.some(x=>!x.date)?`<button class="mtab all${cur==="none"?" on":""}" data-m="none">日付なし</button>`:"")
+    +`<button class="mtab all${cur===""?" on":""}" data-m="">すべて</button>`;
+  // 片づけのバー
+  const bar=document.getElementById("closeBar");
+  if(cur && cur!=="none"){
+    const L=monthItems(cur), tot=L.reduce((a,x)=>a+(+x.amount||0),0), cashN=cashEntries.filter(e=>(e.date||"").startsWith(cur)).length;
+    bar.className="closebar noprint";
+    bar.innerHTML = L.length||cashN
+      ? `<div class="t"><b>${ymLabel(cur)}</b> の領収書 ${L.length}件 ・ ${yen(tot)}円${sv[cur]?`<small>保存済:${esc(sv[cur].at)}「${esc(sv[cur].folder)}」</small>`:"<small>処理が終わったら、保存して一覧から片づけられます</small>"}</div><span class="sp"></span><button class="btn btn-close" id="btnCloseMonth">📦 この月を保存して片づける</button>`
+      : `<div class="t"><b>${ymLabel(cur)}</b> の領収書はまだありません<small>上の「① 領収書を取り込む」から、フォルダ・PDF・CSV・Excelを入れてください。</small></div>`;
+  }else{ bar.className=""; bar.innerHTML=""; }
+  const cl=closedMonths(), ck=Object.keys(cl).sort().reverse().slice(0,6);
+  let log=document.getElementById("closedLog");
+  if(!log){ log=document.createElement("div"); log.id="closedLog"; log.className="closedlog noprint"; box.after(log); }
+  log.innerHTML=ck.length?"✔ 片づけた月:"+ck.map(m=>`${ymLabel(m)}(${cl[m].count}件 ・ 保存先「${esc(cl[m].folder)}」)`).join(" / "):"";
+}
+document.getElementById("mTabs").onclick=e=>{
+  const a=e.target.closest("[data-add]");
+  if(a){ const m=a.dataset.add, L=extraMonths(); if(!L.includes(m)){ L.push(m); lsSet("cosmicKeiriMonths",L); } buildMonthFilter(); selectMonth(m); toast(`${ymLabel(m)}のタブを作りました。領収書を取り込んでください`); return; }
+  const b=e.target.closest("[data-m]"); if(b) selectMonth(b.dataset.m);
+};
+document.getElementById("closeBar").onclick=e=>{ if(e.target.closest("#btnCloseMonth")) startCloseMonth(document.getElementById("fMonth").value); };
+
+/* 月の現金の締め(この月の終わりの残高) */
+function cashCloseBalance(m){
+  const st=cashStart||{date:"0000-00-00",amount:0}, end=monthEnd(m);
+  let bal=+st.amount||0; cashAll().filter(e=>e.date>=st.date&&e.date<=end).forEach(e=>bal+=e.inn-e.out); return bal;
+}
+function clModal(title,body,btns){
+  document.getElementById("clTitle").textContent=title;
+  document.getElementById("clBody").innerHTML=body;
+  const bx=document.getElementById("clBtns"); bx.innerHTML="";
+  return new Promise(res=>{ btns.forEach(([label,val,cls])=>{ const b=document.createElement("button"); b.className="btn "+(cls||"btn-sub"); b.style.flex=val?"2":"1"; b.style.justifyContent="center"; b.textContent=label; b.onclick=()=>{ if(val!=="keep") document.getElementById("closeModal").classList.remove("show"); res(val); }; bx.appendChild(b); });
+    document.getElementById("closeModal").classList.add("show"); });
+}
+async function startCloseMonth(m){
+  if(!m||m==="none") return;
+  const L=sortedAll().filter(x=>(x.date||"").startsWith(m));
+  const cashL=cashEntries.filter(e=>(e.date||"").startsWith(m));
+  if(L.some(x=>x.status==="wait"||x.status==="reading")){ toast("まだ読み取り中の領収書があります。終わってから片づけてください"); return; }
+  const older=tabMonths().filter(x=>x<m && (monthItems(x).length||cashEntries.some(e=>(e.date||"").startsWith(x))));
+  if(older.length){ await clModal("📦 先に古い月を片づけてください",`<p class="cmsg red">${older.map(ymLabel).join("・")} の領収書が、まだ一覧に残っています。</p><p class="cmsg">現金出納帳の残高を正しく引きつぐため、<b>古い月から順に</b>片づけてください。</p>`,[["わかりました",0,"btn-sub"]]); return; }
+  const tot=L.reduce((a,x)=>a+(+x.amount||0),0), need=L.filter(x=>!x.checked).length, noShop=L.filter(x=>!x.shop||x.amount==null).length;
+  const go=await clModal(`📦 ${ymLabel(m)}を保存して片づける`,
+    `<p class="cmsg"><b>${ymLabel(m)}</b> の領収書 <b>${L.length}件(${yen(tot)}円)</b>${cashL.length?`と、現金の手入力 ${cashL.length}件`:""}を、次の順で処理します。</p>
+     <ol><li>保存先フォルダの中に「<b>${m.slice(0,4)}年${+m.slice(5)}月分</b>」フォルダを作り、<b>一覧表(Excel)・領収書PDF・バックアップ</b>を保存します。</li>
+     <li>保存できたことを確かめてから、<b>一覧から消してよいか、もう一度聞きます</b>。</li></ol>
+     ${need?`<p class="cmsg red">⚠ まだ確認していない(黄色)領収書が ${need}件 あります。</p>`:""}${noShop?`<p class="cmsg red">⚠ 店名か金額が入っていない領収書が ${noShop}件 あります。</p>`:""}`,
+    [["やめる",0,"btn-sub"],["① 保存する",1,"btn-ok"]]);
+  if(!go) return;
+  const root=await getSaveRoot(false);
+  if(root==="cancel") return;
+  if(!root){ toast("このブラウザではフォルダに保存できません。Chrome か Edge で開いてください"); return; }
+  const folder=`${m.slice(0,4)}年${+m.slice(5)}月分`;
+  let pdfN=0;
+  try{
+    setBusy(`「${root.name}」→「${folder}」に保存しています…`,5);
+    const dir=await root.getDirectoryHandle(folder,{create:true});
+    const ex=makeExcel(L,m); await writeFile(dir,`領収書一覧_${folder}.${ex.ext}`,ex.blob);
+    const pdir=await dir.getDirectoryHandle("領収書PDF",{create:true});
+    for(let i=0;i<L.length;i++){
+      const x=L[i]; setBusy(`領収書のPDFを保存しています… ${i+1} / ${L.length}`,10+80*i/L.length);
+      const f=await dbGet("files",x.id); if(!f) continue;
+      const ext=(x.fileName.match(/\.[^.]+$/)||[".pdf"])[0].toLowerCase();
+      await writeFile(pdir,`${String(i+1).padStart(3,"0")}_${x.date||"日付なし"}_${safeName(x.shop)||"店名なし"}_${x.amount!=null?x.amount+"円":"金額なし"}${ext}`,f.blob); pdfN++;
+    }
+    setBusy("バックアップを作っています…",92);
+    await writeFile(dir,`領収書処理アプリ_バックアップ_${folder}.json`,await makeBackupOf(L,cashL));
+    // 書けたかを読み直して確かめる
+    let cnt=0; for await(const [,h] of pdir.entries()){ if(h.kind==="file") cnt++; }
+    await dir.getFileHandle(`領収書一覧_${folder}.${ex.ext}`); await dir.getFileHandle(`領収書処理アプリ_バックアップ_${folder}.json`);
+    if(cnt<pdfN) throw new Error("領収書PDFの数が足りません");
+  }catch(e){ console.error(e); setBusy(null); showErr("保存できませんでした:"+e.message+"。一覧からは何も消していません。「保存先を変える」で別のフォルダを選んでみてください。"); return; }
+  const stamp=`${todayStr().replace(/-/g,"/")} ${new Date().toTimeString().slice(0,5)}`;
+  const sv=savedMonths(); sv[m]={at:stamp,folder:`${root.name}\\${folder}`}; lsSet("cosmicKeiriSavedMonths",sv);
+  setDone(`保存しました:「${root.name}」→「${folder}」(一覧表・領収書PDF ${pdfN}枚・バックアップ)`);
+  render();
+  const hasCash=!!cashStart || cashAll().some(e=>e.date<=monthEnd(m));
+  const bal=hasCash?cashCloseBalance(m):0, nx=nextYm(m);
+  const del=await clModal(`✔ ${ymLabel(m)}を保存しました`,
+    `<p class="cmsg ok">「${esc(root.name)}」→「${esc(folder)}」に、一覧表・領収書PDF ${pdfN}枚・バックアップを保存しました。</p>
+     <p class="cmsg">続けて、<b>${ymLabel(m)}の領収書 ${L.length}件</b>${cashL.length?`と現金の手入力 ${cashL.length}件`:""}を<b>一覧から消しますか?</b></p>
+     <p class="cmsg" style="font-size:15px;color:var(--sub)">・保存したファイルは消えません。あとで「⚙ 設定」→「バックアップを読み込む」で、保存したバックアップから戻せます。<br>・スキャンした元のPDF(パソコンのフォルダ)も消えません。${hasCash?`<br>・現金出納帳は、${ymLabel(m)}末の残高 <b>${yen(bal)}円</b> を、${ymLabel(nx)}の「はじめの残高」として引きつぎます。`:""}</p>`,
+    [["消さないでおく",0,"btn-sub"],[`${L.length}件を一覧から消す`,1,"btn-del"]]);
+  if(!del){ toast("保存だけしました(一覧には残しています)"); return; }
+  for(const x of L){ await dbDel("receipts",x.id); await dbDel("files",x.id); selected.delete(x.id); }
+  const ids=new Set(L.map(x=>x.id)); items=items.filter(x=>!ids.has(x.id));
+  for(const c of cashL){ await cashDel(c.id); } cashEntries=cashEntries.filter(c=>!cashL.includes(c));
+  if(hasCash){ cashStart={date:nx+"-01",amount:bal}; await kvPut("cashStart",cashStart); }
+  const cl=closedMonths(); cl[m]={at:stamp,folder:`${root.name}\\${folder}`,count:L.length,total:tot}; lsSet("cosmicKeiriClosedMonths",cl);
+  const ex=extraMonths().filter(x=>x!==m); if(!ex.includes(nx)) ex.push(nx); lsSet("cosmicKeiriMonths",ex);
+  buildMonthFilter(); selectMonth(nx);
+  setDone(`${ymLabel(m)}を片づけました(保存先:「${root.name}」→「${folder}」)。${ymLabel(nx)}の領収書を取り込めます。`);
+  toast(`${ymLabel(m)}を片づけました。次は${ymLabel(nx)}です`);
+}
+async function makeBackupOf(list,cashL){
+  const files=[];
+  for(const x of list){ const f=await dbGet("files",x.id); if(f) files.push({id:x.id,type:x.type,b64:await blobToB64(f.blob)}); }
+  return new Blob([JSON.stringify({app:"COSMIC領収書処理アプリ",version:3,savedAt:new Date().toISOString(),items:list,files,cash:cashL,cashStart})],{type:"application/json"});
+}
+
 /* ===== CSV・Excelの一覧から取り込む ===== */
+/* rows は {n:元の行番号, c:[セルの文字…]} の配列。見出しの行より上(表のタイトルなど)は使わない */
 function isTableFile(f){ return /\.(csv|txt|xlsx|xls)$/i.test(f.name); }
 const CSV_FIELDS=[
   {k:"date",  n:"日付",     req:true, re:/日付|年月日|利用日|購入日|支払日|取引日|発行日|^date/i},
-  {k:"shop",  n:"店名",     re:/店名|店舗|支払先|取引先|購入先|利用先|利用店|相手|発行元|会社|^shop|^store/i},
+  {k:"shop",  n:"店名",     re:/店名|店舗|支払先|取引先|購入先|利用先|利用店|相手|発行元|会社名|^shop|^store/i},
   {k:"amount",n:"金額",     req:true, re:/金額|合計|税込|支払額|利用額|出金|代金|^amount|^price/i},
   {k:"purpose",n:"用途",    re:/用途|科目|勘定|分類|区分|^category/i},
   {k:"pay",   n:"支払方法", re:/支払方法|支払い方法|支払区分|決済|^payment/i},
   {k:"card",  n:"カード名", re:/カード名|カード会社|^card/i},
-  {k:"memo",  n:"メモ",     re:/メモ|備考|摘要|内容|品名|品目|但し書|但書|^memo|^note/i},
+  {k:"naiyo", n:"但し書き(内容)", re:/但し書|但書|内容|品名|品目|摘要/},
+  {k:"inv",   n:"登録番号", re:/登録番号|インボイス|適格/},
+  {k:"memo",  n:"メモ",     re:/メモ|備考|^memo|^note/i},
 ];
 let csvState=null;
 function decodeText(buf){
@@ -2032,23 +2203,24 @@ function decodeText(buf){
   try{ return new TextDecoder("shift_jis").decode(u); }catch(e){ return new TextDecoder("utf-8").decode(u); }
 }
 function parseCSV(text){
-  const sep = (text.split(/\r?\n/,1)[0].split("\t").length > text.split(/\r?\n/,1)[0].split(",").length) ? "\t" : ",";
-  const rows=[]; let row=[], f="", q=false;
+  const first=text.split(/\r?\n/,1)[0], sep=(first.split("\t").length>first.split(",").length)?"\t":",";
+  const rows=[]; let row=[], f="", q=false, line=1, start=1;
   for(let i=0;i<text.length;i++){
     const c=text[i];
-    if(q){ if(c==='"'){ if(text[i+1]==='"'){ f+='"'; i++; } else q=false; } else f+=c; continue; }
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){ f+='"'; i++; } else q=false; } else { if(c==="\n") line++; f+=c; } continue; }
     if(c==='"' && f===""){ q=true; continue; }
     if(c===sep){ row.push(f); f=""; continue; }
-    if(c==="\n"||c==="\r"){ if(c==="\r"&&text[i+1]==="\n") i++; row.push(f); rows.push(row); row=[]; f=""; continue; }
+    if(c==="\n"||c==="\r"){ if(c==="\r"&&text[i+1]==="\n") i++; row.push(f); rows.push({n:start,c:row}); row=[]; f=""; line++; start=line; continue; }
     f+=c;
   }
-  if(f!==""||row.length){ row.push(f); rows.push(row); }
-  return rows.map(r=>r.map(v=>String(v).trim())).filter(r=>r.some(v=>v!==""));
+  if(f!==""||row.length){ row.push(f); rows.push({n:start,c:row}); }
+  return rows.map(r=>({n:r.n,c:r.c.map(v=>String(v).trim())})).filter(r=>r.c.some(v=>v!==""));
 }
 function xlsDate(n){ const d=new Date(Math.round((n-25569)*86400000)); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`; }
 function sheetRows(ws){
-  const a=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:""});
-  return a.map(r=>r.map(v=> v instanceof Date ? `${v.getFullYear()}-${pad(v.getMonth()+1)}-${pad(v.getDate())}` : String(v??"").trim())).filter(r=>r.some(v=>v!==""));
+  const a=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:"",blankrows:true});
+  const r0=ws["!ref"]?XLSX.utils.decode_range(ws["!ref"]).s.r:0;
+  return a.map((r,i)=>({n:r0+i+1,c:r.map(v=> v instanceof Date ? `${v.getFullYear()}-${pad(v.getMonth()+1)}-${pad(v.getDate())}` : String(v??"").trim())})).filter(r=>r.c.some(v=>v!==""));
 }
 function csvDate(v){
   let t=toHalf(String(v||"")).trim(); if(!t) return "";
@@ -2067,37 +2239,43 @@ function csvAmount(v){
   if(!/^-?\d+(\.\d+)?$/.test(t)) return null;
   return Math.round(Math.abs(parseFloat(t)));
 }
-function csvPurpose(v,shop){
+function csvPurpose(v,text){
   const t=String(v||"").trim();
   if(t){ const hit=purposes.find(p=>p.name===t)||purposes.find(p=>t.includes(p.name)||p.name.includes(t)); return hit?hit.name:t; }
-  return guessPurpose(shop||"");
+  return guessPurpose(text||"");
 }
 function csvPay(v){
   const t=toHalf(String(v||"")).trim(); if(!t) return "";
   if(/現金|cash/i.test(t)) return "現金";
-  if(/カード|クレジット|card|visa|jcb|master|amex/i.test(t)) return "カード";
+  if(/カード|クレジット|card|visa|jcb|master|amex|アメックス/i.test(t)) return "カード";
   if(/電子|paypay|suica|pasmo|楽天ペイ|d払い|au\s*pay|qr|ic/i.test(t)) return "電子マネー";
   if(/振込|振替|口座|銀行/.test(t)) return "振込";
   return "その他";
 }
+/* 「カード(アメックス)」のように、支払方法の( )の中にあるカードの名前 */
+function cardInPay(v){ const m=toHalf(String(v||"")).match(/[((]\s*([^()()]+?)\s*[))]/); return m&&/カード|クレジット|card|visa|jcb|master|amex|アメックス/i.test(String(v))?m[1]:""; }
 function colLabel(i){ let s=""; i++; while(i>0){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; }
-function guessHeader(rows){
-  const r=rows[0]||[]; if(!r.length) return false;
-  const hits=r.filter(v=>CSV_FIELDS.some(f=>f.re.test(v))).length;
-  const looksData=r.some(v=>csvDate(v)) && r.some(v=>csvAmount(v)!=null);
-  return hits>0 && !looksData;
+function headHits(r){ return r.c.filter(v=>CSV_FIELDS.some(f=>f.re.test(String(v).replace(/\s/g,"")))).length; }
+function looksData(r){ return r.c.some(v=>csvDate(v)) && r.c.some(v=>csvAmount(v)!=null); }
+/* 見出しの行をさがす(上から15行まで。表のタイトルや空いた行があってもよい) */
+function findHeader(rows){
+  let best=-1,bh=1;
+  for(let i=0;i<Math.min(rows.length,15);i++){ if(looksData(rows[i])) break; const h=headHits(rows[i]); if(h>bh||(h>=2&&best<0&&h>=bh)){ best=i; bh=h; } }
+  return best;
 }
-function guessMap(rows,head){
-  const map={}, used=new Set(), ncol=Math.max(...rows.slice(0,50).map(r=>r.length),0);
-  if(head){
-    const h=rows[0];
-    CSV_FIELDS.forEach(f=>{ const i=h.findIndex((v,j)=>!used.has(j)&&f.re.test(String(v).replace(/\s/g,""))); if(i>=0){ map[f.k]=i; used.add(i); } });
+function bodyRows(st){ const rows=st.sheets[st.si].rows; if(st.hr>=0) return rows.slice(st.hr+1); const k=rows.findIndex(looksData); return k>0?rows.slice(k):rows; }
+function guessMap(st){
+  const rows=st.sheets[st.si].rows, map={}, used=new Set(), ncol=Math.max(...rows.slice(0,60).map(r=>r.c.length),0);
+  if(st.hr>=0){
+    const h=rows[st.hr].c.map(v=>String(v).replace(/\s/g,""));
+    CSV_FIELDS.forEach(f=>{ const i=h.findIndex((v,j)=>!used.has(j)&&v&&f.re.test(v)); if(i>=0){ map[f.k]=i; used.add(i); } });
+    h.forEach((v,j)=>{ if(/^(No\.?|NO\.?|№|番号|行)$/i.test(v)) used.add(j); });
   }
-  const body=rows.slice(head?1:0,(head?1:0)+30);
-  const score=(j,fn)=>body.filter(r=>fn(r[j])).length;
+  const body=bodyRows(st).slice(0,30);
+  const score=(j,fn)=>body.filter(r=>fn(r.c[j])).length;
   if(map.date==null){ let b=-1,bi=-1; for(let j=0;j<ncol;j++){ if(used.has(j)) continue; const s=score(j,v=>!!csvDate(v)); if(s>b){b=s;bi=j;} } if(b>0){ map.date=bi; used.add(bi); } }
   if(map.amount==null){ let b=-1,bi=-1; for(let j=ncol-1;j>=0;j--){ if(used.has(j)) continue; const s=score(j,v=>{const a=csvAmount(v); return a!=null && a>0;}); if(s>b){b=s;bi=j;} } if(b>0){ map.amount=bi; used.add(bi); } }
-  if(map.shop==null){ let b=-1,bi=-1; for(let j=0;j<ncol;j++){ if(used.has(j)) continue; const s=score(j,v=>v&&!csvDate(v)&&csvAmount(v)==null&&/[぀-鿿A-Za-z]/.test(v)); if(s>b){b=s;bi=j;} } if(b>0){ map.shop=bi; used.add(bi); } }
+  if(map.shop==null && st.hr<0){ let b=-1,bi=-1; for(let j=0;j<ncol;j++){ if(used.has(j)) continue; const s=score(j,v=>v&&!csvDate(v)&&csvAmount(v)==null&&/[぀-鿿A-Za-z]/.test(v)); if(s>b){b=s;bi=j;} } if(b>0){ map.shop=bi; used.add(bi); } }
   return map;
 }
 function rowKey(d,a,s){ return d+"|"+a+"|"+normKey(s||""); }
@@ -2112,7 +2290,7 @@ async function openCsvImport(file){
       sheets=[{name:"CSV",rows:parseCSV(decodeText(await file.arrayBuffer()))}];
     }
     if(!sheets.length||!sheets[0].rows.length){ toast("中身が空でした"); return; }
-    csvState={file:file.name,sheets,si:0,head:false,map:{},sel:{},def:{purpose:"__auto",pay:""}};
+    csvState={file:file.name,sheets,si:0,hr:-1,map:{},sel:{},def:{purpose:"__auto",pay:""}};
     const sh=document.getElementById("csvSheet");
     sh.innerHTML=sheets.map((s,i)=>`<option value="${i}">${esc(s.name)}(${s.rows.length}行)</option>`).join("");
     sh.parentNode.style.display=sheets.length>1?"":"none";
@@ -2123,41 +2301,55 @@ async function openCsvImport(file){
   }catch(e){ console.error(e); toast("このファイルは読めませんでした"); showErr("「"+file.name+"」を読めませんでした。CSV(カンマ区切り)かExcelのファイルか確かめてください。"); }
 }
 function csvSetSheet(i){
-  const st=csvState; st.si=i; const rows=st.sheets[i].rows;
-  st.head=guessHeader(rows); st.map=guessMap(rows,st.head); st.sel={};
-  document.getElementById("csvHead").checked=st.head;
+  const st=csvState; st.si=i;
+  st.hr=findHeader(st.sheets[i].rows); st.hr0=st.hr; st.map=guessMap(st); st.sel={};
   csvDrawMap(); csvPreview();
 }
 function csvDrawMap(){
-  const st=csvState, rows=st.sheets[st.si].rows, ncol=Math.max(...rows.slice(0,50).map(r=>r.length),0);
-  const ex=j=>{ const r=rows[st.head?1:0]||[]; const v=String(r[j]??""); return v.length>12?v.slice(0,12)+"…":v; };
-  const opt=j=>`${colLabel(j)}列`+(st.head&&rows[0][j]?`「${esc(rows[0][j])}」`:"")+(ex(j)?` 例:${esc(ex(j))}`:"");
+  const st=csvState, rows=st.sheets[st.si].rows, ncol=Math.max(...rows.slice(0,60).map(r=>r.c.length),0);
+  const hc=document.getElementById("csvHead"); hc.checked=st.hr>=0; hc.disabled=st.hr0<0&&st.hr<0;
+  document.getElementById("csvHeadNo").textContent=st.hr>=0?`(${rows[st.hr].n}行目)`:"";
+  const first=bodyRows(st)[0]||{c:[]};
+  const ex=j=>{ const v=String(first.c[j]??""); return v.length>12?v.slice(0,12)+"…":v; };
+  const opt=j=>`${colLabel(j)}列`+(st.hr>=0&&rows[st.hr].c[j]?`「${esc(rows[st.hr].c[j])}」`:"")+(ex(j)?` 例:${esc(ex(j))}`:"");
   document.getElementById("csvMap").innerHTML=CSV_FIELDS.map(f=>{
     let o=`<option value="">${f.req?"(選んでください)":"(使わない)"}</option>`;
     for(let j=0;j<ncol;j++) o+=`<option value="${j}" ${st.map[f.k]===j?"selected":""}>${opt(j)}</option>`;
     let extra="";
-    if(f.k==="purpose") extra=`<select data-def="purpose" style="margin-top:4px">${[["__auto","列がないとき:店名から自動"],["","列がないとき:空のまま"]].concat(purposes.map(p=>[p.name,"列がないとき:"+p.name])).map(([v,t])=>`<option value="${esc(v)}" ${st.def.purpose===v?"selected":""}>${esc(t)}</option>`).join("")}</select>`;
+    if(f.k==="purpose") extra=`<select data-def="purpose" style="margin-top:4px">${[["__auto","列がないとき:店名・但し書きから自動"],["","列がないとき:空のまま"]].concat(purposes.map(p=>[p.name,"列がないとき:"+p.name])).map(([v,t])=>`<option value="${esc(v)}" ${st.def.purpose===v?"selected":""}>${esc(t)}</option>`).join("")}</select>`;
     if(f.k==="pay") extra=`<select data-def="pay" style="margin-top:4px">${[["","列がないとき:空のまま"]].concat(PAYS.map(p=>[p[0],"列がないとき:"+p[0]])).map(([v,t])=>`<option value="${esc(v)}" ${st.def.pay===v?"selected":""}>${esc(t)}</option>`).join("")}</select>`;
     return `<div><label>${f.n}${f.req?'<span class="req">必須</span>':""}</label><select data-k="${f.k}" class="${f.req&&st.map[f.k]==null?"unset":""}">${o}</select>${extra}</div>`;
   }).join("");
 }
+const SUMROW=/^(合計|小計|総計|計|うち|内訳|税込合計|総合計)/;
 function csvRows(){
-  const st=csvState, rows=st.sheets[st.si].rows.slice(st.head?1:0), M=st.map;
-  const have=new Set(items.map(x=>rowKey(x.date,x.amount,x.shop))), seen=new Set();
-  return rows.map((r,i)=>{
-    const g=k=>M[k]!=null?String(r[M[k]]??"").trim():"";
+  const st=csvState, M=st.map;
+  const have=new Set(), haveNoShop=new Set(), seen=new Set();
+  items.forEach(x=>{ have.add(rowKey(x.date,x.amount,x.shop)); haveNoShop.add(x.date+"|"+x.amount); });
+  return bodyRows(st).map(r=>{
+    const g=k=>M[k]!=null?String(r.c[M[k]]??"").trim():"";
     const shop=g("shop"), date=csvDate(g("date")), amount=M.amount!=null?csvAmount(g("amount")):null;
-    const purpose = M.purpose!=null ? csvPurpose(g("purpose"),shop) : (st.def.purpose==="__auto"?guessPurpose(shop):st.def.purpose);
-    let pay = M.pay!=null ? csvPay(g("pay")) : st.def.pay;
-    const card = g("card"); if(card && !pay) pay="カード";
-    const memo=g("memo");
+    const naiyo=g("naiyo"), inv=toHalf(g("inv")).replace(/\s/g,""), memo0=g("memo");
+    const memo=[naiyo,memo0,inv?"登録番号 "+inv:""].filter(Boolean).join(" / ");
+    const payRaw=M.pay!=null?g("pay"):"";
+    let pay = M.pay!=null ? csvPay(payRaw) : st.def.pay;
+    let card = g("card") || cardInPay(payRaw); if(card && !pay) pay="カード";
+    const purpose = M.purpose!=null ? csvPurpose(g("purpose"),shop+" "+naiyo) : (st.def.purpose==="__auto"?guessPurpose(shop+" "+naiyo+" "+memo0):st.def.purpose);
     let state="ok", why="";
-    if(!date){ state="ng"; why="日付が読めません"; }
+    const words=r.c.map(v=>String(v).replace(/\s/g,"")).filter(Boolean);
+    if(!date && words.some(v=>SUMROW.test(v))){ state="ng"; why="合計の行です"; }
+    else if(!date && amount==null){ state="ng"; why="説明の行です"; }
+    else if(!date){ state="ng"; why="日付が読めません"; }
     else if(amount==null){ state="ng"; why="金額が読めません"; }
     else if(amount===0){ state="ng"; why="金額が0円です"; }
-    else{ const k=rowKey(date,amount,shop); if(have.has(k)){ state="dup"; why="もう一覧にあります"; } else if(seen.has(k)){ state="dup"; why="このファイルの中で同じ行"; } seen.add(k); }
-    if(/^(合計|小計|総計|計)$/.test(shop.replace(/\s/g,""))){ state="ng"; why="合計の行です"; }
-    return {i:i+(st.head?2:1),date,shop,amount,purpose,pay,card,memo,state,why};
+    else{
+      const k=rowKey(date,amount,shop), k2=date+"|"+amount;
+      if(have.has(k)||(!shop&&haveNoShop.has(k2))){ state="dup"; why=shop?"もう一覧にあります":"同じ日付・金額が一覧にあります"; }
+      else if(seen.has(k)){ state="dup"; why="このファイルの中で同じ行"; }
+      seen.add(k);
+    }
+    if(state!=="ng" && SUMROW.test(shop.replace(/\s/g,""))){ state="ng"; why="合計の行です"; }
+    return {i:r.n,date,shop,amount,purpose,pay,card,memo,state,why};
   });
 }
 function csvPreview(){
@@ -2166,14 +2358,17 @@ function csvPreview(){
   st.list=L;
   const ok=L.filter(x=>x.state==="ok").length, ng=L.filter(x=>x.state==="ng").length, dp=L.filter(x=>x.state==="dup").length;
   const on=L.filter(x=>st.sel[x.i]), sum=on.reduce((s,x)=>s+x.amount,0);
-  document.getElementById("csvSum").innerHTML=`<span>取り込める行 ${ok}</span>`+(dp?`<span class="dp">もう一覧にある行 ${dp}</span>`:"")+(ng?`<span class="ng">読めない行 ${ng}</span>`:"")+`<span style="background:var(--sky);color:var(--navy)">取り込む:${on.length}件 ・ ${yen(sum)}円</span>`;
+  document.getElementById("csvSum").innerHTML=`<span>取り込める行 ${ok}</span>`+(dp?`<span class="dp">もう一覧にある行 ${dp}</span>`:"")+(ng?`<span class="ng">取り込まない行(合計・説明・読めない) ${ng}</span>`:"")+`<span style="background:var(--sky);color:var(--navy)">取り込む:${on.length}件 ・ ${yen(sum)}円</span>`;
+  const good=L.filter(x=>x.state!=="ng");
+  const noShop=good.length&&good.every(x=>!x.shop);
+  document.getElementById("csvWarn").innerHTML=noShop?`<div class="csvnote" style="background:#fff5f5;border-color:#f1c4c4;color:var(--red)">⚠ <b>店名が入っていません</b>(${st.map.shop!=null?colLabel(st.map.shop)+"列が空です":"店名の列がありません"})。このまま取り込むと、一覧では「店名なし」(赤)になります。取り込んだあと、行をクリックして店名を入れてください。</div>`:"";
   const MAX=500;
   document.getElementById("csvBody").innerHTML=L.slice(0,MAX).map(x=>`<tr class="${x.state==="ng"?"bad":x.state==="dup"?"dupr":""}${st.sel[x.i]?"":" off"}">
     <td><input type="checkbox" data-r="${x.i}" ${st.sel[x.i]?"checked":""} ${x.state==="ng"?"disabled":""}></td><td>${x.i}</td>
-    <td style="white-space:nowrap">${x.date?x.date.replace(/-/g,"/"):'<span style="color:var(--red)">読めない</span>'}</td>
-    <td>${esc(x.shop)||'<span style="color:var(--red)">店名なし</span>'}</td>
-    <td class="amt">${x.amount!=null?yen(x.amount)+"円":'<span style="color:var(--red)">読めない</span>'}</td>
-    <td>${esc(x.purpose)}</td><td>${esc(x.pay)}${x.card?`(${esc(x.card)})`:""}</td><td>${esc(x.memo)}</td>
+    <td style="white-space:nowrap">${x.date?x.date.replace(/-/g,"/"):'<span style="color:var(--red)">―</span>'}</td>
+    <td>${esc(x.shop)||(x.state==="ng"?"":'<span style="color:var(--red)">店名なし</span>')}</td>
+    <td class="amt">${x.amount!=null?yen(x.amount)+"円":'<span style="color:var(--red)">―</span>'}</td>
+    <td>${x.purpose?esc(x.purpose):(x.state==="ng"?"":'<span style="color:var(--red)">未入力</span>')}</td><td>${esc(x.pay)}${x.card?`(${esc(x.card)})`:""}</td><td style="font-size:14px">${esc(x.memo)}</td>
     <td class="st ${x.state==="ng"?"ng":x.state==="dup"?"dp":"ok"}">${x.state==="ok"?"取り込む":esc(x.why)}</td></tr>`).join("")
     +(L.length>MAX?`<tr><td colspan="9" style="color:var(--sub)">ほか ${L.length-MAX}行(表示はここまでですが、すべて取り込めます)</td></tr>`:"");
   const miss=CSV_FIELDS.filter(f=>f.req&&st.map[f.k]==null).map(f=>f.n);
@@ -2181,7 +2376,7 @@ function csvPreview(){
   go.disabled=!!miss.length||!on.length;
   go.textContent=on.length?`${on.length}件を取り込む`:"取り込む";
   document.getElementById("csvMsg").innerHTML=miss.length?`<span style="color:var(--red);font-weight:700">「${miss.join("」「")}」の列を選んでください</span>`:"";
-  document.getElementById("csvAll").checked=L.filter(x=>x.state!=="ng").every(x=>st.sel[x.i]);
+  document.getElementById("csvAll").checked=good.length>0&&good.every(x=>st.sel[x.i]);
 }
 async function csvDoImport(){
   const st=csvState; if(!st) return;
@@ -2194,7 +2389,7 @@ async function csvDoImport(){
     const rec={id:"c"+now+"_"+x.i+"_"+Math.random().toString(36).slice(2,6), key:`csv|${st.file}|${st.sheets[st.si].name}|${x.i}|${x.date}|${x.amount}`,
       fileName:"CSV:"+st.file, path:"CSV:"+st.file+(st.sheets.length>1?"/"+st.sheets[st.si].name:"")+"#"+String(x.i).padStart(5,"0"), type:"csv", src:"csv",
       date:x.date, dateFrom:"CSVから", shop:x.shop, amount:x.amount, purpose:x.purpose, memo:x.memo, pay:x.pay, card:x.card,
-      checked:okFlag, raw:"(CSV・Excelの一覧から取り込みました)", thumb:"", status:"done", sha:"", added:new Date().toISOString()};
+      checked:okFlag && !!x.shop && !!x.purpose, raw:"(CSV・Excelの一覧から取り込みました)", thumb:"", status:"done", sha:"", added:new Date().toISOString()};
     await dbPut("receipts",rec); items.push(rec); n++;
   }
   document.getElementById("csvModal").classList.remove("show");
@@ -2203,13 +2398,14 @@ async function csvDoImport(){
   buildMonthFilter();
   document.getElementById("fMonth").value = ms.length===1 ? ms[0] : "";
   render(); csvState=null;
-  setDone(`「${st.file}」から ${n}件を取り込みました(${ms.map(m=>m.slice(0,4)+"年"+(+m.slice(5))+"月").join("・")})`);
+  const need=on.filter(x=>!x.shop||!x.purpose).length;
+  setDone(`「${st.file}」から ${n}件を取り込みました(${ms.map(m=>m.slice(0,4)+"年"+(+m.slice(5))+"月").join("・")})`+(need?`。店名か用途が空の ${need}件は「要確認」(黄色)にしてあります`:""));
   toast(`${n}件を取り込みました`);
 }
 document.getElementById("pickCsv").onclick=()=>document.getElementById("csvInput").click();
 document.getElementById("csvInput").onchange=e=>{ const f=e.target.files[0]; if(f) openCsvImport(f); e.target.value=""; };
 document.getElementById("csvSheet").onchange=e=>csvSetSheet(+e.target.value);
-document.getElementById("csvHead").onchange=e=>{ csvState.head=e.target.checked; csvState.map=guessMap(csvState.sheets[csvState.si].rows,csvState.head); csvState.sel={}; csvDrawMap(); csvPreview(); };
+document.getElementById("csvHead").onchange=e=>{ const st=csvState; st.hr=e.target.checked?(st.hr0>=0?st.hr0:0):-1; st.map=guessMap(st); st.sel={}; csvDrawMap(); csvPreview(); };
 document.getElementById("csvMap").onchange=e=>{
   const t=e.target;
   if(t.dataset.k){ const v=t.value===""?null:+t.value; Object.keys(csvState.map).forEach(k=>{ if(v!=null&&csvState.map[k]===v&&k!==t.dataset.k) delete csvState.map[k]; }); if(v==null) delete csvState.map[t.dataset.k]; else csvState.map[t.dataset.k]=v; }
@@ -2223,7 +2419,7 @@ document.getElementById("csvClose").onclick=csvClose;
 document.getElementById("csvCancel").onclick=csvClose;
 document.getElementById("csvGo").onclick=csvDoImport;
 document.getElementById("csvTpl").onclick=async()=>{
-  const txt="﻿日付,店名,金額,用途,支払方法,カード名,メモ\r\n2026/12/01,〇〇ホームセンター,1980,消耗品費,現金,,養生テープ\r\n2026/12/03,〇〇石油,5500,燃料費,カード,JCB,軽トラ給油\r\n";
+  const txt="\ufeff日付,店名,但し書き,金額,用途,支払方法,カード名,登録番号,メモ\r\n2026/12/01,〇〇ホームセンター,養生テープ,1980,消耗品費,現金,,,\r\n2026/12/03,〇〇石油,ガソリン代,5500,燃料費,カード,JCB,T1234567890123,軽トラ給油\r\n";
   const blob=new Blob([txt],{type:"text/csv"}), name="領収書_取り込み用ひな形.csv";
   if(window.showSaveFilePicker){
     try{ const h=await kvGet("saveDir"); const fh=await window.showSaveFilePicker({suggestedName:name,startIn:h||"documents",types:[{description:"CSVファイル",accept:{"text/csv":[".csv"]}}]}); const w=await fh.createWritable(); await w.write(blob); await w.close(); toast("ひな形を保存しました"); return; }catch(e){ if(e&&e.name==="AbortError") return; }
