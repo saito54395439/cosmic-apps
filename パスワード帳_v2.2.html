@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>パスワード帳 v2.1</title>
+<title>パスワード帳 v2.2</title>
 <style>
 :root{--navy:#0f2c4f;--navy2:#1d4570;--gold:#3d7ab8;--gold2:#a9c8e8;--bg:#eef3f8;--ok:#2f5d50;--ng:#9b2c2c;--line:#d3dde9;--text:#1d2733;}
 *{box-sizing:border-box}
@@ -123,28 +123,29 @@ td select{font-size:17px;padding:6px}
     <div class="msg-ng" id="lockMsg"></div>
     <button class="btn-main" style="width:100%;font-size:26px" onclick="unlock()">開く</button>
   </div>
-  <div class="footer">v2.1 ／ 作成時間 約2.7時間</div>
+  <div class="footer">v2.2 ／ 作成時間 約3.0時間</div>
 </div>
 
 <!-- ===== メイン画面 ===== -->
 <div id="mainScreen" style="display:none">
   <header>
     <h1>パスワード帳<small>PASSWORD BOOK</small></h1>
-    <span class="ver">v2.1 ／ 作成時間 約2.7時間</span>
-    <button class="btn-gray" onclick="lock()">閉じる</button>
+    <span class="ver">v2.2 ／ 作成時間 約3.0時間</span>
+    <button class="btn-gray" onclick="closeBook()">閉じる</button>
   </header>
   <div class="wrap">
     <div class="toolbar">
       <button class="btn-main" onclick="openEdit(-1)">新しく登録</button>
       <button class="btn-ok" onclick="openImport()">テキスト取り込み</button>
       <button class="btn-sub" onclick="printList()">紙に印刷</button>
-      <button class="btn-sub" onclick="openBackup()">予備の保存</button>
+      <button class="btn-sub" onclick="openBackup()">バックアップ</button>
     </div>
+    <div id="bkWarn" style="display:none;color:#9b2c2c;font-weight:bold;background:#fdf0f0;border:1px solid #e8b4b4;border-radius:4px;padding:8px 14px;margin-bottom:10px;cursor:pointer" onclick="openBackup()"></div>
     <input id="search" placeholder="検索（名前・IDなど）" oninput="render()" style="margin-bottom:10px;font-size:19px;padding:9px 14px">
     <div class="tabs" id="tabs"></div>
     <div id="list"></div>
   </div>
-  <div class="footer">パスワード帳 v2.1 ／ 作成時間 約2.7時間 ／ 株式会社コスミック</div>
+  <div class="footer">パスワード帳 v2.2 ／ 作成時間 約3.0時間 ／ 株式会社コスミック</div>
 </div>
 
 <!-- ===== 詳細 ===== -->
@@ -217,12 +218,18 @@ Amazon,taro@example.com,pass5678
   </div>
 </div></div>
 
-<!-- ===== 予備の保存 ===== -->
-<div class="modal-bg" id="bkBg"><div class="modal" style="max-width:640px">
-  <h2>予備の保存</h2>
-  <p>パソコンが壊れた時のために、予備のファイルを作成できます。<br>（中身は合言葉で守られています）</p>
-  <button class="btn-main" style="width:100%;margin-bottom:12px" onclick="exportBackup()">予備ファイルを作成（ダウンロード）</button>
-  <button class="btn-sub" style="width:100%" onclick="document.getElementById('bkIn').click()">予備ファイルから復元する</button>
+<!-- ===== バックアップ ===== -->
+<div class="modal-bg" id="bkBg"><div class="modal" style="max-width:680px">
+  <h2>バックアップ</h2>
+  <p style="margin-top:0">パソコンが壊れた時のために、登録した内容と添付ファイルを、まとめて1つのファイルに保存します。<br>（中身は合言葉で守られています）</p>
+  <div class="field"><label>保存先のフォルダー</label>
+    <div class="row"><span class="val" id="bkDir" style="flex:1;font-size:19px">まだ選ばれていません</span>
+    <button class="btn-sub small" onclick="pickBackupDir()">フォルダーを選ぶ</button></div></div>
+  <div class="field"><label>最後のバックアップ</label><div id="bkLast" style="font-size:20px"></div></div>
+  <button class="btn-main" style="width:100%;margin-bottom:12px;font-size:22px" onclick="doBackup()">今すぐバックアップ</button>
+  <label class="row" style="font-size:19px;cursor:pointer"><input type="checkbox" id="bkAuto" style="width:26px;height:26px;accent-color:var(--navy)" onchange="setAutoBackup(this.checked)">「閉じる」を押した時に、自動でバックアップする</label>
+  <div class="or">元に戻すとき</div>
+  <button class="btn-sub" style="width:100%" onclick="document.getElementById('bkIn').click()">バックアップファイルから復元する</button>
   <input type="file" id="bkIn" accept=".json" style="display:none">
   <div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn-gray" onclick="closeModal('bkBg')">閉じる</button></div>
 </div></div>
@@ -1697,7 +1704,9 @@ function openDetail(i){
 }
 function tileClick(i){const it=items[i];if((it.files||[]).length&&!it.id&&!it.pw&&!it.memo)viewFile(i,0);else openDetail(i)}
 function setGenre(g){curGenre=g;render()}
-function render(){
+function bkWarn(){const el=$('bkWarn');if(!el)return;const t=lsGet(BK_LAST),days=t?Math.floor((Date.now()-+t)/86400000):-1;
+  if(items.length&&(!t||days>=7)){el.style.display='block';el.textContent=(t?'最後のバックアップから'+days+'日たっています。':'まだバックアップしていません。')+'　ここを押してバックアップしてください。'}else el.style.display='none'}
+function render(){bkWarn();
   const q=$('search').value.trim().toLowerCase();
   const cnt=g=>items.filter(it=>g==='すべて'||it.genre===g).length;
   if(curGenre!=='すべて'&&!GENRES.includes(curGenre))curGenre='すべて';
@@ -1953,24 +1962,85 @@ function printList(){
   window.print();
 }
 
-/* ---------- 予備の保存 ---------- */
-function openBackup(){openModal('bkBg')}
-async function exportBackup(){
-  toast('予備ファイルを作成しています…');
+/* ---------- バックアップ ---------- */
+const BK_LAST='cosmic_password_book_lastbackup',BK_AUTO='cosmic_password_book_autobackup';
+let bkDb=null;
+function sdb(){return bkDb||(bkDb=new Promise((res,rej)=>{const r=indexedDB.open('cosmic_password_book_settings',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
+async function sset(k,v){const d=await sdb();return new Promise((res,rej)=>{const tx=d.transaction('s','readwrite');tx.objectStore('s').put(v,k);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})}
+async function sget(k){const d=await sdb();return new Promise((res,rej)=>{const r=d.transaction('s').objectStore('s').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+const canPickDir=()=>typeof window.showDirectoryPicker==='function';
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+async function openBackup(){
+  openModal('bkBg');$('bkAuto').checked=lsGet(BK_AUTO)==='1';
+  let h=null;try{h=await sget('bkdir')}catch(e){}
+  $('bkDir').textContent=h?h.name:(canPickDir()?'まだ選ばれていません':'このブラウザではフォルダーを選べません（保存する時に場所を選びます）');
+  $('bkDir').style.color=h?'':'#9b2c2c';
+  showLastBackup();
+}
+function showLastBackup(){
+  const t=lsGet(BK_LAST);
+  if(!t){$('bkLast').innerHTML='<span style="color:#9b2c2c;font-weight:bold">まだ一度もバックアップしていません</span>';return}
+  const d=new Date(+t),days=Math.floor((Date.now()-d)/86400000);
+  $('bkLast').innerHTML=d.toLocaleString('ja-JP',{year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'})+
+    (days>=7?`　<span style="color:#9b2c2c;font-weight:bold">（${days}日前です。バックアップをおすすめします）</span>`:'');
+}
+async function pickBackupDir(){
+  if(!canPickDir()){alert('このブラウザではフォルダーを選べません。\nEdge か Chrome で開いてください。');return null}
+  try{
+    const h=await window.showDirectoryPicker({id:'pwbook-backup',mode:'readwrite'});
+    await sset('bkdir',h);$('bkDir').textContent=h.name;$('bkDir').style.color='';toast('保存先のフォルダーを「'+h.name+'」にしました');return h;
+  }catch(e){if(e.name!=='AbortError')alert('フォルダーを選べませんでした：'+e.message);return null}
+}
+async function getBackupDir(ask){
+  let h=null;try{h=await sget('bkdir')}catch(e){}
+  if(h){
+    let p=await h.queryPermission({mode:'readwrite'});
+    if(p!=='granted'&&ask)p=await h.requestPermission({mode:'readwrite'});
+    if(p==='granted')return h;
+    if(!ask)return null;
+  }
+  return ask?pickBackupDir():null;
+}
+async function makeBackupText(){
   const pack=await encryptData({items,genres:customGenres});pack.files={};
   for(const it of items)for(const a of (it.files||[])){try{const r=await fget(a.fid);if(r)pack.files[a.fid]={iv:b64(r.iv),data:b64(r.data)}}catch(e){}}
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(pack)],{type:'application/json'}));
-  a.download='パスワード帳_予備_'+new Date().toISOString().slice(0,10)+'.json';a.click();
-  toast('予備ファイルを作成しました（ダウンロードフォルダ）');
+  return JSON.stringify(pack);
+}
+function backupName(){const d=new Date(),z=n=>String(n).padStart(2,'0');return `パスワード帳_バックアップ_${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}.json`}
+async function doBackup(silent){
+  try{
+    let dir=null;
+    if(canPickDir()){dir=await getBackupDir(true);if(!dir){if(!silent)toast('保存先のフォルダーが選ばれていません');return false}}
+    toast('バックアップしています…');
+    const text=await makeBackupText(),name=backupName();
+    if(dir){
+      if($('bkDir')){$('bkDir').textContent=dir.name;$('bkDir').style.color=''}
+      const fh=await dir.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(text);await w.close();
+    }else if(typeof window.showSaveFilePicker==='function'){
+      const fh=await window.showSaveFilePicker({suggestedName:name,types:[{description:'バックアップ',accept:{'application/json':['.json']}}]});
+      const w=await fh.createWritable();await w.write(text);await w.close();
+    }else{
+      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;a.click();
+    }
+    lsSet(BK_LAST,String(Date.now()));if($('bkBg').style.display==='flex')showLastBackup();bkWarn();
+    toast('バックアップしました'+(dir?'（'+dir.name+'）':''));return true;
+  }catch(e){if(e.name!=='AbortError')alert('バックアップできませんでした：'+e.message);return false}
+}
+function setAutoBackup(on){lsSet(BK_AUTO,on?'1':'0');
+  if(on){sget('bkdir').then(h=>{if(!h&&canPickDir())pickBackupDir()}).catch(()=>{})}}
+async function closeBook(){
+  if(lsGet(BK_AUTO)==='1'&&cryptoKey)await doBackup(true);
+  lock();
 }
 $('bkIn').addEventListener('change',async ev=>{
   const f=ev.target.files[0];ev.target.value='';if(!f)return;
   try{
     const pack=JSON.parse(await f.text());
-    const p=prompt('この予備ファイルを作成した時の合言葉を入力してください');if(p===null)return;
+    const p=prompt('このバックアップを作成した時の合言葉を入力してください');if(p===null)return;
     const data=await decryptData(pack,await deriveKey(p,unb64(pack.salt)));
     const cnt=Array.isArray(data)?data.length:(data.items||[]).length;
-    if(!confirm(`予備ファイルに ${cnt}件 あります。\n今の内容と入れ替えますか？`))return;
+    if(!confirm(`バックアップファイルに ${cnt}件 あります。\n今の内容と入れ替えますか？`))return;
     const bk=await deriveKey(p,unb64(pack.salt));
     for(const [fid,r] of Object.entries(pack.files||{})){const buf=await decBuf({iv:unb64(r.iv),data:unb64(r.data)},bk);await fput(fid,await encBuf(buf))}
     loadData(data);await persist();await cleanFiles();render();closeModal('bkBg');toast('元に戻しました');
