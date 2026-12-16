@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>共有ファイル</title>
+<style>
+:root{--ink:#18202e;--steel:#3d4b63;--mute:#6b778c;--line:#d9dee6;--line2:#c3cad6;--bg:#e9ecf0;--surf:#fff;--soft:#f5f7fa;
+--pri:#1e4fd8;--pri-d:#173fae;--pri-l:#e7eeff;--or:#f08c2e;--or-l:#fff1e2;--red:#d0161b;--red-l:#fdecec;--ok:#13865a;--ok-l:#e3f5ec;--r:10px}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #8fb0ff;outline-offset:1px}
+.top{display:flex;align-items:center;gap:14px;padding:14px 22px;background:var(--surf);border-bottom:1px solid var(--line)}
+.top svg{width:38px;height:38px;flex:none}
+.top h1{margin:0;font-size:20px}
+.top .sub{font-size:12.5px;color:var(--mute)}
+.top .sp{flex:1}
+.where{font-size:12.5px;color:var(--steel);background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:5px 12px;max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn{border:1px solid var(--line2);background:var(--surf);border-radius:9px;padding:8px 14px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{background:var(--soft)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:700}
+.btn.pri:hover{background:var(--pri-d)}
+.btn.red{color:var(--red);border-color:#f0b6b6}
+.btn.red:hover{background:var(--red-l)}
+.btn.sm{padding:5px 10px;font-size:12.5px}
+.btn:disabled{opacity:.45;cursor:default}
+main{padding:18px 22px 60px;max-width:1240px;margin:0 auto}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 8px rgba(20,30,60,.05)}
+/* はじめの画面 */
+.setup{padding:34px 36px;max-width:760px;margin:30px auto;text-align:center}
+.setup h2{margin:0 0 8px;font-size:22px}
+.setup p{color:var(--steel);margin:6px 0}
+.setup .path{display:inline-block;margin:10px 0 18px;padding:10px 16px;background:var(--soft);border:1px dashed var(--line2);border-radius:10px;font-size:15px;text-align:left}
+.setup .path b{color:var(--pri)}
+.setup .big{font-size:17px;padding:13px 26px;border-radius:12px}
+.setup ol{text-align:left;display:inline-block;margin:16px 0 0;color:var(--steel);font-size:13.5px}
+.err{color:var(--red);font-weight:700}
+/* 本体 */
+.layout{display:grid;grid-template-columns:230px 1fr;gap:16px}
+.shelf{padding:12px}
+.shelf h3{margin:4px 6px 10px;font-size:13px;color:var(--mute);font-weight:400}
+.sh{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;border-radius:9px;padding:9px 10px;cursor:pointer;text-align:left}
+.sh:hover{background:var(--soft)}
+.sh.on{background:var(--pri-l);color:var(--pri-d);font-weight:700}
+.sh .n{margin-left:auto;font-size:12px;color:var(--mute);font-weight:400}
+.sh .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shelf .btn{width:100%;justify-content:center;margin-top:10px}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--line)}
+.bar h2{margin:0;font-size:17px}
+.bar .cnt{color:var(--mute);font-size:12.5px}
+.bar .sp{flex:1}
+.q{border:1px solid var(--line2);border-radius:9px;padding:7px 12px;width:220px}
+.drop{margin:14px;border:2px dashed var(--line2);border-radius:12px;padding:18px;text-align:center;color:var(--steel);background:var(--soft);transition:.15s}
+.drop.over{border-color:var(--pri);background:var(--pri-l);color:var(--pri-d)}
+.drop b{color:var(--pri)}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;color:var(--mute);font-weight:400;text-align:left;padding:8px 14px;border-bottom:1px solid var(--line);cursor:pointer;user-select:none;white-space:nowrap}
+th.r,td.r{text-align:right}
+td{padding:9px 14px;border-bottom:1px solid #eef1f5;vertical-align:middle}
+tr:hover td{background:#fafbfd}
+.fn{display:flex;align-items:center;gap:10px;min-width:0}
+.fn .ic{flex:none;width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff}
+.fn .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:460px}
+.fn .new{font-size:10.5px;background:var(--or);color:#fff;border-radius:6px;padding:0 6px;flex:none}
+.acts{display:flex;gap:6px;justify-content:flex-end}
+.empty{padding:40px 14px;text-align:center;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:50}
+.toast.on{opacity:1}
+.mask{position:fixed;inset:0;background:rgba(15,22,40,.45);display:none;align-items:center;justify-content:center;z-index:40}
+.mask.on{display:flex}
+.dlg{background:#fff;border-radius:14px;padding:22px 24px;width:min(460px,92vw);box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.dlg h3{margin:0 0 8px;font-size:17px}
+.dlg p{margin:0 0 14px;color:var(--steel);white-space:pre-wrap}
+.dlg input{width:100%;border:1px solid var(--line2);border-radius:9px;padding:9px 12px;margin-bottom:14px}
+.dlg .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.busy{position:fixed;right:18px;top:16px;background:var(--pri);color:#fff;border-radius:999px;padding:6px 14px;font-size:13px;display:none;z-index:60}
+.busy.on{display:block}
+@media (max-width:860px){.layout{grid-template-columns:1fr}.where{display:none}}
+</style>
+</head>
+<body>
+<div class="top">
+  <svg viewBox="0 0 68 68"><g transform="translate(4,8)"><circle cx="8" cy="8" r="3.58" fill="#0E1A3A"/><circle cx="8" cy="20" r="2.96" fill="#0E1A3A"/><circle cx="8" cy="32" r="2.57" fill="#0E1A3A"/><circle cx="8" cy="44" r="2.56" fill="#0E1A3A"/><circle cx="8" cy="56" r="2.90" fill="#0E1A3A"/><circle cx="20" cy="8" r="3.24" fill="#0E1A3A"/><circle cx="20" cy="20" r="2.43" fill="#0E1A3A"/><circle cx="20" cy="32" r="4.46" fill="#2F5BEA"/><circle cx="20" cy="44" r="4.46" fill="#2F5BEA"/><circle cx="20" cy="56" r="4.99" fill="#2F5BEA"/><circle cx="32" cy="8" r="3.25" fill="#0E1A3A"/><circle cx="32" cy="20" r="2.44" fill="#0E1A3A"/><circle cx="32" cy="32" r="5.2" fill="#FF8A3D"/><circle cx="32" cy="44" r="3.79" fill="#0E1A3A"/><circle cx="32" cy="56" r="4.59" fill="#2F5BEA"/><circle cx="44" cy="8" r="3.64" fill="#0E1A3A"/><circle cx="44" cy="20" r="3.11" fill="#0E1A3A"/><circle cx="44" cy="32" r="3.11" fill="#0E1A3A"/><circle cx="44" cy="44" r="3.78" fill="#0E1A3A"/><circle cx="44" cy="56" r="4.59" fill="#2F5BEA"/><circle cx="56" cy="8" r="4.25" fill="#2F5BEA"/><circle cx="56" cy="20" r="3.91" fill="#2F5BEA"/><circle cx="56" cy="32" r="3.92" fill="#2F5BEA"/><circle cx="56" cy="44" r="4.31" fill="#2F5BEA"/><circle cx="56" cy="56" r="4.93" fill="#2F5BEA"/></g></svg>
+  <div><h1>共有ファイル</h1><div class="sub">ファイルを入れて、社内のみんなで同じものを見られます</div></div>
+  <span class="sp"></span>
+  <span class="where" id="where" hidden></span>
+  <button class="btn sm" id="chg" hidden>置き場所を変える</button>
+</div>
+<main id="main"></main>
+<div class="mask" id="mask"><div class="dlg" id="dlg"></div></div>
+<div class="toast" id="toast"></div>
+<div class="busy" id="busy">保存しています…</div>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const TRASH="_ゴミ箱";
+const HINT="D:\\COSMIC共有\\共有ファイル";
+let root=null,cur=null,curName="",shelves=[],files=[],sortKey="t",sortDir=-1,query="",timer=null;
+/* ----- 置き場所(フォルダー)を覚えておく:このパソコンのこのブラウザーの中だけ ----- */
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open("cosmic-share",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function kvGet(k){try{const db=await idb();return await new Promise(res=>{const q=db.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)})}catch(e){return null}}
+async function kvSet(k,v){try{const db=await idb();await new Promise(res=>{const t=db.transaction("kv","readwrite");t.objectStore("kv").put(v,k);t.oncomplete=res;t.onerror=res})}catch(e){}}
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("on"),2600)}
+function dialog(title,msg,buttons,input){return new Promise(res=>{const d=$("dlg");
+  d.innerHTML=`<h3>${esc(title)}</h3><p>${esc(msg)}</p>${input!=null?`<input id="dlgIn" value="${esc(input)}">`:""}<div class="row">${buttons.map((b,i)=>`<button class="btn ${b.cls||""}" data-i="${i}">${esc(b.t)}</button>`).join("")}</div>`;
+  $("mask").classList.add("on");const inp=$("dlgIn");if(inp){inp.focus();inp.select();inp.onkeydown=e=>{if(e.key==="Enter"){const b=buttons.findIndex(x=>x.cls&&x.cls.includes("pri"));d.querySelector(`[data-i="${b<0?0:b}"]`).click()}}}
+  d.onclick=e=>{const b=e.target.closest("[data-i]");if(!b)return;$("mask").classList.remove("on");res({v:buttons[+b.dataset.i].v,text:inp?inp.value.trim():""})}})}
+const supported=!!window.showDirectoryPicker;
+/* ----- はじめの画面 ----- */
+function showSetup(msg,canReconnect){
+  $("where").hidden=true;$("chg").hidden=true;clearInterval(timer);
+  $("main").innerHTML=`<div class="card setup">
+   <h2>📁 共有ファイルの置き場所を選んでください</h2>
+   <p>みんなのパソコンで<b>同じ共有フォルダー</b>を選ぶと、入れたファイルを全員で見られます。</p>
+   <div class="path">おすすめの置き場所:<br><b>${HINT}</b><br><span style="font-size:12.5px;color:var(--mute)">(ほかのパソコンからは、ネットワークの「COSMIC共有」の中の「共有ファイル」)</span></div><br>
+   ${!supported?`<p class="err">このブラウザーでは使えません。Microsoft Edge か Google Chrome で開いてください。</p>`:
+   canReconnect?`<button class="btn pri big" id="rec">🔗 「${esc(canReconnect)}」につなぐ</button><br><br><button class="btn" id="pick">ほかのフォルダーを選ぶ</button>`:
+   `<button class="btn pri big" id="pick">📂 共有フォルダーを選ぶ</button>`}
+   ${msg?`<p class="err" style="margin-top:14px">${esc(msg)}</p>`:""}
+   <ol><li>ボタンを押すと、フォルダーを選ぶ画面が出ます。</li><li>「共有ファイル」フォルダーを選んで「フォルダーの選択」を押します。</li><li>「ファイルの編集を許可しますか?」と出たら「ファイルを編集」を押します。</li></ol>
+  </div>`;
+  if($("pick"))$("pick").onclick=pick;
+  if($("rec"))$("rec").onclick=async()=>{const h=await kvGet("root");if(!h)return pick();try{if(await h.requestPermission({mode:"readwrite"})==="granted"){root=h;start()}else showSetup("使ってよいかの確認で「許可」されませんでした。",h.name)}catch(e){showSetup("つなげませんでした。フォルダーが見つからないかもしれません。もう一度選んでください。")}};
+}
+async function pick(){try{const h=await window.showDirectoryPicker({id:"cosmic-share",mode:"readwrite"});root=h;await kvSet("root",h);start()}catch(e){if(e.name!=="AbortError")showSetup("フォルダーを開けませんでした:"+e.message)}}
+$("chg").onclick=pick;
+/* ----- 棚(フォルダー)とファイルを読む ----- */
+async function readShelves(){const list=[{name:"(ここに直接)",h:root}];
+  for await(const [n,h] of root.entries()){if(h.kind==="directory"&&n!==TRASH&&!n.startsWith("."))list.push({name:n,h})}
+  list.sort((a,b)=>a===list[0]?-1:b===list[0]?1:a.name.localeCompare(b.name,"ja"));
+  for(const s of list){s.n=0;for await(const [n,h] of s.h.entries())if(h.kind==="file"&&!n.startsWith("~$")&&!n.startsWith("."))s.n++}
+  return list}
+async function readFiles(dir){const out=[];for await(const [n,h] of dir.entries()){if(h.kind!=="file"||n.startsWith("~$")||n.startsWith("."))continue;try{const f=await h.getFile();out.push({name:n,h,size:f.size,t:f.lastModified})}catch(e){}}return out}
+async function start(){
+  try{shelves=await readShelves()}catch(e){return showSetup("フォルダーの中を読めませんでした。ネットワークにつながっているか確認してください。",root&&root.name)}
+  if(!cur||!shelves.find(s=>s.name===curName)){cur=shelves[0].h;curName=shelves[0].name}
+  else cur=shelves.find(s=>s.name===curName).h;
+  $("where").hidden=false;$("where").textContent="📁 "+root.name;$("where").title="選んでいるフォルダー:"+root.name;$("chg").hidden=false;
+  await refresh();clearInterval(timer);timer=setInterval(()=>{if(!document.hidden&&!$("mask").classList.contains("on"))refresh(true)},20000);
+}
+async function refresh(quiet){
+  try{shelves=await readShelves();files=await readFiles(cur)}catch(e){if(!quiet)toast("読み込めませんでした。ネットワークを確認してください");return}
+  render()}
+const TYPES=[[/\.pdf$/i,"PDF","#d0161b"],[/\.(xlsx?|xlsm|csv)$/i,"XLS","#13865a"],[/\.(docx?)$/i,"DOC","#1e4fd8"],[/\.(dxf|dwg|jww|sc|step|stp)$/i,"CAD","#7048e8"],[/\.(png|jpe?g|gif|bmp|tiff?|webp)$/i,"画像","#c06a12"],[/\.(zip|lzh|7z)$/i,"ZIP","#6b778c"],[/\.(html?)$/i,"HTML","#0b6fa4"],[/\.(txt|md)$/i,"文","#3d4b63"]];
+const typ=n=>{for(const [r,l,c] of TYPES)if(r.test(n))return[l,c];return["他","#8a93a6"]};
+const fsz=b=>b<1024?b+" B":b<1048576?(b/1024).toFixed(0)+" KB":(b/1048576).toFixed(1)+" MB";
+const fdt=t=>{const d=new Date(t),n=new Date();const hm=`${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+  if(d.toDateString()===n.toDateString())return"今日 "+hm;const y=new Date(n);y.setDate(n.getDate()-1);if(d.toDateString()===y.toDateString())return"きのう "+hm;
+  return`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${hm}`};
+function render(){
+  const q=query.toLowerCase();
+  let list=files.filter(f=>!q||f.name.toLowerCase().includes(q));
+  list.sort((a,b)=>sortKey==="n"?a.name.localeCompare(b.name,"ja")*sortDir:(a[sortKey]-b[sortKey])*sortDir);
+  const arrow=k=>sortKey===k?(sortDir>0?" ▲":" ▼"):"";
+  const day=Date.now()-86400e3;
+  $("main").innerHTML=`<div class="layout">
+   <div class="card shelf"><h3>棚(フォルダー)</h3>
+    ${shelves.map(s=>`<button class="sh${s.name===curName?" on":""}" data-sh="${esc(s.name)}"><span>${s.h===root?"🗂️":"📁"}</span><span class="nm">${esc(s.name)}</span><span class="n">${s.n}</span></button>`).join("")}
+    <button class="btn sm" id="newSh">＋ 棚を作る</button>
+   </div>
+   <div class="card">
+    <div class="bar"><h2>${curName===shelves[0].name?"🗂️ "+esc(root.name):"📁 "+esc(curName)}</h2><span class="cnt">${files.length} 個</span><span class="sp"></span>
+     <input class="q" id="q" placeholder="名前で探す" value="${esc(query)}">
+     <button class="btn sm" id="rf" title="ほかの人が入れたファイルを読み直します">🔄 更新</button>
+     <button class="btn pri" id="add">＋ ファイルを入れる</button><input type="file" id="fi" multiple hidden></div>
+    <div class="drop" id="drop">ここに<b>ファイルをドラッグ</b>して入れられます(いくつでも)</div>
+    ${list.length?`<table><thead><tr><th data-k="n">ファイル名${arrow("n")}</th><th data-k="t">更新した日時${arrow("t")}</th><th class="r" data-k="size">大きさ${arrow("size")}</th><th></th></tr></thead><tbody>
+    ${list.map(f=>{const [l,c]=typ(f.name);return`<tr><td><div class="fn"><span class="ic" style="background:${c}">${l}</span><span class="t" title="${esc(f.name)}">${esc(f.name)}</span>${f.t>day?'<span class="new">新しい</span>':""}</div></td><td>${fdt(f.t)}</td><td class="r">${fsz(f.size)}</td>
+     <td><div class="acts"><button class="btn sm" data-a="open" data-f="${esc(f.name)}">開く</button><button class="btn sm" data-a="save" data-f="${esc(f.name)}">別の場所に保存</button><button class="btn sm red" data-a="del" data-f="${esc(f.name)}">消す</button></div></td></tr>`}).join("")}
+    </tbody></table>`:`<div class="empty">${q?"見つかりませんでした。":"まだファイルがありません。上のボタンかドラッグで入れてください。"}</div>`}
+   </div></div>`;
+  const qi=$("q");qi.oninput=()=>{query=qi.value;const p=qi.selectionStart;render();const n=$("q");n.focus();n.setSelectionRange(p,p)};
+  $("rf").onclick=()=>refresh().then(()=>toast("読み直しました"));
+  $("add").onclick=()=>$("fi").click();
+  $("fi").onchange=e=>{addFiles([...e.target.files]);e.target.value=""};
+  $("newSh").onclick=newShelf;
+  document.querySelectorAll("[data-sh]").forEach(b=>b.onclick=()=>{const s=shelves.find(x=>x.name===b.dataset.sh);cur=s.h;curName=s.name;query="";refresh()});
+  document.querySelectorAll("th[data-k]").forEach(th=>th.onclick=()=>{const k=th.dataset.k;if(sortKey===k)sortDir*=-1;else{sortKey=k;sortDir=k==="n"?1:-1}render()});
+  document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>act(b.dataset.a,b.dataset.f));
+  const dz=$("drop");
+  ["dragenter","dragover"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add("over")}));
+  ["dragleave","drop"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove("over")}));
+  dz.addEventListener("drop",e=>{const fs=[...e.dataTransfer.files];if(fs.length)addFiles(fs)});
+}
+/* 画面のどこにドロップしても入れられる */
+document.addEventListener("dragover",e=>{if(root)e.preventDefault()});
+document.addEventListener("drop",e=>{if(!root||e.target.closest("#drop"))return;e.preventDefault();const fs=[...e.dataTransfer.files];if(fs.length)addFiles(fs)});
+async function exists(dir,name){try{await dir.getFileHandle(name);return true}catch(e){return false}}
+function altName(name,i){const m=name.match(/^(.*?)(\.[^.]*)?$/);return`${m[1]} (${i})${m[2]||""}`}
+async function addFiles(list){
+  if(!cur)return;let done=0,skip=0;$("busy").classList.add("on");
+  try{for(const f of list){let name=f.name.replace(/[\\/:*?"<>|]/g,"_");
+    if(await exists(cur,name)){$("busy").classList.remove("on");
+      const r=await dialog("同じ名前のファイルがあります",`「${name}」はもう入っています。\nどうしますか?`,[{t:"入れない",v:"skip"},{t:"番号をつけて両方残す",v:"alt"},{t:"上書きする",v:"over",cls:"red"}]);
+      $("busy").classList.add("on");
+      if(r.v==="skip"){skip++;continue}
+      if(r.v==="alt"){let i=2;while(await exists(cur,altName(name,i)))i++;name=altName(name,i)}}
+    const h=await cur.getFileHandle(name,{create:true});const w=await h.createWritable();await w.write(f);await w.close();done++}}
+  catch(e){$("busy").classList.remove("on");await dialog("入れられませんでした",e.message+"\n共有フォルダーにつながっているか、ファイルが開いたままになっていないか確認してください。",[{t:"閉じる",v:0,cls:"pri"}])}
+  $("busy").classList.remove("on");await refresh();if(done)toast(`${done} 個 入れました${skip?`(${skip} 個は入れませんでした)`:""}`);
+}
+async function act(a,name){const f=files.find(x=>x.name===name);if(!f)return;
+  if(a==="open"){const file=await f.h.getFile();const url=URL.createObjectURL(file);
+    if(/\.(pdf|png|jpe?g|gif|webp|txt|html?)$/i.test(name)){const w=window.open(url,"_blank");if(!w)toast("開けませんでした。ポップアップを許可してください")}
+    else{const r=await dialog("このファイルは画面で開けません",`「${name}」はブラウザーでは中を見られない種類です。\n別の場所に保存してから、パソコンのアプリ(Excelなど)で開いてください。`,[{t:"やめる",v:0},{t:"別の場所に保存",v:1,cls:"pri"}]);if(r.v)act("save",name)}
+    setTimeout(()=>URL.revokeObjectURL(url),60000)}
+  if(a==="save"){try{const file=await f.h.getFile();const h=await window.showSaveFilePicker({suggestedName:name});const w=await h.createWritable();await w.write(file);await w.close();toast("保存しました")}catch(e){if(e.name!=="AbortError")toast("保存できませんでした:"+e.message)}}
+  if(a==="del"){const r=await dialog("ファイルを消しますか?",`「${name}」を消します。\n消したファイルは、共有フォルダーの中の「${TRASH}」フォルダーに移ります(あとで戻せます)。`,[{t:"やめる",v:0},{t:"消す",v:1,cls:"red"}]);
+    if(!r.v)return;
+    try{const tr=await root.getDirectoryHandle(TRASH,{create:true});let nn=name;let i=2;while(await exists(tr,nn))nn=altName(name,i++);
+      const file=await f.h.getFile();const h=await tr.getFileHandle(nn,{create:true});const w=await h.createWritable();await w.write(file);await w.close();
+      await cur.removeEntry(name);toast(`「${name}」を${TRASH}に移しました`)}catch(e){toast("消せませんでした:"+e.message)}
+    refresh()}
+}
+async function newShelf(){const r=await dialog("新しい棚(フォルダー)を作る","棚の名前を入れてください(例:図面、見積、社内のお知らせ)",[{t:"やめる",v:0},{t:"作る",v:1,cls:"pri"}],"");
+  if(!r.v||!r.text)return;const nm=r.text.replace(/[\\/:*?"<>|]/g,"_");if(nm===TRASH)return toast("その名前は使えません");
+  try{const h=await root.getDirectoryHandle(nm,{create:true});cur=h;curName=nm;query="";await refresh();toast(`棚「${nm}」を作りました`)}catch(e){toast("作れませんでした:"+e.message)}}
+/* ----- はじまり ----- */
+(async()=>{if(!supported)return showSetup();
+  const h=await kvGet("root");if(!h)return showSetup();
+  try{const p=await h.queryPermission({mode:"readwrite"});if(p==="granted"){root=h;return start()}}catch(e){}
+  showSetup("",h.name)})();
+</script>
+<div id="cosmicVer" title="作成時間はチャットのやりとり回数からの目安です" style="position:fixed;left:8px;bottom:6px;z-index:2147483000;font:11px/1.5 'BIZ UDPGothic','BIZ UDPゴシック',sans-serif;color:#334155;background:rgba(255,255,255,.92);border:1px solid #d5dbe2;border-radius:999px;padding:1px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);user-select:none">Ver.1.00 ・ 作成時間 約1時間(2026/12/16時点)</div><style>@media print{#cosmicVer{display:none!important}}</style>
+</body>
+</html>
