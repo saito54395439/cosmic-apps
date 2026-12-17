@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ETC月次一覧</title>
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMwRTFBM0EiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5LjYsOS42KSBzY2FsZSguNykiPjxjaXJjbGUgY3g9IjExIiBjeT0iMTEiIHI9IjMuNiIgZmlsbD0iI0ZGRkZGRiIvPjxjaXJjbGUgY3g9IjMyIiBjeT0iMTEiIHI9IjQuNiIgZmlsbD0iI0ZGRkZGRiIvPjxjaXJjbGUgY3g9IjUzIiBjeT0iMTEiIHI9IjUuNiIgZmlsbD0iI0ZGRkZGRiIvPjxjaXJjbGUgY3g9IjUzIiBjeT0iMzIiIHI9IjYuNiIgZmlsbD0iIzhGQjBGRiIvPjxjaXJjbGUgY3g9IjUzIiBjeT0iNTMiIHI9IjcuNiIgZmlsbD0iIzhGQjBGRiIvPjxjaXJjbGUgY3g9IjMyIiBjeT0iNTMiIHI9IjguNCIgZmlsbD0iIzhGQjBGRiIvPjxjaXJjbGUgY3g9IjExIiBjeT0iNTMiIHI9IjMuMCIgZmlsbD0iI0ZGRkZGRiIvPjxjaXJjbGUgY3g9IjExIiBjeT0iMzIiIHI9IjMuMyIgZmlsbD0iI0ZGRkZGRiIvPjxjaXJjbGUgY3g9IjMyIiBjeT0iMzIiIHI9IjguNCIgZmlsbD0iI0ZGOEEzRCIvPjwvZz48L3N2Zz4=">
+<style>
+:root{
+  --font:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;
+  --bg:#f3f6fc; --card:#ffffff; --ink:#1b2440; --ink2:#55607a; --ink3:#8a93a8;
+  --line:#e2e8f3; --blue:#2f6bff; --blue2:#1e4fd8; --blueSoft:#eaf1ff; --navy:#0E1A3A;
+  --red:#d6283c; --redSoft:#fff0f2; --green:#13875a; --greenSoft:#e8f7ef; --orange:#FF8A3D;
+  --road:#0d6b4f; --road2:#0a573f;
+  --shadow:0 6px 24px rgba(23,43,99,.08); --r:14px;
+}
+*{box-sizing:border-box;font-family:var(--font)}
+body{margin:0;background:radial-gradient(1200px 500px at 100% -10%,#e6eeff 0,transparent 60%),radial-gradient(900px 400px at -10% 110%,#eef3ff 0,transparent 60%),var(--bg);color:var(--ink);font-size:15px}
+header{display:flex;align-items:center;gap:14px;padding:16px 28px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+header svg{width:44px;height:44px;filter:drop-shadow(0 4px 10px rgba(14,26,58,.25))}
+.ttl{font-size:21px;font-weight:700;letter-spacing:.04em}
+.ttl small{display:block;font-size:11px;color:var(--ink3);letter-spacing:.14em;font-weight:700}
+.ver{margin-left:auto;text-align:right;font-size:12px;color:var(--ink2);line-height:1.6}
+.ver b{color:var(--ink)} .ver .wip{color:var(--red);font-weight:700;margin-left:6px}
+main{max-width:1240px;margin:0 auto;padding:22px 24px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:18px 20px;margin-bottom:18px}
+h2{font-size:17px;margin:0 0 12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:9px 16px;font-size:14.5px;cursor:pointer;font-weight:700}
+.btn:hover{border-color:#b9c8ec;background:#f8faff}
+.btn:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+.btn.pri{background:linear-gradient(180deg,var(--blue),var(--blue2));border-color:var(--blue2);color:#fff}
+.btn.pri:hover{filter:brightness(1.07)}
+.btn.dng{color:var(--red);border-color:#f3c3ca}
+.btn.dng:hover{background:var(--redSoft)}
+.btn:disabled{opacity:.45;cursor:default}
+.drop{border:2px dashed #c3d0ea;border-radius:14px;padding:26px;text-align:center;cursor:pointer;background:#fbfcff;transition:background .15s}
+.drop:hover,.drop.on{border-color:var(--blue);background:var(--blueSoft)}
+.drop b{font-size:17px;display:block;margin-bottom:6px}
+.drop span{color:var(--ink2);font-size:13.5px}
+.note{font-size:12.5px;color:var(--ink2);line-height:1.7;margin-top:10px}
+.msg{margin-top:12px;font-size:14px;line-height:1.7}
+.msg .ok{color:var(--green);font-weight:700}
+.msg .ng{color:var(--red);font-weight:700}
+
+/* 月のタブ */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:-1px;position:relative;z-index:1}
+.tab{border:1px solid var(--line);border-bottom:none;background:#eef2fa;color:var(--ink2);padding:10px 18px;border-radius:12px 12px 0 0;cursor:pointer;font-weight:700;font-size:15px}
+.tab.on{background:#fff;color:var(--ink)}
+.tab small{font-weight:400;color:var(--ink3);margin-left:6px;font-size:12px}
+.sheet{border-top-left-radius:0}
+
+/* 高速道路の案内標識ふうの合計 */
+.sign{display:flex;gap:0;border-radius:12px;overflow:hidden;background:var(--road);color:#fff;border:3px solid #fff;outline:2px solid var(--road);margin-bottom:16px}
+.sign .main{padding:14px 22px;min-width:260px;border-right:2px solid rgba(255,255,255,.55)}
+.sign .main .k{font-size:13px;opacity:.85}
+.sign .main .v{font-size:32px;font-weight:700;letter-spacing:.02em;margin-top:2px}
+.sign .main .v small{font-size:16px;margin-left:4px}
+.sign .drv{display:flex;flex-wrap:wrap;flex:1}
+.sign .d{padding:12px 18px;border-right:1px solid rgba(255,255,255,.3);min-width:150px}
+.sign .d .k{font-size:13px;opacity:.9}
+.sign .d .v{font-size:20px;font-weight:700;margin-top:3px}
+.sign .d .n{font-size:12px;opacity:.8}
+.sign .d.unset{background:#b3202f}
+
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.tools .sp{flex:1}
+select,input.in{font-size:14.5px;border:1px solid var(--line);border-radius:8px;padding:7px 8px;background:#fff;color:var(--ink)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:none;background:#fff;padding:8px 14px;font-size:14px;cursor:pointer;font-weight:700;color:var(--ink2)}
+.seg button.on{background:var(--navy);color:#fff}
+
+.tblwrap{overflow:auto;max-height:68vh;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+th{position:sticky;top:0;background:#f5f8fe;z-index:2;text-align:left;font-size:13px;color:var(--ink2);padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:4px 6px;vertical-align:middle;background:#fff}
+td.num{text-align:right}
+td input.v{width:100%;border:1px solid transparent;border-radius:6px;padding:6px 6px;font-size:14px;background:transparent;color:var(--ink)}
+td input.v:hover{border-color:var(--line)}
+td input.v:focus{outline:2px solid var(--blue);border-color:transparent;background:#fff}
+td input.amt{text-align:right}
+td input.bad,td select.bad{background:var(--redSoft);color:var(--red);font-weight:700;border-color:#f3b3bc}
+td select{width:100%}
+tr.grp td{background:#f0f4fb;font-weight:700;color:var(--ink);padding:8px 10px}
+tr.grp td .s{float:right}
+tr.grp.unset td{background:var(--redSoft);color:var(--red)}
+.x{border:none;background:none;color:var(--ink3);cursor:pointer;font-size:18px;padding:2px 6px;border-radius:6px}
+.x:hover{color:var(--red);background:var(--redSoft)}
+.empty{padding:40px 10px;text-align:center;color:var(--ink2)}
+.legend{font-size:12.5px;color:var(--ink2);margin-top:8px}
+.legend b{color:var(--red)}
+
+.toast{position:fixed;right:24px;bottom:24px;background:var(--navy);color:#fff;padding:14px 20px;border-radius:12px;box-shadow:var(--shadow);font-size:14px;display:none;z-index:60;max-width:460px;line-height:1.6}
+.toast.e{background:var(--red)}
+.modal{position:fixed;inset:0;background:rgba(14,26,58,.55);z-index:50;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal.hide{display:none}
+.mbox{background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(14,26,58,.35);padding:20px 22px;width:460px;max-width:96vw;max-height:92vh;overflow:auto}
+.mbox h3{margin:0 0 12px;font-size:18px}
+.dl{list-style:none;margin:0 0 12px;padding:0}
+.dl li{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+.dl li span{flex:1}
+.hide{display:none!important}
+
+/* 印刷・PDF用のページ(A4) */
+#pages{position:absolute;left:-10000px;top:0}
+.page{width:794px;height:1123px;padding:48px 46px;background:#fff;color:#111;position:relative;overflow:hidden}
+.page h1{font-size:22px;margin:0 0 4px;letter-spacing:.04em}
+.page .sub{font-size:12px;color:#555;margin-bottom:14px;display:flex;justify-content:space-between}
+.page table{font-size:12px;width:100%;border-collapse:collapse}
+.page th{position:static;background:#e9eef6;color:#222;font-size:11.5px;padding:5px 6px;border:1px solid #b9c2d2}
+.page td{padding:4px 6px;border:1px solid #c9d0dc;background:#fff}
+.page tr.g td{background:#eef3e9;font-weight:700}
+.page tr.g.u td{background:#fbe3e6;color:#b3202f}
+.page tr.st td{font-weight:700;background:#f6f6f6}
+.page .sumt{margin-bottom:16px}
+.page .sumt td.k{width:40%}
+.page .foot{position:absolute;bottom:26px;left:46px;right:46px;font-size:10.5px;color:#777;display:flex;justify-content:space-between}
+@media print{
+  @page{size:A4;margin:0}
+  body{background:#fff}
+  header,main,.toast,.modal{display:none!important}
+  #pages{position:static}
+  .page{page-break-after:always}
+}
+@media (max-width:700px){
+  header{padding:12px 14px} main{padding:14px 10px}
+  .sign{flex-direction:column} .sign .main{border-right:none;border-bottom:2px solid rgba(255,255,255,.55)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <svg viewBox="0 0 64 64" role="img" aria-label="COSMIC"><rect width="64" height="64" rx="14" fill="#0E1A3A"/><g transform="translate(9.6,9.6) scale(.7)"><circle cx="11" cy="11" r="3.6" fill="#FFFFFF"/><circle cx="32" cy="11" r="4.6" fill="#FFFFFF"/><circle cx="53" cy="11" r="5.6" fill="#FFFFFF"/><circle cx="53" cy="32" r="6.6" fill="#8FB0FF"/><circle cx="53" cy="53" r="7.6" fill="#8FB0FF"/><circle cx="32" cy="53" r="8.4" fill="#8FB0FF"/><circle cx="11" cy="53" r="3.0" fill="#FFFFFF"/><circle cx="11" cy="32" r="3.3" fill="#FFFFFF"/><circle cx="32" cy="32" r="8.4" fill="#FF8A3D"/></g></svg>
+  <div class="ttl">ETC月次一覧<small>COSMIC</small></div>
+  <div class="ver"><b>v1.00</b><span class="wip">工事中</span><br>開発時間 約1.5時間</div>
+</header>
+<main>
+  <section class="card">
+    <h2>カード会社の明細PDFを取り込む</h2>
+    <div class="drop" id="drop" tabindex="0" role="button">
+      <b>明細PDFをここに置く</b>
+      <span>またはクリックしてファイルを選ぶ(何枚でもまとめて入れられます)</span>
+    </div>
+    <input type="file" id="file" accept="application/pdf,.pdf" multiple class="hide">
+    <div class="msg" id="msg"></div>
+    <div class="note">明細の中から「日付・区間(入口/出口)・金額」の並んだ行を探して読み取ります。読み違いは一覧の上で直せます。読み取れなかった行は「行を足す」で入れてください。文字の入っていないスキャンのPDFは読めません。</div>
+  </section>
+
+  <div id="area" class="hide">
+    <div class="tabs" id="tabs"></div>
+    <section class="card sheet">
+      <div class="sign" id="sign"></div>
+      <div class="tools">
+        <div class="seg" id="viewSeg"><button data-v="driver" class="on">運転者ごと</button><button data-v="date">日付順</button></div>
+        <span class="sp"></span>
+        <select id="bulkDrv" aria-label="まとめて入れる運転者"></select>
+        <button class="btn" id="bulkBtn">チェックした行に入れる</button>
+        <button class="btn" id="drvBtn">運転者の登録</button>
+      </div>
+      <div class="tblwrap"><table>
+        <thead><tr>
+          <th style="width:34px"><input type="checkbox" id="chkAll" aria-label="全部チェック"></th>
+          <th style="width:128px">利用日</th><th style="width:70px">時刻</th>
+          <th>入口</th><th>出口</th>
+          <th style="width:110px">金額(円)</th><th style="width:150px">運転者</th>
+          <th style="width:80px">カード末尾</th><th style="width:150px">メモ</th><th style="width:34px"></th>
+        </tr></thead>
+        <tbody id="tb"></tbody>
+      </table></div>
+      <div class="legend"><b>赤</b>は要確認(運転者が未設定、区間や金額が読めていない など)</div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn" id="addBtn">行を足す</button>
+        <span style="flex:1"></span>
+        <button class="btn dng" id="delMonth">この月を一覧から消す</button>
+        <button class="btn" id="printBtn">印刷</button>
+        <button class="btn" id="csvBtn">CSVで保存</button>
+        <button class="btn pri" id="pdfBtn">PDFで保存</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<div class="modal hide" id="drvModal">
+  <div class="mbox">
+    <h3>運転者の登録</h3>
+    <ul class="dl" id="drvList"></ul>
+    <div class="row"><input class="in" id="drvName" placeholder="名前を入れる" style="flex:1"><button class="btn pri" id="drvAdd">追加</button></div>
+    <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="btn" id="drvClose">閉じる</button></div>
+  </div>
+</div>
+
+<div id="pages"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+const APP = { name: 'ETC月次一覧', ver: 'v1.00' };
+const LIB = {
+  pdf: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js',
+  pdfWorker: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js',
+  pdfCmap: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/',
+  pdfFonts: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/standard_fonts/',
+  h2c: 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',
+  jspdf: 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'
+};
+const $ = id => document.getElementById(id);
+const KEY = 'cosmic-etc-monthly-v1';
+const UNSET = '';
+
+/* ===== データ ===== */
+let D = { drivers: [], rows: [] };
+try { const s = localStorage.getItem(KEY); if (s) D = Object.assign(D, JSON.parse(s)); } catch(e){}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(D)); } catch(e){ toast('ブラウザーに保存できませんでした', 1); } }
+let curMonth = null, view = 'driver';
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+function toast(t, err){ const e = $('toast'); e.textContent = t; e.className = 'toast' + (err ? ' e' : ''); e.style.display = 'block'; clearTimeout(e._t); e._t = setTimeout(() => e.style.display = 'none', 4200); }
+const yen = n => (Number(n) || 0).toLocaleString('ja-JP');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const monthOf = d => /^\d{4}-\d{2}/.test(d || '') ? d.slice(0, 7) : '未定';
+const monthLabel = m => m === '未定' ? '日付なし' : (+m.slice(0, 4)) + '年' + (+m.slice(5, 7)) + '月';
+
+/* ===== ライブラリ読み込み ===== */
+const loaded = {};
+function loadScript(src){
+  if (loaded[src]) return loaded[src];
+  return loaded[src] = new Promise((ok, ng) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => { delete loaded[src]; ng(new Error('部品を読み込めませんでした(インターネットにつながっているか確かめてください)')); }; document.head.appendChild(s); });
+}
+
+/* ===== 明細PDFの読み取り ===== */
+async function pdfLines(file){
+  await loadScript(LIB.pdf);
+  pdfjsLib.GlobalWorkerOptions.workerSrc = LIB.pdfWorker;
+  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), cMapUrl: LIB.pdfCmap, cMapPacked: true, standardFontDataUrl: LIB.pdfFonts }).promise;
+  const lines = [];
+  for (let p = 1; p <= pdf.numPages; p++){
+    const page = await pdf.getPage(p);
+    const tc = await page.getTextContent();
+    lines.push(...itemsToLines(tc.items));
+  }
+  return lines;
+}
+// 文字のかたまりを、同じ高さごとに1行にまとめる
+function itemsToLines(items){
+  const its = items.filter(i => i.str && i.str.trim()).map(i => ({ s: i.str, x: i.transform[4], y: i.transform[5], w: i.width || 0, h: Math.abs(i.transform[3]) || 10 }));
+  its.sort((a, b) => b.y - a.y || a.x - b.x);
+  const rows = [];
+  for (const it of its){
+    const r = rows.find(r => Math.abs(r.y - it.y) <= Math.max(2.5, it.h * 0.35));
+    if (r) r.items.push(it); else rows.push({ y: it.y, items: [it] });
+  }
+  rows.sort((a, b) => b.y - a.y);
+  return rows.map(r => {
+    r.items.sort((a, b) => a.x - b.x);
+    let out = '', end = null;
+    for (const it of r.items){
+      if (end !== null && it.x - end > it.h * 0.25) out += ' ';
+      out += it.s; end = it.x + it.w;
+    }
+    return out;
+  });
+}
+
+const SKIP = /(合計|小計|ご請求|請求額|お支払|支払金額|前回|繰越|ページ|頁|ご利用明細|明細書|利用可能|残高|ポイント|期限|口座|振替)/;
+const NOISE = /(ETC|ＥＴＣ|ｅｔｃ|高速道路|通行料金?|ご?利用分?|1回払い?|１回払い?|一括払い?|払い|円|¥|￥|\\)/gi;
+
+function parseLines(lines, opt = {}){
+  const todayY = opt.year || new Date().getFullYear();
+  // 明細に出てくる年(4けた)をひろう(月日だけの日付の年に使う)
+  const yc = {};
+  lines.forEach(l => { const t = l.normalize('NFKC'); for (const m of t.matchAll(/(20\d{2})\s*[\/\.\-年]/g)) yc[m[1]] = (yc[m[1]] || 0) + 1; });
+  const docYear = +(Object.entries(yc).sort((a, b) => b[1] - a[1])[0] || [todayY])[0];
+
+  const rows = []; const totals = []; let card = '';
+  for (const raw of lines){
+    let t = raw.normalize('NFKC').replace(/\s+/g, ' ').trim();
+    if (!t) continue;
+    // カード番号(下4けた)
+    const cm = t.match(/(?:[\*xX●・#]{3,}[\s\-]*){1,3}(\d{4})(?!\d)/) || t.match(/末尾\s*(\d{4})/) || t.match(/(?<!\d)\d{4}[\s\-]\d{2}[\*xX●]{2}[\s\-][\*xX●]{4}[\s\-](\d{4})(?!\d)/);
+    if (cm){ card = cm[1]; t = t.replace(cm[0], ' '); }
+
+    // 日付
+    let date = '', dm;
+    if ((dm = t.match(/(?:令和|R)\s*(\d{1,2})\s*[\/\.\-年]\s*(\d{1,2})\s*[\/\.\-月]\s*(\d{1,2})日?/))){
+      date = ymd(2018 + +dm[1], +dm[2], +dm[3]);
+    } else if ((dm = t.match(/(?<![\d,])(20\d{2}|\d{2})\s*[\/\.\-年]\s*(\d{1,2})\s*[\/\.\-月]\s*(\d{1,2})日?(?![\d,])/))){
+      let y = +dm[1]; if (y < 100) y += 2000; date = ymd(y, +dm[2], +dm[3]);
+    } else if ((dm = t.match(/(?<![\d,\/])(\d{1,2})\s*[\/月]\s*(\d{1,2})日?(?![\d,\/])/))){
+      let y = docYear; date = ymd(y, +dm[1], +dm[2]);
+      if (date && opt.today && date > opt.today) date = ymd(y - 1, +dm[1], +dm[2]);
+    }
+    if (dm) t = t.replace(dm[0], ' ');
+
+    if (!date){
+      // 合計の行は、あとで照らし合わせに使う
+      if (/合計|ご請求|請求額|お支払金額/.test(t)){ const a = lastAmount(t); if (a) totals.push(a.v); }
+      continue;
+    }
+    if (SKIP.test(t) && !/[→⇒～〜]/.test(t)) { const a = lastAmount(t); if (/合計/.test(t) && a) totals.push(a.v); continue; }
+
+    // 時刻
+    let time = ''; const tm = t.match(/(?<!\d)([01]?\d|2[0-3])\s*:\s*([0-5]\d)(?::\d{2})?(?!\d)/);
+    if (tm){ time = tm[1].padStart(2, '0') + ':' + tm[2]; t = t.replace(tm[0], ' '); }
+    // 2つめの時刻(出口の時刻など)は消す
+    t = t.replace(/(?<!\d)([01]?\d|2[0-3])\s*:\s*[0-5]\d(?!\d)/g, ' ');
+    // 2つめの日付(出口の日付)は消す
+    t = t.replace(/(?<![\d,])(20\d{2}|\d{2})\s*[\/\.\-]\s*\d{1,2}\s*[\/\.\-]\s*\d{1,2}(?![\d,])/g, ' ');
+
+    const a = lastAmount(t);
+    if (!a) continue;
+    t = t.slice(0, a.i) + ' ' + t.slice(a.i + a.len);
+    // 残りの数字(割引前料金など)と余計な言葉を取り除いて、区間にする
+    let rest = t.replace(NOISE, ' ').replace(/(?<![\p{L}\d])[\-−▲△]?\d[\d,]*(?![\p{L}\d])/gu, ' ').replace(/\s+/g, ' ').trim();
+    let ent = '', ex = '';
+    const sp = rest.split(/\s*(?:→|⇒|->|～|〜|－|―|ー>|\s-\s)\s*/).filter(Boolean);
+    if (sp.length >= 2){ ent = sp[0]; ex = sp.slice(1).join(' '); }
+    else {
+      const w = rest.split(' ').filter(Boolean);
+      if (w.length === 2){ ent = w[0]; ex = w[1]; } else ent = rest;
+    }
+    rows.push({ date, time, ent: ent.trim(), ex: ex.trim(), amt: a.v, card });
+  }
+  return { rows, totals };
+}
+function ymd(y, m, d){
+  if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31)) return '';
+  const dt = new Date(y, m - 1, d); if (dt.getMonth() !== m - 1) return '';
+  return y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+}
+// 行の中の金額(いちばん右のもの。カンマ・円つきを優先)
+function lastAmount(t){
+  const re = /([\-−▲△]?)\s*[¥￥]?\s*(\d{1,3}(?:,\d{3})+|\d+)(\s*円)?/g; let m, best = null;
+  while ((m = re.exec(t))){
+    const s = m[2]; const strong = s.includes(',') || !!m[3] || /[¥￥]/.test(m[0]);
+    const v = +s.replace(/,/g, '');
+    if (!strong && (s.length < 2 || s.length > 6)) continue;
+    // 名前の一部の数字(第2京浜、3号線など)はとらない
+    const di = m.index + m[0].indexOf(m[2]);
+    const after = t.slice(di + s.length, di + s.length + 1);
+    const before = t.slice(Math.max(0, di - 1), di);
+    if (!strong && (/[\u3040-\u9fffA-Za-z]/.test(after) || /[\u3040-\u9fffA-Za-z]/.test(before))) continue;
+    const o = { v: m[1] ? -v : v, i: m.index, len: m[0].length };
+    // いちばん右の金額をとる(割引前料金→割引→支払額 の並びでも、最後の支払額をとるため)
+    if (strong || Math.abs(v) >= 10) best = o;
+  }
+  return best;
+}
+
+/* ===== 取り込み ===== */
+async function importFiles(files){
+  const pdfs = [...files].filter(f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf');
+  if (!pdfs.length) return toast('PDFファイルを選んでください', 1);
+  const msgs = []; let added = 0, dup = 0, firstMonth = null;
+  const today = new Date(); const todayS = ymd(today.getFullYear(), today.getMonth() + 1, today.getDate());
+  for (const f of pdfs){
+    $('msg').innerHTML = '「' + esc(f.name) + '」を読んでいます…';
+    try {
+      const lines = await pdfLines(f);
+      if (!lines.length){ msgs.push('<span class="ng">「' + esc(f.name) + '」は文字が読めませんでした(スキャンのPDFかもしれません)</span>'); continue; }
+      const r = parseLines(lines, { today: todayS });
+      if (!r.rows.length){ msgs.push('<span class="ng">「' + esc(f.name) + '」からETCの行が見つかりませんでした。「行を足す」で入れてください</span>'); continue; }
+      let a = 0, d = 0;
+      for (const x of r.rows){
+        const k = rowKey(x);
+        if (D.rows.some(y => rowKey(y) === k)){ d++; continue; }
+        D.rows.push(Object.assign({ id: uid(), driver: UNSET, memo: '', src: f.name }, x)); a++;
+        if (!firstMonth) firstMonth = monthOf(x.date);
+      }
+      added += a; dup += d;
+      const sum = r.rows.reduce((s, x) => s + x.amt, 0);
+      let chk = '';
+      if (r.totals.length){
+        const hit = r.totals.includes(sum);
+        chk = hit ? ' <span class="ok">明細の合計 ' + yen(sum) + '円と一致</span>' : ' <span class="ng">読み取った合計 ' + yen(sum) + '円が明細の合計(' + r.totals.map(yen).join('円/') + '円)と合いません。抜けている行がないか確かめてください</span>';
+      }
+      msgs.push('「' + esc(f.name) + '」:' + r.rows.length + '件を読み取り' + (d ? '(' + d + '件はもう入っていたので入れていません)' : '') + chk);
+    } catch(e){ msgs.push('<span class="ng">「' + esc(f.name) + '」を読めませんでした:' + esc(e.message) + '</span>'); }
+  }
+  save();
+  $('msg').innerHTML = msgs.join('<br>');
+  if (firstMonth) curMonth = firstMonth;
+  render();
+  if (added) toast(added + '件を取り込みました。運転者を選んでください');
+}
+const rowKey = x => [x.date, x.time, x.ent, x.ex, x.amt, x.card].join('|');
+
+/* ===== 画面 ===== */
+function months(){ const s = new Set(D.rows.map(r => monthOf(r.date))); return [...s].sort().reverse(); }
+function monthRows(m){ return D.rows.filter(r => monthOf(r.date) === m).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)); }
+function drvOrder(){ return D.drivers.slice(); }
+function isBadRow(r){ return { drv: !r.driver, ent: !r.ent, amt: !(r.amt > 0) || r.amt > 100000, date: !r.date }; }
+
+function render(){
+  const ms = months();
+  if (!ms.length){ $('area').classList.add('hide'); return; }
+  $('area').classList.remove('hide');
+  if (!ms.includes(curMonth)) curMonth = ms[0];
+  $('tabs').innerHTML = ms.map(m => '<button class="tab' + (m === curMonth ? ' on' : '') + '" data-m="' + m + '">' + monthLabel(m) + '<small>' + monthRows(m).length + '件</small></button>').join('');
+  $('tabs').querySelectorAll('.tab').forEach(b => b.onclick = () => { curMonth = b.dataset.m; render(); });
+  const rows = monthRows(curMonth);
+  renderSign(rows);
+  $('bulkDrv').innerHTML = '<option value="">運転者を選ぶ</option>' + drvOrder().map(d => '<option>' + esc(d) + '</option>').join('');
+  const opts = d => '<option value=""' + (d ? '' : ' selected') + '>未設定</option>' + drvOrder().concat(d && !D.drivers.includes(d) ? [d] : []).map(n => '<option' + (n === d ? ' selected' : '') + '>' + esc(n) + '</option>').join('');
+  const tr = r => {
+    const b = isBadRow(r);
+    return '<tr data-id="' + r.id + '"><td><input type="checkbox" class="ck" aria-label="この行を選ぶ"></td>' +
+      '<td><input class="v' + (b.date ? ' bad' : '') + '" type="date" data-f="date" value="' + esc(r.date) + '"></td>' +
+      '<td><input class="v" data-f="time" value="' + esc(r.time) + '" placeholder="--:--"></td>' +
+      '<td><input class="v' + (b.ent ? ' bad' : '') + '" data-f="ent" value="' + esc(r.ent) + '"></td>' +
+      '<td><input class="v" data-f="ex" value="' + esc(r.ex) + '"></td>' +
+      '<td class="num"><input class="v amt' + (b.amt ? ' bad' : '') + '" data-f="amt" inputmode="numeric" value="' + yen(r.amt) + '"></td>' +
+      '<td><select data-f="driver" class="' + (b.drv ? 'bad' : '') + '">' + opts(r.driver) + '</select></td>' +
+      '<td><input class="v" data-f="card" value="' + esc(r.card) + '"></td>' +
+      '<td><input class="v" data-f="memo" value="' + esc(r.memo) + '"></td>' +
+      '<td><button class="x" title="この行を消す" aria-label="この行を消す">×</button></td></tr>';
+  };
+  let html = '';
+  if (!rows.length) html = '<tr><td colspan="10" class="empty">この月の行はありません</td></tr>';
+  else if (view === 'date') html = rows.map(tr).join('');
+  else for (const g of groups(rows)){
+    html += '<tr class="grp' + (g.name ? '' : ' unset') + '"><td colspan="10">' + (g.name ? esc(g.name) : '運転者が未設定') + '<span class="s">' + g.rows.length + '件 / ' + yen(g.sum) + '円</span></td></tr>';
+    html += g.rows.map(tr).join('');
+  }
+  $('tb').innerHTML = html;
+  $('chkAll').checked = false;
+}
+function groups(rows){
+  const names = drvOrder();
+  rows.forEach(r => { if (r.driver && !names.includes(r.driver)) names.push(r.driver); });
+  const gs = names.map(n => ({ name: n, rows: rows.filter(r => r.driver === n) })).filter(g => g.rows.length);
+  const un = rows.filter(r => !r.driver); if (un.length) gs.push({ name: '', rows: un });
+  gs.forEach(g => g.sum = g.rows.reduce((s, r) => s + (Number(r.amt) || 0), 0));
+  return gs;
+}
+function renderSign(rows){
+  const total = rows.reduce((s, r) => s + (Number(r.amt) || 0), 0);
+  $('sign').innerHTML = '<div class="main"><div class="k">' + monthLabel(curMonth) + 'の合計</div><div class="v">' + yen(total) + '<small>円</small></div><div class="k">' + rows.length + '件</div></div><div class="drv">' +
+    groups(rows).map(g => '<div class="d' + (g.name ? '' : ' unset') + '"><div class="k">' + (g.name ? esc(g.name) : '未設定') + '</div><div class="v">' + yen(g.sum) + '円</div><div class="n">' + g.rows.length + '件</div></div>').join('') + '</div>';
+}
+
+/* 表の入力 */
+$('tb').addEventListener('change', e => {
+  const el = e.target, trEl = el.closest('tr[data-id]'); if (!trEl || !el.dataset.f) return;
+  const r = D.rows.find(x => x.id === trEl.dataset.id); if (!r) return;
+  const f = el.dataset.f; let v = el.value;
+  if (f === 'amt'){ v = Number(String(v).normalize('NFKC').replace(/[^\d\-]/g, '')) || 0; }
+  if (f === 'time'){ const m = String(v).normalize('NFKC').match(/^(\d{1,2})\D?(\d{2})$/); if (m) v = m[1].padStart(2, '0') + ':' + m[2]; }
+  r[f] = typeof v === 'string' ? v.trim() : v;
+  save();
+  const keepScroll = document.querySelector('.tblwrap').scrollTop;
+  render();
+  document.querySelector('.tblwrap').scrollTop = keepScroll;
+});
+$('tb').addEventListener('click', e => {
+  if (!e.target.classList.contains('x')) return;
+  const id = e.target.closest('tr').dataset.id; const r = D.rows.find(x => x.id === id);
+  if (!confirm((r.date || '') + ' ' + (r.ent || '') + ' ' + yen(r.amt) + '円 の行を消しますか?')) return;
+  D.rows = D.rows.filter(x => x.id !== id); save(); render();
+});
+$('chkAll').onchange = e => document.querySelectorAll('#tb .ck').forEach(c => c.checked = e.target.checked);
+$('bulkBtn').onclick = () => {
+  const d = $('bulkDrv').value; if (!d) return toast('先に運転者を選んでください', 1);
+  const ids = [...document.querySelectorAll('#tb .ck:checked')].map(c => c.closest('tr').dataset.id);
+  if (!ids.length) return toast('行の左のチェックを入れてください', 1);
+  D.rows.forEach(r => { if (ids.includes(r.id)) r.driver = d; }); save(); render(); toast(ids.length + '行に「' + d + '」を入れました');
+};
+$('viewSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; view = b.dataset.v; $('viewSeg').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); render(); };
+$('addBtn').onclick = () => {
+  const d = curMonth && curMonth !== '未定' ? curMonth + '-01' : '';
+  D.rows.push({ id: uid(), date: d, time: '', ent: '', ex: '', amt: 0, card: '', driver: '', memo: '', src: '手入力' }); save(); render();
+  const w = document.querySelector('.tblwrap'); if (view === 'date') w.scrollTop = w.scrollHeight;
+  toast('行を足しました(赤いところを入れてください)');
+};
+$('delMonth').onclick = () => {
+  const n = monthRows(curMonth).length;
+  if (!confirm(monthLabel(curMonth) + 'の ' + n + '件を一覧から消します。\n先にPDFかCSVで保存しましたか?\n消すと元に戻せません。')) return;
+  D.rows = D.rows.filter(r => monthOf(r.date) !== curMonth); curMonth = null; save(); render(); toast('消しました');
+};
+
+/* 運転者の登録 */
+function renderDrv(){
+  $('drvList').innerHTML = D.drivers.length ? D.drivers.map((d, i) => '<li><span>' + esc(d) + '</span><button class="btn" data-up="' + i + '"' + (i ? '' : ' disabled') + '>↑</button><button class="btn dng" data-del="' + i + '">消す</button></li>').join('') : '<li><span style="color:var(--ink2)">まだ登録がありません</span></li>';
+}
+$('drvBtn').onclick = () => { renderDrv(); $('drvModal').classList.remove('hide'); $('drvName').focus(); };
+$('drvClose').onclick = () => { $('drvModal').classList.add('hide'); render(); };
+$('drvAdd').onclick = () => {
+  const n = $('drvName').value.trim(); if (!n) return;
+  if (D.drivers.includes(n)) return toast('同じ名前がもうあります', 1);
+  D.drivers.push(n); $('drvName').value = ''; save(); renderDrv(); $('drvName').focus();
+};
+$('drvName').onkeydown = e => { if (e.key === 'Enter') $('drvAdd').click(); };
+$('drvList').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.up){ const i = +b.dataset.up; [D.drivers[i - 1], D.drivers[i]] = [D.drivers[i], D.drivers[i - 1]]; }
+  if (b.dataset.del){ const i = +b.dataset.del; if (!confirm('「' + D.drivers[i] + '」を登録から消しますか?(一覧に入っている名前はそのまま残ります)')) return; D.drivers.splice(i, 1); }
+  save(); renderDrv();
+};
+
+/* ===== ファイル選び ===== */
+const drop = $('drop');
+drop.onclick = () => $('file').click();
+drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); $('file').click(); } };
+$('file').onchange = e => { importFiles(e.target.files); e.target.value = ''; };
+['dragover', 'dragenter'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('on'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('on'); }));
+drop.addEventListener('drop', e => importFiles(e.dataTransfer.files));
+
+/* ===== 保存(保存先を選ぶ) ===== */
+async function saveWithPicker(blob, name, desc, mime, ext){
+  if (window.showSaveFilePicker){
+    try {
+      const h = await showSaveFilePicker({ id: 'cosmic-etc-monthly', suggestedName: name, types: [{ description: desc, accept: { [mime]: [ext] } }] });
+      const w = await h.createWritable(); await w.write(blob); await w.close(); return h.name;
+    } catch(e){ if (e.name === 'AbortError') return null; throw e; }
+  }
+  alert('このブラウザーでは保存先を選べません。Microsoft Edge か Google Chrome で開いてください。\n今回は「ダウンロード」フォルダーに保存します。');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return name;
+}
+function checkBeforeSave(rows){
+  if (!rows.length){ toast('この月の行がありません', 1); return false; }
+  const un = rows.filter(r => !r.driver).length;
+  if (un && !confirm('運転者が未設定の行が ' + un + '件 あります。このまま保存しますか?')) return false;
+  return true;
+}
+const fileBase = () => 'ETC月次一覧_' + (curMonth === '未定' ? '日付なし' : curMonth.replace('-', '年') + '月');
+
+$('csvBtn').onclick = async () => {
+  const rows = monthRows(curMonth); if (!checkBeforeSave(rows)) return;
+  const q = v => { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const ordered = view === 'driver' ? groups(rows).flatMap(g => g.rows) : rows;
+  const lines = [['利用日', '時刻', '入口', '出口', '金額', '運転者', 'カード末尾', 'メモ'].join(',')]
+    .concat(ordered.map(r => [r.date.replace(/-/g, '/'), r.time, r.ent, r.ex, r.amt, r.driver || '未設定', r.card, r.memo].map(q).join(',')));
+  const blob = new Blob(['\ufeff' + lines.join('\r\n') + '\r\n'], { type: 'text/csv' });
+  try { const n = await saveWithPicker(blob, fileBase() + '.csv', 'CSV ファイル', 'text/csv', '.csv'); toast(n ? '「' + n + '」を保存しました' : '保存をやめました'); }
+  catch(e){ toast('保存できませんでした:' + e.message, 1); }
+};
+
+/* 印刷・PDF用のページを作る */
+function buildPages(){
+  const rows = monthRows(curMonth); const gs = groups(rows);
+  const total = rows.reduce((s, r) => s + (Number(r.amt) || 0), 0);
+  const box = $('pages'); box.innerHTML = '';
+  const made = new Date(); const madeS = made.getFullYear() + '年' + (made.getMonth() + 1) + '月' + made.getDate() + '日 作成';
+  const head = '<tr><th style="width:84px">利用日</th><th style="width:46px">時刻</th><th>入口</th><th>出口</th><th style="width:78px">金額(円)</th><th style="width:56px">カード</th><th style="width:110px">メモ</th></tr>';
+  let page, tbody, pages = [];
+  const newPage = first => {
+    page = document.createElement('div'); page.className = 'page';
+    page.innerHTML = '<h1>ETC利用 月次一覧 ' + monthLabel(curMonth) + '</h1><div class="sub"><span>運転者ごと</span><span>' + madeS + '</span></div>' +
+      (first ? '<table class="sumt"><tr><th>運転者</th><th style="width:70px">件数</th><th style="width:120px">金額(円)</th></tr>' +
+        gs.map(g => '<tr><td class="k">' + (g.name ? esc(g.name) : '未設定') + '</td><td style="text-align:right">' + g.rows.length + '</td><td style="text-align:right">' + yen(g.sum) + '</td></tr>').join('') +
+        '<tr class="st"><td>合計</td><td style="text-align:right">' + rows.length + '</td><td style="text-align:right">' + yen(total) + '</td></tr></table>' : '') +
+      '<table class="det"><thead>' + head + '</thead><tbody></tbody></table><div class="foot"><span>' + APP.name + ' ' + APP.ver + '</span><span class="pn"></span></div>';
+    box.appendChild(page); tbody = page.querySelector('.det tbody'); pages.push(page);
+  };
+  const limit = 1123 - 48 - 60;
+  const fits = () => page.querySelector('.det').getBoundingClientRect().bottom - page.getBoundingClientRect().top <= limit;
+  const add = html => {
+    tbody.insertAdjacentHTML('beforeend', html);
+    if (!fits()){ tbody.lastElementChild.remove(); newPage(false); tbody.insertAdjacentHTML('beforeend', html); }
+  };
+  newPage(true);
+  for (const g of gs){
+    add('<tr class="g' + (g.name ? '' : ' u') + '"><td colspan="4">' + (g.name ? esc(g.name) : '運転者が未設定') + '</td><td style="text-align:right">' + yen(g.sum) + '</td><td colspan="2">' + g.rows.length + '件</td></tr>');
+    for (const r of g.rows) add('<tr><td>' + esc(r.date.replace(/-/g, '/')) + '</td><td>' + esc(r.time) + '</td><td>' + esc(r.ent) + '</td><td>' + esc(r.ex) + '</td><td style="text-align:right">' + yen(r.amt) + '</td><td>' + esc(r.card) + '</td><td>' + esc(r.memo) + '</td></tr>');
+  }
+  pages.forEach((p, i) => p.querySelector('.pn').textContent = (i + 1) + ' / ' + pages.length + 'ページ');
+  return pages;
+}
+$('printBtn').onclick = () => { const rows = monthRows(curMonth); if (!checkBeforeSave(rows)) return; buildPages(); setTimeout(() => window.print(), 50); };
+$('pdfBtn').onclick = async () => {
+  const rows = monthRows(curMonth); if (!checkBeforeSave(rows)) return;
+  const btn = $('pdfBtn'); btn.disabled = true; btn.textContent = 'PDFを作っています…';
+  try {
+    await Promise.all([loadScript(LIB.h2c), loadScript(LIB.jspdf)]);
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    const pages = buildPages();
+    const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', compress: true });
+    for (let i = 0; i < pages.length; i++){
+      const cv = await html2canvas(pages[i], { scale: 2, backgroundColor: '#ffffff', logging: false });
+      if (i) doc.addPage();
+      doc.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 210, 297);
+    }
+    const blob = doc.output('blob');
+    const n = await saveWithPicker(blob, fileBase() + '.pdf', 'PDF ファイル', 'application/pdf', '.pdf');
+    toast(n ? '「' + n + '」を保存しました' : '保存をやめました');
+  } catch(e){ toast('PDFを作れませんでした:' + e.message, 1); }
+  finally { btn.disabled = false; btn.textContent = 'PDFで保存'; }
+};
+
+render();
+</script>
+</body>
+</html>
