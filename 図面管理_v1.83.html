@@ -1229,7 +1229,14 @@ async function initStorage() {
     bar.innerHTML = '<div class="inner"><b>このブラウザではフォルダに保存できないため、ブラウザの中に保存しています。</b><span class="small">EdgeかChromeでこのHTMLファイルを開くと、Dドライブのフォルダに保存できます。</span></div>';
     return true;
   }
-  if (mode === 'browser') { store = new IdbStore(); return true; }
+  if (mode === 'browser') {
+    store = new IdbStore();
+    // ブラウザの中に保存しているときは、共有フォルダの図面が見えないことを必ず知らせる
+    bar.hidden = false;
+    bar.innerHTML = `<div class="inner"><b class="err">今は、このパソコンのブラウザの中だけに図面を保存しています。共有フォルダの図面(他のパソコンで登録した図面)は見られません。</b><button class="go" id="btnPickFolderB">保存先フォルダを選ぶ</button><span class="small">${NETHINT}</span></div>`;
+    $('btnPickFolderB').onclick = () => pickFolder();
+    return true;
+  }
   const h = await withTimeout(kvGet('dirHandle'), 8000, '保存先のフォルダの記録を読むの');
   if (h) {
     bootMsg(`保存先「${h.name}」を確かめています`);
@@ -1257,7 +1264,7 @@ async function initStorage() {
   bar.innerHTML = `<div class="inner"><b>初めに、図面を保存するフォルダを選んでください。</b>
     <button class="go" id="btnPickFolder">保存先フォルダを選ぶ</button>
     <button id="btnUseBrowser" class="link-btn">まずは試してみる(ブラウザの中に保存する)</button>
-    <span class="small">お勧め: Dドライブに「図面管理データ」というフォルダを作って選ぶ。社内の共有フォルダを選べば、他のパソコンとも同じ図面を見られます。</span></div>`;
+    <span class="small">お勧め: Dドライブに「図面管理データ」というフォルダを作って選ぶ。社内の共有フォルダを選べば、他のパソコンとも同じ図面を見られます。<br>${NETHINT}</span></div>`;
   showNotReady('初めに、上の黄色い帯で図面を保存するフォルダを選んでください。選ぶと、メニューが使えるようになります。');
   $('btnPickFolder').onclick = () => pickFolder();
   $('btnUseBrowser').onclick = async () => { await kvSet('mode', 'browser'); store = new IdbStore(); bar.hidden = true; await start(); };
@@ -1270,12 +1277,21 @@ function showNotReady(msg) {
   el.innerHTML = `<b>${esc(msg)}</b>`;
   el.hidden = false;
 }
+const NETHINT = '社内の他のパソコンの共有フォルダ(\\\\cosmic-sv\\… のような場所)は、そのままでは選べません。先にエクスプローラーで「ネットワークドライブの割り当て」をして(例: Zドライブ)、Zドライブの中の「図面管理」フォルダを選んでください。';
 async function pickFolder() {
   let h;
-  try { h = await window.showDirectoryPicker({id: 'zumen-data', mode: 'readwrite', startIn: 'documents'}); } catch (e) { return; }
-  if ((await h.requestPermission({mode: 'readwrite'})) !== 'granted') return;
+  try { h = await window.showDirectoryPicker({id: 'zumen-data', mode: 'readwrite', startIn: 'documents'}); }
+  catch (e) {
+    console.warn('フォルダを選べませんでした', e);
+    // ブラウザは、\\パソコン名\… の共有フォルダを選ばせない(選んでもここに来る)。やめたときも同じなので、選び方を出しておく
+    flash('フォルダが選ばれませんでした。' + NETHINT, 'error');
+    return;
+  }
+  if ((await h.requestPermission({mode: 'readwrite'})) !== 'granted') { flash(`「${h.name}」を使う許可が出ませんでした。もう一度選んで「許可」を押してください。`, 'error'); return; }
   const next = new FolderStore(h);
   const existing = await next.readDB();
+  // 図面の記録(zumen-db.json)がないフォルダを選んだとき: 間違いやすいので確かめる
+  if (!existing && !confirm(`選んだフォルダ「${h.name}」には、図面の記録(zumen-db.json)がありません。\n\n・他のパソコンと同じ図面を見たいとき → 「キャンセル」を押して、図面の記録が入っている「図面管理」フォルダを選び直してください。\n・ここで新しく図面管理を始めるとき → 「OK」`)) return;
   // 今のデータを新しいフォルダへコピー(元のデータは消さない)
   if (store && db && db.drawings.length && !existing) {
     if (confirm(`今のデータ(図面 ${db.drawings.length} 件)を新しいフォルダ「${h.name}」にコピーしますか?\n(元のデータは消しません)`)) {
@@ -2143,7 +2159,7 @@ function renderSettings() {
   <section class="card"><h2>保存先</h2>
     <p>${store.kind === 'folder' ? `フォルダ「<b>${esc(store.label)}</b>」に保存しています。` : '<b>このPCのブラウザの中</b>に保存しています(お試し用)。'}</p>
     <p class="small muted">${store.kind === 'folder' ? '中に zumen-db.json(図面の一覧)と files(図面ファイル)・thumbs(小さな画像)・trash(削除したファイル)があります。' : 'ブラウザの履歴やデータを消すと図面も消えます。本番で使うときはフォルダに保存してください。'}</p>
-    ${window.showDirectoryPicker ? '<p><button class="primary" id="btnChangeFolder">保存先のフォルダを選ぶ・変える</button></p><p class="small muted">Dドライブの「図面管理データ」などがお勧めです。社内の共有フォルダを選ぶと、他のPCでもこのHTMLから同じ図面を見られます。</p>' : ''}
+    ${window.showDirectoryPicker ? '<p><button class="primary" id="btnChangeFolder">保存先のフォルダを選ぶ・変える</button></p><p class="small muted">${esc(NETHINT)}</p><p class="small muted">Dドライブの「図面管理データ」などがお勧めです。社内の共有フォルダを選ぶと、他のPCでもこのHTMLから同じ図面を見られます。</p>' : ''}
   </section>
   <section class="card"><h2>会社名(4社)</h2>
     <p class="muted small">1行に1社。名前を変えると、登録済みの図面の会社名も同じ行の順番で書き換わります。</p>
@@ -5389,6 +5405,6 @@ async function otisSubmit() {
 }
 </script>
 <div class="drop-overlay"><div>ここで手をはなすと、図面を取り込みます<br><small>ファイルでもフォルダでもOK</small></div></div>
-<div id="cosmicVer" title="作成時間はチャットのやりとり回数からの目安です(受注出荷アプリの実際の記録をもとに、1往復 約6分で計算)" style="position:fixed;right:10px;bottom:6px;z-index:2147483000;font:11px/1.5 'BIZ UDPGothic','BIZ UDPゴシック',sans-serif;color:#334155;background:rgba(255,255,255,.92);border:1px solid #d5dbe2;border-radius:999px;padding:1px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);user-select:none">Ver.1.82 ・ 作成時間 約18時間55分(2026/12/04時点)</div>
+<div id="cosmicVer" title="作成時間はチャットのやりとり回数からの目安です(受注出荷アプリの実際の記録をもとに、1往復 約6分で計算)" style="position:fixed;right:10px;bottom:6px;z-index:2147483000;font:11px/1.5 'BIZ UDPGothic','BIZ UDPゴシック',sans-serif;color:#334155;background:rgba(255,255,255,.92);border:1px solid #d5dbe2;border-radius:999px;padding:1px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);user-select:none">Ver.1.83 ・ 作成時間 約19時間20分(2026/12/18時点)</div>
 <style>@media print{#cosmicVer{display:none!important}}</style></body>
 </html>
