@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ベンダー棟 v0.07</title>
-<meta name="claude:search" content="ベンダー棟。ベンダー棟と第二工場（ロボット曲げセル）を切り替えて見られる。板金工場のベンダー12台を立体で並べた、稼働の見える化ページ。出勤した作業者が担当の機械まで歩き、曲げ作業をする様子をアニメーションで表示する。機械はドラッグで自由に並べ替え・追加・削除・大きさの変更ができ、工場の敷地は長方形を何枚でも継ぎ足して、L字やコの字にも広げられる。機械ごとの担当の割り当て、出勤・退勤の試し、稼働台数と曲げ回数の集計ができる。デジタルツイン、工場モニター風。">
+<title>ベンダー棟 v0.08</title>
+<meta name="claude:search" content="ベンダー棟。ベンダー棟と第二工場（ロボット曲げセル）を切り替えて見られる。板金工場のベンダー12台を立体で並べた、稼働の見える化ページ。出勤した作業者が担当の機械まで歩き、曲げ作業をする様子をアニメーションで表示する。機械はドラッグで自由に並べ替え・追加・削除・大きさの変更ができ、工場の敷地は長方形を何枚でも継ぎ足して、L字やコの字にも広げられる。配置はファイルに保存・読み込みできる。機械ごとの担当の割り当て、出勤・退勤の試し、稼働台数と曲げ回数の集計ができる。デジタルツイン、工場モニター風。">
 <style>
 :root{
   --navy:#16295c; --navy2:#22397a; --gold:#c8a24a; --bg:#f3f5f9; --line:#dde3ee;
@@ -62,6 +62,10 @@ main{flex:1;display:flex;min-height:0}
 .btn.danger{color:var(--red);border-color:#f1b5b0}
 .btn.danger:hover{background:#fdeceb}
 .red{color:var(--red)}
+#viewbtns button.save{background:var(--navy);color:#fff;border-color:var(--navy)}
+#viewbtns button.save:hover{background:var(--navy2)}
+#toast{position:absolute;left:50%;bottom:56px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.2);max-width:90%;text-align:center}
+#toast.err{background:#fff;color:var(--red);border:2px solid var(--red);font-weight:bold}
 #help{position:absolute;left:14px;bottom:12px;font-size:12px;color:var(--sub);background:rgba(255,255,255,.85);padding:6px 10px;border-radius:8px}
 #sample{position:absolute;right:14px;top:14px;background:#fff6e0;border:1px solid #f0d48a;color:#8a6510;font-size:12px;padding:6px 10px;border-radius:8px}
 aside{width:420px;flex:none;background:#fff;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
@@ -113,7 +117,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>ベンダー棟</h1>
     <div class="sub">ベンダー工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.07 ・ 開発時間 約4.5時間<b>工事中</b></div>
+  <div class="ver">v0.08 ・ 開発時間 約5時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -126,6 +130,9 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
       <button data-v="all">全体</button>
       <button data-v="top">上から</button>
       <button id="btnEdit">配置を変える</button>
+      <button id="btnSave" class="save">保存</button>
+      <button id="btnLoad">読み込み</button>
+      <input type="file" id="loadFile" accept=".json,application/json" hidden>
     </div>
     <div id="editbar" hidden>
       <b>配置を変えています</b>
@@ -155,6 +162,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
       <div class="warn" id="ovWarn"></div>
     </div>
     <div id="sample">見本データで動いています（社員名は架空です）</div>
+    <div id="toast" hidden></div>
     <div id="help">配置は「配置を変える」で自由に動かせます ／ 左ドラッグ：回す ／ 右ドラッグ：動かす ／ ホイール：近づく ／ 機械をクリック：詳しく見る</div>
   </div>
   <aside>
@@ -669,9 +677,9 @@ function placePeople(){
     if(m) p.g.rotation.y=Math.atan2(m.face.x-m.op.x,m.face.z-m.op.z);
   });
 }
-function switchFact(id){
+function switchFact(id,noSave){
   if(id===cur) return;
-  saveLayout();
+  if(!noSave) saveLayout();
   cur=id; ls.set('vf_cur',cur); fact=loadFact(cur); blocks=siteBlocks(fact.site);
   selected=null; dragM=null; buildSite(); loadMachines(); placePeople();
   $('#detail').innerHTML='<div class="note">機械か下のカードをクリックすると、ここに詳しく出ます。</div>';
@@ -1131,6 +1139,37 @@ function tickClock(){
 }
 setInterval(tickClock,1000); tickClock();
 
+/* ===== 保存・読み込み（保存先のフォルダーを選んでから保存） ===== */
+let toastT=null;
+function toast(msg,err){const t=$('#toast'); t.textContent=msg; t.className=err?'err':''; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true,err?7000:4000);}
+function allData(){
+  saveLayout();
+  const facts={}; FACTS.forEach(f=>{facts[f.id]=f.id===cur?fact:loadFact(f.id);});
+  return {app:'ベンダー棟',version:'0.08',savedAt:new Date().toISOString(),cur,assign,facts};
+}
+function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes());}
+$('#btnSave').onclick=async()=>{
+  const text=JSON.stringify(allData(),null,1), name='ベンダー棟_配置_'+stamp()+'.json';
+  if(window.showSaveFilePicker){
+    try{
+      const h=await window.showSaveFilePicker({id:'vendor-layout',suggestedName:name,types:[{description:'ベンダー棟の配置',accept:{'application/json':['.json']}}]});
+      const w=await h.createWritable(); await w.write(text); await w.close();
+      toast('保存しました：'+h.name); return;
+    }catch(e){ if(e&&e.name==='AbortError') return; }
+  }
+  toast('この画面ではファイルに保存できません。COSMIC業務アプリの中のベンダー棟（Chrome または Edge）で保存してください。※配置はこのパソコンには自動で残っています',true);
+};
+$('#btnLoad').onclick=()=>{$('#loadFile').value=''; $('#loadFile').click();};
+$('#loadFile').onchange=async e=>{
+  const file=e.target.files[0]; if(!file) return;
+  let d; try{d=JSON.parse(await file.text());}catch(err){toast('読み込めませんでした：ベンダー棟の保存ファイルではありません',true);return;}
+  if(!d||d.app!=='ベンダー棟'||!d.facts||typeof d.facts!=='object'){toast('読み込めませんでした：ベンダー棟の保存ファイルではありません',true);return;}
+  FACTS.forEach(f=>{if(d.facts[f.id]) ls.set('vf_fact_'+f.id,d.facts[f.id]);});
+  if(d.assign&&typeof d.assign==='object'){assign=d.assign; saveAssign();}
+  const to=FACTS.some(f=>f.id===d.cur)?d.cur:cur;
+  cur=null; switchFact(to, true);
+  toast('読み込みました：'+file.name);
+};
 buildFactTabs(); buildCards(); resize(); checkOverlap(); refreshOutlines(); refreshUI();
 requestAnimationFrame(frame);
 setTimeout(()=>{[10,1,2,4,7].forEach((id,k)=>setTimeout(()=>{const p=people.find(q=>q.id===id); if(p) checkIn(p);},k*900));},600);
