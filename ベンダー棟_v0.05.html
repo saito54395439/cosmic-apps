@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ベンダー棟 v0.04</title>
-<meta name="claude:search" content="ベンダー棟。板金工場のベンダー12台を立体で並べた、稼働の見える化ページ。出勤した作業者が担当の機械まで歩き、曲げ作業をする様子をアニメーションで表示する。機械はドラッグで自由に並べ替え・追加・削除・大きさの変更ができ、工場の敷地の広さも変えられる。機械ごとの担当の割り当て、出勤・退勤の試し、稼働台数と曲げ回数の集計ができる。デジタルツイン、工場モニター風。">
+<title>ベンダー棟 v0.05</title>
+<meta name="claude:search" content="ベンダー棟。ベンダー棟と第二工場（ロボット曲げセル）を切り替えて見られる。板金工場のベンダー12台を立体で並べた、稼働の見える化ページ。出勤した作業者が担当の機械まで歩き、曲げ作業をする様子をアニメーションで表示する。機械はドラッグで自由に並べ替え・追加・削除・大きさの変更ができ、工場の敷地の広さも変えられる。機械ごとの担当の割り当て、出勤・退勤の試し、稼働台数と曲げ回数の集計ができる。デジタルツイン、工場モニター風。">
 <style>
 :root{
   --navy:#16295c; --navy2:#22397a; --gold:#c8a24a; --bg:#f3f5f9; --line:#dde3ee;
@@ -21,6 +21,10 @@ header .sub{font-size:12px;opacity:.8;margin-top:2px}
 header .ver{font-size:12px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);padding:4px 10px;border-radius:20px}
 header .ver b{color:#ffd36b;margin-left:6px}
 header .sp{flex:1}
+.facts{display:flex;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:3px;gap:3px;margin-left:8px}
+.facts button{border:none;background:none;color:#fff;font-family:inherit;font-size:14px;padding:7px 16px;border-radius:7px;cursor:pointer;opacity:.8}
+.facts button.on{background:#fff;color:var(--navy);font-weight:bold;opacity:1}
+.mlabel small{display:block;font-size:10px;color:#b3141c}
 header .clock{font-size:22px;letter-spacing:.05em;font-variant-numeric:tabular-nums}
 header .date{font-size:11px;opacity:.8;text-align:right}
 main{flex:1;display:flex;min-height:0}
@@ -108,7 +112,8 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>ベンダー棟</h1>
     <div class="sub">ベンダー工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.04 ・ 開発時間 約2.5時間<b>工事中</b></div>
+  <div class="ver">v0.05 ・ 開発時間 約3.5時間<b>工事中</b></div>
+  <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
 </header>
@@ -125,9 +130,10 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
       <b>配置を変えています</b>
       <span class="hint">機械をドラッグで動かす ／ クリックで選んで回す・削除（Rキーでも回せます）</span>
       <div class="erow">
-        <button class="btn" id="btnAdd">＋ 機械を追加</button>
+        <button class="btn" id="btnAdd">＋ ベンダーを追加</button>
+        <button class="btn" id="btnAddR">＋ ロボット曲げセルを追加</button>
         <button class="btn" id="btnRot">選んだ機械を90°回す</button>
-        <label>選んだ機械の大きさ <select id="selSize"></select></label>
+        <label id="sizeLbl">選んだベンダーの大きさ <select id="selSize"></select></label>
         <button class="btn danger" id="btnDel">選んだ機械を削除</button>
         <button class="btn" id="btnReset">最初の並びに戻す</button>
         <button class="btn primary" id="btnDone">終わる</button>
@@ -147,8 +153,8 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
   </div>
   <aside>
     <div class="stats">
-      <div class="stat g"><div class="k">出勤（ベンダー班）</div><div class="v" id="sIn">0<small>人</small></div></div>
-      <div class="stat"><div class="k">稼働中の機械</div><div class="v" id="sRun">0<small>/ 0台</small></div></div>
+      <div class="stat g"><div class="k">出勤（全体）</div><div class="v" id="sIn">0<small>人</small></div></div>
+      <div class="stat"><div class="k" id="kRun">稼働中の機械</div><div class="v" id="sRun">0<small>/ 0台</small></div></div>
       <div class="stat"><div class="k">曲げ回数（見本の動き）</div><div class="v" id="sBend">0<small>回</small></div></div>
     </div>
     <div class="tabs">
@@ -200,17 +206,41 @@ const SIZES={
   L:{label:'標準（約3m・今の機械）',sx:1,sy:1},
   XL:{label:'大（約4m）',sx:1.3,sy:1.08}
 };
-const DEF_ASSIGN={1:1,2:2,3:3,4:4,5:5,7:6,8:7,9:8,10:9,11:10};
-let assign=ls.get('vf_assign2');
+/* ===== 工場（ベンダー棟・第二工場） ===== */
+const FACTS=[{id:'vendor',name:'ベンダー棟'},{id:'f2',name:'第二工場'}];
+let cur=ls.get('vf_cur'); if(!FACTS.some(f=>f.id===cur)) cur='vendor';
+const factName=id=>(FACTS.find(f=>f.id===id)||{}).name||'';
+/* 担当：キーは「工場:号機」 */
+const DEF_ASSIGN={'vendor:1':1,'vendor:2':2,'vendor:3':3,'vendor:4':4,'vendor:5':5,'vendor:7':6,'vendor:8':7,'vendor:9':8,'vendor:10':9,'f2:1':10};
+let assign=ls.get('vf_assign3');
 if(!assign||typeof assign!=='object'||Array.isArray(assign)){
-  const old=ls.get('vf_assign'); assign={};
-  if(Array.isArray(old)) old.forEach((w,i)=>{if(w) assign[i+1]=w;}); else Object.assign(assign,DEF_ASSIGN);
+  const old=ls.get('vf_assign2'), old1=ls.get('vf_assign'); assign={};
+  if(old&&typeof old==='object'&&!Array.isArray(old)) Object.keys(old).forEach(k=>{assign['vendor:'+k]=old[k];});
+  else if(Array.isArray(old1)) old1.forEach((w,i)=>{if(w) assign['vendor:'+(i+1)]=w;});
+  else Object.assign(assign,DEF_ASSIGN);
+  if(!Object.keys(assign).some(k=>k.startsWith('f2:'))){const used=new Set(Object.values(assign)); const free=[10,9,8,7,6,5,4,3,2,1].find(id=>!used.has(id)); if(free) assign['f2:1']=free;}
 }
-function saveAssign(){ls.set('vf_assign2',assign);}
+function saveAssign(){ls.set('vf_assign3',assign);}
+const keyOf=(fid,no)=>fid+':'+no;
+function assignKeyOf(p){return Object.keys(assign).find(k=>assign[k]===p.id)||null;}
 
-/* ===== 敷地 ===== */
-let site=ls.get('vf_site'); if(!site||!(site.w>=20)||!(site.d>=15)) site={w:46,d:28};
-let FX=site.w/2, FZ=site.d/2;
+const XS=[-15,-9,-3,3,9,15], ROW_ZS=[-5,3.5];
+function defaultFact(id){
+  if(id==='f2') return {site:{w:30,d:22},machines:[{no:1,kind:'robot',x:0,z:-1.5,q:0,size:'L'}]};
+  return {site:{w:46,d:28},machines:Array.from({length:12},(_,i)=>({no:i+1,kind:'bender',x:XS[i%6],z:ROW_ZS[i<6?0:1],q:0,size:'L'}))};
+}
+function loadFact(id){
+  let d=ls.get('vf_fact_'+id);
+  if(!d&&id==='vendor'){ // 前の版のデータを引き継ぐ
+    const L=ls.get('vf_layout2'), S=ls.get('vf_site');
+    if(Array.isArray(L)) d={site:(S&&S.w>=20&&S.d>=15)?S:{w:46,d:28},machines:L.map(o=>Object.assign({kind:'bender'},o))};
+  }
+  if(!d||!d.site||!Array.isArray(d.machines)) d=defaultFact(id);
+  d.machines=d.machines.filter(o=>o&&isFinite(o.no)&&isFinite(o.x)&&isFinite(o.z));
+  return d;
+}
+let fact=loadFact(cur);
+let FX=fact.site.w/2, FZ=fact.site.d/2;
 
 /* ===== 3Dの準備 ===== */
 const canvas=$('#cv'), view=$('#view'), labelLayer=$('#labels');
@@ -284,10 +314,9 @@ function buildSite(){
   initGrid();
 }
 
-/* ===== ベンダー（HG-1303を参考にした形。ロゴ・型式の文字は入れない） ===== */
+/* ===== 機械（ベンダー：HG-1303を参考にした形。ロゴ・型式の文字は入れない） ===== */
 let machines=[]; const pickables=[];
-function makeBender(no){
-  const g=new THREE.Group();
+function buildBenderParts(g,no){
   const red=M(0xb3141c,{roughness:.4,metalness:.15});
   const led=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:0});
   const scr=new THREE.MeshStandardMaterial({color:0x10151d,emissive:0x5aa0ff,emissiveIntensity:0});
@@ -336,50 +365,107 @@ function makeBender(no){
   const flapF=new THREE.Group(), flapB=new THREE.Group(); sheet.add(flapF,flapB);
   box(flapF,1.6,0.015,0.3,sMat,0,0,0.15); box(flapB,1.6,0.015,0.3,sMat,0,0,-0.15);
   sheet.visible=false;
+  return {ram,sheet,flapF,flapB,red,led,scr,plate};
+}
+/* ロボット曲げセル（第二工場） */
+const R_L1=1.2, R_L2=1.1, R_SH=1.05, R_RAILZ=0.3, BEND_Z=-2.2;
+function buildRobotCell(g,no){
+  const bg=new THREE.Group(); bg.position.z=BEND_Z; g.add(bg);
+  const P=buildBenderParts(bg,no);
+  const rRed=M(0xd42a2a,{roughness:.45,metalness:.2});
+  // レール
+  box(g,8.4,0.22,0.5,mat.dark,0,0.11,R_RAILZ); box(g,8.4,0.03,0.12,mat.steel,0,0.235,R_RAILZ);
+  // ロボット
+  const carriage=new THREE.Group(); carriage.position.set(-3,0.22,R_RAILZ); g.add(carriage);
+  box(carriage,0.9,0.18,0.8,mat.black,0,0.09,0);
+  const turret=new THREE.Group(); turret.position.y=0.18; carriage.add(turret);
+  cyl(turret,0.34,0.3,rRed,0,0.15,0);
+  box(turret,0.46,0.42,0.5,rRed,0,0.5,0);
+  const shoulder=new THREE.Group(); shoulder.position.y=R_SH-0.4; turret.add(shoulder);
+  cyl(shoulder,0.17,0.56,mat.dark,0,0,0).rotation.z=Math.PI/2;
+  box(shoulder,0.24,R_L1,0.28,rRed,0,R_L1/2,0);
+  const elbow=new THREE.Group(); elbow.position.y=R_L1; shoulder.add(elbow);
+  cyl(elbow,0.14,0.42,mat.dark,0,0,0).rotation.z=Math.PI/2;
+  box(elbow,0.18,R_L2,0.2,rRed,0,R_L2/2,0);
+  const wrist=new THREE.Group(); wrist.position.y=R_L2; elbow.add(wrist);
+  box(wrist,0.16,0.18,0.16,mat.dark,0,0.09,0);
+  box(wrist,0.6,0.22,0.06,mat.steel,0,0.24,0);
+  const held=new THREE.Group(); wrist.add(held);
+  const sMat=M(0xc9ced4,{metalness:.65,roughness:.3});
+  const flat=box(held,1.2,0.6,0.015,sMat,0,0.62,0.0);
+  const bent=new THREE.Group(); held.add(bent);
+  box(bent,1.2,0.3,0.015,sMat,0,0.47,0); const lip=box(bent,1.2,0.3,0.015,sMat,0,0.63,-0.14); lip.rotation.x=-1.4;
+  // 台（材料・製品）
+  [[-3,0x4a4f57],[3,0x4a4f57]].forEach(([x,c])=>{box(g,2.0,0.75,1.4,M(c),x,0.375,2.3);});
+  for(let i=0;i<8;i++) box(g,1.2,0.012,0.6,sMat,-3,0.76+i*0.014,2.3);
+  const prod=new THREE.Group(); g.add(prod);
+  // 手の取り替え台
+  [[4.3,-1.4],[4.3,-0.4]].forEach(([x,z])=>{box(g,0.7,0.9,0.6,M(0x3a3f47),x,0.45,z);box(g,0.4,0.15,0.3,mat.steel,x,0.98,z);});
+  // 手前のコンベア
+  box(g,0.4,0.08,2.6,mat.dark,-1.0,0.55,2.0); box(g,0.4,0.08,2.6,mat.dark,1.0,0.55,2.0);
+  [-1,1].forEach(x=>[1.0,3.0].forEach(z=>box(g,0.08,0.55,0.08,mat.grey,x,0.27,z)));
+  // 安全柵（黒と赤の柱）
+  const postB=M(0x1b1d21), postR=M(0xd42a2a), mesh=new THREE.MeshStandardMaterial({color:0x7d848e,transparent:true,opacity:.16,depthWrite:false});
+  const HX=5, HZ=3.6, H=2.0;
+  const side=(x0,z0,x1,z1,skip)=>{
+    const len=Math.hypot(x1-x0,z1-z0), n=Math.round(len/1.25);
+    for(let i=0;i<=n;i++){
+      const x=x0+(x1-x0)*i/n, z=z0+(z1-z0)*i/n;
+      box(g,0.08,H,0.08,(i%3===0)?postR:postB,x,H/2,z);
+      if(i<n){
+        const mx=x0+(x1-x0)*(i+0.5)/n, mz=z0+(z1-z0)*(i+0.5)/n;
+        if(skip&&skip(mx,mz)) continue;
+        const pnl=new THREE.Mesh(new THREE.BoxGeometry(len/n,H-0.15,0.02),mesh); pnl.position.set(mx,H/2,mz); pnl.rotation.y=-Math.atan2(z1-z0,x1-x0); g.add(pnl);
+        const bar=box(g,len/n,0.05,0.05,postB,mx,H,mz,true); bar.rotation.y=pnl.rotation.y;
+      }
+    }
+  };
+  side(-HX,-HZ,HX,-HZ); side(HX,-HZ,HX,HZ); side(-HX,HZ,-HX,-HZ);
+  side(HX,HZ,-HX,HZ,(x)=>Math.abs(x)<1.6);
+  // 柵の外の操作盤
+  const ps=new THREE.MeshStandardMaterial({color:0x10151d,emissive:0x5aa0ff,emissiveIntensity:0});
+  box(g,0.08,1.2,0.08,mat.grey,-5.35,0.6,2.6);
+  const pb=box(g,0.12,0.5,0.6,mat.black,-5.35,1.35,2.6);
+  const sc=new THREE.Mesh(new THREE.PlaneGeometry(0.45,0.32),ps); sc.position.set(-5.42,1.38,2.6); sc.rotation.y=-Math.PI/2; g.add(sc);
+  return Object.assign(P,{carriage,turret,shoulder,elbow,wrist,flat,bent,prod,panelScr:ps});
+}
+function makeMachine(no,kind){
+  const g=new THREE.Group();
+  const P=kind==='robot'?buildRobotCell(g,no):buildBenderParts(g,no);
   const olMat=new THREE.MeshBasicMaterial({color:0xf0c419});
-  [[5.0,0.08,0,-1.15],[5.0,0.08,0,1.75],[0.08,2.9,-2.5,0.3],[0.08,2.9,2.5,0.3]].forEach(([w,d,x,z])=>{const l=new THREE.Mesh(new THREE.PlaneGeometry(w,d),olMat);l.rotation.x=-Math.PI/2;l.position.set(x,0.012,z);g.add(l);});
+  const OL=kind==='robot'?[[10.6,0.1,0,-3.85],[10.6,0.1,0,3.85],[0.1,7.7,-5.3,0],[0.1,7.7,5.3,0]]:[[5.0,0.08,0,-1.15],[5.0,0.08,0,1.75],[0.08,2.9,-2.5,0.3],[0.08,2.9,2.5,0.3]];
+  OL.forEach(([w,d,x,z])=>{const l=new THREE.Mesh(new THREE.PlaneGeometry(w,d),olMat);l.rotation.x=-Math.PI/2;l.position.set(x,0.012,z);g.add(l);});
   scene.add(g);
   const meshes=[]; g.traverse(o=>{if(o.isMesh){o.userData.no=no;meshes.push(o);pickables.push(o);}});
-  const m={no,g,ram,sheet,flapF,flapB,red,led,scr,olMat,plate,meshes,x:0,z:0,q:0,size:'L',overlap:false,
-    pos:new THREE.Vector3(),op:new THREE.Vector3(),active:false,offset:no*0.73,lastCycle:-1,bends:0,label:null,card:null,bendKeep:0};
+  const m=Object.assign({no,kind,g,olMat,meshes,x:0,z:0,q:0,size:'L',overlap:false,
+    pos:new THREE.Vector3(),op:new THREE.Vector3(),face:new THREE.Vector3(),active:false,offset:no*0.73,lastCycle:-1,bends:0,label:null,card:null,bendKeep:0,prodN:0},P);
   const d=document.createElement('div'); d.className='mlabel';
   d.addEventListener('click',()=>select(no,!editMode));
   labelLayer.appendChild(d); m.label=d;
   return m;
 }
-function sz(m){return SIZES[m.size]||SIZES.L;}
+function sz(m){return m.kind==='robot'?SIZES.L:(SIZES[m.size]||SIZES.L);}
+function toWorld(m,lx,lz,out){const r=m.q*Math.PI/2,s=Math.sin(r),c=Math.cos(r);return out.set(m.x+lx*c+lz*s,0,m.z-lx*s+lz*c);}
 function setPose(m,x,z,q,size){
-  if(size) m.size=SIZES[size]?size:'L';
+  if(size&&m.kind!=='robot') m.size=SIZES[size]?size:'L';
   const S=sz(m);
   m.x=x; m.z=z; m.q=((q%4)+4)%4; const r=m.q*Math.PI/2;
   m.g.position.set(x,0,z); m.g.rotation.y=r; m.g.scale.set(S.sx,S.sy,S.sy);
   m.plate.scale.x=S.sy/S.sx;
   m.pos.set(x,0,z);
-  const f=0.55*S.sy+0.4;
-  m.op.set(x+Math.sin(r)*f,0,z+Math.cos(r)*f);
+  if(m.kind==='robot'){toWorld(m,-6.0,2.6,m.op); toWorld(m,-5.35,2.6,m.face);}
+  else {toWorld(m,0,0.55*S.sy+0.4,m.op); m.face.copy(m.pos);}
 }
-function removeMachine(m){
-  scene.remove(m.g); m.label.remove();
-  m.meshes.forEach(o=>{const i=pickables.indexOf(o); if(i>=0) pickables.splice(i,1);});
-  machines=machines.filter(x=>x!==m);
-  delete assign[m.no]; saveAssign();
+function disposeMachine(m){scene.remove(m.g); m.label.remove(); m.meshes.forEach(o=>{const i=pickables.indexOf(o); if(i>=0) pickables.splice(i,1);});}
+function removeMachine(m){disposeMachine(m); machines=machines.filter(x=>x!==m); delete assign[keyOf(cur,m.no)]; saveAssign();}
+function addMachine(no,x,z,q,size,kind){const m=makeMachine(no,kind||'bender'); setPose(m,x,z,q,size); machines.push(m); machines.sort((a,b)=>a.no-b.no); return m;}
+function saveLayout(){fact.machines=machines.map(m=>({no:m.no,kind:m.kind,x:m.x,z:m.z,q:m.q,size:m.size})); fact.site={w:FX*2,d:FZ*2}; ls.set('vf_fact_'+cur,fact);}
+function halfExt(m){ // 回した後の大きさの半分（x,z）
+  const S=sz(m), a=m.kind==='robot'?[5.6,3.9]:[3.6*S.sx,1.6*S.sy];
+  return m.q%2?[a[1],a[0]]:a;
 }
-function addMachine(no,x,z,q,size){const m=makeBender(no); setPose(m,x,z,q,size); machines.push(m); machines.sort((a,b)=>a.no-b.no); return m;}
-const XS=[-15,-9,-3,3,9,15], ROW_ZS=[-5,3.5];
-function defaultLayout(){return Array.from({length:12},(_,i)=>({no:i+1,x:XS[i%6],z:ROW_ZS[i<6?0:1],q:0,size:'L'}));}
-function saveLayout(){ls.set('vf_layout2',machines.map(m=>({no:m.no,x:m.x,z:m.z,q:m.q,size:m.size})));}
-function loadLayout(){
-  let L=ls.get('vf_layout2');
-  if(!Array.isArray(L)){
-    const old=ls.get('vf_layout');
-    L=(Array.isArray(old)&&old.length===12)?old.map((o,i)=>({no:i+1,x:o.x,z:o.z,q:o.q|0,size:'L'})):defaultLayout();
-  }
-  return L.filter(o=>o&&isFinite(o.no)&&isFinite(o.x)&&isFinite(o.z));
-}
-function clampMachine(m){
-  const nx=Math.max(-FX+3.5,Math.min(FX-4,m.x)), nz=Math.max(-FZ+2,Math.min(FZ-2.2,m.z));
-  if(nx!==m.x||nz!==m.z) setPose(m,nx,nz,m.q);
-}
+function clampPos(m,x,z){const [hx,hz]=halfExt(m); return [Math.max(-FX+hx+0.3,Math.min(FX-hx-0.3,x)),Math.max(-FZ+hz+0.3,Math.min(FZ-hz-0.3,z))];}
+function clampMachine(m){const [nx,nz]=clampPos(m,m.x,m.z); if(nx!==m.x||nz!==m.z) setPose(m,nx,nz,m.q);}
 
 /* ===== 通れる場所の地図（機械をよけて歩くため） ===== */
 const CELL=0.5; let GX=0, GZ=0, blocked=new Uint8Array(0);
@@ -392,7 +478,7 @@ function rectOf(m,x0,x1,z0,z1,pad){
   [[x0,z0],[x1,z0],[x1,z1],[x0,z1]].forEach(([lx,lz])=>{lx*=S.sx; lz*=S.sy; const wx=m.x+lx*c+lz*s, wz=m.z-lx*s+lz*c; ax=Math.min(ax,wx);bx=Math.max(bx,wx);az=Math.min(az,wz);bz=Math.max(bz,wz);});
   return [ax-pad,bx+pad,az-pad,bz+pad];
 }
-function machineRects(m,pad){return [rectOf(m,-3.05,3.75,-1.05,0.6,pad),rectOf(m,2.6,3.75,0.6,1.05,pad)];}
+function machineRects(m,pad){return m.kind==='robot'?[rectOf(m,-5.45,5.05,-3.65,3.65,pad)]:[rectOf(m,-3.05,3.75,-1.05,0.6,pad),rectOf(m,2.6,3.75,0.6,1.05,pad)];}
 function rebuildGrid(){
   blocked.fill(0);
   machines.forEach(m=>machineRects(m,0.3).forEach(([ax,bx,az,bz])=>{
@@ -400,7 +486,7 @@ function rebuildGrid(){
       for(let i=0;i<GX;i++){const x=-FX+(i+0.5)*CELL; if(x>=ax&&x<=bx) blocked[i+j*GX]=1;}}
   }));
 }
-const coreRect=m=>rectOf(m,-2.45,2.45,-1.0,1.3,0);
+const coreRect=m=>m.kind==='robot'?rectOf(m,-5.45,5.05,-3.7,3.7,0):rectOf(m,-2.45,2.45,-1.0,1.3,0);
 const rectHit=(a,b)=>a[0]<b[1]&&b[0]<a[1]&&a[2]<b[3]&&b[2]<a[3];
 function checkOverlap(){
   machines.forEach(m=>m.overlap=false);
@@ -462,16 +548,17 @@ function makeWorker(w){
 }
 let editMode=false;
 buildSite();
-loadLayout().forEach(o=>addMachine(o.no,o.x,o.z,o.q|0,o.size));
-machines.forEach(clampMachine);
-Object.keys(assign).forEach(k=>{if(!machines.some(m=>m.no===+k)) delete assign[k];});
-rebuildGrid();
-
 const people=WORKERS.map(w=>Object.assign({},w,makeWorker(w),{in:false,time:null,state:'away',path:[]}));
-function machineOf(p){const no=Object.keys(assign).find(k=>assign[k]===p.id);return no?machines.find(m=>m.no===+no)||null:null;}
+function machineOf(p){ // 今見ている工場の担当機械
+  const k=assignKeyOf(p); if(!k) return null; const [fid,no]=k.split(':');
+  return fid===cur?machines.find(m=>m.no===+no)||null:null;
+}
+function otherFact(p){const k=assignKeyOf(p); if(!k) return false; return k.split(':')[0]!==cur;}
+function placeLabelFor(p){const k=assignKeyOf(p); if(!k) return '担当の機械なし'; const [fid,no]=k.split(':'); return factName(fid)+' '+no+'号機';}
 function checkIn(p){
   if(p.in) return;
   p.in=true; p.time=new Date();
+  if(otherFact(p)){p.state='elsewhere'; p.g.visible=false; refreshUI(); return;}
   p.g.position.copy(DOOR); p.g.visible=true;
   const m=machineOf(p);
   p.path=[ENTRY.clone(),...planPath(ENTRY,m?m.op:WAIT)];
@@ -479,10 +566,54 @@ function checkIn(p){
 }
 function checkOut(p){
   if(!p.in) return;
-  p.in=false; p.state='leave'; p.path=[...planPath(p.g.position,ENTRY),DOOR.clone()];
+  p.in=false;
+  if(!p.g.visible){p.state='away'; refreshUI(); return;}
+  p.state='leave'; p.path=[...planPath(p.g.position,ENTRY),DOOR.clone()];
   refreshUI();
 }
-function reroute(p){ if(p.in){const m=machineOf(p); p.path=planPath(p.g.position,m?m.op:WAIT); p.state='walk';} }
+function reroute(p){
+  if(!p.in) return;
+  if(otherFact(p)){ // 別の工場へ行く
+    if(p.g.visible){p.state='leave'; p.path=[...planPath(p.g.position,ENTRY),DOOR.clone()]; p.toElse=true;}
+    else p.state='elsewhere';
+    return;
+  }
+  if(!p.g.visible){p.g.position.copy(DOOR); p.g.visible=true; p.path=[ENTRY.clone()];}
+  else p.path=[];
+  const m=machineOf(p); p.path.push(...planPath(p.path.length?ENTRY:p.g.position,m?m.op:WAIT)); p.state='walk';
+}
+/* 工場を切り替える */
+function loadMachines(){
+  machines.forEach(disposeMachine); machines=[];
+  fact.machines.forEach(o=>addMachine(o.no,o.x,o.z,o.q|0,o.size,o.kind));
+  machines.forEach(clampMachine);
+  rebuildGrid();
+}
+function placePeople(){
+  people.forEach(p=>{
+    p.path=[]; p.toElse=false;
+    if(!p.in){p.state='away';p.g.visible=false;return;}
+    if(otherFact(p)){p.state='elsewhere';p.g.visible=false;return;}
+    const m=machineOf(p); p.g.visible=true; p.g.position.copy(m?m.op:WAIT); p.g.position.y=0;
+    p.state=m?'work':'idle';
+    if(m) p.g.rotation.y=Math.atan2(m.face.x-m.op.x,m.face.z-m.op.z);
+  });
+}
+function switchFact(id){
+  if(id===cur) return;
+  saveLayout();
+  cur=id; ls.set('vf_cur',cur); fact=loadFact(cur); FX=fact.site.w/2; FZ=fact.site.d/2;
+  selected=null; dragM=null; buildSite(); loadMachines(); placePeople();
+  $('#detail').innerHTML='<div class="note">機械か下のカードをクリックすると、ここに詳しく出ます。</div>';
+  if(editMode){$('#siteW').value=Math.round(FX*2); $('#siteD').value=Math.round(FZ*2);}
+  Object.assign(cam,editMode?{}:overview()); setView(editMode?'top':'all');
+  buildFactTabs(); buildCards(); checkOverlap(); refreshOutlines(); refreshUI();
+}
+function buildFactTabs(){
+  $('#facts').innerHTML=FACTS.map(f=>'<button data-f="'+f.id+'" class="'+(f.id===cur?'on':'')+'">'+f.name+'</button>').join('');
+  $('#facts').querySelectorAll('button').forEach(b=>b.onclick=()=>switchFact(b.dataset.f));
+}
+loadMachines();
 
 /* ===== カメラ操作 ===== */
 function overview(){return {tx:0,ty:1,tz:0,r:Math.max(36,FX*1.55),th:0.4,ph:0.92};}
@@ -523,7 +654,7 @@ canvas.addEventListener('pointermove',e=>{
   if(drag.btn==='move'){
     const pt=floorPt(e); if(!pt||!dragM) return;
     const snap=v=>Math.round(v*2)/2;
-    const nx=Math.max(-FX+3.5,Math.min(FX-4,snap(pt.x-dragOff.x))), nz=Math.max(-FZ+2,Math.min(FZ-2.2,snap(pt.z-dragOff.z)));
+    const [nx,nz]=clampPos(dragM,snap(pt.x-dragOff.x),snap(pt.z-dragOff.z));
     if(nx!==dragM.x||nz!==dragM.z){setPose(dragM,nx,nz,dragM.q);followWorkers(dragM);checkOverlap();refreshOutlines();}
     return;
   }
@@ -551,7 +682,7 @@ const selM=()=>machines.find(m=>m.no===selected)||null;
 function select(no,focus){
   selected=no; const m=selM(); if(!m) return;
   if(focus){
-    goal.tx=m.pos.x; goal.ty=1.2; goal.tz=m.pos.z; goal.r=9*Math.max(1,sz(m).sx); goal.ph=1.05;
+    goal.tx=m.pos.x; goal.ty=1.2; goal.tz=m.pos.z; goal.r=m.kind==='robot'?17:9*Math.max(1,sz(m).sx); goal.ph=m.kind==='robot'?0.95:1.05;
     goal.th=m.q*Math.PI/2+0.45; fixTheta();
   }
   hideDelAsk();
@@ -559,8 +690,9 @@ function select(no,focus){
   refreshOutlines(); refreshUI();
 }
 function fmtTime(d){return d?d.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}):'－';}
-function personAt(m){return people.find(p=>p.id===assign[m.no])||null;}
+function personAt(m){return people.find(p=>p.id===assign[keyOf(cur,m.no)])||null;}
 function workingAt(m){const p=personAt(m);return !!(p&&p.in&&p.state==='work'&&machineOf(p)===m);}
+const kindName=m=>m.kind==='robot'?'ロボット曲げセル':'ベンダー';
 
 /* ===== 配置を変えるモード ===== */
 const selSize=$('#selSize');
@@ -573,13 +705,15 @@ function setEdit(on){
 }
 function refreshEditBar(){
   const m=selM();
-  ['btnRot','btnDel'].forEach(id=>$('#'+id).disabled=!m); selSize.disabled=!m;
+  ['btnRot','btnDel'].forEach(id=>$('#'+id).disabled=!m);
+  selSize.disabled=!m||m.kind==='robot';
+  $('#sizeLbl').style.opacity=(!m||m.kind==='robot')?.45:1;
   if(m) selSize.value=m.size;
 }
 function followWorkers(m){people.forEach(p=>{if(p.state==='work'&&machineOf(p)===m) p.g.position.copy(m.op);});}
 function finishLayout(){
   dragM=null; rebuildGrid(); checkOverlap(); saveLayout();
-  people.forEach(p=>{if(p.in&&p.state!=='leave') reroute(p);});
+  people.forEach(p=>{if(p.in&&p.g.visible&&p.state!=='leave') reroute(p);});
   refreshOutlines(); refreshUI();
 }
 function rotateSelected(){const m=selM(); if(!m) return; setPose(m,m.x,m.z,m.q+1); clampMachine(m); followWorkers(m); finishLayout();}
@@ -587,31 +721,33 @@ function refreshOutlines(){
   machines.forEach(m=>m.olMat.color.setHex(m.overlap?0xe03030:(selected===m.no?0xff8f00:0xf0c419)));
   refreshEditBar();
 }
-function freeSpot(size){
-  const tmp={x:0,z:0,q:0,size:size||'L'};
+function freeSpot(kind){
+  const tmp={x:0,z:0,q:0,size:'L',kind};
+  const R=t=>t.kind==='robot'?rectOf(t,-5.7,5.4,-4.0,4.0,0):rectOf(t,-3.1,3.8,-1.1,1.4,0);
   for(let r=0;r<Math.max(FX,FZ)*2;r+=1)for(let a=0;a<Math.max(1,r*6);a++){
     const ang=a/Math.max(1,r*6)*Math.PI*2, x=Math.round(Math.cos(ang)*r*2)/2, z=Math.round(Math.sin(ang)*r*2)/2;
-    if(x<-FX+3.5||x>FX-4||z<-FZ+2||z>FZ-2.2) continue;
+    const [cx,cz]=clampPos(tmp,x,z); if(cx!==x||cz!==z) continue;
     tmp.x=x; tmp.z=z;
-    const c=rectOf(tmp,-3.1,3.8,-1.1,1.4,0);
-    if(!machines.some(m=>rectHit(c,rectOf(m,-3.1,3.8,-1.1,1.4,0)))) return {x,z};
+    if(!machines.some(m=>rectHit(R(tmp),R(m)))) return {x,z};
   }
   return {x:0,z:0};
+}
+function addNew(kind){
+  let no=1; while(machines.some(m=>m.no===no)) no++;
+  const p=freeSpot(kind); const m=addMachine(no,p.x,p.z,0,'L',kind); clampMachine(m);
+  buildCards(); selected=no; finishLayout();
 }
 $('#btnEdit').onclick=()=>setEdit(!editMode);
 $('#btnDone').onclick=()=>setEdit(false);
 $('#btnRot').onclick=rotateSelected;
-$('#btnAdd').onclick=()=>{
-  let no=1; while(machines.some(m=>m.no===no)) no++;
-  const p=freeSpot('L'); addMachine(no,p.x,p.z,0,'L');
-  buildCards(); selected=no; finishLayout();
-};
-selSize.onchange=()=>{const m=selM(); if(!m) return; setPose(m,m.x,m.z,m.q,selSize.value); clampMachine(m); followWorkers(m); finishLayout();};
+$('#btnAdd').onclick=()=>addNew('bender');
+$('#btnAddR').onclick=()=>addNew('robot');
+selSize.onchange=()=>{const m=selM(); if(!m||m.kind==='robot') return; setPose(m,m.x,m.z,m.q,selSize.value); clampMachine(m); followWorkers(m); finishLayout();};
 function hideDelAsk(){$('#delAsk').hidden=true;}
 $('#btnDel').onclick=()=>{
   const m=selM(); if(!m) return;
   const p=personAt(m);
-  $('#delMsg').textContent=m.no+'号機を削除しますか？'+(p?'（担当の'+p.name+'さんは「担当なし」になります）':'');
+  $('#delMsg').textContent=m.no+'号機（'+kindName(m)+'）を削除しますか？'+(p?'（担当の'+p.name+'さんは「担当なし」になります）':'');
   $('#delAsk').hidden=false;
 };
 $('#delNo').onclick=hideDelAsk;
@@ -622,15 +758,16 @@ $('#delYes').onclick=()=>{
   buildCards(); finishLayout(); if(p) reroute(p);
 };
 $('#btnReset').onclick=()=>{
-  machines.slice().forEach(m=>{scene.remove(m.g);m.label.remove();m.meshes.forEach(o=>{const i=pickables.indexOf(o);if(i>=0)pickables.splice(i,1);});});
-  machines=[]; defaultLayout().forEach(o=>addMachine(o.no,o.x,o.z,0,'L')); machines.forEach(clampMachine);
-  assign=Object.assign({},DEF_ASSIGN); saveAssign(); selected=null;
-  buildCards(); finishLayout();
+  const d=defaultFact(cur);
+  Object.keys(assign).forEach(k=>{if(k.startsWith(cur+':')) delete assign[k];});
+  Object.keys(DEF_ASSIGN).forEach(k=>{if(k.startsWith(cur+':')){const w=DEF_ASSIGN[k]; Object.keys(assign).forEach(k2=>{if(assign[k2]===w) delete assign[k2];}); assign[k]=w;}});
+  saveAssign(); fact.machines=d.machines; selected=null;
+  loadMachines(); buildCards(); finishLayout();
 };
 $('#btnSite').onclick=()=>{
   const w=Math.round(+$('#siteW').value), d=Math.round(+$('#siteD').value);
   if(!(w>=20&&w<=120&&d>=15&&d<=80)){$('#ovWarn').textContent='⚠ 敷地の広さは、横20〜120m・奥行き15〜80mの間で入れてください';return;}
-  site={w,d}; ls.set('vf_site',site); FX=w/2; FZ=d/2;
+  FX=w/2; FZ=d/2; fact.site={w,d};
   buildSite(); machines.forEach(clampMachine);
   people.forEach(p=>{if(p.g.visible){p.g.position.x=Math.max(-FX+0.5,Math.min(FX-0.5,p.g.position.x));p.g.position.z=Math.max(-FZ+0.5,Math.min(FZ-0.5,p.g.position.z));}});
   setView('top'); finishLayout();
@@ -643,15 +780,15 @@ function buildCards(){
   if(!machines.length){map.innerHTML='<div class="note">機械がありません。「配置を変える」から追加してください。</div>';}
   machines.forEach(m=>{
     const c=document.createElement('div'); c.className='card';
-    c.innerHTML='<div class="no">'+m.no+'号機</div><div class="nm"></div><div class="st"></div>';
+    c.innerHTML='<div class="no">'+m.no+'号機'+(m.kind==='robot'?'<span class="red" style="font-size:10px;margin-left:4px">ロボット</span>':'')+'</div><div class="nm"></div><div class="st"></div>';
     c.onclick=()=>select(m.no,!editMode); map.appendChild(c); m.card=c;
     const a=document.createElement('div'); a.className='card'; a.style.cursor='default';
-    a.innerHTML='<div class="no">'+m.no+'号機</div><select><option value="0">（担当なし）</option>'+WORKERS.map(w=>'<option value="'+w.id+'">'+w.name+'</option>').join('')+'</select>';
-    const sel=a.querySelector('select'); sel.value=String(assign[m.no]||0);
+    a.innerHTML='<div class="no">'+m.no+'号機'+(m.kind==='robot'?'（ロボット）':'')+'</div><select><option value="0">（担当なし）</option>'+WORKERS.map(w=>'<option value="'+w.id+'">'+w.name+'</option>').join('')+'</select>';
+    const sel=a.querySelector('select'); sel.value=String(assign[keyOf(cur,m.no)]||0);
     sel.onchange=()=>{
-      const v=+sel.value, old=assign[m.no];
-      Object.keys(assign).forEach(k=>{if(v&&assign[k]===v) delete assign[k];});
-      if(v) assign[m.no]=v; else delete assign[m.no];
+      const v=+sel.value, k=keyOf(cur,m.no), old=assign[k];
+      Object.keys(assign).forEach(k2=>{if(v&&assign[k2]===v) delete assign[k2];});
+      if(v) assign[k]=v; else delete assign[k];
       saveAssign();
       [old,v].forEach(id=>{const p=people.find(q=>q.id===id); if(p) reroute(p);});
       buildCards(); refreshUI();
@@ -673,16 +810,15 @@ function refreshUI(){
   let inN=0,run=0,bends=0;
   people.forEach(p=>{
     if(p.in) inN++;
-    const m=machineOf(p);
     p.chip.classList.toggle('in',p.in);
-    p.chip.querySelector('.mno').textContent=(m?m.no+'号機':'担当の機械なし')+(p.in?' ・ '+fmtTime(p.time)+' 出勤':'');
+    p.chip.querySelector('.mno').textContent=placeLabelFor(p)+(p.in?' ・ '+fmtTime(p.time)+' 出勤':'');
     p.chip.querySelector('button').textContent=p.in?'退勤':'出勤';
   });
   machines.forEach(m=>{
     const p=personAt(m), on=workingAt(m); if(on) run++; bends+=m.bends;
     const coming=p&&p.in&&p.state==='walk';
     m.label.className='mlabel'+(on?' on':'')+(selected===m.no?' sel':'');
-    m.label.innerHTML='<b>'+m.no+'号機</b><span>'+(p?(on?p.name:(coming?p.name+'（向かっています）':p.name+'（未出勤）')):'担当なし')+'</span>';
+    m.label.innerHTML='<b>'+m.no+'号機</b>'+(m.kind==='robot'?'<small>ロボット曲げセル</small>':'')+'<span>'+(p?(on?p.name:(coming?p.name+'（向かっています）':p.name+'（未出勤）')):'担当なし')+'</span>';
     if(m.card){
       m.card.className='card'+(on?' on':'')+(selected===m.no?' sel':'');
       m.card.querySelector('.nm').textContent=p?p.name:'担当なし';
@@ -690,14 +826,16 @@ function refreshUI(){
     }
   });
   $('#sIn').innerHTML=inN+'<small>人</small>';
+  $('#kRun').textContent='稼働中の機械（'+factName(cur)+'）';
   $('#sRun').innerHTML=run+'<small>/ '+machines.length+'台</small>';
   $('#sBend').innerHTML=bends+'<small>回</small>';
   const m=selM();
   if(m){
     const p=personAt(m), on=workingAt(m);
-    $('#detail').innerHTML='<div class="t">'+m.no+'号機</div><table>'+
+    $('#detail').innerHTML='<div class="t">'+m.no+'号機（'+factName(cur)+'）</div><table>'+
+      '<tr><td>種類</td><td>'+kindName(m)+'</td></tr>'+
       '<tr><td>担当</td><td>'+(p?p.name:'担当なし')+'</td></tr>'+
-      '<tr><td>大きさ</td><td>'+sz(m).label+'</td></tr>'+
+      (m.kind==='robot'?'':'<tr><td>大きさ</td><td>'+sz(m).label+'</td></tr>')+
       '<tr><td>状態</td><td style="color:'+(on?'var(--green)':'var(--sub)')+';font-weight:bold">'+(on?'稼働中':(p&&p.in?'向かっています':'空き'))+'</td></tr>'+
       '<tr><td>出勤時刻</td><td>'+(p&&p.in?fmtTime(p.time):'－')+'</td></tr>'+
       '<tr><td>曲げ回数</td><td>'+m.bends+'回（見本の動き）</td></tr></table>';
@@ -720,12 +858,12 @@ function ease(x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);}
 function lerpAngle(a,b,k){let d=b-a;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return a+d*k;}
 function updatePeople(dt,t){
   people.forEach(p=>{
-    if(p.state==='away') return;
+    if(p.state==='away'||p.state==='elsewhere') return;
     const g=p.g;
     if(p.state==='walk'||p.state==='leave'){
       const tgt=p.path[0];
       if(!tgt){
-        if(p.state==='leave'){p.state='away';g.visible=false;}
+        if(p.state==='leave'){g.visible=false; p.state=p.toElse&&p.in?'elsewhere':'away'; p.toElse=false;}
         else p.state=machineOf(p)?'work':'idle';
         refreshUI(); return;
       }
@@ -740,11 +878,11 @@ function updatePeople(dt,t){
     }else if(p.state==='work'){
       const m=machineOf(p);
       if(!m){p.state='idle';return;}
-      g.rotation.y=lerpAngle(g.rotation.y,Math.atan2(m.pos.x-g.position.x,m.pos.z-g.position.z),Math.min(1,dt*6));
+      g.rotation.y=lerpAngle(g.rotation.y,Math.atan2(m.face.x-g.position.x,m.face.z-g.position.z),Math.min(1,dt*6));
       p.legs.forEach(l=>l.rotation.x*=0.8); g.position.y=0;
-      const ph=(t+m.offset)%4;
-      let a=-0.85*sz(m).sy;
-      if(ph>2.7) a+=Math.sin((ph-2.7)/1.3*Math.PI)*0.6;
+      let a;
+      if(m.kind==='robot'){ a=-0.55+Math.max(0,Math.sin(t*1.3+m.no))*-0.25; }
+      else { const ph=(t+m.offset)%4; a=-0.85*sz(m).sy; if(ph>2.7) a+=Math.sin((ph-2.7)/1.3*Math.PI)*0.6; }
       p.arms.forEach((ar,k)=>{ar.rotation.x+=(a-ar.rotation.x)*Math.min(1,dt*8); ar.rotation.z=(k?-1:1)*0.12;});
     }else{
       g.position.y=0; p.legs.forEach(l=>l.rotation.x*=0.8); p.arms.forEach(a=>{a.rotation.x*=0.8;a.rotation.z*=0.8;});
@@ -752,6 +890,35 @@ function updatePeople(dt,t){
   });
 }
 const RAM_CONTACT=-0.44, RAM_DOWN=-0.5, C_ON=new THREE.Color(0xb3141c), C_OFF=new THREE.Color(0x6e2a2e);
+/* ロボットの動き（12秒で1回） [時間, 台車の位置, 向き, 前への距離, 高さ, 持っている物 0なし 1平ら 2曲げた後] */
+const RK=[
+ [0,-3,0,1.0,0.35,0],[1.0,-3,0,1.43,-0.18,0],[1.4,-3,0,1.43,-0.18,1],[2.2,-3,0,1.0,0.35,1],
+ [3.6,0,Math.PI,1.1,0.25,1],[4.4,0,Math.PI,1.7,-0.08,1],[6.4,0,Math.PI,1.7,-0.08,1],
+ [7.2,0,Math.PI,1.1,0.25,2],[8.6,3,0,1.0,0.35,2],[9.4,3,0,1.43,-0.12,2],[9.8,3,0,1.43,-0.12,0],
+ [10.6,3,0,1.0,0.35,0],[12,-3,0,1.0,0.35,0]
+];
+const R_CYC=12;
+function robotPose(m,T){
+  const tt=T%R_CYC; let i=0; while(i<RK.length-2&&RK[i+1][0]<=tt) i++;
+  const A=RK[i], B=RK[i+1], k=ease((tt-A[0])/(B[0]-A[0]));
+  const cx=A[1]+(B[1]-A[1])*k, yaw=A[2]+(B[2]-A[2])*k, f=A[3]+(B[3]-A[3])*k, u=A[4]+(B[4]-A[4])*k;
+  m.carriage.position.x=cx; m.turret.rotation.y=yaw;
+  const d=Math.min(R_L1+R_L2-0.01,Math.max(0.3,Math.hypot(f,u))), phi=Math.atan2(f,u);
+  const al=Math.acos(Math.max(-1,Math.min(1,(R_L1*R_L1+d*d-R_L2*R_L2)/(2*R_L1*d))));
+  const be=Math.acos(Math.max(-1,Math.min(1,(R_L1*R_L1+R_L2*R_L2-d*d)/(2*R_L1*R_L2))));
+  const a1=phi-al, a2=Math.PI-be;
+  m.shoulder.rotation.x=a1; m.elbow.rotation.x=a2; m.wrist.rotation.x=Math.PI/2-(a1+a2);
+  const hold=A[5]; m.flat.visible=hold===1; m.bent.visible=hold===2;
+  return tt;
+}
+function robotRest(m,dt){
+  const k=Math.min(1,dt*2);
+  m.carriage.position.x+=(-3-m.carriage.position.x)*k;
+  m.turret.rotation.y+=(0-m.turret.rotation.y)*k;
+  m.shoulder.rotation.x+=(0.15-m.shoulder.rotation.x)*k; m.elbow.rotation.x+=(0.6-m.elbow.rotation.x)*k;
+  m.wrist.rotation.x=Math.PI/2-(m.shoulder.rotation.x+m.elbow.rotation.x);
+  m.flat.visible=false; m.bent.visible=false;
+}
 function updateMachines(dt,t){
   let changed=false;
   machines.forEach(m=>{
@@ -759,8 +926,21 @@ function updateMachines(dt,t){
     if(on!==m.active){m.active=on;changed=true;}
     m.led.emissiveIntensity+=((on?1.4:0)-m.led.emissiveIntensity)*Math.min(1,dt*4);
     m.scr.emissiveIntensity+=((on?0.9:0.05)-m.scr.emissiveIntensity)*Math.min(1,dt*4);
+    if(m.panelScr) m.panelScr.emissiveIntensity=m.scr.emissiveIntensity;
     m.red.color.lerp(on?C_ON:C_OFF,Math.min(1,dt*3));
     let dy=0;
+    if(m.kind==='robot'){
+      m.sheet.visible=false;
+      if(on){
+        const T=t+m.offset, tt=robotPose(m,T), cyc=Math.floor(T/R_CYC);
+        if(tt>4.6&&tt<5.3) dy=RAM_DOWN*ease((tt-4.6)/0.7);
+        else if(tt>=5.3&&tt<5.6) dy=RAM_DOWN;
+        else if(tt>=5.6&&tt<6.3) dy=RAM_DOWN*(1-ease((tt-5.6)/0.7));
+        if(tt>=5.6&&m.lastCycle!==cyc){m.lastCycle=cyc;m.bends++;changed=true;}
+      } else { robotRest(m,dt); dy=m.ram.position.y*0.9; }
+      m.ram.position.y=on?dy:m.ram.position.y*0.9;
+      return;
+    }
     if(on){
       const T=t+m.offset, ph=T%4, cyc=Math.floor(T/4);
       if(ph<1.2) dy=RAM_DOWN*ease(ph/1.2);
@@ -776,6 +956,7 @@ function updateMachines(dt,t){
   });
   if(changed) refreshUI();
 }
+
 const proj=new THREE.Vector3();
 function placeLabels(){
   const w=view.clientWidth,h=view.clientHeight;
@@ -824,9 +1005,9 @@ function tickClock(){
 }
 setInterval(tickClock,1000); tickClock();
 
-buildCards(); resize(); checkOverlap(); refreshOutlines(); refreshUI();
+buildFactTabs(); buildCards(); resize(); checkOverlap(); refreshOutlines(); refreshUI();
 requestAnimationFrame(frame);
-setTimeout(()=>{[1,2,4,7].forEach((id,k)=>setTimeout(()=>{const p=people.find(q=>q.id===id); if(p) checkIn(p);},k*900));},600);
+setTimeout(()=>{[10,1,2,4,7].forEach((id,k)=>setTimeout(()=>{const p=people.find(q=>q.id===id); if(p) checkIn(p);},k*900));},600);
 })();
 </script>
 </body>
