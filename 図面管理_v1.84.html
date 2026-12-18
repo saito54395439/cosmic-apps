@@ -1161,6 +1161,32 @@ class FolderStore {
   async get(folder, name) { try { const [d, n] = await this.dirOf(folder, name, false); return await (await d.getFileHandle(n)).getFile(); } catch (e) { return null; } }
   async remove(folder, name) { try { const [d, n] = await this.dirOf(folder, name, false); await d.removeEntry(n); } catch (e) {} }
 }
+// 図面サーバー(ホストのパソコンで動かす「図面サーバー」)を通して読み書きする
+class HttpStore {
+  constructor(base) { this.base = base; this.kind = 'server'; this.label = '図面サーバー(' + (base ? base.replace(/^https?:\/\//, '') : location.host) + ')'; }
+  u(d, p) { return `${this.base}/api/file?d=${encodeURIComponent(d)}&p=${encodeURIComponent(p)}`; }
+  async readDB() {
+    const r = await fetch(this.base + '/api/db', {cache: 'no-store'});
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error(`図面サーバーから図面の一覧を読めませんでした(${r.status})`);
+    return r.json();
+  }
+  async writeDB(db) {
+    const r = await fetch(this.base + '/api/db', {method: 'PUT', body: JSON.stringify(db), headers: {'Content-Type': 'application/json'}});
+    if (!r.ok) throw new Error(`図面サーバーに図面の一覧を保存できませんでした(${r.status} ${await r.text().catch(() => '')})`);
+  }
+  async put(d, p, blob) {
+    const r = await fetch(this.u(d, p), {method: 'PUT', body: blob});
+    if (!r.ok) { const t = await r.text().catch(() => ''); const e = new Error(`図面サーバーに保存できませんでした(${r.status} ${t})`); if (/disk|容量|space|ディスク|領域/i.test(t)) e.name = 'QuotaExceededError'; throw e; }
+  }
+  async get(d, p) { try { const r = await fetch(this.u(d, p), {cache: 'no-store'}); return r.ok ? await r.blob() : null; } catch (e) { return null; } }
+  async has(d, p) { try { const r = await fetch(this.u(d, p), {method: 'HEAD', cache: 'no-store'}); return r.ok; } catch (e) { return false; } }
+  async remove(d, p) { try { await fetch(this.u(d, p), {method: 'DELETE'}); } catch (e) {} }
+}
+// 保存先がフォルダか図面サーバー(ブラウザの中ではない)
+const isFS = () => !!store && (store.kind === 'folder' || store.kind === 'server');
+// 他のパソコンから図面を見るときの図面サーバーのアドレス
+const SERVER_URL = (() => { try { return localStorage.getItem('zumen_server') || 'http://cosmic-sv:8810/'; } catch (e) { return 'http://cosmic-sv:8810/'; } })();
 class IdbStore {
   constructor() { this.kind = 'browser'; this.label = 'このPCのブラウザの中'; }
   async readDB() { return (await kvGet('db')) || null; }
@@ -1221,6 +1247,14 @@ const RESERVED_DIRS = ['files', 'thumbs', 'trash'];
 
 async function initStorage() {
   const bar = $('storageBar');
+  // 図面サーバーから開いたときは、図面サーバーを保存先にする(他のパソコン用)
+  if (/^https?:$/.test(location.protocol)) {
+    bootMsg('図面サーバーにつないでいます');
+    try {
+      const r = await withTimeout(fetch('/api/ping', {cache: 'no-store'}), 8000, '図面サーバーにつなぐの');
+      if (r.ok && (await r.json()).app === 'zumen-server') { store = new HttpStore(''); return true; }
+    } catch (e) { console.warn(e); }
+  }
   bootMsg('保存先の記録を読んでいます');
   const mode = await withTimeout(kvGet('mode'), 8000, '保存先の記録を読むの');
   if (!window.showDirectoryPicker) {
@@ -1233,7 +1267,7 @@ async function initStorage() {
     store = new IdbStore();
     // ブラウザの中に保存しているときは、共有フォルダの図面が見えないことを必ず知らせる
     bar.hidden = false;
-    bar.innerHTML = `<div class="inner"><b class="err">今は、このパソコンのブラウザの中だけに図面を保存しています。共有フォルダの図面(他のパソコンで登録した図面)は見られません。</b><button class="go" id="btnPickFolderB">保存先フォルダを選ぶ</button><span class="small">${NETHINT}</span></div>`;
+    bar.innerHTML = `<div class="inner"><b class="err">今は、このパソコンのブラウザの中だけに図面を保存しています。共有フォルダの図面(他のパソコンで登録した図面)は見られません。</b><button class="go" id="btnPickFolderB">保存先フォルダを選ぶ</button><a class="go" href="${SERVER_URL}" target="_blank" rel="noopener">図面サーバーを開く(他のパソコン用)</a><span class="small">${NETHINT}</span></div>`;
     $('btnPickFolderB').onclick = () => pickFolder();
     return true;
   }
@@ -1262,7 +1296,7 @@ async function initStorage() {
   }
   bar.hidden = false;
   bar.innerHTML = `<div class="inner"><b>初めに、図面を保存するフォルダを選んでください。</b>
-    <button class="go" id="btnPickFolder">保存先フォルダを選ぶ</button>
+    <button class="go" id="btnPickFolder">保存先フォルダを選ぶ</button><a class="go" href="${SERVER_URL}" target="_blank" rel="noopener">図面サーバーを開く(他のパソコン用)</a>
     <button id="btnUseBrowser" class="link-btn">まずは試してみる(ブラウザの中に保存する)</button>
     <span class="small">お勧め: Dドライブに「図面管理データ」というフォルダを作って選ぶ。社内の共有フォルダを選べば、他のパソコンとも同じ図面を見られます。<br>${NETHINT}</span></div>`;
   showNotReady('初めに、上の黄色い帯で図面を保存するフォルダを選んでください。選ぶと、メニューが使えるようになります。');
@@ -1277,7 +1311,7 @@ function showNotReady(msg) {
   el.innerHTML = `<b>${esc(msg)}</b>`;
   el.hidden = false;
 }
-const NETHINT = '社内の他のパソコンの共有フォルダ(\\\\cosmic-sv\\… のような場所)は、そのままでは選べません。先にエクスプローラーで「ネットワークドライブの割り当て」をして(例: Zドライブ)、Zドライブの中の「図面管理」フォルダを選んでください。';
+const NETHINT = '他のパソコン(クライアント)から図面を見るときは、Chromeで図面サーバー(' + SERVER_URL.replace(/\/$/, '') + ')を開いてください。共有フォルダ(\\\\cosmic-sv\\… やZドライブ)は、ブラウザの決まりで選べません。';
 async function pickFolder() {
   let h;
   try { h = await window.showDirectoryPicker({id: 'zumen-data', mode: 'readwrite', startIn: 'documents'}); }
@@ -1331,7 +1365,7 @@ async function keepNamePath(company, name, taken, rel = '', rev = '') {
   for (let n = 1; n < 1000; n++) for (const st of (n === 1 ? stems : [stems[stems.length - 1]])) {
     const path = `${dir}/${st}${n > 1 ? ` (${n})` : ''}${ext}`;
     if (used.has(path) || (taken && taken.has(path))) continue;
-    if (await store.get('.', path)) continue;
+    if (await (store.has ? store.has('.', path) : store.get('.', path))) continue;
     if (taken) taken.add(path);
     return path;
   }
@@ -1418,9 +1452,9 @@ async function setThumb(d, thumbBlob) {
 // ------------------------------------------------------------ 画面の切り替え
 let started = false;
 async function start() {
-  bootMsg(store && store.kind === 'folder' ? `保存先「${store.label}」から図面の一覧を読んでいます` : '図面の一覧を読んでいます');
+  bootMsg(isFS() ? `保存先「${store.label}」から図面の一覧を読んでいます` : '図面の一覧を読んでいます');
   await withTimeout(reload(), 20000, '図面の一覧を読むの');
-  const si = $('storeInfo'); if (si) { si.classList.add('ok'); si.innerHTML = `<i></i><span>${store.kind === 'folder' ? '保存先<br>' + esc(store.label) : 'ブラウザ内<br>(お試し)'}</span>`; }
+  const si = $('storeInfo'); if (si) { si.classList.add('ok'); si.innerHTML = `<i></i><span>${store.kind === 'server' ? '図面サーバー<br>' + esc(location.host) : store.kind === 'folder' ? '保存先<br>' + esc(store.label) : 'ブラウザ内<br>(お試し)'}</span>`; }
   started = true;
   route();
 }
@@ -2157,9 +2191,10 @@ function renderSettings() {
   const size = db.files.reduce((s, f) => s + (f.size || 0), 0);
   v.innerHTML = `<h1>設定</h1><div class="cols">
   <section class="card"><h2>保存先</h2>
-    <p>${store.kind === 'folder' ? `フォルダ「<b>${esc(store.label)}</b>」に保存しています。` : '<b>このPCのブラウザの中</b>に保存しています(お試し用)。'}</p>
+    <p>${store.kind === 'server' ? `<b>${esc(store.label)}</b>につながっています(ホストのパソコンの図面管理フォルダに保存します)。` : store.kind === 'folder' ? `フォルダ「<b>${esc(store.label)}</b>」に保存しています。` : '<b>このPCのブラウザの中</b>に保存しています(お試し用)。'}</p>
     <p class="small muted">${store.kind === 'folder' ? '中に zumen-db.json(図面の一覧)と files(図面ファイル)・thumbs(小さな画像)・trash(削除したファイル)があります。' : 'ブラウザの履歴やデータを消すと図面も消えます。本番で使うときはフォルダに保存してください。'}</p>
-    ${window.showDirectoryPicker ? '<p><button class="primary" id="btnChangeFolder">保存先のフォルダを選ぶ・変える</button></p><p class="small muted">${esc(NETHINT)}</p><p class="small muted">Dドライブの「図面管理データ」などがお勧めです。社内の共有フォルダを選ぶと、他のPCでもこのHTMLから同じ図面を見られます。</p>' : ''}
+    ${store.kind === 'server' ? '' : `<p class="small">図面サーバーのアドレス(他のパソコン用): <input id="srvUrl" value="${esc(SERVER_URL)}" style="width:16em"> <button type="button" class="btn" id="srvSave">変える</button> <a href="${esc(SERVER_URL)}" target="_blank" rel="noopener">開く</a></p>`}
+    ${window.showDirectoryPicker && store.kind !== 'server' ? '<p><button class="primary" id="btnChangeFolder">保存先のフォルダを選ぶ・変える</button></p><p class="small muted">${esc(NETHINT)}</p><p class="small muted">Dドライブの「図面管理データ」などがお勧めです。社内の共有フォルダを選ぶと、他のPCでもこのHTMLから同じ図面を見られます。</p>' : ''}
   </section>
   <section class="card"><h2>会社名(4社)</h2>
     <p class="muted small">1行に1社。名前を変えると、登録済みの図面の会社名も同じ行の順番で書き換わります。</p>
@@ -2175,6 +2210,7 @@ function renderSettings() {
     <p class="small muted">前回のバックアップ: ${esc(db.last_backup || 'まだありません')}</p>
   </section></div>`;
   if ($('btnChangeFolder')) $('btnChangeFolder').onclick = () => pickFolder();
+  if ($('srvSave')) $('srvSave').onclick = () => { let v = $('srvUrl').value.trim(); if (!v) return; if (!/^https?:\/\//.test(v)) v = 'http://' + v; if (!/\/$/.test(v)) v += '/'; try { localStorage.setItem('zumen_server', v); } catch (e) {} toast('図面サーバーのアドレスを変えました(次に開いたときから使います)'); };
   $('btnCompanies').onclick = async () => {
     const names = $('companiesTxt').value.split('\n').map(s => s.trim()).filter(Boolean);
     await mutate(db => { const old = db.companies; old.forEach((o, i) => { if (names[i] && names[i] !== o) db.drawings.forEach(d => { if (d.company === o) d.company = names[i]; }); }); db.companies = names; });
@@ -2842,7 +2878,7 @@ function setImpCompany(c) {
   $('impCompany').value = c;
   document.querySelectorAll('#impCoPick [data-co]').forEach(b => b.classList.toggle('on', b.dataset.co === c));
   $('impCoQ').classList.toggle('need', !c);
-  const root = store && store.kind === 'folder' ? `保存先「${esc(store.label)}」` : '保存先';
+  const root = isFS() ? `保存先「${esc(store.label)}」` : '保存先';
   $('impCoWhere').innerHTML = c ? `図面は ${root} → 「<b>${esc(c)}</b>」フォルダ に保存します。フォルダごと登録したときは、その中に同じ名前のフォルダを作ります。` : `図面は ${root} の中の、選んだ会社のフォルダに保存します。他の会社は「＋ フォルダ追加」で足せます。`;
   try { localStorage.setItem('zumen_impco', c); } catch (e) {}
   if (IMP_TABS.includes(c)) impTabOther = false; else if (c) impTabOther = true;
@@ -3040,7 +3076,7 @@ const IMP_MAX = 200;
 async function impAddFiles(list) {
   if (list.length + srcFiles.length > IMP_MAX) {
     const n = list.length;
-    if (!store || store.kind !== 'folder') {
+    if (!isFS()) {
       alert(`図面が ${n.toLocaleString()} 個あります。\nこの取り込み方は、${IMP_MAX} 個くらいまでにしてください(多いとパソコンのメモリが足りなくなります)。\n\nたくさん登録するときは、左下の「設定」で保存先のフォルダを決めてから、「たくさんまとめて登録(お任せ)」を使ってください。`);
       return;
     }
@@ -4031,7 +4067,7 @@ async function offerDeleteSources(rows) {
   $('impResult').appendChild(box);
   // 登録できたファイルだけ(「登録しない」にしたものや、しまえなかったものは消さない)
   const savedIdx = new Set();
-  for (const x of lastSaved) { if (x.fileIdx != null && await store.get('.', x.stored)) savedIdx.add(x.fileIdx); }
+  for (const x of lastSaved) { if (x.fileIdx != null && await (store.has ? store.has('.', x.stored) : store.get('.', x.stored))) savedIdx.add(x.fileIdx); }
   const skipIdx = new Set(pages.filter(p => p.fileIdx != null && !savedIdx.has(p.fileIdx)).map(p => p.fileIdx));
   const cand = [], cannot = [];
   for (const i of savedIdx) {
@@ -4370,11 +4406,11 @@ async function bulkScan(h, rel, out) {
 }
 $('btnBulk').onclick = async () => {
   if (bulk.running) { $('secBulk').hidden = false; $('secBulk').scrollIntoView({behavior: 'smooth'}); return; }
-  if (!store || store.kind !== 'folder') { alert('まとめて登録は、図面の保存先フォルダ(Dドライブなど)を決めてから使えます。\n左下の「設定」で保存先のフォルダを選んでください。'); return; }
+  if (!isFS()) { alert('まとめて登録は、図面の保存先フォルダ(Dドライブなど)を決めてから使えます。\n左下の「設定」で保存先のフォルダを選んでください。'); return; }
   if (!window.showDirectoryPicker) { alert('このブラウザではフォルダを選べません。EdgeかChromeで開いてください。'); return; }
   if (!(await needCompany())) return;
   let h; try { h = await window.showDirectoryPicker({id: 'zumen-bulk', mode: 'read'}); } catch (e) { return; }
-  if (store.dir.resolve && (await store.dir.resolve(h)) !== null) { alert('図面の保存先の中のフォルダは選べません。取り込みたい元の図面のフォルダ(例: D:\\最重要ファイル\\1-図面関係)を選んでください。'); return; }
+  if (store.dir && store.dir.resolve && (await store.dir.resolve(h)) !== null) { alert('図面の保存先の中のフォルダは選べません。取り込みたい元の図面のフォルダ(例: D:\\最重要ファイル\\1-図面関係)を選んでください。'); return; }
   bulk.root = h; bulk.rootName = h.name; bulk.items = [];
   bulk.scanSpin = spin('フォルダの中を数えています…');
   try { await bulkScan(h, '', bulk.items); } catch (e) { console.error(e); alert('フォルダの中を読めませんでした(' + (e.message || e) + ')'); return; }
@@ -5405,6 +5441,6 @@ async function otisSubmit() {
 }
 </script>
 <div class="drop-overlay"><div>ここで手をはなすと、図面を取り込みます<br><small>ファイルでもフォルダでもOK</small></div></div>
-<div id="cosmicVer" title="作成時間はチャットのやりとり回数からの目安です(受注出荷アプリの実際の記録をもとに、1往復 約6分で計算)" style="position:fixed;right:10px;bottom:6px;z-index:2147483000;font:11px/1.5 'BIZ UDPGothic','BIZ UDPゴシック',sans-serif;color:#334155;background:rgba(255,255,255,.92);border:1px solid #d5dbe2;border-radius:999px;padding:1px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);user-select:none">Ver.1.83 ・ 作成時間 約19時間20分(2026/12/18時点)</div>
+<div id="cosmicVer" title="作成時間はチャットのやりとり回数からの目安です(受注出荷アプリの実際の記録をもとに、1往復 約6分で計算)" style="position:fixed;right:10px;bottom:6px;z-index:2147483000;font:11px/1.5 'BIZ UDPGothic','BIZ UDPゴシック',sans-serif;color:#334155;background:rgba(255,255,255,.92);border:1px solid #d5dbe2;border-radius:999px;padding:1px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);user-select:none">Ver.1.84 ・ 作成時間 約20時間20分(2026/12/18時点)</div>
 <style>@media print{#cosmicVer{display:none!important}}</style></body>
 </html>
