@@ -126,7 +126,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>ベンダー棟</h1>
     <div class="sub">ベンダー工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.26 ・ 開発時間 約17時間<b>工事中</b></div>
+  <div class="ver">v0.27 ・ 開発時間 約17.5時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -218,9 +218,10 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     </div>
     <div class="pane" id="p2">
       <h3>どの人が、どの機械の前に立つか</h3>
-      <div class="note">ベンダー班の人を、機械ごとに選びます。出勤している人は、選び直すと新しい機械まで歩いて移動します。</div>
+      <div class="note">機械やエリアごとに、勤怠管理のグループから担当の人を選びます（1人で何台もかけもちできます）。出勤している人は、選び直すと新しい機械まで歩いて移動します。</div>
       <div class="warn" id="dupWarn"></div>
       <div class="rowlbl">機械の一覧</div><div class="grid" id="asA"></div>
+      <div class="rowlbl" style="margin-top:12px">エリア（組み立て場など）</div><div class="grid" id="asZ"></div>
     </div>
     <div class="pane" id="p3">
       <h3>勤怠管理のデータ</h3>
@@ -316,9 +317,9 @@ function assignKeysOf(p){return Object.keys(assign).filter(k=>assign[k]===p.id);
 function assignKeyOf(p){ // 今向かう担当の機械（かけもちの人は順番に回る）
   const ks=assignKeysOf(p); if(!ks.length) return null; if(ks.length===1) return ks[0];
   const here=ks.filter(k=>k.split(':')[0]===cur), L=here.length?here:ks;
-  L.sort((a,b)=>(+a.split(':')[1])-(+b.split(':')[1])); return L[(p.ki||0)%L.length];
+  L.sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})); return L[(p.ki||0)%L.length];
 }
-function kindAtKey(k){const [fid,no]=k.split(':'); if(fid===cur&&typeof machines!=='undefined'){const m=machines.find(x=>x.no===+no); return m?m.kind:null;} const f=loadFact(fid); const m=(f.machines||[]).find(x=>x.no===+no); return m?m.kind:null;}
+function kindAtKey(k){if(isZoneKey(k)) return 'zone'; const [fid,no]=k.split(':'); if(fid===cur&&typeof machines!=='undefined'){const m=machines.find(x=>x.no===+no); return m?m.kind:null;} const f=loadFact(fid); const m=(f.machines||[]).find(x=>x.no===+no); return m?m.kind:null;}
 /* 担当のグループ：名前に「溶接」が入った工場の機械と溶接の機械は溶接グループ、NCTの機械はNCTグループ、曲げの機械はベンダーグループ */
 function wGroupFor(kind,fid){const K=KINDS[kind]; if((fid&&factName(fid).includes('溶接'))||(K&&K.group==='溶接')) return '溶接'; if(NCT_KINDS.includes(kind)) return 'NCT'; return K&&K.group==='曲げ'?'ベンダー':null;}
 
@@ -344,7 +345,12 @@ function siteBlocks(st){
   const w=(st&&st.w>=10)?st.w:46, d=(st&&st.d>=10)?st.d:28; return [{x0:-w/2,x1:w/2,z0:-d/2,z1:d/2}];
 }
 let roads=Array.isArray(fact.roads)?fact.roads.map(r=>({x0:+r.x0,x1:+r.x1,z0:+r.z0,z1:+r.z1})):[];
-const readZones=f=>Array.isArray(f.zones)?f.zones.filter(z=>z&&isFinite(z.x0)).map(z=>({x0:+z.x0,x1:+z.x1,z0:+z.z0,z1:+z.z1,name:String(z.name||'エリア').slice(0,20)})):[];
+const readZones=f=>{const L=Array.isArray(f.zones)?f.zones.filter(z=>z&&isFinite(z.x0)).map(z=>({x0:+z.x0,x1:+z.x1,z0:+z.z0,z1:+z.z1,name:String(z.name||'エリア').slice(0,20),id:/^z\d+$/.test(z.id||'')?z.id:''})):[];
+  let n=Math.max(0,...L.map(z=>+(z.id||'z0').slice(1))); L.forEach(z=>{if(!z.id) z.id='z'+(++n);}); return L;};
+const newZoneId=()=>'z'+(Math.max(0,...zones.map(z=>+z.id.slice(1)))+1);
+/* エリアの担当：キーは「工場:エリアid.人のid」（1つのエリアに何人でも入れる） */
+const isZoneKey=k=>/^z\d+\./.test(k.split(':')[1]||'');
+const zoneIdOfKey=k=>(k.split(':')[1]||'').split('.')[0];
 let zones=readZones(fact);
 let siteHist=[];
 let blocks=siteBlocks(fact.site), BX0=0,BX1=0,BZ0=0,BZ1=0,CX=0,CZ=0,FX=1,FZ=1;
@@ -1657,15 +1663,23 @@ function syncKintai(){
     else if(!st&&p.in) checkOut(p);
   });
 }
-function machineOf(p){ // 今見ている工場の担当機械
+function zoneSpot(p,k){ // エリアの中で、その人が立つ場所
+  const z=zones.find(q=>q.id===zoneIdOfKey(k)); if(!z) return null;
+  const mates=Object.keys(assign).filter(x=>x.startsWith(cur+':'+z.id+'.')).sort(), i=Math.max(0,mates.indexOf(k)), n=Math.max(1,mates.length);
+  const w=z.x1-z.x0, d=z.z1-z.z0, cols=Math.max(1,Math.ceil(Math.sqrt(n*w/d))), rows=Math.ceil(n/cols), c=i%cols, r=Math.floor(i/cols);
+  const x=z.x0+w*(c+0.5)/cols, zz=z.z0+d*(r+0.5)/rows;
+  p._zs=p._zs||{isZone:true,op:new THREE.Vector3(),face:new THREE.Vector3()}; p._zs.zone=z; p._zs.op.set(x,0,zz+0.35); p._zs.face.set(x,0,zz-0.5); return p._zs;
+}
+function machineOf(p){ // 今見ている工場の担当機械（エリアのときは、エリアの中の立つ場所）
   const k=assignKeyOf(p); if(!k) return null; const [fid,no]=k.split(':');
+  if(isZoneKey(k)) return fid===cur?zoneSpot(p,k):null;
   return fid===cur?machines.find(m=>m.no===+no)||null:null;
 }
 function otherFact(p){const k=assignKeyOf(p); if(!k) return false; return k.split(':')[0]!==cur;}
 function placeLabelFor(p){
   const ks=assignKeysOf(p); if(!ks.length) return '担当の機械なし';
-  const by={}; ks.forEach(k=>{const [fid,no]=k.split(':'); (by[fid]=by[fid]||[]).push(+no);});
-  return Object.keys(by).map(fid=>factName(fid)+' '+by[fid].sort((a,b)=>a-b).join('・')+'号機').join('、')+(ks.length>1?'（かけもち）':'');
+  const by={}, zn=[]; ks.forEach(k=>{const [fid,no]=k.split(':'); if(isZoneKey(k)){const f=fid===cur?{zones}:loadFact(fid), z=readZones(f).find(q=>q.id===zoneIdOfKey(k)); zn.push(factName(fid)+' '+(z?z.name:'エリア'));} else (by[fid]=by[fid]||[]).push(+no);});
+  return Object.keys(by).map(fid=>factName(fid)+' '+by[fid].sort((a,b)=>a-b).join('・')+'号機').concat(zn).join('、')+(ks.length>1?'（かけもち）':'');
 }
 function checkIn(p){
   if(p.in) return;
@@ -1913,7 +1927,7 @@ function endPtr(e){
       if(m&&KOF(m).mobile&&r&&r.x1-r.x0>=2&&r.z1-r.z0>=2){m.area=r; fitHome(m); m.amr.path=[]; m.g.position.set(m.x,0,m.z); drawArea(m); setAreaMode(false); finishLayout();}
       else $('#ovWarn').textContent='⚠ 範囲は2m×2m以上で囲んでください';}
     else if(drag&&drag.btn==='zone'){roadPrev.visible=false; const r=drag.rect;
-      if(r&&r.x1-r.x0>=2&&r.z1-r.z0>=2){zones.push(Object.assign(r,{name:($('#zoneName').value.trim()||'エリア').slice(0,20)})); buildZones(); setZoneMode(false); finishLayout(); $('#ovWarn').textContent='';}
+      if(r&&r.x1-r.x0>=2&&r.z1-r.z0>=2){zones.push(Object.assign(r,{name:($('#zoneName').value.trim()||'エリア').slice(0,20),id:newZoneId()})); buildZones(); setZoneMode(false); finishLayout(); buildCards(); refreshUI(); $('#ovWarn').textContent='';}
       else $('#ovWarn').textContent='⚠ エリアは2m×2m以上で囲んでください';}
     else if(drag&&drag.btn==='road'){roadPrev.visible=false; const r=drag.rect; if(r&&r.x1-r.x0>=1&&r.z1-r.z0>=1){roads.push(r); buildRoads(); rebuildGrid(); finishLayout();}}
     else if(drag&&moved<6){const no=hitMachine(e); if(no!==null) select(no,!editMode);}
@@ -2026,10 +2040,10 @@ function buildZones(){
 function renderZoneList(){
   const L=$('#zoneList'); if(!L) return;
   L.innerHTML=zones.map((z,i)=>'<div class="erow" style="align-items:center"><span style="width:12px;height:12px;border-radius:3px;background:#'+ZCOL[i%ZCOL.length].toString(16).padStart(6,'0')+'"></span><input data-zi="'+i+'" value="'+esc(z.name)+'" maxlength="20" style="flex:1;min-width:0;font-family:inherit;font-size:12px;padding:4px 6px;border:1px solid #cfd6e4;border-radius:6px"><span style="font-size:11px;color:#6b7280">'+(z.x1-z.x0)+'×'+(z.z1-z.z0)+'m</span><button class="btn danger" data-zd="'+i+'" style="padding:4px 8px">消す</button></div>').join('');
-  L.querySelectorAll('[data-zi]').forEach(inp=>inp.onchange=()=>{const z=zones[+inp.dataset.zi]; if(z){z.name=(inp.value.trim()||'エリア').slice(0,20); buildZones(); finishLayout();}});
-  L.querySelectorAll('[data-zd]').forEach(b=>b.onclick=()=>{zones.splice(+b.dataset.zd,1); buildZones(); finishLayout();});
+  L.querySelectorAll('[data-zi]').forEach(inp=>inp.onchange=()=>{const z=zones[+inp.dataset.zi]; if(z){z.name=(inp.value.trim()||'エリア').slice(0,20); buildZones(); finishLayout(); buildCards(); refreshUI();}});
+  L.querySelectorAll('[data-zd]').forEach(b=>b.onclick=()=>{const z=zones[+b.dataset.zd]; if(z){Object.keys(assign).forEach(k=>{if(k.startsWith(cur+':'+z.id+'.')){const p=people.find(q=>q.id===assign[k]); delete assign[k]; if(p) setTimeout(()=>reroute(p),0);}}); saveAssign();} zones.splice(+b.dataset.zd,1); buildZones(); finishLayout(); buildCards(); refreshUI();});
 }
-function cutZones(c){const out=[]; zones.forEach(z=>cutRects([z],c).forEach(r=>{if(r.x1-r.x0>=1&&r.z1-r.z0>=1) out.push(Object.assign(r,{name:z.name}));})); zones=out; buildZones();}
+function cutZones(c){const out=[]; zones.forEach(z=>{let first=true; cutRects([z],c).forEach(r=>{if(r.x1-r.x0>=1&&r.z1-r.z0>=1){out.push(Object.assign(r,{name:z.name,id:first?z.id:'z'+(Date.now()%100000)+out.length})); first=false;}});}); zones=out; buildZones();}
 function setZoneMode(on){zoneMode=on; if(on){setRoadMode(false); setAreaMode(false);} $('#btnZone').classList.toggle('on',on); $('#btnZone').textContent=on?'囲んでいます（床をドラッグ）':'エリアを囲む';}
 $('#btnZone').onclick=()=>setZoneMode(!zoneMode);
 $('#btnRoadClear').onclick=()=>{
@@ -2206,20 +2220,38 @@ function buildCards(){
     a.innerHTML='<div class="no">'+m.no+'号機'+tag+'</div>'
       +'<div style="font-size:10px;color:#6b7280;margin-top:4px">① グループ</div><select class="gsel" style="width:100%;background:#f4f7ff">'+grps.map(g=>'<option value="'+esc(g)+'">'+esc(g)+'（'+WORKERS.filter(w=>w.grp===g).length+'人）</option>').join('')+'<option value="すべて">すべての人</option></select>'
       +'<div style="font-size:10px;color:#6b7280;margin-top:3px">② 担当</div><select class="psel" style="width:100%"><option value="0">（担当なし）</option>'+list.map(w=>'<option value="'+w.id+'">'+esc(w.name)+(gsel==='すべて'||w.grp!==gsel?'（'+esc(w.grp)+'）':'')+'</option>').join('')+'</select>'
-      +(cell?'<div class="st" style="margin-top:4px">セルは1人で何台もかけもちできます</div>':'');
+      +'<div class="st" style="margin-top:4px">'+(cell?'1人で何台もかけもちできます（いない間も動きます）':'1人で何台もかけもちできます')+'</div>';
     const gs=a.querySelector('.gsel'); gs.value=gsel;
     gs.onchange=()=>{agrp[key]=gs.value; ls.set('vf_agrp',agrp); buildCards(); refreshUI();};
     const sel=a.querySelector('.psel'); sel.value=String(curP||0);
     sel.onchange=()=>{
       const v=sel.value==='0'?0:(REAL?sel.value:+sel.value), k=keyOf(cur,m.no), old=assign[k];
-      // セル同士ならかけもちOK。それ以外は1人1台
-      Object.keys(assign).forEach(k2=>{if(v&&assign[k2]===v&&k2!==k&&!(cell&&CELL_KINDS.includes(kindAtKey(k2)))) delete assign[k2];});
+      // どの機械も1人で何台でもかけもちできる（ほかの機械の担当はそのまま）
       if(v) assign[k]=v; else delete assign[k];
       saveAssign();
       [old,v].forEach(id=>{const p=people.find(q=>q.id===id); if(p) reroute(p);});
       buildCards(); refreshUI();
     };
     as.appendChild(a);
+  });
+  // エリア（組み立て場など）の担当：何人でも入れられる
+  const az=$('#asZ'); az.innerHTML='';
+  if(!zones.length) az.innerHTML='<div class="st" style="grid-column:1/-1;color:#6b7280">この工場にはエリアがありません（「配置を変える」→「エリア（組み立て場など）」で作れます）</div>';
+  zones.forEach(z=>{
+    const c=document.createElement('div'); c.className='card'; c.style.cursor='default';
+    const ks=Object.keys(assign).filter(k=>k.startsWith(cur+':'+z.id+'.')), mem=ks.map(k=>WORKERS.find(w=>w.id===assign[k])).filter(Boolean);
+    const gk=cur+':'+z.id, grps=WGROUPS.concat(WORKERS.map(w=>w.grp)).filter((g,i,a)=>a.indexOf(g)===i&&WORKERS.some(w=>w.grp===g));
+    let gsel=agrp[gk]||grps[0]||'すべて'; if(gsel!=='すべて'&&!grps.includes(gsel)) gsel=grps[0]||'すべて';
+    const list=WORKERS.filter(w=>(gsel==='すべて'||w.grp===gsel)&&!mem.includes(w));
+    c.innerHTML='<div class="no">'+esc(z.name)+' <span class="red" style="font-size:10px">'+mem.length+'人</span></div>'
+      +'<div style="display:flex;flex-wrap:wrap;gap:4px;margin:4px 0">'+(mem.length?mem.map(w=>'<span style="display:inline-flex;align-items:center;gap:3px;background:#eef2fb;border-radius:10px;padding:2px 4px 2px 8px;font-size:12px">'+esc(w.name)+'<button data-rm="'+w.id+'" title="外す" style="border:0;background:#cfd6e4;border-radius:50%;width:16px;height:16px;line-height:14px;font-size:11px;cursor:pointer;padding:0">×</button></span>').join(''):'<span class="st">まだだれもいません</span>')+'</div>'
+      +'<div style="font-size:10px;color:#6b7280">① グループ</div><select class="gsel" style="width:100%;background:#f4f7ff">'+grps.map(g=>'<option value="'+esc(g)+'">'+esc(g)+'（'+WORKERS.filter(w=>w.grp===g).length+'人）</option>').join('')+'<option value="すべて">すべての人</option></select>'
+      +'<div style="font-size:10px;color:#6b7280;margin-top:3px">② 担当を足す</div><select class="psel" style="width:100%"><option value="0">（選ぶと足されます）</option>'+list.map(w=>'<option value="'+w.id+'">'+esc(w.name)+(gsel==='すべて'?'（'+esc(w.grp)+'）':'')+'</option>').join('')+'</select>'
+      +'<div class="st" style="margin-top:4px">何人でも入れられます。機械とのかけもちもできます</div>';
+    const gs=c.querySelector('.gsel'); gs.value=gsel; gs.onchange=()=>{agrp[gk]=gs.value; ls.set('vf_agrp',agrp); buildCards(); refreshUI();};
+    const ps=c.querySelector('.psel'); ps.onchange=()=>{if(ps.value==='0') return; const v=REAL?ps.value:+ps.value; assign[gk+'.'+v]=v; saveAssign(); const p=people.find(q=>q.id===v); people.forEach(q=>{if(q.in&&q.state==='work'&&machineOf(q)&&machineOf(q).isZone) q.g.position.copy(machineOf(q).op);}); if(p) reroute(p); buildCards(); refreshUI();};
+    c.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{const v=REAL?b.dataset.rm:+b.dataset.rm; delete assign[gk+'.'+v]; saveAssign(); const p=people.find(q=>q.id===v); if(p) reroute(p); buildCards(); refreshUI();});
+    az.appendChild(c);
   });
   const ch=$('#chips'); ch.innerHTML='';
   people.forEach(p=>{
@@ -2310,7 +2342,7 @@ function updatePeople(dt,t){
       if(here.length>1){p.stay=(p.stay||0)+dt; if(p.stay>20){p.stay=0; p.ki=(p.ki||0)+1; const n=machineOf(p); if(n){p.path=planPath(g.position.clone(),n.op); p.state='walk'; refreshUI(); return;}}}
       g.rotation.y=lerpAngle(g.rotation.y,Math.atan2(m.face.x-g.position.x,m.face.z-g.position.z),Math.min(1,dt*6));
       p.legs.forEach(l=>l.rotation.x*=0.8); g.position.y=0;
-      const a=(KOF(m).arm||armBender)(m,t);
+      const a=m.isZone?-0.9+Math.sin(t*3+p.cap)*0.35:(KOF(m).arm||armBender)(m,t);
       p.arms.forEach((ar,k)=>{ar.rotation.x+=(a-ar.rotation.x)*Math.min(1,dt*8); ar.rotation.z=(k?-1:1)*0.12;});
     }else{
       g.position.y=0; p.legs.forEach(l=>l.rotation.x*=0.8); p.arms.forEach(a=>{a.rotation.x*=0.8;a.rotation.z*=0.8;});
