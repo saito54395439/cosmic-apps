@@ -126,7 +126,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>ベンダー棟</h1>
     <div class="sub">ベンダー工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.15 ・ 開発時間 約11時間<b>工事中</b></div>
+  <div class="ver">v0.16 ・ 開発時間 約11.5時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -1130,6 +1130,64 @@ function animYRobot(m,t,dt,on){
   if(ph>=6.0&&m.lastCycle!==cyc){m.lastCycle=cyc; m.bends++; m.placed.children.forEach((c,j)=>c.visible=j<(m.bends%7)); return true;}
   return false;
 }
+/* 曲げる板（ベンダー共通） */
+function bendSheet(g,y,z,w){
+  const sheet=new THREE.Group(); sheet.position.set(0,y,z); g.add(sheet);
+  const sMat=M(0xc9ced4,{metalness:.65,roughness:.3});
+  const flapF=new THREE.Group(), flapB=new THREE.Group(); sheet.add(flapF,flapB);
+  box(flapF,w,0.015,0.3,sMat,0,0,0.15); box(flapB,w,0.015,0.3,sMat,0,0,-0.15);
+  sheet.visible=false; return {sheet,flapF,flapB};
+}
+/* 小型の古いベンダー（上が赤・下が黒、腕で下がった操作盤） */
+function buildRG(g,no){
+  const red=M(0xe23b26,{roughness:.42}), blk=M(0x1d1f22,{roughness:.6}), gry=M(0x8d939a,{metalness:.4,roughness:.4});
+  box(g,1.3,0.12,1.0,blk,0,0.06,-0.1);
+  box(g,1.15,0.8,0.85,blk,0,0.52,-0.15);
+  const ap=box(g,1.15,0.6,0.05,blk,0,0.45,0.33); ap.rotation.x=-0.35;
+  box(g,1.3,0.12,0.3,blk,0,0.93,0.12); box(g,1.2,0.04,0.1,mat.silver,0,0.99,0.12);
+  [-0.35,0.35].forEach(x=>{cyl(g,0.08,0.03,blk,x,0.9,0.42).rotation.x=Math.PI/2; box(g,0.03,0.03,0.25,mat.steel,x+0.05,0.88,0.5);});
+  [-0.66,0.66].forEach(x=>box(g,0.18,1.65,0.85,red,x,1.75,-0.2));
+  box(g,1.5,0.5,0.85,red,0,2.33,-0.2); box(g,1.1,0.6,0.5,M(0x2c2e32),0,1.75,-0.45);
+  box(g,0.04,0.8,0.55,red,0.85,1.55,0.0); box(g,0.04,0.35,0.3,gry,0.75,2.0,0.25);
+  const ram=new THREE.Group(); g.add(ram);
+  box(ram,1.2,0.4,0.16,red,0,1.92,0.12); box(ram,1.2,0.04,0.17,M(0xf1f1f1),0,1.7,0.12);
+  box(ram,0.6,0.1,0.02,M(0xe8e8e8),0,1.8,0.21);
+  for(let i=0;i<6;i++){const x=-0.5+i*0.2; box(ram,0.17,0.12,0.1,gry,x,1.62,0.13); box(ram,0.15,0.08,0.05,mat.steel,x,1.505,0.14);}
+  const plate=new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.17),new THREE.MeshBasicMaterial({map:textTex(no+'号機','#e23b26','#ffffff',256,88,56)}));
+  plate.position.set(0,2.4,0.235); ram.add(plate);
+  [-0.45,0.45].forEach(x=>{const h=new THREE.Mesh(new THREE.TorusGeometry(0.16,0.02,6,12,Math.PI),blk); h.position.set(x,2.55,0.05); h.rotation.y=Math.PI/2; g.add(h);});
+  // 腕で下がった古い操作盤
+  box(g,0.08,0.9,0.08,blk,-0.85,2.15,-0.2); box(g,0.7,0.08,0.08,blk,-1.15,2.6,-0.2); box(g,0.06,0.7,0.06,blk,-1.45,2.25,-0.2);
+  box(g,0.6,0.5,0.12,M(0x3a3d42),-1.45,1.7,-0.1); const scr=new THREE.MeshStandardMaterial({color:0x221010,emissive:0xff5a3a,emissiveIntensity:0});
+  const sp=new THREE.Mesh(new THREE.PlaneGeometry(0.42,0.2),scr); sp.position.set(-1.45,1.78,-0.035); g.add(sp);
+  box(g,0.3,0.1,0.25,gry,0.35,0.05,0.85);
+  return Object.assign({ram,scr,plate},bendSheet(g,1.03,0.12,0.9));
+}
+/* 銀色のカバーのベンダー（赤いパネル・黒い本体・大きな操作盤・赤いペダル箱） */
+function buildHRB(g,no){
+  const red=M(0xd8312a,{roughness:.4}), blk=M(0x1c1d20,{roughness:.55}), sil=M(0xc8cbcf,{metalness:.35,roughness:.35}), dg=M(0x4e5258);
+  box(g,3.7,0.86,1.0,blk,0,0.43,-0.15); [-1.95,1.95].forEach(x=>box(g,0.6,0.85,1.3,blk,x,0.43,-0.2));
+  box(g,3.5,0.06,0.38,blk,0,0.89,0.18); box(g,3.4,0.04,0.12,mat.silver,0,0.94,0.18);
+  for(let i=0;i<8;i++) box(g,0.32,0.08,0.05,dg,-1.5+i*0.43,0.86,0.38,true);
+  [-1.6,1.4].forEach(x=>{box(g,0.1,0.1,0.04,mat.yellow,x,0.62,0.36,true);});
+  [-2.1,2.1].forEach(x=>box(g,0.45,2.9,1.4,blk,x,1.45,-0.3));
+  box(g,3.3,1.45,0.9,M(0x2a2c30),0,2.43,-0.55); box(g,3.3,0.75,0.08,M(0xe4e7ea),0,1.32,-0.88);
+  [-1.88,1.88].forEach(x=>{box(g,0.7,1.5,1.2,sil,x,2.5,-0.15); for(let i=0;i<4;i++) box(g,0.5,0.05,0.02,dg,x,2.0+i*0.28,0.46,true);});
+  const ram=new THREE.Group(); g.add(ram);
+  box(ram,3.0,1.25,0.15,red,0,2.45,0.1); const led=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:0}); box(ram,2.8,0.035,0.05,led,0,2.55,0.19,true);
+  box(ram,3.2,0.06,0.22,mat.silver,0,1.75,0.16);
+  for(let i=0;i<14;i++){const x=-1.5+i*(3.0/13); box(ram,0.17,0.15,0.11,mat.silver,x,1.62,0.16); box(ram,0.15,0.08,0.05,mat.steel,x,1.5,0.18);}
+  const plate=new THREE.Mesh(new THREE.PlaneGeometry(0.7,0.24),new THREE.MeshBasicMaterial({map:textTex(no+'号機','#d8312a','#ffffff',256,88,56)}));
+  plate.position.set(0.9,2.75,0.18); ram.add(plate);
+  // 左の大きな操作盤
+  box(g,0.9,0.1,0.35,blk,-2.65,2.6,0.25); box(g,0.14,0.5,0.14,blk,-2.95,2.3,0.3);
+  const pend=new THREE.Group(); pend.position.set(-2.95,1.7,0.4); pend.rotation.y=0.3; g.add(pend);
+  box(pend,0.55,0.72,0.12,blk,0,0,0); [-0.32,0.32].forEach(x=>cyl(pend,0.02,0.55,mat.grey,x,0,0.02));
+  const scr=scrMat(); const sp=new THREE.Mesh(new THREE.PlaneGeometry(0.36,0.42),scr); sp.position.set(0,0.06,0.062); pend.add(sp);
+  // 赤いペダル箱
+  box(g,0.45,0.18,0.35,red,0.3,0.09,1.15); box(g,0.04,0.9,0.04,mat.grey,0.3,0.45,0.98);
+  return Object.assign({ram,scr,plate,led},bendSheet(g,0.975,0.18,1.6));
+}
 /* ふつうのベンダーの動き（上型を下ろして板を曲げる） */
 function animBender(m,t,dt,on,period){
   const P=period||4; let dy=0, ch=false;
@@ -1168,6 +1226,8 @@ const armBender=(m,t)=>{const ph=(t+m.offset)%4; let a=-0.85*sz(m).sy; if(ph>2.7
 const KINDS={
   bender:{model:'HG-1303',group:'曲げ',count:'曲げ回数',unit:'回',name:'ベンダー',btn:'ベンダー',build:buildBenderParts,rects:[[-3.05,3.75,-1.05,0.6],[2.6,3.75,0.6,1.05]],core:[-2.45,2.45,-1.0,1.3],sizeable:true,anim:(m,t,dt,on)=>animBender(m,t,dt,on,4),arm:armBender,labelH:3.55,camR:9},
   hds:{model:'HDS-1303NT',group:'曲げ',count:'曲げ回数',unit:'回',name:'ベンダー（赤い本体）',btn:'ベンダー（赤い本体・黒いカバー）',build:buildHDS,rects:[[-3.3,2.75,-1.3,0.6],[-2.4,-1.9,0.6,1.35]],core:[-2.45,2.7,-1.1,1.3],sizeable:true,anim:(m,t,dt,on)=>animBender(m,t,dt,on,4),arm:armBender,labelH:3.95,camR:9.5},
+  rg35:{model:'RG-35',group:'曲げ',count:'曲げ回数',unit:'回',name:'ベンダー（小型）',btn:'',build:buildRG,rects:[[-1.75,0.95,-0.7,0.6],[0.2,0.5,0.7,1.0]],core:[-1.75,0.95,-0.7,1.2],half:[1.8,1.25],op:[0,1.0],face:[0,0],anim:(m,t,dt,on)=>animBender(m,t,dt,on,4),arm:(m,t)=>{const ph=(t+m.offset)%4; let a=-0.8; if(ph>2.7) a+=Math.sin((ph-2.7)/1.3*Math.PI)*0.5; return a;},labelH:2.95,camR:6},
+  hrb:{model:'HRB-1303',group:'曲げ',count:'曲げ回数',unit:'回',name:'ベンダー（銀色のカバー）',btn:'',build:buildHRB,rects:[[-3.3,2.35,-1.1,0.6],[0.05,0.55,0.6,1.35]],core:[-2.45,2.35,-1.0,1.3],sizeable:true,anim:(m,t,dt,on)=>animBender(m,t,dt,on,4),arm:armBender,labelH:3.6,camR:9.5},
   robot:{model:'ロボット曲げセル',group:'曲げ',count:'曲げ回数',unit:'回',name:'ロボット曲げセル',btn:'ロボット曲げセル（柵つき）',build:buildRobotCell,rects:[[-5.45,5.05,-3.65,3.65]],core:[-5.45,5.05,-3.7,3.7],half:[5.6,3.9],op:[-6.0,2.6],face:[-5.35,2.6],anim:animRobotCell,arm:armPanel,labelH:3.6,camR:17},
   egar:{model:'EG-6013AR',group:'曲げ',count:'曲げ回数',unit:'回',name:'コンパクト ロボットベンダー',btn:'コンパクト ロボットベンダー',build:buildEGAR,rects:[[-4.25,3.0,-1.8,3.2]],core:[-4.2,2.9,-1.8,3.2],half:[4.3,3.3],op:[-3.7,2.9],face:[-3.7,2.3],anim:animEGAR,arm:armPanel,labelH:3.3,camR:12},
   atc:{model:'ATC付き曲げセル',group:'曲げ',count:'曲げ回数',unit:'回',name:'ATC付き 曲げセル',btn:'ATC付き 曲げセル（囲いつき）',build:buildATC,rects:[[-3.55,4.75,-1.95,1.85],[-2.9,-2.3,1.85,2.5]],core:[-3.5,4.7,-1.9,2.1],half:[4.8,2.4],op:[-2.6,2.55],face:[-2.6,2.05],anim:animATC,arm:armPanel,labelH:4.0,camR:13},
