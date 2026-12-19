@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ベンダー棟 v0.09</title>
-<meta name="claude:search" content="ベンダー棟。ベンダー棟と第二工場（ロボット曲げセル）を切り替えて見られる。板金工場のベンダー12台を立体で並べた、稼働の見える化ページ。出勤した作業者が担当の機械まで歩き、曲げ作業をする様子をアニメーションで表示する。機械はドラッグで自由に並べ替え・追加・削除・大きさの変更ができ、工場の敷地は長方形を何枚でも継ぎ足して、L字やコの字にも広げられる。配置はファイルに保存・読み込みできる。パンチ・レーザー複合機、材料の自動倉庫、無人搬送車、スポット溶接機なども置ける。機械ごとの担当の割り当て、出勤・退勤の試し、稼働台数と曲げ回数の集計ができる。デジタルツイン、工場モニター風。">
+<title>コスミックバーチャルファクトリー</title>
+<meta name="claude:search" content="コスミックバーチャルファクトリー（アプリ名：ベンダー棟）。ベンダー棟と第二工場（ロボット曲げセル）を切り替えて見られる。板金工場のベンダー12台を立体で並べた、稼働の見える化ページ。出勤した作業者が担当の機械まで歩き、曲げ作業をする様子をアニメーションで表示する。機械はドラッグで自由に並べ替え・追加・削除・大きさの変更ができ、工場の敷地は長方形を何枚でも継ぎ足して、L字やコの字にも広げられる。配置はファイルに保存・読み込みできる。パンチ・レーザー複合機、材料の自動倉庫、無人搬送車、スポット溶接機なども置ける。工場内に道（通路）を引くと、人や無人搬送車は道を通って歩く。機械ごとの担当の割り当て、出勤・退勤の試し、稼働台数と曲げ回数の集計ができる。デジタルツイン、工場モニター風。">
 <style>
 :root{
   --navy:#16295c; --navy2:#22397a; --gold:#c8a24a; --bg:#f3f5f9; --line:#dde3ee;
@@ -56,6 +56,7 @@ main{flex:1;display:flex;min-height:0}
 #editbar .hint{color:var(--sub);font-size:12px}
 #editbar .erow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;width:100%}
 #editbar .erow[hidden]{display:none}
+#editbar .btn.on{background:var(--gold);color:#fff;border-color:var(--gold)}
 #editbar .site{border-top:1px dashed var(--line);padding-top:8px}
 #editbar select{padding:6px;border:1px solid var(--line);border-radius:6px;font-family:inherit;font-size:13px}
 #editbar input{width:72px;padding:6px;border:1px solid var(--line);border-radius:6px;font-family:inherit;font-size:14px}
@@ -117,7 +118,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>ベンダー棟</h1>
     <div class="sub">ベンダー工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.09 ・ 開発時間 約6.5時間<b>工事中</b></div>
+  <div class="ver">v0.10 ・ 開発時間 約8時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -157,6 +158,13 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
         <button class="btn" data-ext="F">↓ 手前へ</button>
         <button class="btn" id="btnUndoBlk">↶ 最後の継ぎ足しを消す</button>
         <button class="btn" id="btnResetSite">元の敷地に戻す</button>
+      </div>
+      <div class="erow site">
+        <b>工場の道</b>
+        <button class="btn" id="btnRoad">道を引く</button>
+        <button class="btn" id="btnRoadUndo">↶ 最後の道を消す</button>
+        <button class="btn danger" id="btnRoadClear">道を全部消す</button>
+        <span class="hint">「道を引く」を押してから床をドラッグすると、黄色い線の道ができます（何本でも引けます）。人や無人搬送車は、なるべく道を通って歩きます。</span>
       </div>
       <div class="erow"><span class="hint">床のふちの金色の線をドラッグすると、つかんだ長方形の辺に沿って敷地を継ぎ足せます。何回でも継ぎ足せます（L字・コの字もできます）。今ある機械や床は動きません。</span><b id="siteInfo" style="font-size:12px;color:var(--navy)"></b></div>
       <div class="warn" id="ovWarn"></div>
@@ -258,6 +266,7 @@ function siteBlocks(st){
   if(st&&Array.isArray(st.blocks)&&st.blocks.length) return st.blocks.map(b=>({x0:+b.x0,x1:+b.x1,z0:+b.z0,z1:+b.z1})).filter(b=>b.x1>b.x0&&b.z1>b.z0);
   const w=(st&&st.w>=10)?st.w:46, d=(st&&st.d>=10)?st.d:28; return [{x0:-w/2,x1:w/2,z0:-d/2,z1:d/2}];
 }
+let roads=Array.isArray(fact.roads)?fact.roads.map(r=>({x0:+r.x0,x1:+r.x1,z0:+r.z0,z1:+r.z1})):[];
 let blocks=siteBlocks(fact.site), BX0=0,BX1=0,BZ0=0,BZ1=0,CX=0,CZ=0,FX=1,FZ=1;
 function calcBBox(){
   BX0=Math.min(...blocks.map(b=>b.x0)); BX1=Math.max(...blocks.map(b=>b.x1));
@@ -701,24 +710,179 @@ function animSpot(m,t,dt,on){
   m.spark.visible=ph>0.1&&ph<0.22; m.spark.scale.setScalar(0.6+Math.random()*0.7);
   const cyc=Math.floor(T/1.6); if(m.lastCycle!==cyc){m.lastCycle=cyc;m.bends++;return true;} return false;
 }
-/* ATC付きの曲げセル（囲いと金型の自動交換） */
+/* ATC付きの曲げセル（黒い柱と赤い土台の囲い・ガラス扉・中にロボット） */
+const ATC_X0=-3.4, ATC_X1=4.6, ATC_Z0=-1.8, ATC_Z1=1.7, ATC_H=3.2;
 function buildATC(g,no){
   const P=buildBenderParts(g,no);
-  const blk=M(0x1b1d21), red=M(0xd42a2a,{roughness:.45}), glass=new THREE.MeshStandardMaterial({color:0x9fb3c4,transparent:true,opacity:.18,depthWrite:false});
-  const X0=-3.4,X1=5.5,Z0=-1.5,Z1=0.75,H=2.9;
-  [[X0,Z0],[X1,Z0],[X0,Z1],[X1,Z1],[-1.2,Z1],[2.75,Z1]].forEach(([x,z])=>{box(g,0.12,H,0.12,blk,x,H/2,z); box(g,0.16,0.35,0.16,red,x,0.175,z);});
-  box(g,X1-X0,0.1,0.1,blk,(X0+X1)/2,H,Z0); box(g,X1-X0,0.1,0.1,blk,(X0+X1)/2,H,Z1);
-  box(g,0.1,0.1,Z1-Z0,blk,X0,H,(Z0+Z1)/2); box(g,0.1,0.1,Z1-Z0,blk,X1,H,(Z0+Z1)/2);
-  box(g,X1-X0,0.12,0.08,red,(X0+X1)/2,0.06,Z0);
+  P.sheet.visible=false;
+  const X0=ATC_X0,X1=ATC_X1,Z0=ATC_Z0,Z1=ATC_Z1,H=ATC_H;
+  const blk=M(0x1b1d21,{roughness:.5}), red=M(0xd42a2a,{roughness:.45}), gry=M(0x55595f);
+  const glass=new THREE.MeshStandardMaterial({color:0xa9bccb,transparent:true,opacity:.2,depthWrite:false,roughness:.1});
+  // 柱（黒に赤い線）と赤い土台
+  const fx=[X0,-1.0,1.8,X1];
+  fx.forEach(x=>{box(g,0.14,H,0.14,blk,x,H/2,Z1); box(g,0.05,H-0.5,0.02,red,x,H/2+0.1,Z1+0.08,true); box(g,0.22,0.28,0.22,red,x,0.14,Z1);});
+  [[X0,Z0],[X1,Z0],[X0,0],[X1,0]].forEach(([x,z])=>{box(g,0.14,H,0.14,blk,x,H/2,z); box(g,0.22,0.28,0.22,red,x,0.14,z);});
+  box(g,X1-X0,0.14,0.14,red,(X0+X1)/2,0.07,Z1); box(g,0.14,0.14,Z1-Z0,red,X0,0.07,(Z0+Z1)/2); box(g,0.14,0.14,Z1-Z0,red,X1,0.07,(Z0+Z1)/2);
+  // 上のわく
+  box(g,X1-X0+0.14,0.14,0.14,blk,(X0+X1)/2,H,Z1); box(g,X1-X0+0.14,0.14,0.14,blk,(X0+X1)/2,H,Z0);
+  box(g,0.14,0.14,Z1-Z0,blk,X0,H,(Z0+Z1)/2); box(g,0.14,0.14,Z1-Z0,blk,X1,H,(Z0+Z1)/2);
+  // 前のガラス扉（黒いわく）
+  for(let i=0;i<fx.length-1;i++){
+    const a=fx[i]+0.09, b=fx[i+1]-0.09, w=b-a, cx=(a+b)/2;
+    [[cx,0.4,w,0.08],[cx,H-0.25,w,0.08],[cx,H*0.62,w,0.06]].forEach(([x,y,ww,hh])=>box(g,ww,hh,0.06,blk,x,y,Z1+0.02,true));
+    box(g,0.06,H-0.65,0.06,blk,cx,(H-0.65)/2+0.4,Z1+0.02,true);
+    const gp=new THREE.Mesh(new THREE.BoxGeometry(w,H-0.7,0.02),glass); gp.position.set(cx,H/2+0.08,Z1); g.add(gp);
+    box(g,0.04,0.22,0.06,mat.steel,cx-0.12,1.3,Z1+0.06,true); box(g,0.04,0.22,0.06,mat.steel,cx+0.12,1.3,Z1+0.06,true);
+    box(g,0.5,0.35,0.35,blk,cx,H+0.25,Z1-0.05);
+  }
+  // 横と後ろのガラス
   [[X0,(Z0+Z1)/2,Z1-Z0,'z'],[X1,(Z0+Z1)/2,Z1-Z0,'z'],[(X0+X1)/2,Z0,X1-X0,'x']].forEach(([x,z,L,ax])=>{const p=new THREE.Mesh(new THREE.BoxGeometry(ax==='x'?L:0.02,H-0.4,ax==='x'?0.02:L),glass);p.position.set(x,H/2+0.1,z);g.add(p);});
-  [[X0,-1.2],[2.75,X1]].forEach(([a,b])=>{const p=new THREE.Mesh(new THREE.BoxGeometry(b-a,H-0.4,0.02),glass);p.position.set((a+b)/2,H/2+0.1,Z1);g.add(p);});
-  box(g,1.4,2.4,1.2,blk,4.6,1.2,-0.8);
-  for(let r=0;r<3;r++)for(let i=0;i<6;i++) box(g,0.14,0.3,0.06,mat.silver,4.05+i*0.22,0.7+r*0.6,-0.17,true);
+  // 金型の自動交換の棚（右の奥）
+  box(g,1.3,2.5,1.4,blk,3.7,1.25,-0.9);
+  for(let r=0;r<3;r++)for(let i=0;i<5;i++) box(g,0.14,0.3,0.06,mat.silver,3.25+i*0.22,0.75+r*0.6,-0.17,true);
+  // 材料と製品の台（中）
+  const sMat=M(0xc9ced4,{metalness:.6,roughness:.35});
+  box(g,1.1,0.5,0.8,gry,-2.0,0.25,1.15); for(let i=0;i<6;i++) box(g,0.8,0.012,0.55,sMat,-2.0,0.51+i*0.014,1.15,true);
+  box(g,1.1,0.5,0.8,gry,1.75,0.25,1.15);
+  const prod=new THREE.Group(); g.add(prod);
+  for(let i=0;i<6;i++){const pc=new THREE.Group(); pc.position.set(1.75,0.52+i*0.045,1.15); box(pc,0.6,0.012,0.35,sMat,0,0,0); const lp=box(pc,0.6,0.012,0.2,sMat,0,0.06,0.2); lp.rotation.x=-1.0; pc.visible=false; prod.add(pc);}
+  // ロボット（台の上）
+  box(g,0.5,0.55,0.5,red,-0.1,0.275,1.15);
+  const rob=smallRobot(g,-0.1,0.55,1.15,red);
+  // 外の操作盤と表示灯
+  box(g,0.06,1.2,0.06,mat.grey,-2.6,0.6,Z1+0.35); box(g,0.5,0.35,0.1,blk,-2.6,1.3,Z1+0.35);
+  const ps=scrMat(); const sp=new THREE.Mesh(new THREE.PlaneGeometry(0.42,0.27),ps); sp.position.set(-2.6,1.3,Z1+0.41); g.add(sp);
   const lamp=new THREE.MeshStandardMaterial({color:0x1d5c2c,emissive:0x35d16a,emissiveIntensity:0});
-  cyl(g,0.06,0.12,red,X0+0.1,H+0.12,Z1); const lp=cyl(g,0.06,0.12,lamp,X0+0.1,H+0.24,Z1);
-  return Object.assign(P,{lamp});
+  cyl(g,0.06,0.14,red,X0+0.1,H+0.14,Z1); cyl(g,0.06,0.14,M(0xd6a21e),X0+0.1,H+0.28,Z1); cyl(g,0.06,0.14,lamp,X0+0.1,H+0.42,Z1);
+  return Object.assign(P,{lamp,rob,prod,panelScr:ps});
 }
-function animATC(m,t,dt,on){m.lamp.emissiveIntensity=on?1.4:0; return animBender(m,t,dt,on,4);}
+/* ロボット：材料の台 → ベンダー → 製品の台（10秒で1回） */
+const ATC_K=[[0,-1.57,0.6,1.2,0],[1.0,-1.57,1.25,1.0,0],[1.4,-1.57,1.25,1.0,1],[2.2,-1.57,0.6,1.2,1],[3.2,-3.14,0.9,1.3,1],[3.8,-3.14,1.05,1.25,1],[5.4,-3.14,1.05,1.25,1],[6.0,-3.14,0.7,1.2,1],[7.0,-4.71,0.6,1.2,1],[7.8,-4.71,1.25,1.0,1],[8.2,-4.71,1.25,1.0,0],[9.0,-4.71,0.6,1.2,0],[10,-7.85,0.6,1.2,0]];
+function animATC(m,t,dt,on){
+  m.lamp.emissiveIntensity=on?1.4:0; m.sheet.visible=false;
+  const R=m.rob, k=Math.min(1,dt*3);
+  if(!on){R.turret.rotation.y+=(-1.57-R.turret.rotation.y)*k; R.sh.rotation.x+=(0.3-R.sh.rotation.x)*k; R.el.rotation.x+=(1.0-R.el.rotation.x)*k; R.wr.rotation.x=Math.PI/2-(R.sh.rotation.x+R.el.rotation.x); R.held.visible=false; m.ram.position.y*=0.9; return false;}
+  const T=t+m.offset, ph=T%10, cyc=Math.floor(T/10);
+  let i=0; while(i<ATC_K.length-2&&ATC_K[i+1][0]<=ph) i++;
+  const A=ATC_K[i],B=ATC_K[i+1],e=ease((ph-A[0])/(B[0]-A[0]));
+  R.turret.rotation.y=A[1]+(B[1]-A[1])*e; R.sh.rotation.x=A[2]+(B[2]-A[2])*e; R.el.rotation.x=A[3]+(B[3]-A[3])*e;
+  R.wr.rotation.x=Math.PI/2-(R.sh.rotation.x+R.el.rotation.x); R.held.visible=!!A[4];
+  let dy=0;
+  if(ph>4.0&&ph<4.5) dy=RAM_DOWN*ease((ph-4.0)/0.5); else if(ph>=4.5&&ph<4.8) dy=RAM_DOWN; else if(ph>=4.8&&ph<5.3) dy=RAM_DOWN*(1-ease((ph-4.8)/0.5));
+  m.ram.position.y=dy;
+  let ch=false; if(ph>=4.8&&m.lastCycle!==cyc){m.lastCycle=cyc;m.bends++;ch=true;}
+  const pn=Math.min(6,m.bends%7-(ph<8.2&&ph>=4.8?1:0)); m.prod.children.forEach((c,j)=>c.visible=j<pn);
+  return ch;
+}
+/* パンチ＋材料タワーのライン（タワー・吸着装置・コンベア・柵・パンチ機・取り出し台） */
+function buildPunchLine(g,no){
+  const blk=M(0x1e2024,{roughness:.5}), sil=M(0xb9bec5,{metalness:.45,roughness:.3}), ora=M(0xd9461e,{roughness:.45}),
+        tan=M(0xe2b77e,{roughness:.6}), blue=M(0x3f8fae,{roughness:.6}), wht=M(0xeceef0), sMat=M(0xc9ced4,{metalness:.6,roughness:.35});
+  const net=new THREE.MeshStandardMaterial({color:0x2b2e33,transparent:true,opacity:.35,depthWrite:false});
+  const tnet=new THREE.MeshStandardMaterial({color:0xe2b77e,transparent:true,opacity:.3,depthWrite:false});
+  const dot=new THREE.MeshStandardMaterial({map:dotTex(),roughness:.8});
+  // ── 材料タワー（左奥） ──
+  const TX=-3.6, TZ=-2.0, TW=3.4, TD=2.6, TH=5.4;
+  [[TX-TW/2,TZ+TD/2,ora],[TX+TW/2,TZ+TD/2,ora],[TX-TW/2,TZ-TD/2,blk],[TX+TW/2,TZ-TD/2,blk]].forEach(([x,z,mm])=>box(g,0.26,TH,0.26,mm,x,TH/2,z));
+  box(g,TW+0.3,0.2,TD+0.3,blk,TX,TH,TZ);
+  [TX-TW/2-0.02,TX+TW/2+0.02].forEach(x=>{const p=new THREE.Mesh(new THREE.BoxGeometry(0.03,TH-0.3,TD-0.2),net);p.position.set(x,TH/2,TZ);g.add(p);});
+  const pb=new THREE.Mesh(new THREE.BoxGeometry(TW-0.2,TH-0.3,0.03),net); pb.position.set(TX,TH/2,TZ-TD/2); g.add(pb);
+  for(let i=0;i<9;i++){
+    const y=0.55+i*0.52; box(g,TW-0.3,0.04,TD-0.3,blk,TX,y,TZ,true);
+    box(g,0.5,0.06,0.08,ora,TX+TW/2-0.35,y+0.03,TZ+TD/2-0.05,true);
+    if(i%3!==1) box(g,2.6,0.03+(i%2)*0.03,1.7,sMat,TX,y+0.05,TZ,true);
+  }
+  const lift=new THREE.Group(); lift.position.set(TX,0.55,TZ+TD/2+0.35); g.add(lift);
+  box(lift,TW-0.1,0.08,0.6,ora,0,0,0); const liftSheet=box(lift,2.4,0.03,0.5,sMat,0,0.05,0);
+  // ── 吸着装置の橋（タワーからパンチへ） ──
+  const BY=3.0, BZ=-0.6;
+  box(g,5.6,0.16,0.16,blk,-1.4,BY,BZ-0.45); box(g,5.6,0.16,0.16,blk,-1.4,BY,BZ+0.45);
+  [[1.3,BZ-0.45],[1.3,BZ+0.45]].forEach(([x,z])=>box(g,0.16,BY,0.16,blk,x,BY/2,z));
+  const loader=new THREE.Group(); loader.position.set(-3.6,BY-0.1,BZ); g.add(loader);
+  box(loader,0.9,0.18,1.1,ora,0,0,0);
+  const suck=new THREE.Group(); loader.add(suck); box(suck,0.08,1.2,0.08,mat.steel,0,-0.6,0);
+  box(suck,1.6,0.06,0.9,blk,0,-1.2,0); [[-0.6,-0.3],[0.6,-0.3],[-0.6,0.3],[0.6,0.3]].forEach(([x,z])=>cyl(suck,0.07,0.06,ora,x,-1.27,z));
+  const carried=box(suck,1.5,0.02,0.85,sMat,0,-1.32,0); carried.visible=false;
+  // 受け台
+  box(g,2.3,0.82,1.7,blk,-1.4,0.41,BZ); box(g,2.2,0.04,1.6,dot,-1.4,0.84,BZ);
+  // ── 青いコンベアと柵（左手前） ──
+  box(g,3.4,0.6,1.0,blk,-3.3,0.3,1.4); box(g,3.4,0.06,0.95,blue,-3.3,0.63,1.4);
+  const fence=(x0,z0,x1,z1)=>{
+    const L=Math.hypot(x1-x0,z1-z0), n=Math.max(1,Math.round(L/1.1)), ang=-Math.atan2(z1-z0,x1-x0);
+    for(let i=0;i<=n;i++) box(g,0.07,1.8,0.07,tan,x0+(x1-x0)*i/n,0.9,z0+(z1-z0)*i/n);
+    for(let i=0;i<n;i++){const mx=x0+(x1-x0)*(i+0.5)/n, mz=z0+(z1-z0)*(i+0.5)/n;
+      const p=new THREE.Mesh(new THREE.BoxGeometry(L/n,1.5,0.02),tnet); p.position.set(mx,1.0,mz); p.rotation.y=ang; g.add(p);
+      [0.25,1.78].forEach(y=>{const b=box(g,L/n,0.05,0.05,tan,mx,y,mz,true); b.rotation.y=ang;});}
+  };
+  fence(-5.6,0.2,-5.6,2.4); fence(-5.6,2.4,-4.9,2.4); fence(-2.2,0.4,-2.2,2.6); fence(-2.2,2.6,-0.9,2.6);
+  box(g,0.6,0.25,0.4,ora,-5.1,0.5,0.9);
+  // ── パンチ機（前後に長い黒い胴） ──
+  const PX=1.0;
+  box(g,1.6,0.9,5.2,blk,PX,0.45,-0.3);
+  box(g,1.5,1.3,5.0,blk,PX,1.55,-0.4); box(g,1.6,0.25,5.1,blk,PX,2.3,-0.4);
+  box(g,1.55,1.0,1.5,sil,PX,1.5,1.3); box(g,1.56,0.6,0.9,sil,PX,1.75,-1.9);
+  const tur=cyl(g,0.78,0.3,sil,PX+0.9,1.55,0.3); tur.rotation.z=Math.PI/2;
+  const ring=cyl(g,0.82,0.08,blk,PX+1.06,1.55,0.3); ring.rotation.z=Math.PI/2;
+  const dotc=cyl(g,0.18,0.04,ora,PX+1.11,1.55,0.3); dotc.rotation.z=Math.PI/2;
+  const head=new THREE.Group(); head.position.set(PX,1.05,0.3); g.add(head);
+  const tip=box(head,0.14,0.22,0.14,mat.steel,0,-0.05,0);
+  const spark=new THREE.Mesh(new THREE.SphereGeometry(0.08,10,8),SPARK()); spark.position.set(0,-0.2,0); spark.visible=false; head.add(spark);
+  // 正面の操作盤（穴あきの横板と手すり）
+  box(g,0.9,1.9,0.6,blk,PX-0.6,0.95,2.65); box(g,0.02,1.7,0.55,dot,PX-1.06,0.95,2.65);
+  box(g,0.04,1.6,0.04,ora,PX-0.15,1.0,2.96,true);
+  const scr=scrMat(); const sp=new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.4),scr); sp.position.set(PX-0.6,1.45,2.96); g.add(sp);
+  [[PX-1.1,2.9],[PX-1.1,3.25]].forEach(([x,z])=>{box(g,0.04,1.0,0.04,mat.steel,x,0.5,z);}); box(g,0.04,0.04,0.4,mat.steel,PX-1.1,1.0,3.07);
+  // 右の大きな穴あき台
+  box(g,3.6,0.78,3.0,blk,3.6,0.39,0.1); box(g,3.7,0.06,3.2,dot,3.6,0.82,0.1);
+  // 左の小さな穴あき台
+  box(g,1.2,0.06,2.4,dot,-0.25,0.82,0.6);
+  // 右奥のオレンジの長いレール・黒い盤・白い集じん機
+  box(g,3.2,0.25,0.32,ora,4.0,1.0,-1.8); box(g,0.25,0.4,0.25,ora,5.6,1.0,-1.8);
+  box(g,2.4,1.3,1.0,blk,2.6,0.65,-3.2); box(g,0.9,1.9,0.9,wht,5.3,0.95,-2.9); const pp=cyl(g,0.12,0.9,mat.grey,5.3,0.45,-2.4); pp.rotation.x=Math.PI/2;
+  // 右手前の取り出し台（傾く台と赤い腕）
+  box(g,0.12,0.7,0.12,blk,3.0,0.35,2.6); box(g,0.12,0.7,0.12,blk,4.8,0.35,2.6); box(g,0.12,0.7,0.12,blk,3.0,0.35,3.5); box(g,0.12,0.7,0.12,blk,4.8,0.35,3.5);
+  const ut=new THREE.Group(); ut.position.set(3.9,0.75,3.05); g.add(ut);
+  box(ut,2.2,0.05,1.3,sil,0,0,0);
+  const stack=new THREE.Group(); ut.add(stack);
+  for(let i=0;i<8;i++){const s2=box(stack,1.6,0.015,0.85,sMat,0,0.04+i*0.02,0); s2.visible=false;}
+  box(g,0.12,0.8,0.12,ora,5.2,1.1,2.6); box(g,0.12,0.12,1.2,ora,5.2,1.5,3.1); box(g,0.6,0.12,0.12,ora,4.95,1.5,3.7);
+  // 加工中の板（台の上を動く）
+  const work=new THREE.Group(); work.position.set(-0.2,0.87,0.3); g.add(work);
+  const wsheet=box(work,1.5,0.02,0.85,sMat,0,0,0); work.visible=false;
+  // 左の端の操作スタンド
+  box(g,0.4,1.4,0.35,blk,-6.0,0.7,1.6); const ps=scrMat(); const sp2=new THREE.Mesh(new THREE.PlaneGeometry(0.3,0.25),ps); sp2.position.set(-6.0,1.15,1.78); g.add(sp2);
+  return {lift,liftSheet,loader,suck,carried,head,tip,spark,work,stack,scr,panelScr:ps};
+}
+/* 流れ（16秒で1回）：タワー → 吸着 → 受け台 → パンチ加工 → 取り出し台 */
+function animPunchLine(m,t,dt,on){
+  m.scr.emissiveIntensity+=((on?0.9:0.05)-m.scr.emissiveIntensity)*Math.min(1,dt*4);
+  if(!on){m.spark.visible=false; m.work.visible=false; m.carried.visible=false; return false;}
+  const T=t+m.offset, ph=T%16, cyc=Math.floor(T/16), lv=[2.6,1.0,4.2,3.1][cyc%4];
+  // タワーの昇降台：材料を取りに上がって下りてくる（0〜4秒）
+  let ly=0.55;
+  if(ph<2) ly=0.55+(lv-0.55)*ease(ph/2); else if(ph<4) ly=lv+(0.55-lv)*ease((ph-2)/2);
+  m.lift.position.y=ly; m.liftSheet.visible=ph>=2&&ph<5;
+  // 吸着装置：昇降台の上 → 受け台（4〜8秒）
+  let lx=-3.6, sy=0;
+  if(ph>=4&&ph<5){sy=-ease((ph-4))*1.0;}
+  else if(ph>=5&&ph<5.5){sy=-1.0+ease((ph-5)/0.5)*1.0;}
+  else if(ph>=5.5&&ph<7){lx=-3.6+ease((ph-5.5)/1.5)*2.2;}
+  else if(ph>=7&&ph<7.5){lx=-1.4; sy=-ease((ph-7)/0.5)*0.55;}
+  else if(ph>=7.5&&ph<8){lx=-1.4; sy=-0.55+ease((ph-7.5)/0.5)*0.55;}
+  else if(ph>=8&&ph<10){lx=-1.4-ease((ph-8)/2)*2.2;}
+  m.loader.position.x=lx; m.suck.position.y=sy; m.carried.visible=ph>=4.6&&ph<7.5;
+  // パンチ加工（8〜14秒）：板が台の上を動き、ヘッドが打つ
+  const w=m.work; w.visible=ph>=7.5&&ph<15.5;
+  if(ph>=7.5&&ph<8.5){w.position.set(-1.4+ease(ph-7.5)*1.6,0.87,-0.6+ease(ph-7.5)*0.9);}
+  else if(ph>=8.5&&ph<14){const k=ph-8.5; w.position.set(0.6+Math.sin(k*1.3)*0.9,0.87,0.3+Math.sin(k*0.9)*0.5);
+    const hp=(k*2.4)%1; m.tip.position.y=-0.05-(hp<0.25?Math.sin(hp/0.25*Math.PI)*0.12:0); m.spark.visible=hp<0.2; m.spark.scale.setScalar(0.7+Math.random()*0.6);}
+  else if(ph>=14&&ph<15.5){m.spark.visible=false; const k=ease((ph-14)/1.5); w.position.set(0.6+k*3.3,0.87,0.3+k*2.75);}
+  else m.spark.visible=false;
+  // 取り出し台に積む
+  if(ph>=15.5&&m.lastCycle!==cyc){m.lastCycle=cyc; m.bends++; m.stack.children.forEach((c,i)=>c.visible=i<(m.bends%9)); return true;}
+  return false;
+}
+
 /* ふつうのベンダーの動き（上型を下ろして板を曲げる） */
 function animBender(m,t,dt,on,period){
   const P=period||4; let dy=0, ch=false;
@@ -758,8 +922,9 @@ const KINDS={
   bender:{count:'曲げ回数',unit:'回',name:'ベンダー',btn:'ベンダー',build:buildBenderParts,rects:[[-3.05,3.75,-1.05,0.6],[2.6,3.75,0.6,1.05]],core:[-2.45,2.45,-1.0,1.3],sizeable:true,anim:(m,t,dt,on)=>animBender(m,t,dt,on,4),arm:armBender,labelH:3.55,camR:9},
   robot:{count:'曲げ回数',unit:'回',name:'ロボット曲げセル',btn:'ロボット曲げセル（柵つき）',build:buildRobotCell,rects:[[-5.45,5.05,-3.65,3.65]],core:[-5.45,5.05,-3.7,3.7],half:[5.6,3.9],op:[-6.0,2.6],face:[-5.35,2.6],anim:animRobotCell,arm:armPanel,labelH:3.6,camR:17},
   egar:{count:'曲げ回数',unit:'回',name:'コンパクト ロボットベンダー',btn:'コンパクト ロボットベンダー',build:buildEGAR,rects:[[-4.25,3.0,-1.8,3.2]],core:[-4.2,2.9,-1.8,3.2],half:[4.3,3.3],op:[-3.7,2.9],face:[-3.7,2.3],anim:animEGAR,arm:armPanel,labelH:3.3,camR:12},
-  atc:{count:'曲げ回数',unit:'回',name:'ATC付き 曲げセル',btn:'ATC付き 曲げセル（囲いつき）',build:buildATC,rects:[[-3.5,5.6,-1.6,0.8]],core:[-3.45,5.55,-1.55,1.3],half:[5.6,1.6],op:[0,1.3],face:[0,0],anim:animATC,arm:armBender,labelH:3.6,camR:12},
+  atc:{count:'曲げ回数',unit:'回',name:'ATC付き 曲げセル',btn:'ATC付き 曲げセル（囲いつき）',build:buildATC,rects:[[-3.55,4.75,-1.95,1.85],[-2.9,-2.3,1.85,2.5]],core:[-3.5,4.7,-1.9,2.1],half:[4.8,2.4],op:[-2.6,2.55],face:[-2.6,2.05],anim:animATC,arm:armPanel,labelH:4.0,camR:13},
   punch:{count:'加工した枚数',unit:'枚',name:'パンチ・レーザー複合機',btn:'パンチ・レーザー複合機',build:buildPunch,rects:[[-3.5,3.95,-2.4,2.15]],core:[-3.5,3.9,-2.3,2.1],half:[3.95,2.4],op:[-3.2,2.45],face:[-3.2,1.6],anim:animPunch,arm:armPanel,labelH:3.2,camR:13},
+  pline:{count:'加工した枚数',unit:'枚',name:'パンチ＋材料タワー（ライン）',btn:'パンチ＋材料タワーのライン',build:buildPunchLine,rects:[[-6.3,5.9,-3.8,3.0],[2.7,5.9,3.0,3.85]],core:[-6.3,5.9,-3.8,3.85],half:[6.4,3.95],op:[0.4,3.55],face:[0.4,2.9],anim:animPunchLine,arm:armPanel,labelH:6.2,camR:20},
   tower:{count:'出し入れ',unit:'回',name:'材料の自動倉庫',btn:'材料の自動倉庫（タワー）',build:buildTower,rects:[[-2.8,2.0,-1.4,1.8]],core:[-2.8,2.0,-1.4,1.8],half:[2.8,1.8],auto:true,anim:animTower,labelH:5.9,camR:13},
   amr:{count:'運んだ回数',unit:'回',name:'無人搬送車',btn:'無人搬送車（パレット運び）',build:buildAMR,rects:[],core:[-0.55,0.55,-0.7,0.7],half:[0.7,0.8],auto:true,mobile:true,anim:animAMR,labelH:1.4,camR:9},
   spotT:{count:'溶接の回数',unit:'回',name:'テーブル式 スポット溶接機',btn:'テーブル式 スポット溶接機',build:buildSpotT,rects:[[-1.6,1.1,-0.8,0.8]],core:[-1.6,1.1,-0.8,0.8],half:[1.7,1.1],op:[0,1.25],face:[0,0.2],anim:animSpotT,arm:armBench,labelH:3.1,camR:8.5},
@@ -800,7 +965,7 @@ function setPose(m,x,z,q,size){
 function disposeMachine(m){scene.remove(m.g); m.label.remove(); m.meshes.forEach(o=>{const i=pickables.indexOf(o); if(i>=0) pickables.splice(i,1);});}
 function removeMachine(m){disposeMachine(m); machines=machines.filter(x=>x!==m); delete assign[keyOf(cur,m.no)]; saveAssign();}
 function addMachine(no,x,z,q,size,kind){const m=makeMachine(no,kind||'bender'); setPose(m,x,z,q,size); machines.push(m); machines.sort((a,b)=>a.no-b.no); return m;}
-function saveLayout(){fact.machines=machines.map(m=>({no:m.no,kind:m.kind,x:m.x,z:m.z,q:m.q,size:m.size})); fact.site={blocks:blocks.map(b=>Object.assign({},b))}; ls.set('vf_fact_'+cur,fact);}
+function saveLayout(){fact.machines=machines.map(m=>({no:m.no,kind:m.kind,x:m.x,z:m.z,q:m.q,size:m.size})); fact.site={blocks:blocks.map(b=>Object.assign({},b))}; fact.roads=roads.map(r=>Object.assign({},r)); ls.set('vf_fact_'+cur,fact);}
 function halfExt(m){ // 回した後の大きさの半分（x,z）
   const S=sz(m), K=KOF(m), a=K.half?K.half:[3.6*S.sx,1.6*S.sy];
   return m.q%2?[a[1],a[0]]:a;
@@ -811,7 +976,8 @@ function clampMachine(m){const [nx,nz]=clampPos(m,m.x,m.z); if(nx!==m.x||nz!==m.
 /* ===== 通れる場所の地図（機械をよけて歩くため） ===== */
 const CELL=0.5; let GX=0, GZ=0, blocked=new Uint8Array(0);
 const clampI=(v,a,b)=>v<a?a:v>b?b:v;
-function initGrid(){GX=Math.round((BX1-BX0)/CELL); GZ=Math.round((BZ1-BZ0)/CELL); blocked=new Uint8Array(GX*GZ);}
+let roadCell=new Uint8Array(0);
+function initGrid(){GX=Math.round((BX1-BX0)/CELL); GZ=Math.round((BZ1-BZ0)/CELL); blocked=new Uint8Array(GX*GZ); roadCell=new Uint8Array(GX*GZ);}
 function cellIdx(x,z){return clampI(Math.floor((x-BX0)/CELL),0,GX-1)+clampI(Math.floor((z-BZ0)/CELL),0,GZ-1)*GX;}
 function cellPt(k){return V(BX0+((k%GX)+0.5)*CELL,BZ0+(Math.floor(k/GX)+0.5)*CELL);}
 function rectOf(m,x0,x1,z0,z1,pad){
@@ -821,7 +987,8 @@ function rectOf(m,x0,x1,z0,z1,pad){
 }
 function machineRects(m,pad){return KOF(m).rects.map(r=>rectOf(m,r[0],r[1],r[2],r[3],pad));}
 function rebuildGrid(){
-  blocked.fill(0);
+  blocked.fill(0); roadCell.fill(0);
+  roads.forEach(r=>{for(let j=0;j<GZ;j++){const z=BZ0+(j+0.5)*CELL; if(z<r.z0||z>r.z1) continue; for(let i=0;i<GX;i++){const x=BX0+(i+0.5)*CELL; if(x>=r.x0&&x<=r.x1) roadCell[i+j*GX]=1;}}});
   for(let j=0;j<GZ;j++)for(let i=0;i<GX;i++) if(!insideSite(BX0+(i+0.5)*CELL,BZ0+(j+0.5)*CELL)) blocked[i+j*GX]=1;
   machines.forEach(m=>machineRects(m,0.3).forEach(([ax,bx,az,bz])=>{
     for(let j=0;j<GZ;j++){const z=BZ0+(j+0.5)*CELL; if(z<az||z>bz) continue;
@@ -856,7 +1023,7 @@ function astar(si,gi){
       if(!dx&&!dz) continue; const nx=x+dx, nz=z+dz; if(nx<0||nz<0||nx>=GX||nz>=GZ) continue;
       const n=nx+nz*GX; if(!free(n)) continue;
       if(dx&&dz&&(!free(x+dx+z*GX)||!free(x+nz*GX))) continue;
-      const ng=g[k]+(dx&&dz?1.414:1); if(ng<g[n]){g[n]=ng;came[n]=k;push(ng+h(n),n);}
+      const ng=g[k]+(dx&&dz?1.414:1)*(roadCell[n]?1:2.2); if(ng<g[n]){g[n]=ng;came[n]=k;push(ng+h(n),n);}
     }
   }
   return null;
@@ -866,7 +1033,7 @@ function planPath(from,to){
   if(si===gi) return [to.clone()];
   const cells=astar(si,gi); if(!cells) return [to.clone()];
   const pts=[from.clone(),...cells.slice(1,-1).map(cellPt),to.clone()];
-  const los=(a,b)=>{const d=a.distanceTo(b),n=Math.ceil(d/0.2);for(let i=1;i<n;i++){const t=i/n,k=cellIdx(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t);if(blocked[k]&&k!==si&&k!==gi)return false;}return true;};
+  const los=(a,b)=>{const d=a.distanceTo(b),n=Math.ceil(d/0.2),both=roadCell[cellIdx(a.x,a.z)]&&roadCell[cellIdx(b.x,b.z)];for(let i=1;i<n;i++){const t=i/n,k=cellIdx(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t);if(blocked[k]&&k!==si&&k!==gi)return false;if(both&&!roadCell[k])return false;}return true;};
   const out=[]; let c=0;
   while(c<pts.length-1){let j=pts.length-1;while(j>c+1&&!los(pts[c],pts[j]))j--;out.push(pts[j]);c=j;}
   return out;
@@ -946,8 +1113,8 @@ function placePeople(){
 function switchFact(id,noSave){
   if(id===cur) return;
   if(!noSave) saveLayout();
-  cur=id; ls.set('vf_cur',cur); fact=loadFact(cur); blocks=siteBlocks(fact.site);
-  selected=null; dragM=null; buildSite(); loadMachines(); placePeople();
+  cur=id; ls.set('vf_cur',cur); fact=loadFact(cur); blocks=siteBlocks(fact.site); roads=Array.isArray(fact.roads)?fact.roads.map(r=>({x0:+r.x0,x1:+r.x1,z0:+r.z0,z1:+r.z1})):[];
+  selected=null; dragM=null; buildSite(); buildRoads(); loadMachines(); placePeople();
   $('#detail').innerHTML='<div class="note">機械か下のカードをクリックすると、ここに詳しく出ます。</div>';
   Object.assign(cam,editMode?{}:overview()); setView(editMode?'top':'all');
   buildFactTabs(); buildCards(); checkOverlap(); refreshOutlines(); refreshUI();
@@ -982,7 +1149,8 @@ canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('pointerdown',e=>{
   canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   drag={btn:(e.button===2||e.shiftKey||editMode)?'pan':'rot',x:e.clientX,y:e.clientY}; moved=0;
-  if(editMode&&e.button===0&&ptrs.size===1){
+  if(editMode&&roadMode&&e.button===0&&ptrs.size===1){const pt=floorPt(e); if(pt){drag.btn='road'; drag.p0=pt;}}
+  else if(editMode&&e.button===0&&ptrs.size===1){
     const no=hitMachine(e);
     if(no!==null){const m=machines.find(x=>x.no===no),pt=floorPt(e); if(m&&pt){dragM=m;dragOff.set(pt.x-m.x,0,pt.z-m.z);drag.btn='move';select(no,false);}}
     else{const pt0=floorPt(e), sg=segAt(pt0); if(sg){
@@ -1000,6 +1168,11 @@ canvas.addEventListener('pointermove',e=>{
   const pv=ptrs.get(e.pointerId); if(pv){pv.x=e.clientX;pv.y=e.clientY;}
   if(ptrs.size===2){const a=[...ptrs.values()];const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);if(pinch){goal.r=Math.min(maxR(),Math.max(5,goal.r*pinch/d));}pinch=d;moved+=10;return;}
   const dx=e.clientX-drag.x, dy=e.clientY-drag.y; drag.x=e.clientX; drag.y=e.clientY; moved+=Math.abs(dx)+Math.abs(dy);
+  if(drag.btn==='road'){
+    const pt=floorPt(e); if(!pt) return; const r=roadRect(drag.p0,pt); drag.rect=r;
+    roadPrev.visible=true; roadPrev.scale.set(Math.max(0.1,r.x1-r.x0),Math.max(0.1,r.z1-r.z0),1); roadPrev.position.set((r.x0+r.x1)/2,0.02,(r.z0+r.z1)/2);
+    return;
+  }
   if(drag.btn==='edge'){
     const pt=floorPt(e); if(!pt) return;
     const q=drag.seg, depth=Math.max(0,Math.min(60,Math.round((pt.x-q.x0)*q.nx+(pt.z-q.z0)*q.nz)));
@@ -1030,6 +1203,7 @@ function endPtr(e){
   if(ptrs.size===0){
     if(drag&&drag.btn==='move') finishLayout();
     else if(drag&&drag.btn==='edge'){buildSite(); finishLayout();}
+    else if(drag&&drag.btn==='road'){roadPrev.visible=false; const r=drag.rect; if(r&&r.x1-r.x0>=1&&r.z1-r.z0>=1){roads.push(r); buildRoads(); rebuildGrid(); finishLayout();}}
     else if(drag&&moved<6){const no=hitMachine(e); if(no!==null) select(no,!editMode);}
     drag=null; pinch=0; canvas.classList.remove('drag');
   }
@@ -1059,6 +1233,36 @@ const kindName=m=>KOF(m).name;
 /* ===== 配置を変えるモード ===== */
 const selSize=$('#selSize');
 selSize.innerHTML=Object.keys(SIZES).map(k=>'<option value="'+k+'">'+SIZES[k].label+'</option>').join('');
+/* ===== 工場の道（黄色い線の通路） ===== */
+let roadGroup=null, roadMode=false, roadPrev=null;
+const roadMat=new THREE.MeshStandardMaterial({color:0xaeb8b6,roughness:.9}), roadLine=new THREE.MeshBasicMaterial({color:0xf0c419});
+function buildRoads(){
+  if(roadGroup) scene.remove(roadGroup);
+  roadGroup=new THREE.Group(); scene.add(roadGroup);
+  roads.forEach(r=>{
+    const w=r.x1-r.x0, d=r.z1-r.z0, cx=(r.x0+r.x1)/2, cz=(r.z0+r.z1)/2;
+    const p=new THREE.Mesh(new THREE.PlaneGeometry(w,d),roadMat); p.rotation.x=-Math.PI/2; p.position.set(cx,0.006,cz); p.receiveShadow=true; roadGroup.add(p);
+    [[w,0.1,cx,r.z0+0.05],[w,0.1,cx,r.z1-0.05],[0.1,d,r.x0+0.05,cz],[0.1,d,r.x1-0.05,cz]].forEach(([ww,dd,x,z])=>{const l=new THREE.Mesh(new THREE.PlaneGeometry(ww,dd),roadLine);l.rotation.x=-Math.PI/2;l.position.set(x,0.011,z);roadGroup.add(l);});
+  });
+  if(!roadPrev){roadPrev=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0xf0c419,transparent:true,opacity:.45,depthWrite:false})); roadPrev.rotation.x=-Math.PI/2; roadPrev.visible=false; scene.add(roadPrev);}
+}
+function roadRect(a,b){
+  const sn=v=>Math.round(v*2)/2;
+  let x0=sn(Math.min(a.x,b.x)), x1=sn(Math.max(a.x,b.x)), z0=sn(Math.min(a.z,b.z)), z1=sn(Math.max(a.z,b.z));
+  if(x1-x0<1.5&&z1-z0>=x1-x0){const c=(x0+x1)/2; x0=sn(c-0.75); x1=x0+1.5;}   // 細い線のように引いたら、幅1.5mの道にする
+  if(z1-z0<1.5&&x1-x0>z1-z0){const c=(z0+z1)/2; z0=sn(c-0.75); z1=z0+1.5;}
+  return {x0:Math.max(BX0,x0),x1:Math.min(BX1,x1),z0:Math.max(BZ0,z0),z1:Math.min(BZ1,z1)};
+}
+function setRoadMode(on){roadMode=on; $('#btnRoad').classList.toggle('on',on); $('#btnRoad').textContent=on?'道を引いています（もう一度押すと終わり）':'道を引く';}
+$('#btnRoad').onclick=()=>setRoadMode(!roadMode);
+$('#btnRoadUndo').onclick=()=>{if(!roads.length){$('#ovWarn').textContent='⚠ 道はありません';return;} roads.pop(); buildRoads(); rebuildGrid(); finishLayout(); $('#ovWarn').textContent='';};
+let clearAsk=0;
+$('#btnRoadClear').onclick=()=>{
+  if(!roads.length){$('#ovWarn').textContent='⚠ 道はありません';return;}
+  if(Date.now()-clearAsk>4000){clearAsk=Date.now(); $('#btnRoadClear').textContent='本当に全部消す？（もう一度押す）'; setTimeout(()=>{$('#btnRoadClear').textContent='道を全部消す';},4000); return;}
+  roads=[]; clearAsk=0; $('#btnRoadClear').textContent='道を全部消す'; buildRoads(); rebuildGrid(); finishLayout();
+};
+
 /* ===== 敷地の継ぎ足し（長方形を足していく。機械や床は動かない） ===== */
 const MAXW=200, MAXD=150;
 function stripBlock(x0,x1,z0,z1,nx,nz,d){
@@ -1104,6 +1308,7 @@ $('#btnResetSite').onclick=()=>{
   buildSite(); finishLayout(); setView('top'); $('#ovWarn').textContent='';
 };
 function setEdit(on){
+  if(!on&&typeof setRoadMode==='function') setRoadMode(false);
   editMode=on; $('#btnEdit').classList.toggle('on',on); $('#editbar').hidden=!on; gridH.visible=on;
   hideDelAsk(); setView(on?'top':'all'); dragM=null;
   checkOverlap(); refreshOutlines(); refreshEditBar();
@@ -1415,7 +1620,7 @@ $('#loadFile').onchange=async e=>{
   cur=null; switchFact(to, true);
   toast('読み込みました：'+file.name);
 };
-buildFactTabs(); buildCards(); resize(); checkOverlap(); refreshOutlines(); refreshUI();
+buildRoads(); buildFactTabs(); buildCards(); resize(); checkOverlap(); refreshOutlines(); refreshUI();
 requestAnimationFrame(frame);
 setTimeout(()=>{[10,1,2,4,7].forEach((id,k)=>setTimeout(()=>{const p=people.find(q=>q.id===id); if(p) checkIn(p);},k*900));},600);
 })();
