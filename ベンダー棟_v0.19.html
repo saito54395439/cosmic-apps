@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>コスミックバーチャルファクトリー</title>
-<meta name="claude:search" content="コスミックバーチャルファクトリー（アプリ名：ベンダー棟）。ベンダー棟と第二工場（ロボット曲げセル）を切り替えて見られる。板金工場のベンダー12台を立体で並べた、稼働の見える化ページ。出勤した作業者が担当の機械まで歩き、曲げ作業をする様子をアニメーションで表示する。機械はドラッグで自由に並べ替え・追加・削除・大きさの変更ができ、工場の敷地は長方形を何枚でも継ぎ足して、L字やコの字にも広げられる。配置はファイルに保存・読み込みできる。パンチ・レーザー複合機、材料の自動倉庫、無人搬送車、スポット溶接機なども置ける。工場内に道（通路）を引くと、人や無人搬送車は道を通って歩く。無人搬送車は、囲った範囲の中だけを走る。工場を追加したり、通路でつないで合体したりできる。機械ごとの担当の割り当て、出勤・退勤の試し、稼働台数と曲げ回数の集計ができる。デジタルツイン、工場モニター風。">
+<meta name="claude:search" content="コスミックバーチャルファクトリー（アプリ名：ベンダー棟）。敷地は継ぎ足し・けずって小さくもできる。EML＋ASRラインは材料タワー（ASR）2台。ベンダー棟と第二工場（ロボット曲げセル）を切り替えて見られる。板金工場のベンダー12台を立体で並べた、稼働の見える化ページ。出勤した作業者が担当の機械まで歩き、曲げ作業をする様子をアニメーションで表示する。機械はドラッグで自由に並べ替え・追加・削除・大きさの変更ができ、工場の敷地は長方形を何枚でも継ぎ足して、L字やコの字にも広げられる。配置はファイルに保存・読み込みできる。パンチ・レーザー複合機、材料の自動倉庫、無人搬送車、スポット溶接機なども置ける。工場内に道（通路）を引くと、人や無人搬送車は道を通って歩く。無人搬送車は、囲った範囲の中だけを走る。工場を追加したり、通路でつないで合体したりできる。機械ごとの担当の割り当て、出勤・退勤の試し、稼働台数と曲げ回数の集計ができる。デジタルツイン、工場モニター風。">
 <style>
 :root{
   --navy:#16295c; --navy2:#22397a; --gold:#c8a24a; --bg:#f3f5f9; --line:#dde3ee;
@@ -126,7 +126,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>ベンダー棟</h1>
     <div class="sub">ベンダー工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.18 ・ 開発時間 約13.5時間<b>工事中</b></div>
+  <div class="ver">v0.19 ・ 開発時間 約14時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -170,11 +170,12 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
       <div class="hint">「道を引く」を押してから床をドラッグすると、黄色い線の道ができます（何本でも引けます）。人や無人搬送車は、なるべく道を通って歩きます。</div>
     </section>
     <section>
-      <h4>敷地の継ぎ足し</h4>
+      <h4>敷地の継ぎ足し・小さくする</h4>
       <div class="erow"><label>幅 <select id="extAmt"><option value="1">1m</option><option value="5" selected>5m</option><option value="10">10m</option><option value="20">20m</option></select></label></div>
       <div class="erow"><button class="btn" data-ext="L">← 左へ</button><button class="btn" data-ext="R">右へ →</button><button class="btn" data-ext="B">↑ 奥へ</button><button class="btn" data-ext="F">↓ 手前へ</button></div>
-      <div class="erow"><button class="btn" id="btnUndoBlk">↶ 最後の継ぎ足しを消す</button><button class="btn" id="btnResetSite">元の敷地に戻す</button></div>
-      <div class="hint">床のふちの金色の線をドラッグすると、つかんだ長方形の辺に沿って継ぎ足せます。何回でも継ぎ足せます（L字・コの字もできます）。今ある機械や床は動きません。</div>
+      <div class="erow" style="align-items:center"><span style="font-size:12px;color:var(--navy);font-weight:700">けずる</span><button class="btn" data-cut="L">左を</button><button class="btn" data-cut="R">右を</button><button class="btn" data-cut="B">奥を</button><button class="btn" data-cut="F">手前を</button></div>
+      <div class="erow"><button class="btn" id="btnUndoBlk">↶ ひとつ前の敷地に戻す</button><button class="btn" id="btnResetSite">元の敷地に戻す</button></div>
+      <div class="hint">床のふちの金色の線をドラッグすると、つかんだ長方形の辺に沿って継ぎ足せます。何回でも継ぎ足せます（L字・コの字もできます）。金色の線を内側へドラッグすると、その分だけ敷地をけずって小さくできます（「けずる」ボタンは上の幅の分だけけずります）。機械が乗っている所はけずれません。今ある機械や床は動きません。</div>
       <b id="siteInfo" style="font-size:12px;color:var(--navy)"></b>
     </section>
   </div>
@@ -289,6 +290,7 @@ function siteBlocks(st){
   const w=(st&&st.w>=10)?st.w:46, d=(st&&st.d>=10)?st.d:28; return [{x0:-w/2,x1:w/2,z0:-d/2,z1:d/2}];
 }
 let roads=Array.isArray(fact.roads)?fact.roads.map(r=>({x0:+r.x0,x1:+r.x1,z0:+r.z0,z1:+r.z1})):[];
+let siteHist=[];
 let blocks=siteBlocks(fact.site), BX0=0,BX1=0,BZ0=0,BZ1=0,CX=0,CZ=0,FX=1,FZ=1;
 function calcBBox(){
   BX0=Math.min(...blocks.map(b=>b.x0)); BX1=Math.max(...blocks.map(b=>b.x1));
@@ -816,10 +818,11 @@ function buildPunchLine(g,no,noTower){
   const net=new THREE.MeshStandardMaterial({color:0x2b2e33,transparent:true,opacity:.35,depthWrite:false});
   const tnet=new THREE.MeshStandardMaterial({color:0xe2b77e,transparent:true,opacity:.3,depthWrite:false});
   const dot=new THREE.MeshStandardMaterial({map:dotTex(),roughness:.8});
-  let lift,liftSheet,loader,suck,carried,ps=scrMat();
+  let lift,liftSheet,lift2,liftSheet2,loader,suck,carried,ps=scrMat();
   if(!noTower){
-  // ── 材料タワー（左奥） ──
-  const TX=-3.6, TZ=-2.0, TW=3.4, TD=2.6, TH=5.4;
+  // ── 材料タワー（ASR）を2台並べる（右が1台目、左が2台目） ──
+  const tower=(TX)=>{
+  const TZ=-2.0, TW=3.4, TD=2.6, TH=5.4;
   [[TX-TW/2,TZ+TD/2,ora],[TX+TW/2,TZ+TD/2,ora],[TX-TW/2,TZ-TD/2,blk],[TX+TW/2,TZ-TD/2,blk]].forEach(([x,z,mm])=>box(g,0.26,TH,0.26,mm,x,TH/2,z));
   box(g,TW+0.3,0.2,TD+0.3,blk,TX,TH,TZ);
   [TX-TW/2-0.02,TX+TW/2+0.02].forEach(x=>{const p=new THREE.Mesh(new THREE.BoxGeometry(0.03,TH-0.3,TD-0.2),net);p.position.set(x,TH/2,TZ);g.add(p);});
@@ -829,12 +832,14 @@ function buildPunchLine(g,no,noTower){
     box(g,0.5,0.06,0.08,ora,TX+TW/2-0.35,y+0.03,TZ+TD/2-0.05,true);
     if(i%3!==1) box(g,2.6,0.03+(i%2)*0.03,1.7,sMat,TX,y+0.05,TZ,true);
   }
-  lift=new THREE.Group(); lift.position.set(TX,0.55,TZ+TD/2+0.35); g.add(lift);
-  box(lift,TW-0.1,0.08,0.6,ora,0,0,0); liftSheet=box(lift,2.4,0.03,0.5,sMat,0,0.05,0);
-  // ── 吸着装置の橋（タワーからパンチへ） ──
+  const lf=new THREE.Group(); lf.position.set(TX,0.55,TZ+TD/2+0.35); g.add(lf);
+  box(lf,TW-0.1,0.08,0.6,ora,0,0,0); return [lf,box(lf,2.4,0.03,0.5,sMat,0,0.05,0)];
+  };
+  [lift,liftSheet]=tower(-3.6); [lift2,liftSheet2]=tower(-7.2);
+  // ── 吸着装置の橋（2台のタワーからパンチへ） ──
   const BY=3.0, BZ=-0.6;
-  box(g,5.6,0.16,0.16,blk,-1.4,BY,BZ-0.45); box(g,5.6,0.16,0.16,blk,-1.4,BY,BZ+0.45);
-  [[1.3,BZ-0.45],[1.3,BZ+0.45]].forEach(([x,z])=>box(g,0.16,BY,0.16,blk,x,BY/2,z));
+  box(g,9.4,0.16,0.16,blk,-3.3,BY,BZ-0.45); box(g,9.4,0.16,0.16,blk,-3.3,BY,BZ+0.45);
+  [[1.3,BZ-0.45],[1.3,BZ+0.45],[-5.4,BZ-0.45],[-5.4,BZ+0.45]].forEach(([x,z])=>box(g,0.16,BY,0.16,blk,x,BY/2,z));
   loader=new THREE.Group(); loader.position.set(-3.6,BY-0.1,BZ); g.add(loader);
   box(loader,0.9,0.18,1.1,ora,0,0,0);
   suck=new THREE.Group(); loader.add(suck); box(suck,0.08,1.2,0.08,mat.steel,0,-0.6,0);
@@ -889,7 +894,7 @@ function buildPunchLine(g,no,noTower){
   const wsheet=box(work,1.5,0.02,0.85,sMat,0,0,0); work.visible=false;
   // 左の端の操作スタンド
   if(!noTower) box(g,0.4,1.4,0.35,blk,-6.0,0.7,1.6); if(!noTower){const sp2=new THREE.Mesh(new THREE.PlaneGeometry(0.3,0.25),ps); sp2.position.set(-6.0,1.15,1.78); g.add(sp2);}
-  return {lift,liftSheet,loader,suck,carried,head,tip,spark,work,stack,scr,panelScr:ps};
+  return {lift,liftSheet,lift2,liftSheet2,loader,suck,carried,head,tip,spark,work,stack,scr,panelScr:ps};
 }
 /* パンチ機だけ（EML）：板を台の上で動かして打ち、取り出し台に積む（12秒で1回） */
 function animEML(m,t,dt,on){
@@ -1002,18 +1007,23 @@ function animPunchLine(m,t,dt,on){
   m.scr.emissiveIntensity+=((on?0.9:0.05)-m.scr.emissiveIntensity)*Math.min(1,dt*4);
   if(!on){m.spark.visible=false; m.work.visible=false; m.carried.visible=false; return false;}
   const T=t+m.offset, ph=T%16, cyc=Math.floor(T/16), lv=[2.6,1.0,4.2,3.1][cyc%4];
+  // 2台のタワーから交互に材料を出す（偶数回は右のタワー、奇数回は左のタワー）
+  const two=!!m.lift2, use2=two&&cyc%2===1, TXa=use2?-7.2:-3.6, TXn=(two&&cyc%2===0)?-7.2:-3.6;
+  const L=use2?m.lift2:m.lift, LS=use2?m.liftSheet2:m.liftSheet;
   // タワーの昇降台：材料を取りに上がって下りてくる（0〜4秒）
   let ly=0.55;
   if(ph<2) ly=0.55+(lv-0.55)*ease(ph/2); else if(ph<4) ly=lv+(0.55-lv)*ease((ph-2)/2);
-  m.lift.position.y=ly; m.liftSheet.visible=ph>=2&&ph<5;
+  L.position.y=ly; LS.visible=ph>=2&&ph<5;
+  if(two){const O=use2?m.lift:m.lift2, OS=use2?m.liftSheet:m.liftSheet2; O.position.y=0.55; OS.visible=false;}
   // 吸着装置：昇降台の上 → 受け台（4〜8秒）
-  let lx=-3.6, sy=0;
+  let lx=TXa, sy=0;
   if(ph>=4&&ph<5){sy=-ease((ph-4))*1.0;}
   else if(ph>=5&&ph<5.5){sy=-1.0+ease((ph-5)/0.5)*1.0;}
-  else if(ph>=5.5&&ph<7){lx=-3.6+ease((ph-5.5)/1.5)*2.2;}
+  else if(ph>=5.5&&ph<7){lx=TXa+ease((ph-5.5)/1.5)*(-1.4-TXa);}
   else if(ph>=7&&ph<7.5){lx=-1.4; sy=-ease((ph-7)/0.5)*0.55;}
   else if(ph>=7.5&&ph<8){lx=-1.4; sy=-0.55+ease((ph-7.5)/0.5)*0.55;}
-  else if(ph>=8&&ph<10){lx=-1.4-ease((ph-8)/2)*2.2;}
+  else if(ph>=8&&ph<10){lx=-1.4+ease((ph-8)/2)*(TXn+1.4);}
+  else if(ph>=10){lx=TXn;}
   m.loader.position.x=lx; m.suck.position.y=sy; m.carried.visible=ph>=4.6&&ph<7.5;
   // パンチ加工（8〜14秒）：板が台の上を動き、ヘッドが打つ
   const w=m.work; w.visible=ph>=7.5&&ph<15.5;
@@ -1371,7 +1381,7 @@ const KINDS={
   egar:{model:'EG-6013AR',group:'曲げ',count:'曲げ回数',unit:'回',name:'コンパクト ロボットベンダー',btn:'コンパクト ロボットベンダー',build:buildEGAR,rects:[[-4.25,3.0,-1.8,3.2]],core:[-4.2,2.9,-1.8,3.2],half:[4.3,3.3],op:[-3.7,2.9],face:[-3.7,2.3],anim:animEGAR,arm:armPanel,labelH:3.3,camR:12},
   atc:{model:'ATC付き曲げセル',group:'曲げ',count:'曲げ回数',unit:'回',name:'ATC付き 曲げセル',btn:'ATC付き 曲げセル（囲いつき）',build:buildATC,rects:[[-3.55,4.75,-1.95,1.85],[-2.9,-2.3,1.85,2.5]],core:[-3.5,4.7,-1.9,2.1],half:[4.8,2.4],op:[-2.6,2.55],face:[-2.6,2.05],anim:animATC,arm:armPanel,labelH:4.0,camR:13},
   punch:{model:'EM-3612ZRT',group:'パンチ・レーザー',count:'加工した枚数',unit:'枚',name:'パンチ・レーザー複合機',btn:'パンチ・レーザー複合機',build:buildPunch,rects:[[-3.5,3.95,-2.4,2.15]],core:[-3.5,3.9,-2.3,2.1],half:[3.95,2.4],op:[-3.2,2.45],face:[-3.2,1.6],anim:animPunch,arm:armPanel,labelH:3.2,camR:13},
-  pline:{model:'EML＋ASR ライン',group:'パンチ・レーザー',count:'加工した枚数',unit:'枚',name:'パンチ＋材料タワー（ライン）',btn:'パンチ＋材料タワーのライン',build:buildPunchLine,rects:[[-6.3,5.9,-3.8,3.0],[2.7,5.9,3.0,3.85]],core:[-6.3,5.9,-3.8,3.85],half:[6.4,3.95],op:[0.4,3.55],face:[0.4,2.9],anim:animPunchLine,arm:armPanel,labelH:6.2,camR:20},
+  pline:{model:'EML＋ASR ライン',group:'パンチ・レーザー',count:'加工した枚数',unit:'枚',name:'パンチ＋材料タワー2台（ライン）',btn:'パンチ＋材料タワーのライン',build:buildPunchLine,rects:[[-9.1,5.9,-3.8,3.0],[2.7,5.9,3.0,3.85]],core:[-9.1,5.9,-3.8,3.85],half:[9.2,3.95],op:[0.4,3.55],face:[0.4,2.9],anim:animPunchLine,arm:armPanel,labelH:6.2,camR:24},
   eml:{model:'EML（パンチ機）',group:'パンチ・レーザー',count:'加工した枚数',unit:'枚',name:'パンチ機（タワーなし）',btn:'',build:(g,no)=>buildPunchLine(g,no,true),rects:[[-1.0,5.9,-3.8,3.0],[2.7,5.9,3.0,3.85],[-0.1,0.9,3.0,3.3]],core:[-1.0,5.9,-3.8,3.85],half:[5.95,3.9],op:[0.4,3.6],face:[0.4,2.9],anim:animEML,arm:armPanel,labelH:3.2,camR:12},
   emline2:{model:'EM-3612ZRT＋AS-3015N＋ULS-3015N',group:'パンチ・レーザー',count:'加工した枚数',unit:'枚',name:'棚2台＋パンチ・レーザー（ライン）',btn:'',build:buildEMLine2,rects:[[-6.55,3.9,-1.6,1.6],[3.9,4.55,0.65,1.15]],core:[-6.55,4.6,-1.6,2.1],half:[6.6,2.1],op:[4.25,1.65],face:[4.25,1.1],anim:animEMLine2,arm:armPanel,labelH:3.6,camR:16},
   amrst:{model:'AMR置き場',group:'運ぶ・しまう',count:'受け渡し',unit:'回',name:'無人搬送車の置き場（パレット台）',btn:'',build:buildAMRSt,rects:[],core:[-0.8,0.8,-0.85,0.85],half:[0.85,0.9],auto:true,anim:animAMRSt,labelH:1.3,camR:6},
@@ -1568,7 +1578,7 @@ function placePeople(){
 function switchFact(id,noSave){
   if(id===cur) return;
   if(!noSave) saveLayout();
-  cur=id; ls.set('vf_cur',cur); fact=loadFact(cur); blocks=siteBlocks(fact.site); roads=Array.isArray(fact.roads)?fact.roads.map(r=>({x0:+r.x0,x1:+r.x1,z0:+r.z0,z1:+r.z1})):[];
+  cur=id; ls.set('vf_cur',cur); fact=loadFact(cur); blocks=siteBlocks(fact.site); siteHist=[]; roads=Array.isArray(fact.roads)?fact.roads.map(r=>({x0:+r.x0,x1:+r.x1,z0:+r.z0,z1:+r.z1})):[];
   selected=null; dragM=null; buildSite(); buildRoads(); loadMachines(); placePeople();
   $('#detail').innerHTML='<div class="note">機械か下のカードをクリックすると、ここに詳しく出ます。</div>';
   Object.assign(cam,editMode?{}:overview()); setView(editMode?'top':'all');
@@ -1695,7 +1705,7 @@ canvas.addEventListener('pointerdown',e=>{
       const E=1e-6, hz=sg.nz!==0, own=blocks.filter(b=>hz?(Math.abs((sg.nz>0?b.z1:b.z0)-sg.z0)<E&&pt0.x>=b.x0-E&&pt0.x<=b.x1+E):(Math.abs((sg.nx>0?b.x1:b.x0)-sg.x0)<E&&pt0.z>=b.z0-E&&pt0.z<=b.z1+E)).sort((a,b)=>hz?(a.x1-a.x0)-(b.x1-b.x0):(a.z1-a.z0)-(b.z1-b.z0))[0];
       const q=Object.assign({},sg);
       if(own){ if(hz){q.x0=Math.max(sg.x0,own.x0);q.x1=Math.min(sg.x1,own.x1);} else {q.z0=Math.max(sg.z0,own.z0);q.z1=Math.min(sg.z1,own.z1);} }
-      drag.btn='edge'; drag.seg=q; drag.depth=0; drag.blk=null;}}
+      drag.btn='edge'; drag.seg=q; drag.depth=0; drag.blk=null; drag.orig=blocks.map(b=>({...b})); drag.roads0=roads.map(r=>({...r}));}}
   }
   if(ptrs.size===2){const a=[...ptrs.values()];pinch=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);}
   canvas.classList.add('drag');
@@ -1719,12 +1729,16 @@ canvas.addEventListener('pointermove',e=>{
   }
   if(drag.btn==='edge'){
     const pt=floorPt(e); if(!pt) return;
-    const q=drag.seg, depth=Math.max(0,Math.min(60,Math.round((pt.x-q.x0)*q.nx+(pt.z-q.z0)*q.nz)));
+    const q=drag.seg, depth=Math.max(-60,Math.min(60,Math.round((pt.x-q.x0)*q.nx+(pt.z-q.z0)*q.nz)));
     if(depth!==drag.depth){
-      drag.depth=depth;
-      if(drag.blk){blocks=blocks.filter(b=>b!==drag.blk); drag.blk=null;}
+      drag.depth=depth; blocks=drag.orig.map(b=>({...b})); drag.blk=null; drag.cut=null;
       if(depth>=1){drag.blk=stripBlock(q.x0,q.x1,q.z0,q.z1,q.nx,q.nz,depth); if(fitsLimit(drag.blk)) blocks.push(drag.blk); else drag.blk=null;}
-      buildSite();
+      else if(depth<=-1){ // 内側へ：けずる
+        const c=stripBlock(q.x0,q.x1,q.z0,q.z1,-q.nx,-q.nz,-depth), nb=cutRects(blocks,c);
+        if(nb.length){blocks=nb; drag.cut=c;}
+      }
+      calcBBox(); buildSite();
+      $('#ovWarn').textContent=drag.cut&&machinesOutside()?'⚠ 機械が乗っている所はけずれません（はなすと元に戻ります）':'';
     }
     return;
   }
@@ -1748,7 +1762,11 @@ function endPtr(e){
   ptrs.delete(e.pointerId);
   if(ptrs.size===0){
     if(drag&&drag.btn==='move') finishLayout();
-    else if(drag&&drag.btn==='edge'){buildSite(); finishLayout();}
+    else if(drag&&drag.btn==='edge'){
+      if(drag.cut&&machinesOutside()){blocks=drag.orig; calcBBox(); buildSite(); $('#ovWarn').textContent='⚠ 機械が乗っている所はけずれません。先に機械を動かしてください';}
+      else if(drag.depth){siteHist.push(drag.orig); if(drag.cut){roads=cutRects(roads,drag.cut); buildRoads(); rebuildGrid();} buildSite(); finishLayout(); if(!drag.cut)$('#ovWarn').textContent='';}
+      else {blocks=drag.orig; calcBBox(); buildSite();}
+    }
     else if(drag&&drag.btn==='area'){roadPrev.visible=false; const r=drag.rect, m=selM();
       if(m&&KOF(m).mobile&&r&&r.x1-r.x0>=2&&r.z1-r.z0>=2){m.area=r; fitHome(m); m.amr.path=[]; m.g.position.set(m.x,0,m.z); drawArea(m); setAreaMode(false); finishLayout();}
       else $('#ovWarn').textContent='⚠ 範囲は2m×2m以上で囲んでください';}
@@ -1856,9 +1874,34 @@ function segAt(pt){
   });
   return best;
 }
+/* 長方形の集まりから、長方形 c の部分をけずる */
+function cutRects(list,c){
+  const out=[];
+  list.forEach(b=>{
+    if(c.x1<=b.x0||c.x0>=b.x1||c.z1<=b.z0||c.z0>=b.z1){out.push({...b});return;}
+    const ix0=Math.max(b.x0,c.x0), ix1=Math.min(b.x1,c.x1);
+    [{x0:b.x0,x1:ix0,z0:b.z0,z1:b.z1},{x0:ix1,x1:b.x1,z0:b.z0,z1:b.z1},
+     {x0:ix0,x1:ix1,z0:b.z0,z1:Math.max(b.z0,c.z0)},{x0:ix0,x1:ix1,z0:Math.min(b.z1,c.z1),z1:b.z1}]
+      .forEach(r=>{if(r.x1-r.x0>=0.5&&r.z1-r.z0>=0.5) out.push(r);});
+  });
+  return out;
+}
+function cutSite(c){
+  const nb=cutRects(blocks,c);
+  if(!nb.length||nb.reduce((a,b)=>a+(b.x1-b.x0)*(b.z1-b.z0),0)<16){$('#ovWarn').textContent='⚠ これ以上は小さくできません';return false;}
+  const old=blocks; blocks=nb; calcBBox();
+  if(machinesOutside()){blocks=old; calcBBox(); $('#ovWarn').textContent='⚠ けずる所に機械が乗っています。先に機械を動かしてください';return false;}
+  siteHist.push(old.map(b=>({...b}))); roads=cutRects(roads,c); buildRoads(); rebuildGrid();
+  buildSite(); finishLayout(); $('#ovWarn').textContent=''; return true;
+}
+document.querySelectorAll('[data-cut]').forEach(b=>b.onclick=()=>{
+  const a=+$('#extAmt').value, sd=b.dataset.cut;
+  const c=sd==='R'?{x0:BX1-a,x1:BX1,z0:BZ0,z1:BZ1}:sd==='L'?{x0:BX0,x1:BX0+a,z0:BZ0,z1:BZ1}:sd==='F'?{x0:BX0,x1:BX1,z0:BZ1-a,z1:BZ1}:{x0:BX0,x1:BX1,z0:BZ0,z1:BZ0+a};
+  if(cutSite(c)) setView('top');
+});
 function addBlock(b){
   if(!fitsLimit(b)){$('#ovWarn').textContent='⚠ これ以上は継ぎ足せません（全体で横'+MAXW+'m・奥行き'+MAXD+'mまで）';return false;}
-  blocks.push(b); buildSite(); finishLayout(); $('#ovWarn').textContent=''; return true;
+  siteHist.push(blocks.map(x=>({...x}))); blocks.push(b); buildSite(); finishLayout(); $('#ovWarn').textContent=''; return true;
 }
 document.querySelectorAll('[data-ext]').forEach(b=>b.onclick=()=>{
   const a=+$('#extAmt').value, sd=b.dataset.ext;
@@ -1870,15 +1913,17 @@ document.querySelectorAll('[data-ext]').forEach(b=>b.onclick=()=>{
 });
 function machinesOutside(){return machines.some(m=>{const r=coreRect(m);return ![[r[0],r[2]],[r[1],r[2]],[r[0],r[3]],[r[1],r[3]]].every(([x,z])=>insideSite(x,z));});}
 $('#btnUndoBlk').onclick=()=>{
-  if(blocks.length<2){$('#ovWarn').textContent='⚠ 継ぎ足した敷地はありません';return;}
-  const last=blocks.pop(); calcBBox();
-  if(machinesOutside()){blocks.push(last); calcBBox(); $('#ovWarn').textContent='⚠ 最後に継ぎ足した所に機械があるので消せません。先に機械を動かしてください';return;}
+  let prev=siteHist.length?siteHist[siteHist.length-1]:(blocks.length>1?blocks.slice(0,-1):null);
+  if(!prev){$('#ovWarn').textContent='⚠ 戻せる敷地はありません';return;}
+  const keep=blocks; blocks=prev.map(b=>({...b})); calcBBox();
+  if(machinesOutside()){blocks=keep; calcBBox(); $('#ovWarn').textContent='⚠ ひとつ前の敷地では機械がはみ出すので戻せません。先に機械を動かしてください';return;}
+  if(siteHist.length) siteHist.pop();
   buildSite(); finishLayout(); setView('top'); $('#ovWarn').textContent='';
 };
 $('#btnResetSite').onclick=()=>{
-  const keep=blocks; blocks=[blocks[0]]; calcBBox();
+  const keep=blocks; blocks=siteHist.length?siteHist[0].map(b=>({...b})):[blocks[0]]; calcBBox();
   if(machinesOutside()){blocks=keep; calcBBox(); $('#ovWarn').textContent='⚠ 継ぎ足した所に機械があるので戻せません。先に機械を動かしてください';return;}
-  buildSite(); finishLayout(); setView('top'); $('#ovWarn').textContent='';
+  siteHist=[]; buildSite(); finishLayout(); setView('top'); $('#ovWarn').textContent='';
 };
 function setEdit(on){
   if(!on&&typeof setRoadMode==='function'){setRoadMode(false); setAreaMode(false);}
