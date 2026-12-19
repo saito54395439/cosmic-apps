@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ベンダー棟 v0.08</title>
-<meta name="claude:search" content="ベンダー棟。ベンダー棟と第二工場（ロボット曲げセル）を切り替えて見られる。板金工場のベンダー12台を立体で並べた、稼働の見える化ページ。出勤した作業者が担当の機械まで歩き、曲げ作業をする様子をアニメーションで表示する。機械はドラッグで自由に並べ替え・追加・削除・大きさの変更ができ、工場の敷地は長方形を何枚でも継ぎ足して、L字やコの字にも広げられる。配置はファイルに保存・読み込みできる。機械ごとの担当の割り当て、出勤・退勤の試し、稼働台数と曲げ回数の集計ができる。デジタルツイン、工場モニター風。">
+<title>ベンダー棟 v0.09</title>
+<meta name="claude:search" content="ベンダー棟。ベンダー棟と第二工場（ロボット曲げセル）を切り替えて見られる。板金工場のベンダー12台を立体で並べた、稼働の見える化ページ。出勤した作業者が担当の機械まで歩き、曲げ作業をする様子をアニメーションで表示する。機械はドラッグで自由に並べ替え・追加・削除・大きさの変更ができ、工場の敷地は長方形を何枚でも継ぎ足して、L字やコの字にも広げられる。配置はファイルに保存・読み込みできる。パンチ・レーザー複合機、材料の自動倉庫、無人搬送車、スポット溶接機なども置ける。機械ごとの担当の割り当て、出勤・退勤の試し、稼働台数と曲げ回数の集計ができる。デジタルツイン、工場モニター風。">
 <style>
 :root{
   --navy:#16295c; --navy2:#22397a; --gold:#c8a24a; --bg:#f3f5f9; --line:#dde3ee;
@@ -117,7 +117,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>ベンダー棟</h1>
     <div class="sub">ベンダー工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.08 ・ 開発時間 約5時間<b>工事中</b></div>
+  <div class="ver">v0.09 ・ 開発時間 約6.5時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -140,8 +140,8 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
       <button class="btn primary" id="btnDone" style="padding:4px 14px;font-size:12px">終わる</button>
       <span class="hint">機械をドラッグで動かす ／ クリックで選んで回す・削除（Rキーでも回せます）</span>
       <div class="erow">
-        <button class="btn" id="btnAdd">＋ ベンダーを追加</button>
-        <button class="btn" id="btnAddR">＋ ロボット曲げセルを追加</button>
+        <select id="addKind"></select>
+        <button class="btn" id="btnAdd">＋ 追加</button>
         <button class="btn" id="btnRot">選んだ機械を90°回す</button>
         <label id="sizeLbl">選んだベンダーの大きさ <select id="selSize"></select></label>
         <button class="btn danger" id="btnDel">選んだ機械を削除</button>
@@ -169,7 +169,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <div class="stats">
       <div class="stat g"><div class="k">出勤（全体）</div><div class="v" id="sIn">0<small>人</small></div></div>
       <div class="stat"><div class="k" id="kRun">稼働中の機械</div><div class="v" id="sRun">0<small>/ 0台</small></div></div>
-      <div class="stat"><div class="k">曲げ回数（見本の動き）</div><div class="v" id="sBend">0<small>回</small></div></div>
+      <div class="stat"><div class="k">加工の回数（見本の動き）</div><div class="v" id="sBend">0<small>回</small></div></div>
     </div>
     <div class="tabs">
       <button class="act" data-p="p1">稼働状況</button>
@@ -504,31 +504,297 @@ function buildRobotCell(g,no){
   const sc=new THREE.Mesh(new THREE.PlaneGeometry(0.45,0.32),ps); sc.position.set(-5.42,1.38,2.6); sc.rotation.y=-Math.PI/2; g.add(sc);
   return Object.assign(P,{carriage,turret,shoulder,elbow,wrist,flat,bent,prod,panelScr:ps});
 }
+/* ===== いろいろな機械（写真を参考にした形。メーカー名・型式の文字は入れない） ===== */
+const SPARK=()=>new THREE.MeshBasicMaterial({color:0xffd27a});
+function scrMat(){return new THREE.MeshStandardMaterial({color:0x10151d,emissive:0x5aa0ff,emissiveIntensity:0});}
+function dotTex(){
+  const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d');
+  x.fillStyle='#2e3237'; x.fillRect(0,0,128,128); x.fillStyle='#16181b';
+  for(let i=4;i<128;i+=10)for(let j=4;j<128;j+=10){x.beginPath();x.arc(i,j,2.2,0,7);x.fill();}
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(8,5); return t;
+}
+/* パンチ・レーザー複合機 */
+function buildPunch(g,no){
+  const blk=M(0x1e2024,{roughness:.5}), sil=M(0xb9bec5,{metalness:.4,roughness:.35}), red=M(0xd23a26,{roughness:.45});
+  box(g,5.6,0.8,3.2,blk,0,0.4,0.1);
+  box(g,5.4,0.06,3.0,new THREE.MeshStandardMaterial({map:dotTex(),roughness:.8}),0,0.83,0.1);
+  box(g,1.6,1.3,4.0,blk,0.3,1.55,-0.3); box(g,1.75,0.3,4.1,blk,0.3,2.3,-0.3);
+  box(g,0.05,1.0,1.8,sil,-0.52,1.5,0.4); box(g,0.05,1.0,1.8,sil,1.12,1.5,0.4);
+  const tur=cyl(g,0.95,0.45,sil,1.35,1.55,-0.5); tur.rotation.z=Math.PI/2;
+  const ring=cyl(g,1.0,0.08,blk,1.6,1.55,-0.5); ring.rotation.z=Math.PI/2;
+  const head=new THREE.Group(); head.position.set(0.3,1.25,1.0); g.add(head);
+  box(head,0.42,0.45,0.42,sil,0,0,0); const tip=box(head,0.12,0.2,0.12,mat.steel,0,-0.3,0);
+  const spark=new THREE.Mesh(new THREE.SphereGeometry(0.08,10,8),SPARK()); spark.position.set(0,-0.42,0); spark.visible=false; head.add(spark);
+  const car=new THREE.Group(); car.position.set(0,0.88,1.5); g.add(car);
+  box(car,5.0,0.1,0.16,blk,0,0.05,0.2); [-1.2,1.2].forEach(x=>box(car,0.2,0.08,0.25,red,x,0.06,0.05));
+  box(car,2.5,0.02,1.25,M(0xc9ced4,{metalness:.65,roughness:.3}),0,0.02,-0.55);
+  box(g,0.55,1.7,0.45,blk,-3.2,0.85,1.6); box(g,0.06,1.2,0.05,mat.steel,-2.9,0.9,1.86);
+  const scr=scrMat(); const sp=new THREE.Mesh(new THREE.PlaneGeometry(0.4,0.3),scr); sp.position.set(-3.2,1.4,1.83); g.add(sp);
+  box(g,0.3,0.25,2.6,red,3.45,1.0,0.5); box(g,0.7,0.45,0.45,red,3.45,1.1,1.85); box(g,0.15,0.9,0.15,blk,3.45,0.45,-0.6);
+  box(g,0.8,1.6,0.8,M(0xe8eaec),3.3,0.8,-1.4);
+  return {head,tip,spark,car,scr};
+}
+function animPunch(m,t,dt,on){
+  m.scr.emissiveIntensity+=((on?0.9:0.05)-m.scr.emissiveIntensity)*Math.min(1,dt*4);
+  if(!on){m.spark.visible=false; m.tip.position.y=-0.3; return false;}
+  const T=t+m.offset;
+  m.car.position.x=Math.sin(T*0.45)*1.1; m.car.position.z=1.5+Math.sin(T*0.7)*0.45;
+  const ph=(T*2.2)%1; m.tip.position.y=-0.3-(ph<0.25?Math.sin(ph/0.25*Math.PI)*0.12:0);
+  m.spark.visible=ph<0.2; m.spark.scale.setScalar(0.7+Math.random()*0.6);
+  const cyc=Math.floor(T/3); if(m.lastCycle!==cyc){m.lastCycle=cyc;m.bends++;return true;} return false;
+}
+/* 材料の自動倉庫（タワー） */
+function buildTower(g,no){
+  const red=M(0xc8321f,{roughness:.45}), blk=M(0x1c1d20), sMat=M(0xc9ced4,{metalness:.6,roughness:.35});
+  const W=3.6,D=2.4,H=5.2;
+  [[-1.8,-1.2],[1.8,-1.2],[-1.8,1.2],[1.8,1.2]].forEach(([x,z],i)=>box(g,0.24,H,0.24,i>=2?red:blk,x,H/2,z));
+  box(g,W+0.3,0.22,D+0.3,blk,0,H,0); box(g,W+0.3,0.15,0.3,red,0,0.08,1.2);
+  const net=new THREE.MeshStandardMaterial({color:0x3a3d42,transparent:true,opacity:.35,depthWrite:false});
+  [-1.85,1.85].forEach(x=>{const p=new THREE.Mesh(new THREE.BoxGeometry(0.03,H-0.3,D-0.2),net);p.position.set(x,H/2,0);g.add(p);});
+  for(let i=0;i<9;i++){
+    const y=0.5+i*0.5; box(g,W-0.3,0.04,D-0.25,blk,0,y,0,true);
+    [-1.62,1.62].forEach(x=>box(g,0.1,0.06,D-0.3,red,x,y+0.03,0,true));
+    if(i%3!==2) box(g,2.8,0.03+(i%2)*0.04,1.6,sMat,0,y+0.05,0,true);
+  }
+  const lift=new THREE.Group(); lift.position.set(0,0.5,1.45); g.add(lift);
+  box(lift,W-0.2,0.08,0.55,red,0,0,0); box(lift,2.6,0.03,0.45,sMat,0,0.05,0);
+  box(g,0.5,1.4,0.4,blk,-2.5,0.7,1.4); const scr=scrMat(); const sp=new THREE.Mesh(new THREE.PlaneGeometry(0.36,0.26),scr); sp.position.set(-2.5,1.15,1.61); g.add(sp);
+  return {lift,scr};
+}
+function animTower(m,t,dt,on){
+  m.scr.emissiveIntensity+=((on?0.9:0.05)-m.scr.emissiveIntensity)*Math.min(1,dt*4);
+  if(!on) return false;
+  const T=(t+m.offset)%10, lv=[0.5,2.0,3.5,1.0,4.4][Math.floor((t+m.offset)/10)%5];
+  const y=T<4?0.5+(lv-0.5)*ease(T/4):T<5?lv:T<9?lv+(0.5-lv)*ease((T-5)/4):0.5;
+  m.lift.position.y=y; return false;
+}
+/* 小さな2本腕のロボット（コンパクトベンダー用） */
+function smallRobot(parent,x,y,z,red){
+  const base=new THREE.Group(); base.position.set(x,y,z); parent.add(base);
+  const turret=new THREE.Group(); base.add(turret); cyl(turret,0.2,0.2,red,0,0.1,0);
+  const sh=new THREE.Group(); sh.position.y=0.25; turret.add(sh); box(sh,0.16,0.75,0.18,red,0,0.375,0);
+  const el=new THREE.Group(); el.position.y=0.75; sh.add(el); box(el,0.13,0.65,0.14,red,0,0.325,0);
+  const wr=new THREE.Group(); wr.position.y=0.65; el.add(wr); box(wr,0.3,0.12,0.06,mat.steel,0,0.08,0);
+  const held=box(wr,0.6,0.35,0.012,M(0xc9ced4,{metalness:.65,roughness:.3}),0,0.32,0); held.visible=false;
+  return {turret,sh,el,wr,held};
+}
+/* コンパクトなロボット付きベンダー */
+function buildEGAR(g,no){
+  const bg=new THREE.Group(); bg.scale.set(0.6,0.92,0.92); bg.position.set(-0.3,0,-0.7); g.add(bg);
+  const P=buildBenderParts(bg,no);
+  const blk=M(0x1e2024), red=M(0xd42a2a,{roughness:.45}), grn=M(0x1f6b5a,{roughness:.8});
+  box(g,1.7,2.7,1.7,blk,2.0,1.35,-0.9);
+  box(g,1.7,0.9,0.9,blk,2.0,0.45,0.45); for(let i=0;i<8;i++) box(g,0.12,0.32,0.55,mat.silver,1.4+i*0.17,1.06,0.45);
+  box(g,0.6,0.8,0.6,red,-0.3,0.4,0.55);
+  const R=smallRobot(g,-0.3,0.8,0.55,red);
+  box(g,1.4,0.75,2.3,blk,0.6,0.375,2.0); box(g,1.2,0.04,2.2,grn,0.6,0.77,2.0);
+  [-0.08,1.28].forEach(x=>box(g,0.12,0.12,2.3,blk,x,0.82,2.0));
+  box(g,1.6,0.05,0.12,red,0.6,0.9,1.1); box(g,1.6,0.05,0.12,red,0.6,0.9,1.9);
+  for(let i=0;i<4;i++){const x=-3.1+i*0.62; box(g,0.52,0.75,0.75,blk,x,0.375,1.4); box(g,0.52,0.04,0.75,red,x,0.77,1.4); const pl=box(g,0.5,0.5,0.03,M(0x3a3d42),x,1.0,1.15); pl.rotation.x=-0.25;}
+  box(g,0.05,1.1,0.05,mat.grey,-3.7,0.55,2.3); box(g,0.45,0.3,0.08,blk,-3.7,1.15,2.3);
+  const ps=scrMat(); const sp=new THREE.Mesh(new THREE.PlaneGeometry(0.36,0.22),ps); sp.position.set(-3.7,1.16,2.35); g.add(sp);
+  box(g,0.36,0.12,0.3,red,-4.05,0.06,2.6);
+  return Object.assign(P,{rob:R,panelScr:ps});
+}
+function animEGAR(m,t,dt,on){
+  const ch=animBender(m,t,dt,on,8);
+  const R=m.rob, k=Math.min(1,dt*3);
+  if(!on){R.turret.rotation.y+=(0-R.turret.rotation.y)*k; R.sh.rotation.x+=(0.2-R.sh.rotation.x)*k; R.el.rotation.x+=(0.8-R.el.rotation.x)*k; R.wr.rotation.x=Math.PI/2-(R.sh.rotation.x+R.el.rotation.x); R.held.visible=false; return ch;}
+  const ph=(t+m.offset)%8;
+  // 左のストッカー → ベンダー → コンベア
+  const K=[[0,2.0,0.6,1.2,0],[1.2,2.0,1.0,1.4,0],[1.6,2.0,1.0,1.4,1],[2.6,Math.PI,0.8,1.3,1],[3.4,Math.PI,1.15,1.1,1],[5.4,Math.PI,1.15,1.1,1],[6.2,0.45,0.9,1.2,1],[7.2,0.45,1.1,1.3,0],[8,2.0,0.6,1.2,0]];
+  let i=0; while(i<K.length-2&&K[i+1][0]<=ph) i++;
+  const A=K[i],B=K[i+1],e=ease((ph-A[0])/(B[0]-A[0]));
+  R.turret.rotation.y=A[1]+(B[1]-A[1])*e; R.sh.rotation.x=A[2]+(B[2]-A[2])*e; R.el.rotation.x=A[3]+(B[3]-A[3])*e;
+  R.wr.rotation.x=Math.PI/2-(R.sh.rotation.x+R.el.rotation.x); R.held.visible=!!A[4];
+  if(m.sheet) m.sheet.visible=false;
+  return ch;
+}
+/* 無人搬送車（パレットを運ぶ） */
+function buildAMR(g,no){
+  const body=new THREE.Group(); g.add(body);
+  const blk=M(0x1b1c1f), gry=M(0xa7adb4,{metalness:.4,roughness:.35}), red=M(0xd42a2a);
+  box(body,1.0,0.32,1.3,blk,0,0.2,0); box(body,0.96,0.24,0.04,gry,0,0.2,0.66);
+  [0,1,2].forEach(i=>{box(body,0.02,0.035,0.35-i*0.06,red,0.505,0.26-i*0.06,-0.1);box(body,0.02,0.035,0.35-i*0.06,red,-0.505,0.26-i*0.06,-0.1);});
+  cyl(body,0.035,0.04,mat.redBtn,0.3,0.26,0.69).rotation.x=Math.PI/2;
+  const pal=new THREE.Group(); pal.position.y=0.36; body.add(pal);
+  box(pal,1.15,0.13,1.25,M(0x2b2e33),0,0.065,0);
+  for(let i=0;i<5;i++) box(pal,1.15,0.02,0.06,mat.grey,0,0.14,-0.5+i*0.25,true);
+  for(let i=0;i<3;i++) box(pal,0.7,0.04,0.45,M(0xc9ced4,{metalness:.6,roughness:.35}),0,0.17+i*0.045,0);
+  const lamp=new THREE.MeshStandardMaterial({color:0x1d5c2c,emissive:0x35d16a,emissiveIntensity:0});
+  box(body,0.3,0.04,0.04,lamp,-0.2,0.37,0.66,true);
+  return {body,pal,scr:lamp,amr:{path:[],wait:0,next:0}};
+}
+function animAMR(m,t,dt,on){
+  m.scr.emissiveIntensity=on?1.2:0;
+  const A=m.amr, g=m.g;
+  if(editMode){g.position.set(m.x,0,m.z); A.path=[]; A.wait=0; A.home=false; return false;}
+  if(A.wait>0){A.wait-=dt; m.pal.position.y=0.36+Math.sin(Math.max(0,A.wait)/2.5*Math.PI)*0.08; return false;}
+  if(!A.path.length){
+    if(on){
+      const list=machines.filter(x=>!KINDS[x.kind].auto); if(!list.length) return false;
+      const tg=list[A.next%list.length]; A.next++;
+      const c=KINDS[tg.kind].core, p=toWorld(tg,(c[0]+c[1])/2,c[3]+1.0,new THREE.Vector3());
+      A.path=planPath(g.position.clone(),p); A.home=false;
+    } else if(Math.hypot(g.position.x-m.x,g.position.z-m.z)>0.3){A.path=planPath(g.position.clone(),V(m.x,m.z)); A.home=true;}
+    if(!A.path.length) return false;
+  }
+  const tgt=A.path[0], dx=tgt.x-g.position.x, dz=tgt.z-g.position.z, d=Math.hypot(dx,dz), step=1.4*dt;
+  if(d>0.02) g.rotation.y=lerpAngle(g.rotation.y,Math.atan2(dx,dz),Math.min(1,dt*5));
+  if(d<=step){g.position.x=tgt.x; g.position.z=tgt.z; A.path.shift(); if(!A.path.length&&!A.home){A.wait=2.5; m.bends++; return true;}}
+  else{g.position.x+=dx/d*step; g.position.z+=dz/d*step;}
+  return false;
+}
+/* テーブル式スポット溶接機（腕が2本） */
+function buildSpotT(g,no){
+  const blk=M(0x1e2024), red=M(0xd23a26,{roughness:.45}), cop=M(0xb87333,{metalness:.7,roughness:.35});
+  box(g,1.6,0.75,1.1,blk,0,0.375,0); box(g,2.0,0.05,1.3,cop,0,0.8,0.1);
+  box(g,0.7,1.5,0.6,blk,0,1.55,-0.45); box(g,0.55,1.4,0.55,red,-1.25,1.25,-0.3); box(g,0.1,0.55,0.1,blk,-1.25,0.27,-0.3);
+  cyl(g,0.18,0.35,red,-0.25,2.45,-0.45); cyl(g,0.18,0.35,red,0.25,2.45,-0.45);
+  const arms=[], sparks=[];
+  [-0.25,0.25].forEach((x,i)=>{
+    const a=new THREE.Group(); a.position.set(x,2.55,-0.45); g.add(a);
+    box(a,0.12,0.12,1.0,red,0,0,0.5);
+    const e=new THREE.Group(); e.position.set(0,0,1.0); a.add(e); cyl(e,0.1,0.2,red,0,0,0);
+    box(e,0.1,0.1,0.7,red,0,0,0.35);
+    const gun=new THREE.Group(); gun.position.set(0,-0.05,0.7); e.add(gun);
+    cyl(gun,0.07,0.9,blk,0,-0.45,0); cyl(gun,0.03,0.2,cop,0,-1.0,0);
+    const sp=new THREE.Mesh(new THREE.SphereGeometry(0.07,10,8),SPARK()); sp.position.y=-1.12; sp.visible=false; gun.add(sp);
+    arms.push({a,e,gun}); sparks.push(sp);
+  });
+  box(g,0.5,0.35,0.05,blk,0.65,1.75,-0.12); const scr=scrMat(); const sp=new THREE.Mesh(new THREE.PlaneGeometry(0.42,0.27),scr); sp.position.set(0.65,1.75,-0.09); g.add(sp);
+  box(g,0.3,0.1,0.35,M(0x2a7a8a),0.35,0.05,0.95);
+  return {arms,sparks,scr};
+}
+function animSpotT(m,t,dt,on){
+  m.scr.emissiveIntensity+=((on?0.9:0.05)-m.scr.emissiveIntensity)*Math.min(1,dt*4);
+  const T=t+m.offset;
+  m.arms.forEach((A,i)=>{
+    const s=i?-1:1, k=on?1:0;
+    A.a.rotation.y=s*(0.35+k*Math.sin(T*0.5+i)*0.25); A.e.rotation.y=-s*(0.9+k*Math.sin(T*0.7+i*2)*0.3);
+    A.gun.position.y=-0.05-(on&&((T*1.2+i*0.5)%1)<0.2?0.08:0);
+    m.sparks[i].visible=on&&((T*1.2+i*0.5)%1)<0.15; m.sparks[i].scale.setScalar(0.6+Math.random()*0.7);
+  });
+  if(!on) return false;
+  const cyc=Math.floor(T/2); if(m.lastCycle!==cyc){m.lastCycle=cyc;m.bends++;return true;} return false;
+}
+/* スポット溶接機（柱の形） */
+function buildSpot(g,no){
+  const blk=M(0x1e2024), red=M(0xd23a26,{roughness:.45}), cop=M(0xc07a3a,{metalness:.7,roughness:.35}), wht=M(0xeceef0);
+  box(g,1.0,0.05,1.3,blk,0,0.025,0);
+  box(g,0.8,0.9,0.75,blk,-0.25,0.5,-0.15); for(let i=0;i<6;i++) box(g,0.5,0.02,0.01,M(0x0e0f11),-0.25,0.3+i*0.06,0.23,true);
+  box(g,0.4,2.1,0.65,blk,0.35,1.05,-0.15); box(g,0.65,0.85,0.68,red,0.1,1.75,-0.15); box(g,0.35,0.45,0.35,wht,0.12,2.4,-0.1);
+  const up=new THREE.Group(); up.position.set(0.05,1.35,0.2); g.add(up);
+  box(up,0.14,0.14,0.5,cop,0,0,0.2); cyl(up,0.035,0.25,cop,0,-0.15,0.42);
+  box(g,0.28,0.2,0.7,red,0.05,0.75,0.25); cyl(g,0.035,0.25,cop,0.05,0.95,0.55);
+  const sp=new THREE.Mesh(new THREE.SphereGeometry(0.07,10,8),SPARK()); sp.position.set(0.05,1.1,0.55); sp.visible=false; g.add(sp);
+  box(g,0.06,0.5,0.06,mat.grey,-0.5,1.45,0.05); box(g,0.55,0.42,0.06,blk,-0.5,1.85,0.05);
+  const scr=scrMat(); const pl=new THREE.Mesh(new THREE.PlaneGeometry(0.47,0.33),scr); pl.position.set(-0.5,1.85,0.085); g.add(pl);
+  box(g,0.3,0.12,0.36,M(0xe8b820),0.35,0.06,0.75);
+  return {up,spark:sp,scr};
+}
+function animSpot(m,t,dt,on){
+  m.scr.emissiveIntensity+=((on?0.9:0.05)-m.scr.emissiveIntensity)*Math.min(1,dt*4);
+  if(!on){m.up.position.y=1.35; m.spark.visible=false; return false;}
+  const T=t+m.offset, ph=(T/1.6)%1;
+  m.up.position.y=1.35-(ph<0.3?Math.sin(ph/0.3*Math.PI)*0.1:0);
+  m.spark.visible=ph>0.1&&ph<0.22; m.spark.scale.setScalar(0.6+Math.random()*0.7);
+  const cyc=Math.floor(T/1.6); if(m.lastCycle!==cyc){m.lastCycle=cyc;m.bends++;return true;} return false;
+}
+/* ATC付きの曲げセル（囲いと金型の自動交換） */
+function buildATC(g,no){
+  const P=buildBenderParts(g,no);
+  const blk=M(0x1b1d21), red=M(0xd42a2a,{roughness:.45}), glass=new THREE.MeshStandardMaterial({color:0x9fb3c4,transparent:true,opacity:.18,depthWrite:false});
+  const X0=-3.4,X1=5.5,Z0=-1.5,Z1=0.75,H=2.9;
+  [[X0,Z0],[X1,Z0],[X0,Z1],[X1,Z1],[-1.2,Z1],[2.75,Z1]].forEach(([x,z])=>{box(g,0.12,H,0.12,blk,x,H/2,z); box(g,0.16,0.35,0.16,red,x,0.175,z);});
+  box(g,X1-X0,0.1,0.1,blk,(X0+X1)/2,H,Z0); box(g,X1-X0,0.1,0.1,blk,(X0+X1)/2,H,Z1);
+  box(g,0.1,0.1,Z1-Z0,blk,X0,H,(Z0+Z1)/2); box(g,0.1,0.1,Z1-Z0,blk,X1,H,(Z0+Z1)/2);
+  box(g,X1-X0,0.12,0.08,red,(X0+X1)/2,0.06,Z0);
+  [[X0,(Z0+Z1)/2,Z1-Z0,'z'],[X1,(Z0+Z1)/2,Z1-Z0,'z'],[(X0+X1)/2,Z0,X1-X0,'x']].forEach(([x,z,L,ax])=>{const p=new THREE.Mesh(new THREE.BoxGeometry(ax==='x'?L:0.02,H-0.4,ax==='x'?0.02:L),glass);p.position.set(x,H/2+0.1,z);g.add(p);});
+  [[X0,-1.2],[2.75,X1]].forEach(([a,b])=>{const p=new THREE.Mesh(new THREE.BoxGeometry(b-a,H-0.4,0.02),glass);p.position.set((a+b)/2,H/2+0.1,Z1);g.add(p);});
+  box(g,1.4,2.4,1.2,blk,4.6,1.2,-0.8);
+  for(let r=0;r<3;r++)for(let i=0;i<6;i++) box(g,0.14,0.3,0.06,mat.silver,4.05+i*0.22,0.7+r*0.6,-0.17,true);
+  const lamp=new THREE.MeshStandardMaterial({color:0x1d5c2c,emissive:0x35d16a,emissiveIntensity:0});
+  cyl(g,0.06,0.12,red,X0+0.1,H+0.12,Z1); const lp=cyl(g,0.06,0.12,lamp,X0+0.1,H+0.24,Z1);
+  return Object.assign(P,{lamp});
+}
+function animATC(m,t,dt,on){m.lamp.emissiveIntensity=on?1.4:0; return animBender(m,t,dt,on,4);}
+/* ふつうのベンダーの動き（上型を下ろして板を曲げる） */
+function animBender(m,t,dt,on,period){
+  const P=period||4; let dy=0, ch=false;
+  if(on){
+    const T=t+m.offset, ph=(T%P)*4/P, cyc=Math.floor(T/P);
+    if(ph<1.2) dy=RAM_DOWN*ease(ph/1.2);
+    else if(ph<1.6) dy=RAM_DOWN;
+    else if(ph<2.6) dy=RAM_DOWN*(1-ease((ph-1.6)/1.0));
+    const bend=Math.max(0,Math.min(1,(RAM_CONTACT-dy)/(RAM_CONTACT-RAM_DOWN)));
+    m.bendKeep=ph<2.8?Math.max(m.bendKeep,bend):Math.max(0,m.bendKeep-dt*2);
+    if(ph>=1.6&&m.lastCycle!==cyc){m.lastCycle=cyc;m.bends++;ch=true;}
+    m.sheet.visible=true;
+  }else{ dy=m.ram.position.y*0.9; m.bendKeep=0; m.sheet.visible=false; }
+  m.ram.position.y=dy;
+  m.flapF.rotation.x=-m.bendKeep*0.75; m.flapB.rotation.x=m.bendKeep*0.75;
+  return ch;
+}
+function animRobotCell(m,t,dt,on){
+  let dy=0, ch=false;
+  m.sheet.visible=false;
+  if(on){
+    const T=t+m.offset, tt=robotPose(m,T), cyc=Math.floor(T/R_CYC);
+    if(tt>7.4&&tt<8.1) dy=RAM_DOWN*ease((tt-7.4)/0.7);
+    else if(tt>=8.1&&tt<8.4) dy=RAM_DOWN;
+    else if(tt>=8.4&&tt<9.0) dy=RAM_DOWN*(1-ease((tt-8.4)/0.6));
+    if(tt>=8.4&&m.lastCycle!==cyc){m.lastCycle=cyc;m.bends++;ch=true;}
+    const pn=Math.min(6,m.bends%7-(tt<12.8&&tt>=8.4?1:0)); m.prod.children.forEach((c,i)=>c.visible=i<pn);
+    m.ram.position.y=dy;
+  } else { robotRest(m,dt); m.ram.position.y*=0.9; }
+  return ch;
+}
+const armBench=(m,t)=>-0.7+Math.sin(t*2.2+m.no)*0.15;
+const armPanel=(m,t)=>-0.55+Math.max(0,Math.sin(t*1.3+m.no))*-0.25;
+const armBender=(m,t)=>{const ph=(t+m.offset)%4; let a=-0.85*sz(m).sy; if(ph>2.7) a+=Math.sin((ph-2.7)/1.3*Math.PI)*0.6; return a;};
+/* 種類ごとの決まり（形・場所・動き）。rects＝人が通れない所、core＝重なりを調べる所、op＝人が立つ所、face＝人が向く所 */
+const KINDS={
+  bender:{count:'曲げ回数',unit:'回',name:'ベンダー',btn:'ベンダー',build:buildBenderParts,rects:[[-3.05,3.75,-1.05,0.6],[2.6,3.75,0.6,1.05]],core:[-2.45,2.45,-1.0,1.3],sizeable:true,anim:(m,t,dt,on)=>animBender(m,t,dt,on,4),arm:armBender,labelH:3.55,camR:9},
+  robot:{count:'曲げ回数',unit:'回',name:'ロボット曲げセル',btn:'ロボット曲げセル（柵つき）',build:buildRobotCell,rects:[[-5.45,5.05,-3.65,3.65]],core:[-5.45,5.05,-3.7,3.7],half:[5.6,3.9],op:[-6.0,2.6],face:[-5.35,2.6],anim:animRobotCell,arm:armPanel,labelH:3.6,camR:17},
+  egar:{count:'曲げ回数',unit:'回',name:'コンパクト ロボットベンダー',btn:'コンパクト ロボットベンダー',build:buildEGAR,rects:[[-4.25,3.0,-1.8,3.2]],core:[-4.2,2.9,-1.8,3.2],half:[4.3,3.3],op:[-3.7,2.9],face:[-3.7,2.3],anim:animEGAR,arm:armPanel,labelH:3.3,camR:12},
+  atc:{count:'曲げ回数',unit:'回',name:'ATC付き 曲げセル',btn:'ATC付き 曲げセル（囲いつき）',build:buildATC,rects:[[-3.5,5.6,-1.6,0.8]],core:[-3.45,5.55,-1.55,1.3],half:[5.6,1.6],op:[0,1.3],face:[0,0],anim:animATC,arm:armBender,labelH:3.6,camR:12},
+  punch:{count:'加工した枚数',unit:'枚',name:'パンチ・レーザー複合機',btn:'パンチ・レーザー複合機',build:buildPunch,rects:[[-3.5,3.95,-2.4,2.15]],core:[-3.5,3.9,-2.3,2.1],half:[3.95,2.4],op:[-3.2,2.45],face:[-3.2,1.6],anim:animPunch,arm:armPanel,labelH:3.2,camR:13},
+  tower:{count:'出し入れ',unit:'回',name:'材料の自動倉庫',btn:'材料の自動倉庫（タワー）',build:buildTower,rects:[[-2.8,2.0,-1.4,1.8]],core:[-2.8,2.0,-1.4,1.8],half:[2.8,1.8],auto:true,anim:animTower,labelH:5.9,camR:13},
+  amr:{count:'運んだ回数',unit:'回',name:'無人搬送車',btn:'無人搬送車（パレット運び）',build:buildAMR,rects:[],core:[-0.55,0.55,-0.7,0.7],half:[0.7,0.8],auto:true,mobile:true,anim:animAMR,labelH:1.4,camR:9},
+  spotT:{count:'溶接の回数',unit:'回',name:'テーブル式 スポット溶接機',btn:'テーブル式 スポット溶接機',build:buildSpotT,rects:[[-1.6,1.1,-0.8,0.8]],core:[-1.6,1.1,-0.8,0.8],half:[1.7,1.1],op:[0,1.25],face:[0,0.2],anim:animSpotT,arm:armBench,labelH:3.1,camR:8.5},
+  spot:{count:'溶接の回数',unit:'回',name:'スポット溶接機',btn:'スポット溶接機',build:buildSpot,rects:[[-0.8,0.6,-0.6,0.95]],core:[-0.8,0.6,-0.6,0.95],half:[0.85,1.0],op:[0.05,1.25],face:[0.05,0.5],anim:animSpot,arm:armBench,labelH:2.9,camR:7.5}
+};
+const KOF=m=>KINDS[m.kind]||KINDS.bender;
+
 function makeMachine(no,kind){
-  const g=new THREE.Group();
-  const P=kind==='robot'?buildRobotCell(g,no):buildBenderParts(g,no);
+  if(!KINDS[kind]) kind='bender';
+  const K=KINDS[kind], g=new THREE.Group();
+  const P=K.build(g,no);
   const olMat=new THREE.MeshBasicMaterial({color:0xf0c419});
-  const OL=kind==='robot'?[[10.6,0.1,0,-3.85],[10.6,0.1,0,3.85],[0.1,7.7,-5.3,0],[0.1,7.7,5.3,0]]:[[5.0,0.08,0,-1.15],[5.0,0.08,0,1.75],[0.08,2.9,-2.5,0.3],[0.08,2.9,2.5,0.3]];
-  OL.forEach(([w,d,x,z])=>{const l=new THREE.Mesh(new THREE.PlaneGeometry(w,d),olMat);l.rotation.x=-Math.PI/2;l.position.set(x,0.012,z);g.add(l);});
+  const [a0,a1,b0,b1]=K.core, cx=(a0+a1)/2, cz=(b0+b1)/2, w=a1-a0+0.1, d=b1-b0+0.1, th=w>6?0.1:0.07;
+  [[w,th,cx,b0-0.05],[w,th,cx,b1+0.05],[th,d,a0-0.05,cz],[th,d,a1+0.05,cz]].forEach(([ww,dd,x,z])=>{const l=new THREE.Mesh(new THREE.PlaneGeometry(ww,dd),olMat);l.rotation.x=-Math.PI/2;l.position.set(x,0.012,z);g.add(l);});
   scene.add(g);
   const meshes=[]; g.traverse(o=>{if(o.isMesh){o.userData.no=no;meshes.push(o);pickables.push(o);}});
   const m=Object.assign({no,kind,g,olMat,meshes,x:0,z:0,q:0,size:'L',overlap:false,
     pos:new THREE.Vector3(),op:new THREE.Vector3(),face:new THREE.Vector3(),active:false,offset:no*0.73,lastCycle:-1,bends:0,label:null,card:null,bendKeep:0,prodN:0},P);
-  const d=document.createElement('div'); d.className='mlabel';
-  d.addEventListener('click',()=>select(no,!editMode));
-  labelLayer.appendChild(d); m.label=d;
+  const dv=document.createElement('div'); dv.className='mlabel';
+  dv.addEventListener('click',()=>select(no,!editMode));
+  labelLayer.appendChild(dv); m.label=dv;
   return m;
 }
-function sz(m){return m.kind==='robot'?SIZES.L:(SIZES[m.size]||SIZES.L);}
+function sz(m){return KOF(m).sizeable?(SIZES[m.size]||SIZES.L):SIZES.L;}
 function toWorld(m,lx,lz,out){const r=m.q*Math.PI/2,s=Math.sin(r),c=Math.cos(r);return out.set(m.x+lx*c+lz*s,0,m.z-lx*s+lz*c);}
 function setPose(m,x,z,q,size){
-  if(size&&m.kind!=='robot') m.size=SIZES[size]?size:'L';
+  if(size&&KOF(m).sizeable) m.size=SIZES[size]?size:'L';
   const S=sz(m);
   m.x=x; m.z=z; m.q=((q%4)+4)%4; const r=m.q*Math.PI/2;
   m.g.position.set(x,0,z); m.g.rotation.y=r; m.g.scale.set(S.sx,S.sy,S.sy);
-  m.plate.scale.x=S.sy/S.sx;
+  if(m.plate) m.plate.scale.x=S.sy/S.sx;
   m.pos.set(x,0,z);
-  if(m.kind==='robot'){toWorld(m,-6.0,2.6,m.op); toWorld(m,-5.35,2.6,m.face);}
+  const K=KOF(m);
+  if(K.op){toWorld(m,K.op[0],K.op[1],m.op); toWorld(m,K.face[0],K.face[1],m.face);}
+  else if(K.auto){m.op.copy(m.pos); m.face.copy(m.pos);}
   else {toWorld(m,0,0.55*S.sy+0.4,m.op); m.face.copy(m.pos);}
 }
 function disposeMachine(m){scene.remove(m.g); m.label.remove(); m.meshes.forEach(o=>{const i=pickables.indexOf(o); if(i>=0) pickables.splice(i,1);});}
@@ -536,7 +802,7 @@ function removeMachine(m){disposeMachine(m); machines=machines.filter(x=>x!==m);
 function addMachine(no,x,z,q,size,kind){const m=makeMachine(no,kind||'bender'); setPose(m,x,z,q,size); machines.push(m); machines.sort((a,b)=>a.no-b.no); return m;}
 function saveLayout(){fact.machines=machines.map(m=>({no:m.no,kind:m.kind,x:m.x,z:m.z,q:m.q,size:m.size})); fact.site={blocks:blocks.map(b=>Object.assign({},b))}; ls.set('vf_fact_'+cur,fact);}
 function halfExt(m){ // 回した後の大きさの半分（x,z）
-  const S=sz(m), a=m.kind==='robot'?[5.6,3.9]:[3.6*S.sx,1.6*S.sy];
+  const S=sz(m), K=KOF(m), a=K.half?K.half:[3.6*S.sx,1.6*S.sy];
   return m.q%2?[a[1],a[0]]:a;
 }
 function clampPos(m,x,z){const [hx,hz]=halfExt(m); return [Math.max(BX0+hx+0.3,Math.min(BX1-hx-0.3,x)),Math.max(BZ0+hz+0.3,Math.min(BZ1-hz-0.3,z))];}
@@ -553,7 +819,7 @@ function rectOf(m,x0,x1,z0,z1,pad){
   [[x0,z0],[x1,z0],[x1,z1],[x0,z1]].forEach(([lx,lz])=>{lx*=S.sx; lz*=S.sy; const wx=m.x+lx*c+lz*s, wz=m.z-lx*s+lz*c; ax=Math.min(ax,wx);bx=Math.max(bx,wx);az=Math.min(az,wz);bz=Math.max(bz,wz);});
   return [ax-pad,bx+pad,az-pad,bz+pad];
 }
-function machineRects(m,pad){return m.kind==='robot'?[rectOf(m,-5.45,5.05,-3.65,3.65,pad)]:[rectOf(m,-3.05,3.75,-1.05,0.6,pad),rectOf(m,2.6,3.75,0.6,1.05,pad)];}
+function machineRects(m,pad){return KOF(m).rects.map(r=>rectOf(m,r[0],r[1],r[2],r[3],pad));}
 function rebuildGrid(){
   blocked.fill(0);
   for(let j=0;j<GZ;j++)for(let i=0;i<GX;i++) if(!insideSite(BX0+(i+0.5)*CELL,BZ0+(j+0.5)*CELL)) blocked[i+j*GX]=1;
@@ -562,7 +828,7 @@ function rebuildGrid(){
       for(let i=0;i<GX;i++){const x=BX0+(i+0.5)*CELL; if(x>=ax&&x<=bx) blocked[i+j*GX]=1;}}
   }));
 }
-const coreRect=m=>m.kind==='robot'?rectOf(m,-5.45,5.05,-3.7,3.7,0):rectOf(m,-2.45,2.45,-1.0,1.3,0);
+const coreRect=m=>{const c=KOF(m).core;return rectOf(m,c[0],c[1],c[2],c[3],0);};
 const rectHit=(a,b)=>a[0]<b[1]&&b[0]<a[1]&&a[2]<b[3]&&b[2]<a[3];
 function checkOverlap(){
   machines.forEach(m=>m.overlap=false);
@@ -777,7 +1043,7 @@ const selM=()=>machines.find(m=>m.no===selected)||null;
 function select(no,focus){
   selected=no; const m=selM(); if(!m) return;
   if(focus){
-    goal.tx=m.pos.x; goal.ty=1.2; goal.tz=m.pos.z; goal.r=m.kind==='robot'?17:9*Math.max(1,sz(m).sx); goal.ph=m.kind==='robot'?0.95:1.05;
+    goal.tx=m.g.position.x; goal.ty=1.2; goal.tz=m.g.position.z; goal.r=KOF(m).camR*Math.max(1,sz(m).sx); goal.ph=KOF(m).camR>12?0.95:1.05;
     goal.th=m.q*Math.PI/2+0.45; fixTheta();
   }
   hideDelAsk();
@@ -786,8 +1052,9 @@ function select(no,focus){
 }
 function fmtTime(d){return d?d.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}):'－';}
 function personAt(m){return people.find(p=>p.id===assign[keyOf(cur,m.no)])||null;}
-function workingAt(m){const p=personAt(m);return !!(p&&p.in&&p.state==='work'&&machineOf(p)===m);}
-const kindName=m=>m.kind==='robot'?'ロボット曲げセル':'ベンダー';
+let factActive=false;
+function workingAt(m){if(KOF(m).auto) return factActive; const p=personAt(m);return !!(p&&p.in&&p.state==='work'&&machineOf(p)===m);}
+const kindName=m=>KOF(m).name;
 
 /* ===== 配置を変えるモード ===== */
 const selSize=$('#selSize');
@@ -844,8 +1111,8 @@ function setEdit(on){
 function refreshEditBar(){
   const m=selM();
   ['btnRot','btnDel'].forEach(id=>$('#'+id).disabled=!m);
-  selSize.disabled=!m||m.kind==='robot';
-  $('#sizeLbl').style.opacity=(!m||m.kind==='robot')?.45:1;
+  selSize.disabled=!m||!KOF(m).sizeable;
+  $('#sizeLbl').style.opacity=(!m||!KOF(m).sizeable)?.45:1;
   if(m) selSize.value=m.size;
 }
 function followWorkers(m){people.forEach(p=>{if(p.state==='work'&&machineOf(p)===m) p.g.position.copy(m.op);});}
@@ -861,7 +1128,7 @@ function refreshOutlines(){
 }
 function freeSpot(kind){
   const tmp={x:0,z:0,q:0,size:'L',kind};
-  const R=t=>t.kind==='robot'?rectOf(t,-5.7,5.4,-4.0,4.0,0):rectOf(t,-3.1,3.8,-1.1,1.4,0);
+  const R=t=>{const c=KOF(t).core;return rectOf(t,c[0]-0.4,c[1]+0.4,c[2]-0.4,c[3]+0.4,0);};
   for(let r=0;r<Math.max(FX,FZ)*2;r+=1)for(let a=0;a<Math.max(1,r*6);a++){
     const ang=a/Math.max(1,r*6)*Math.PI*2, x=Math.round((CX+Math.cos(ang)*r)*2)/2, z=Math.round((CZ+Math.sin(ang)*r)*2)/2;
     const [cx,cz]=clampPos(tmp,x,z); if(cx!==x||cz!==z) continue;
@@ -880,9 +1147,9 @@ $('#btnEdit').onclick=()=>setEdit(!editMode);
 $('#btnFold').onclick=()=>{const f=$('#editbar').classList.toggle('fold');$('#btnFold').textContent=f?'▼ ひらく':'▲ たたむ';};
 $('#btnDone').onclick=()=>setEdit(false);
 $('#btnRot').onclick=rotateSelected;
-$('#btnAdd').onclick=()=>addNew('bender');
-$('#btnAddR').onclick=()=>addNew('robot');
-selSize.onchange=()=>{const m=selM(); if(!m||m.kind==='robot') return; setPose(m,m.x,m.z,m.q,selSize.value); clampMachine(m); followWorkers(m); finishLayout();};
+$('#addKind').innerHTML=Object.keys(KINDS).map(k=>'<option value="'+k+'">'+KINDS[k].btn+'</option>').join('');
+$('#btnAdd').onclick=()=>addNew($('#addKind').value);
+selSize.onchange=()=>{const m=selM(); if(!m||!KOF(m).sizeable) return; setPose(m,m.x,m.z,m.q,selSize.value); clampMachine(m); followWorkers(m); finishLayout();};
 function hideDelAsk(){$('#delAsk').hidden=true;}
 $('#btnDel').onclick=()=>{
   const m=selM(); if(!m) return;
@@ -912,10 +1179,12 @@ function buildCards(){
   if(!machines.length){map.innerHTML='<div class="note">機械がありません。「配置を変える」から追加してください。</div>';}
   machines.forEach(m=>{
     const c=document.createElement('div'); c.className='card';
-    c.innerHTML='<div class="no">'+m.no+'号機'+(m.kind==='robot'?'<span class="red" style="font-size:10px;margin-left:4px">ロボット</span>':'')+'</div><div class="nm"></div><div class="st"></div>';
+    const K=KOF(m), tag=m.kind==='bender'?'':'<span class="red" style="font-size:10px;margin-left:4px">'+K.name+'</span>';
+    c.innerHTML='<div class="no">'+m.no+'号機'+tag+'</div><div class="nm"></div><div class="st"></div>';
     c.onclick=()=>select(m.no,!editMode); map.appendChild(c); m.card=c;
     const a=document.createElement('div'); a.className='card'; a.style.cursor='default';
-    a.innerHTML='<div class="no">'+m.no+'号機'+(m.kind==='robot'?'（ロボット）':'')+'</div><select><option value="0">（担当なし）</option>'+WORKERS.map(w=>'<option value="'+w.id+'">'+w.name+'</option>').join('')+'</select>';
+    if(K.auto){a.innerHTML='<div class="no">'+m.no+'号機'+tag+'</div><div class="st" style="margin-top:8px">人はいりません（だれかが出勤すると自動で動きます）</div>'; as.appendChild(a); return;}
+    a.innerHTML='<div class="no">'+m.no+'号機'+tag+'</div><select><option value="0">（担当なし）</option>'+WORKERS.map(w=>'<option value="'+w.id+'">'+w.name+'</option>').join('')+'</select>';
     const sel=a.querySelector('select'); sel.value=String(assign[keyOf(cur,m.no)]||0);
     sel.onchange=()=>{
       const v=+sel.value, k=keyOf(cur,m.no), old=assign[k];
@@ -950,11 +1219,12 @@ function refreshUI(){
     const p=personAt(m), on=workingAt(m); if(on) run++; bends+=m.bends;
     const coming=p&&p.in&&p.state==='walk';
     m.label.className='mlabel'+(on?' on':'')+(selected===m.no?' sel':'');
-    m.label.innerHTML='<b>'+m.no+'号機</b>'+(m.kind==='robot'?'<small>ロボット曲げセル</small>':'')+'<span>'+(p?(on?p.name:(coming?p.name+'（向かっています）':p.name+'（未出勤）')):'担当なし')+'</span>';
+    const K=KOF(m);
+    m.label.innerHTML='<b>'+m.no+'号機</b>'+(m.kind==='bender'?'':'<small>'+K.name+'</small>')+'<span>'+(K.auto?(on?'自動で運転中':'停止中'):(p?(on?p.name:(coming?p.name+'（向かっています）':p.name+'（未出勤）')):'担当なし'))+'</span>';
     if(m.card){
       m.card.className='card'+(on?' on':'')+(selected===m.no?' sel':'');
-      m.card.querySelector('.nm').textContent=p?p.name:'担当なし';
-      m.card.querySelector('.st').textContent=on?'稼働中 ・ '+m.bends+'回':(coming?'向かっています':'空き');
+      m.card.querySelector('.nm').textContent=K.auto?'自動運転':(p?p.name:'担当なし');
+      m.card.querySelector('.st').textContent=on?'稼働中 ・ '+m.bends+K.unit:(coming?'向かっています':(K.auto?'停止中':'空き'));
     }
   });
   $('#sIn').innerHTML=inN+'<small>人</small>';
@@ -966,11 +1236,11 @@ function refreshUI(){
     const p=personAt(m), on=workingAt(m);
     $('#detail').innerHTML='<div class="t">'+m.no+'号機（'+factName(cur)+'）</div><table>'+
       '<tr><td>種類</td><td>'+kindName(m)+'</td></tr>'+
-      '<tr><td>担当</td><td>'+(p?p.name:'担当なし')+'</td></tr>'+
-      (m.kind==='robot'?'':'<tr><td>大きさ</td><td>'+sz(m).label+'</td></tr>')+
+      '<tr><td>担当</td><td>'+(KOF(m).auto?'自動（人はいりません）':(p?p.name:'担当なし'))+'</td></tr>'+
+      (KOF(m).sizeable?'<tr><td>大きさ</td><td>'+sz(m).label+'</td></tr>':'')+
       '<tr><td>状態</td><td style="color:'+(on?'var(--green)':'var(--sub)')+';font-weight:bold">'+(on?'稼働中':(p&&p.in?'向かっています':'空き'))+'</td></tr>'+
       '<tr><td>出勤時刻</td><td>'+(p&&p.in?fmtTime(p.time):'－')+'</td></tr>'+
-      '<tr><td>曲げ回数</td><td>'+m.bends+'回（見本の動き）</td></tr></table>';
+      '<tr><td>'+KOF(m).count+'</td><td>'+m.bends+KOF(m).unit+'（見本の動き）</td></tr></table>';
   }
 }
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
@@ -1012,9 +1282,7 @@ function updatePeople(dt,t){
       if(!m){p.state='idle';return;}
       g.rotation.y=lerpAngle(g.rotation.y,Math.atan2(m.face.x-g.position.x,m.face.z-g.position.z),Math.min(1,dt*6));
       p.legs.forEach(l=>l.rotation.x*=0.8); g.position.y=0;
-      let a;
-      if(m.kind==='robot'){ a=-0.55+Math.max(0,Math.sin(t*1.3+m.no))*-0.25; }
-      else { const ph=(t+m.offset)%4; a=-0.85*sz(m).sy; if(ph>2.7) a+=Math.sin((ph-2.7)/1.3*Math.PI)*0.6; }
+      const a=(KOF(m).arm||armBender)(m,t);
       p.arms.forEach((ar,k)=>{ar.rotation.x+=(a-ar.rotation.x)*Math.min(1,dt*8); ar.rotation.z=(k?-1:1)*0.12;});
     }else{
       g.position.y=0; p.legs.forEach(l=>l.rotation.x*=0.8); p.arms.forEach(a=>{a.rotation.x*=0.8;a.rotation.z*=0.8;});
@@ -1055,39 +1323,16 @@ function robotRest(m,dt){
 }
 function updateMachines(dt,t){
   let changed=false;
+  const fa=machines.some(m=>{if(KOF(m).auto) return false; const p=personAt(m); return !!(p&&p.in&&p.state==='work'&&machineOf(p)===m);});
+  if(fa!==factActive){factActive=fa; changed=true;}
   machines.forEach(m=>{
     const on=workingAt(m);
     if(on!==m.active){m.active=on;changed=true;}
-    m.led.emissiveIntensity+=((on?1.4:0)-m.led.emissiveIntensity)*Math.min(1,dt*4);
-    m.scr.emissiveIntensity+=((on?0.9:0.05)-m.scr.emissiveIntensity)*Math.min(1,dt*4);
-    if(m.panelScr) m.panelScr.emissiveIntensity=m.scr.emissiveIntensity;
-    m.red.color.lerp(on?C_ON:C_OFF,Math.min(1,dt*3));
-    let dy=0;
-    if(m.kind==='robot'){
-      m.sheet.visible=false;
-      if(on){
-        const T=t+m.offset, tt=robotPose(m,T), cyc=Math.floor(T/R_CYC);
-        if(tt>7.4&&tt<8.1) dy=RAM_DOWN*ease((tt-7.4)/0.7);
-        else if(tt>=8.1&&tt<8.4) dy=RAM_DOWN;
-        else if(tt>=8.4&&tt<9.0) dy=RAM_DOWN*(1-ease((tt-8.4)/0.6));
-        if(tt>=8.4&&m.lastCycle!==cyc){m.lastCycle=cyc;m.bends++;changed=true;}
-        const pn=Math.min(6,m.bends%7-(tt<12.8&&tt>=8.4?1:0)); m.prod.children.forEach((c,i)=>c.visible=i<pn);
-      } else { robotRest(m,dt); dy=m.ram.position.y*0.9; }
-      m.ram.position.y=on?dy:m.ram.position.y*0.9;
-      return;
-    }
-    if(on){
-      const T=t+m.offset, ph=T%4, cyc=Math.floor(T/4);
-      if(ph<1.2) dy=RAM_DOWN*ease(ph/1.2);
-      else if(ph<1.6) dy=RAM_DOWN;
-      else if(ph<2.6) dy=RAM_DOWN*(1-ease((ph-1.6)/1.0));
-      const bend=Math.max(0,Math.min(1,(RAM_CONTACT-dy)/(RAM_CONTACT-RAM_DOWN)));
-      m.bendKeep=ph<2.8?Math.max(m.bendKeep,bend):Math.max(0,m.bendKeep-dt*2);
-      if(ph>=1.6&&m.lastCycle!==cyc){m.lastCycle=cyc;m.bends++;changed=true;}
-      m.sheet.visible=true;
-    }else{ dy=m.ram.position.y*0.9; m.bendKeep=0; m.sheet.visible=false; }
-    m.ram.position.y=dy;
-    m.flapF.rotation.x=-m.bendKeep*0.75; m.flapB.rotation.x=m.bendKeep*0.75;
+    if(m.led) m.led.emissiveIntensity+=((on?1.4:0)-m.led.emissiveIntensity)*Math.min(1,dt*4);
+    if(m.scr&&m.ram) m.scr.emissiveIntensity+=((on?0.9:0.05)-m.scr.emissiveIntensity)*Math.min(1,dt*4);
+    if(m.panelScr) m.panelScr.emissiveIntensity=on?0.9:0.05;
+    if(m.red) m.red.color.lerp(on?C_ON:C_OFF,Math.min(1,dt*3));
+    if(KOF(m).anim(m,t,dt,on)) changed=true;
   });
   if(changed) refreshUI();
 }
@@ -1096,7 +1341,7 @@ const proj=new THREE.Vector3();
 function placeLabels(){
   const w=view.clientWidth,h=view.clientHeight;
   machines.forEach(m=>{
-    proj.set(m.pos.x,3.55*sz(m).sy,m.pos.z).project(camera);
+    proj.set(m.g.position.x,KOF(m).labelH*sz(m).sy,m.g.position.z).project(camera);
     if(proj.z>1){m.label.style.display='none';return;}
     m.label.style.display='';
     m.label.style.left=((proj.x+1)/2*w)+'px'; m.label.style.top=((1-proj.y)/2*h)+'px';
