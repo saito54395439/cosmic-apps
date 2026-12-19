@@ -124,7 +124,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>ベンダー棟</h1>
     <div class="sub">ベンダー工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.13 ・ 開発時間 約9.5時間<b>工事中</b></div>
+  <div class="ver">v0.14 ・ 開発時間 約10時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -936,6 +936,117 @@ function buildHDS(g,no){
   sheet.visible=false;
   return {ram,sheet,flapF,flapB,scr,plate,hdsScr:true};
 }
+/* 3D溶接定盤（100mmピッチの穴あき・4本脚・治具） W×D はメートル */
+function holeTex(rx,ry){
+  const c=document.createElement('canvas'); c.width=c.height=64; const x=c.getContext('2d');
+  x.fillStyle='#4a4e55'; x.fillRect(0,0,64,64); x.fillStyle='#141518'; x.beginPath(); x.arc(32,32,9.5,0,7); x.fill();
+  x.strokeStyle='#5a5f66'; x.lineWidth=1; x.beginPath(); x.arc(32,32,11,0,7); x.stroke();
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(rx,ry); t.anisotropy=4; return t;
+}
+function makeWTable(W,D){
+  return function(g,no){
+    const H=0.875, gm=M(0x3b3e44,{metalness:.45,roughness:.5}), dk=M(0x24262a,{metalness:.3,roughness:.6}), st=M(0xb8bdc3,{metalness:.6,roughness:.3});
+    const top=new THREE.MeshStandardMaterial({map:holeTex(W/0.1,D/0.1),metalness:.45,roughness:.5});
+    box(g,W,0.025,D,[gm,gm,top,dk,gm,gm],0,H-0.0125,0);
+    const sk=0.2, y=H-0.025-sk/2;
+    const sx=new THREE.MeshStandardMaterial({map:holeTex(W/0.1,2),metalness:.45,roughness:.5}), sz2=new THREE.MeshStandardMaterial({map:holeTex(D/0.1,2),metalness:.45,roughness:.5});
+    box(g,W,sk,0.012,[gm,gm,gm,gm,sx,sx],0,y,D/2-0.006); box(g,W,sk,0.012,[gm,gm,gm,gm,sx,sx],0,y,-D/2+0.006);
+    box(g,0.012,sk,D,[sz2,sz2,gm,gm,gm,gm],W/2-0.006,y,0); box(g,0.012,sk,D,[sz2,sz2,gm,gm,gm,gm],-W/2+0.006,y,0);
+    const lx=W/2-0.14, lz=D/2-0.14, LH=H-0.025-sk;
+    const legX=W>2.8?[-lx,0,lx]:[-lx,lx];
+    legX.forEach(x=>[-lz,lz].forEach(z=>{box(g,0.09,LH-0.08,0.09,dk,x,0.08+(LH-0.08)/2,z); cyl(g,0.012,0.06,st,x,0.05,z); cyl(g,0.05,0.025,st,x,0.012,z);}));
+    // 治具（立てたブロック・L金具・平たい棒）
+    const jig=(x,z)=>{box(g,0.05,0.28,0.05,gm,x,H+0.14,z); box(g,0.2,0.04,0.06,gm,x+0.06,H+0.02,z);};
+    jig(-W/2+0.25,-D/2+0.2); jig(-W/2+0.55,-D/2+0.2); if(W>1.5) jig(-W/2+0.85,-D/2+0.2);
+    box(g,0.45,0.05,0.06,gm,-W/2+0.45,H+0.025,-D/2+0.45);
+    box(g,0.06,0.05,0.35,gm,0.1,H+0.025,-0.1); box(g,0.3,0.05,0.06,gm,0.25,H+0.025,-0.25);
+    box(g,0.5,0.06,0.07,gm,W/2-0.45,H+0.03,-D/2+0.25); box(g,0.06,0.06,D*0.55,gm,W/2-0.18,H+0.03,0);
+    // 溶接している品物（四角い枠）
+    const wk=new THREE.Group(); wk.position.set(-0.1,H,0.15); g.add(wk);
+    box(wk,0.6,0.04,0.04,st,0,0.02,-0.2); box(wk,0.6,0.04,0.04,st,0,0.02,0.2); box(wk,0.04,0.04,0.44,st,-0.28,0.02,0); box(wk,0.04,0.04,0.44,st,0.28,0.02,0);
+    const spark=new THREE.Mesh(new THREE.SphereGeometry(0.05,10,8),new THREE.MeshBasicMaterial({color:0xe8f2ff})); spark.position.set(0.28,0.06,0.2); spark.visible=false; wk.add(spark);
+    const glow=new THREE.Mesh(new THREE.SphereGeometry(0.14,12,10),new THREE.MeshBasicMaterial({color:0x8fc4ff,transparent:true,opacity:.35,depthWrite:false})); glow.position.copy(spark.position); glow.visible=false; wk.add(glow);
+    return {spark,glow,wk};
+  };
+}
+function animWTable(m,t,dt,on){
+  if(!on){m.spark.visible=m.glow.visible=false; return false;}
+  const T=t+m.offset, ph=(T/3)%1, corner=Math.floor(T/3)%4, P=[[0.28,0.2],[-0.28,0.2],[-0.28,-0.2],[0.28,-0.2]][corner];
+  const weld=ph<0.7; m.spark.visible=m.glow.visible=weld&&Math.random()>0.15;
+  m.spark.position.set(P[0],0.06,P[1]); m.glow.position.copy(m.spark.position); m.glow.scale.setScalar(0.7+Math.random()*0.6);
+  const cyc=Math.floor(T/3); if(m.lastCycle!==cyc){m.lastCycle=cyc;m.bends++;return true;} return false;
+}
+const armWeld=(m,t)=>-0.95+Math.sin(t*3+m.no)*0.08;
+function wtKind(Wmm,Dmm){
+  const W=Wmm/1000, D=Dmm/1000;
+  return {model:'3D定盤 '+Wmm+'×'+Dmm,group:'溶接',count:'溶接の回数',unit:'回',name:'3D溶接定盤',btn:'',build:makeWTable(W,D),
+    rects:[[-W/2-0.05,W/2+0.05,-D/2-0.05,D/2+0.05]],core:[-W/2-0.05,W/2+0.05,-D/2-0.05,D/2+0.6],half:[W/2+0.15,D/2+0.7],
+    op:[0,D/2+0.42],face:[0,D/2-0.3],anim:animWTable,arm:armWeld,labelH:2.0,camR:Math.max(5,W*1.9)};
+}
+/* レーザー溶接ロボットのブース（白い部屋・緑の窓・中に赤いロボットと回る台） */
+function buildFLW(g,no){
+  const W=6.0,D=4.0,H=3.0, wh=M(0xf1f2f3,{roughness:.6}), tr=M(0xd9dcdf), red=M(0xd32f2f,{roughness:.45}), blk=M(0x1e2024), rr=M(0xd8341f,{roughness:.45,metalness:.15});
+  const grn=new THREE.MeshStandardMaterial({color:0x7da23a,emissive:0x3d5a12,emissiveIntensity:.35,roughness:.2,transparent:true,opacity:.85});
+  // 床・後ろ・左右の壁
+  box(g,W,0.02,D,M(0xe9ebed),0,0.01,0);
+  box(g,W,H,0.08,wh,0,H/2,-D/2); box(g,0.08,H,D,wh,-W/2,H/2,0); box(g,0.08,H,D,wh,W/2,H/2,0);
+  // 前の壁（扉の口をあける）
+  const O0=-1.7, O1=0.5;
+  box(g,O0+W/2,H,0.08,wh,(-W/2+O0)/2,H/2,D/2); box(g,W/2-O1,H,0.08,wh,(O1+W/2)/2,H/2,D/2); box(g,O1-O0,H-2.3,0.08,wh,(O0+O1)/2,2.3+(H-2.3)/2,D/2);
+  [O0,O1].forEach(x=>box(g,0.12,2.3,0.14,tr,x,1.15,D/2+0.02)); box(g,O1-O0+0.12,0.1,0.14,tr,(O0+O1)/2,2.3,D/2+0.02);
+  box(g,0.04,0.3,0.06,mat.steel,O1-0.2,1.3,D/2+0.1,true);
+  [[-W/2,D/2],[W/2,D/2],[-W/2,-D/2],[W/2,-D/2]].forEach(([x,z])=>box(g,0.12,H,0.12,tr,x,H/2,z));
+  box(g,W+0.1,0.12,D+0.1,tr,0,H,0);
+  // 赤い線
+  [[-W/2,-2.0],[-1.3,1.4],[2.1,W/2]].forEach(([a,b])=>box(g,b-a,0.07,0.02,red,(a+b)/2,2.72,D/2+0.05,true));
+  box(g,0.02,0.07,D,red,W/2+0.05,2.72,0,true); box(g,0.02,0.07,D,red,-W/2-0.05,2.72,0,true);
+  // 緑の窓と白い空調機
+  const wn=(x,y,w,h)=>{box(g,w+0.12,h+0.12,0.04,tr,x,y,D/2+0.04); const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),grn); p.position.set(x,y,D/2+0.07); g.add(p);};
+  wn(-2.35,1.55,0.85,1.0); wn(1.75,1.45,1.6,1.3);
+  box(g,0.75,0.6,0.25,wh,-2.35,0.7,D/2+0.17); box(g,1.0,0.9,0.25,wh,1.75,0.45,D/2+0.17);
+  // 半透明の屋根（上から中が見える）
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(W,0.04,D),new THREE.MeshStandardMaterial({color:0xf4f5f6,transparent:true,opacity:.08,depthWrite:false})); roof.position.y=H+0.02; g.add(roof);
+  // ポジショナー（回る丸い台）
+  const pz=0.3, px=-1.3;
+  box(g,1.0,0.12,1.0,blk,px,0.06,pz); box(g,0.55,0.55,0.7,blk,px+0.25,0.35,pz); 
+  const tilt=new THREE.Group(); tilt.position.set(px,0.75,pz); g.add(tilt); box(tilt,0.5,0.3,0.5,rr,0,0,0);
+  const turn=new THREE.Group(); turn.position.y=0.2; tilt.add(turn);
+  cyl(turn,0.65,0.06,new THREE.MeshStandardMaterial({map:holeTex(10,10),metalness:.45,roughness:.5}),0,0,0);
+  box(turn,0.5,0.25,0.3,M(0xb8bdc3,{metalness:.6,roughness:.3}),0,0.16,0);
+  // 溶接定盤（右）
+  const tb=new THREE.Group(); tb.position.set(1.7,0,0.9); tb.scale.set(1,1,1); g.add(tb); makeWTable(1.4,0.9)(tb,no);
+  // ロボット
+  const rb=new THREE.Group(); rb.position.set(0.3,0,-0.9); g.add(rb);
+  box(rb,0.75,0.45,0.75,rr,0,0.225,0); cyl(rb,0.3,0.2,rr,0,0.55,0);
+  const tur=new THREE.Group(); tur.position.y=0.65; rb.add(tur); box(tur,0.5,0.4,0.5,rr,0,0.2,0);
+  const sh=new THREE.Group(); sh.position.y=0.45; tur.add(sh); box(sh,0.22,1.05,0.26,rr,0,0.52,0); cyl(sh,0.16,0.5,blk,0,0,0).rotation.z=Math.PI/2;
+  const el=new THREE.Group(); el.position.y=1.05; sh.add(el); box(el,0.2,0.2,0.95,rr,0,0,0.42); box(el,0.3,0.3,0.3,rr,0,0,-0.12);
+  const wr=new THREE.Group(); wr.position.z=0.9; el.add(wr);
+  box(wr,0.18,0.3,0.18,M(0xeceef0),0,-0.15,0); box(wr,0.08,0.18,0.08,mat.steel,0,-0.39,0);
+  const hose=new THREE.Mesh(new THREE.TorusGeometry(0.45,0.035,8,20,Math.PI),M(0xdcdfe2)); hose.position.set(0,0.2,-0.4); hose.rotation.y=Math.PI/2; el.add(hose);
+  const spark=new THREE.Mesh(new THREE.SphereGeometry(0.05,10,8),new THREE.MeshBasicMaterial({color:0xf2fff0})); spark.position.y=-0.5; spark.visible=false; wr.add(spark);
+  const glow=new THREE.Mesh(new THREE.SphereGeometry(0.16,12,10),new THREE.MeshBasicMaterial({color:0x9dff7a,transparent:true,opacity:.35,depthWrite:false})); glow.position.y=-0.5; glow.visible=false; wr.add(glow);
+  // 中の小さな操作スタンド
+  box(g,0.05,1.1,0.05,mat.grey,-2.4,0.55,0.9); box(g,0.25,0.35,0.08,blk,-2.4,1.2,0.9);
+  // 外の操作盤（大きなモニター）
+  const cx=1.6, cz=D/2+0.75;
+  box(g,0.8,0.05,0.6,blk,cx,0.025,cz); box(g,0.5,1.0,0.45,M(0x2b2e33),cx,0.55,cz); box(g,0.52,0.06,0.47,M(0xcfd3d7),cx,1.08,cz);
+  box(g,0.16,0.45,0.16,blk,cx,1.33,cz); box(g,0.95,0.6,0.08,blk,cx,1.85,cz+0.05);
+  const scr=scrMat(); const sp=new THREE.Mesh(new THREE.PlaneGeometry(0.7,0.48),scr); sp.position.set(cx-0.08,1.85,cz+0.095); g.add(sp);
+  return {tur,sh,el,wr,spark,glow,turn,tilt,scr};
+}
+function animFLW(m,t,dt,on){
+  m.scr.emissiveIntensity+=((on?0.9:0.05)-m.scr.emissiveIntensity)*Math.min(1,dt*4);
+  const k=Math.min(1,dt*3);
+  if(!on){m.spark.visible=m.glow.visible=false; m.tur.rotation.y+=(-0.9-m.tur.rotation.y)*k; m.sh.rotation.x+=(0.2-m.sh.rotation.x)*k; m.el.rotation.x+=(0.5-m.el.rotation.x)*k; m.wr.rotation.x=-(m.sh.rotation.x+m.el.rotation.x)+0.5; return false;}
+  const T=t+m.offset, ph=T%10, cyc=Math.floor(T/10);
+  const weld=ph>1.5&&ph<8.5;
+  m.tur.rotation.y=-1.1+Math.sin(T*0.6)*0.22; m.sh.rotation.x=0.45+Math.sin(T*0.8)*0.08; m.el.rotation.x=0.55+Math.sin(T*0.5)*0.1;
+  m.wr.rotation.x=-(m.sh.rotation.x+m.el.rotation.x)+0.5;
+  m.turn.rotation.y+=dt*(weld?0.4:0); m.tilt.rotation.x=Math.sin(T*0.3)*0.25;
+  m.spark.visible=weld&&Math.random()>0.1; m.glow.visible=m.spark.visible; m.glow.scale.setScalar(0.7+Math.random()*0.6);
+  if(ph>=8.5&&m.lastCycle!==cyc){m.lastCycle=cyc;m.bends++;return true;} return false;
+}
 /* ふつうのベンダーの動き（上型を下ろして板を曲げる） */
 function animBender(m,t,dt,on,period){
   const P=period||4; let dy=0, ch=false;
@@ -981,9 +1092,11 @@ const KINDS={
   pline:{model:'EML＋ASR ライン',group:'パンチ・レーザー',count:'加工した枚数',unit:'枚',name:'パンチ＋材料タワー（ライン）',btn:'パンチ＋材料タワーのライン',build:buildPunchLine,rects:[[-6.3,5.9,-3.8,3.0],[2.7,5.9,3.0,3.85]],core:[-6.3,5.9,-3.8,3.85],half:[6.4,3.95],op:[0.4,3.55],face:[0.4,2.9],anim:animPunchLine,arm:armPanel,labelH:6.2,camR:20},
   tower:{model:'ASR 自動倉庫',group:'運ぶ・しまう',count:'出し入れ',unit:'回',name:'材料の自動倉庫',btn:'材料の自動倉庫（タワー）',build:buildTower,rects:[[-2.8,2.0,-1.4,1.8]],core:[-2.8,2.0,-1.4,1.8],half:[2.8,1.8],auto:true,anim:animTower,labelH:5.9,camR:13},
   amr:{model:'AMTES 500',group:'運ぶ・しまう',count:'運んだ回数',unit:'回',name:'無人搬送車',btn:'無人搬送車（パレット運び）',build:buildAMR,rects:[],core:[-0.55,0.55,-0.7,0.7],half:[0.7,0.8],auto:true,mobile:true,anim:animAMR,labelH:1.4,camR:9},
+  flw:{model:'FLW ENSIS-e',group:'溶接',count:'溶接した品物',unit:'個',name:'レーザー溶接ロボット（ブース）',btn:'',build:buildFLW,rects:[[-3.1,3.1,-2.1,2.15],[1.1,2.1,2.15,3.15]],core:[-3.1,3.1,-2.1,3.1],half:[3.2,3.2],op:[1.6,3.4],face:[1.6,2.75],anim:animFLW,arm:armPanel,labelH:3.6,camR:13},
   spotT:{model:'TS-Ⅲs NT',group:'溶接',count:'溶接の回数',unit:'回',name:'テーブル式 スポット溶接機',btn:'テーブル式 スポット溶接機',build:buildSpotT,rects:[[-1.6,1.1,-0.8,0.8]],core:[-1.6,1.1,-0.8,0.8],half:[1.7,1.1],op:[0,1.25],face:[0,0.2],anim:animSpotT,arm:armBench,labelH:3.1,camR:8.5},
   spot:{model:'ID40Ⅳ',group:'溶接',count:'溶接の回数',unit:'回',name:'スポット溶接機',btn:'スポット溶接機',build:buildSpot,rects:[[-0.8,0.6,-0.6,0.95]],core:[-0.8,0.6,-0.6,0.95],half:[0.85,1.0],op:[0.05,1.25],face:[0.05,0.5],anim:animSpot,arm:armBench,labelH:2.9,camR:7.5}
 };
+KINDS.wt1212=wtKind(1200,1200); KINDS.wt2412=wtKind(2438,1219); KINDS.wt3015=wtKind(3048,1524);
 const KOF=m=>KINDS[m.kind]||KINDS.bender;
 
 function makeMachine(no,kind){
