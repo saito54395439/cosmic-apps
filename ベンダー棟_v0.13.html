@@ -124,7 +124,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>ベンダー棟</h1>
     <div class="sub">ベンダー工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.12 ・ 開発時間 約9時間<b>工事中</b></div>
+  <div class="ver">v0.13 ・ 開発時間 約9.5時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -139,6 +139,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
       <div class="erow"><select id="addKind"></select><button class="btn" id="btnAdd">＋ 追加</button></div>
       <div class="erow"><button class="btn" id="btnRot">選んだ機械を90°回す</button><button class="btn danger" id="btnDel">選んだ機械を削除</button></div>
       <div class="erow" id="delAsk" hidden><b class="red" id="delMsg"></b><button class="btn danger" id="delYes">削除する</button><button class="btn" id="delNo">やめる</button></div>
+      <div class="erow"><label>選んだ機械の名前 <input id="mName" maxlength="30" placeholder="機械を選ぶと変えられます" style="width:180px;padding:6px;border:1px solid var(--line);border-radius:6px;font-family:inherit;font-size:13px"></label></div>
       <div class="erow"><label id="sizeLbl">選んだベンダーの大きさ <select id="selSize"></select></label></div>
       <div class="erow"><button class="btn" id="btnReset">最初の並びに戻す</button></div>
     </section>
@@ -897,6 +898,44 @@ function animPunchLine(m,t,dt,on){
   return false;
 }
 
+/* 赤い本体のベンダー（上に黒いカバー、左に操作盤、赤いペダル台） */
+function buildHDS(g,no){
+  const red=M(0xe2381c,{roughness:.42,metalness:.12}), blk=M(0x1b1c1f,{roughness:.55}), dk=M(0x2a2c30);
+  box(g,4.7,0.25,1.7,blk,0,0.125,-0.25);
+  box(g,0.55,3.0,1.3,blk,2.45,1.5,-0.65);
+  box(g,3.9,0.65,0.95,red,0,0.575,0.0);
+  [-1.15,1.15].forEach(x=>box(g,0.02,0.5,0.01,M(0xa82410),x,0.58,0.48,true)); box(g,3.0,0.02,0.01,M(0xa82410),0,0.36,0.48,true);
+  box(g,3.6,0.08,0.32,dk,0,0.92,0.18); box(g,3.5,0.05,0.14,mat.silver,0,0.96,0.18);
+  for(let i=0;i<7;i++) box(g,0.3,0.06,0.05,blk,-1.5+i*0.5,0.9,0.36,true);
+  [-1.95,1.95].forEach(x=>box(g,0.32,2.9,1.35,red,x,1.45,-0.38));
+  box(g,3.4,1.45,0.8,dk,0,2.45,-0.6);
+  box(g,3.2,0.06,0.08,dk,0,1.08,-0.45); box(g,0.16,0.12,0.25,dk,-0.9,1.14,-0.33); box(g,0.16,0.12,0.25,dk,0.8,1.14,-0.33);
+  box(g,3.4,0.75,0.08,M(0xe4e7ea),0,1.35,-0.9);
+  const ram=new THREE.Group(); g.add(ram);
+  box(ram,3.65,1.45,0.22,red,0,2.5,0.1);
+  box(ram,3.5,0.09,0.28,mat.silver,0,1.74,0.16);
+  for(let i=0;i<6;i++){const x=-1.45+i*0.58; box(ram,0.48,0.12,0.12,dk,x,1.63,0.17); box(ram,0.5,0.1,0.06,mat.steel,x,1.51,0.18);}
+  const plate=new THREE.Mesh(new THREE.PlaneGeometry(0.7,0.24),new THREE.MeshBasicMaterial({map:textTex(no+'号機','#e2381c','#ffffff',256,88,56)}));
+  plate.position.set(1.0,2.85,0.215); ram.add(plate);
+  // 上の黒いカバー（左は小さく、右は大きく）
+  box(g,0.55,1.05,0.55,blk,-1.72,3.2,0.0); cyl(g,0.27,1.05,blk,-1.72,3.2,0.28);
+  box(g,1.0,1.45,0.95,blk,1.85,3.05,-0.2); cyl(g,0.5,1.45,blk,1.85,3.05,0.27);
+  // 左の操作盤（腕で下がる）
+  box(g,0.75,0.16,0.16,blk,-2.4,2.7,0.15); box(g,0.18,0.45,0.18,blk,-2.72,2.45,0.15);
+  const pend=new THREE.Group(); pend.position.set(-2.9,1.95,0.35); pend.rotation.y=0.3; g.add(pend);
+  box(pend,0.8,0.5,0.12,blk,0,0,0); const scr=scrMat(); const sp=new THREE.Mesh(new THREE.PlaneGeometry(0.42,0.32),scr); sp.position.set(0.05,0.02,0.062); pend.add(sp);
+  box(pend,0.6,0.04,0.06,mat.steel,0,-0.3,0.04);
+  // 赤いペダル台
+  box(g,0.42,0.12,0.38,red,-2.15,0.06,1.15); box(g,0.08,0.85,0.08,red,-2.15,0.5,1.05); box(g,0.2,0.15,0.16,red,-2.15,0.95,1.05);
+  box(g,0.12,0.12,0.06,mat.yellow,1.85,0.85,0.5); cyl(g,0.035,0.04,mat.redBtn,1.85,0.85,0.54).rotation.x=Math.PI/2;
+  // 曲げている板
+  const sheet=new THREE.Group(); sheet.position.set(0,0.975,0.18); g.add(sheet);
+  const sMat=M(0xc9ced4,{metalness:.65,roughness:.3});
+  const flapF=new THREE.Group(), flapB=new THREE.Group(); sheet.add(flapF,flapB);
+  box(flapF,1.6,0.015,0.3,sMat,0,0,0.15); box(flapB,1.6,0.015,0.3,sMat,0,0,-0.15);
+  sheet.visible=false;
+  return {ram,sheet,flapF,flapB,scr,plate,hdsScr:true};
+}
 /* ふつうのベンダーの動き（上型を下ろして板を曲げる） */
 function animBender(m,t,dt,on,period){
   const P=period||4; let dy=0, ch=false;
@@ -933,16 +972,17 @@ const armPanel=(m,t)=>-0.55+Math.max(0,Math.sin(t*1.3+m.no))*-0.25;
 const armBender=(m,t)=>{const ph=(t+m.offset)%4; let a=-0.85*sz(m).sy; if(ph>2.7) a+=Math.sin((ph-2.7)/1.3*Math.PI)*0.6; return a;};
 /* 種類ごとの決まり（形・場所・動き）。rects＝人が通れない所、core＝重なりを調べる所、op＝人が立つ所、face＝人が向く所 */
 const KINDS={
-  bender:{count:'曲げ回数',unit:'回',name:'ベンダー',btn:'ベンダー',build:buildBenderParts,rects:[[-3.05,3.75,-1.05,0.6],[2.6,3.75,0.6,1.05]],core:[-2.45,2.45,-1.0,1.3],sizeable:true,anim:(m,t,dt,on)=>animBender(m,t,dt,on,4),arm:armBender,labelH:3.55,camR:9},
-  robot:{count:'曲げ回数',unit:'回',name:'ロボット曲げセル',btn:'ロボット曲げセル（柵つき）',build:buildRobotCell,rects:[[-5.45,5.05,-3.65,3.65]],core:[-5.45,5.05,-3.7,3.7],half:[5.6,3.9],op:[-6.0,2.6],face:[-5.35,2.6],anim:animRobotCell,arm:armPanel,labelH:3.6,camR:17},
-  egar:{count:'曲げ回数',unit:'回',name:'コンパクト ロボットベンダー',btn:'コンパクト ロボットベンダー',build:buildEGAR,rects:[[-4.25,3.0,-1.8,3.2]],core:[-4.2,2.9,-1.8,3.2],half:[4.3,3.3],op:[-3.7,2.9],face:[-3.7,2.3],anim:animEGAR,arm:armPanel,labelH:3.3,camR:12},
-  atc:{count:'曲げ回数',unit:'回',name:'ATC付き 曲げセル',btn:'ATC付き 曲げセル（囲いつき）',build:buildATC,rects:[[-3.55,4.75,-1.95,1.85],[-2.9,-2.3,1.85,2.5]],core:[-3.5,4.7,-1.9,2.1],half:[4.8,2.4],op:[-2.6,2.55],face:[-2.6,2.05],anim:animATC,arm:armPanel,labelH:4.0,camR:13},
-  punch:{count:'加工した枚数',unit:'枚',name:'パンチ・レーザー複合機',btn:'パンチ・レーザー複合機',build:buildPunch,rects:[[-3.5,3.95,-2.4,2.15]],core:[-3.5,3.9,-2.3,2.1],half:[3.95,2.4],op:[-3.2,2.45],face:[-3.2,1.6],anim:animPunch,arm:armPanel,labelH:3.2,camR:13},
-  pline:{count:'加工した枚数',unit:'枚',name:'パンチ＋材料タワー（ライン）',btn:'パンチ＋材料タワーのライン',build:buildPunchLine,rects:[[-6.3,5.9,-3.8,3.0],[2.7,5.9,3.0,3.85]],core:[-6.3,5.9,-3.8,3.85],half:[6.4,3.95],op:[0.4,3.55],face:[0.4,2.9],anim:animPunchLine,arm:armPanel,labelH:6.2,camR:20},
-  tower:{count:'出し入れ',unit:'回',name:'材料の自動倉庫',btn:'材料の自動倉庫（タワー）',build:buildTower,rects:[[-2.8,2.0,-1.4,1.8]],core:[-2.8,2.0,-1.4,1.8],half:[2.8,1.8],auto:true,anim:animTower,labelH:5.9,camR:13},
-  amr:{count:'運んだ回数',unit:'回',name:'無人搬送車',btn:'無人搬送車（パレット運び）',build:buildAMR,rects:[],core:[-0.55,0.55,-0.7,0.7],half:[0.7,0.8],auto:true,mobile:true,anim:animAMR,labelH:1.4,camR:9},
-  spotT:{count:'溶接の回数',unit:'回',name:'テーブル式 スポット溶接機',btn:'テーブル式 スポット溶接機',build:buildSpotT,rects:[[-1.6,1.1,-0.8,0.8]],core:[-1.6,1.1,-0.8,0.8],half:[1.7,1.1],op:[0,1.25],face:[0,0.2],anim:animSpotT,arm:armBench,labelH:3.1,camR:8.5},
-  spot:{count:'溶接の回数',unit:'回',name:'スポット溶接機',btn:'スポット溶接機',build:buildSpot,rects:[[-0.8,0.6,-0.6,0.95]],core:[-0.8,0.6,-0.6,0.95],half:[0.85,1.0],op:[0.05,1.25],face:[0.05,0.5],anim:animSpot,arm:armBench,labelH:2.9,camR:7.5}
+  bender:{model:'HG-1303',group:'曲げ',count:'曲げ回数',unit:'回',name:'ベンダー',btn:'ベンダー',build:buildBenderParts,rects:[[-3.05,3.75,-1.05,0.6],[2.6,3.75,0.6,1.05]],core:[-2.45,2.45,-1.0,1.3],sizeable:true,anim:(m,t,dt,on)=>animBender(m,t,dt,on,4),arm:armBender,labelH:3.55,camR:9},
+  hds:{model:'HDS-1303NT',group:'曲げ',count:'曲げ回数',unit:'回',name:'ベンダー（赤い本体）',btn:'ベンダー（赤い本体・黒いカバー）',build:buildHDS,rects:[[-3.3,2.75,-1.3,0.6],[-2.4,-1.9,0.6,1.35]],core:[-2.45,2.7,-1.1,1.3],sizeable:true,anim:(m,t,dt,on)=>animBender(m,t,dt,on,4),arm:armBender,labelH:3.95,camR:9.5},
+  robot:{model:'ロボット曲げセル',group:'曲げ',count:'曲げ回数',unit:'回',name:'ロボット曲げセル',btn:'ロボット曲げセル（柵つき）',build:buildRobotCell,rects:[[-5.45,5.05,-3.65,3.65]],core:[-5.45,5.05,-3.7,3.7],half:[5.6,3.9],op:[-6.0,2.6],face:[-5.35,2.6],anim:animRobotCell,arm:armPanel,labelH:3.6,camR:17},
+  egar:{model:'EG-6013AR',group:'曲げ',count:'曲げ回数',unit:'回',name:'コンパクト ロボットベンダー',btn:'コンパクト ロボットベンダー',build:buildEGAR,rects:[[-4.25,3.0,-1.8,3.2]],core:[-4.2,2.9,-1.8,3.2],half:[4.3,3.3],op:[-3.7,2.9],face:[-3.7,2.3],anim:animEGAR,arm:armPanel,labelH:3.3,camR:12},
+  atc:{model:'ATC付き曲げセル',group:'曲げ',count:'曲げ回数',unit:'回',name:'ATC付き 曲げセル',btn:'ATC付き 曲げセル（囲いつき）',build:buildATC,rects:[[-3.55,4.75,-1.95,1.85],[-2.9,-2.3,1.85,2.5]],core:[-3.5,4.7,-1.9,2.1],half:[4.8,2.4],op:[-2.6,2.55],face:[-2.6,2.05],anim:animATC,arm:armPanel,labelH:4.0,camR:13},
+  punch:{model:'EM-3612ZRT',group:'パンチ・レーザー',count:'加工した枚数',unit:'枚',name:'パンチ・レーザー複合機',btn:'パンチ・レーザー複合機',build:buildPunch,rects:[[-3.5,3.95,-2.4,2.15]],core:[-3.5,3.9,-2.3,2.1],half:[3.95,2.4],op:[-3.2,2.45],face:[-3.2,1.6],anim:animPunch,arm:armPanel,labelH:3.2,camR:13},
+  pline:{model:'EML＋ASR ライン',group:'パンチ・レーザー',count:'加工した枚数',unit:'枚',name:'パンチ＋材料タワー（ライン）',btn:'パンチ＋材料タワーのライン',build:buildPunchLine,rects:[[-6.3,5.9,-3.8,3.0],[2.7,5.9,3.0,3.85]],core:[-6.3,5.9,-3.8,3.85],half:[6.4,3.95],op:[0.4,3.55],face:[0.4,2.9],anim:animPunchLine,arm:armPanel,labelH:6.2,camR:20},
+  tower:{model:'ASR 自動倉庫',group:'運ぶ・しまう',count:'出し入れ',unit:'回',name:'材料の自動倉庫',btn:'材料の自動倉庫（タワー）',build:buildTower,rects:[[-2.8,2.0,-1.4,1.8]],core:[-2.8,2.0,-1.4,1.8],half:[2.8,1.8],auto:true,anim:animTower,labelH:5.9,camR:13},
+  amr:{model:'AMTES 500',group:'運ぶ・しまう',count:'運んだ回数',unit:'回',name:'無人搬送車',btn:'無人搬送車（パレット運び）',build:buildAMR,rects:[],core:[-0.55,0.55,-0.7,0.7],half:[0.7,0.8],auto:true,mobile:true,anim:animAMR,labelH:1.4,camR:9},
+  spotT:{model:'TS-Ⅲs NT',group:'溶接',count:'溶接の回数',unit:'回',name:'テーブル式 スポット溶接機',btn:'テーブル式 スポット溶接機',build:buildSpotT,rects:[[-1.6,1.1,-0.8,0.8]],core:[-1.6,1.1,-0.8,0.8],half:[1.7,1.1],op:[0,1.25],face:[0,0.2],anim:animSpotT,arm:armBench,labelH:3.1,camR:8.5},
+  spot:{model:'ID40Ⅳ',group:'溶接',count:'溶接の回数',unit:'回',name:'スポット溶接機',btn:'スポット溶接機',build:buildSpot,rects:[[-0.8,0.6,-0.6,0.95]],core:[-0.8,0.6,-0.6,0.95],half:[0.85,1.0],op:[0.05,1.25],face:[0.05,0.5],anim:animSpot,arm:armBench,labelH:2.9,camR:7.5}
 };
 const KOF=m=>KINDS[m.kind]||KINDS.bender;
 
@@ -979,7 +1019,7 @@ function setPose(m,x,z,q,size){
 function disposeMachine(m){scene.remove(m.g); if(m.areaG) scene.remove(m.areaG); m.label.remove(); m.meshes.forEach(o=>{const i=pickables.indexOf(o); if(i>=0) pickables.splice(i,1);});}
 function removeMachine(m){disposeMachine(m); machines=machines.filter(x=>x!==m); delete assign[keyOf(cur,m.no)]; saveAssign();}
 function addMachine(no,x,z,q,size,kind){const m=makeMachine(no,kind||'bender'); setPose(m,x,z,q,size); machines.push(m); machines.sort((a,b)=>a.no-b.no); return m;}
-function saveLayout(){fact.machines=machines.map(m=>Object.assign({no:m.no,kind:m.kind,x:m.x,z:m.z,q:m.q,size:m.size},m.area!==undefined?{area:m.area}:{})); fact.site={blocks:blocks.map(b=>Object.assign({},b))}; fact.roads=roads.map(r=>Object.assign({},r)); ls.set('vf_fact_'+cur,fact);}
+function saveLayout(){fact.machines=machines.map(m=>Object.assign({no:m.no,kind:m.kind,x:m.x,z:m.z,q:m.q,size:m.size},m.area!==undefined?{area:m.area}:{},m.mname?{mname:m.mname}:{})); fact.site={blocks:blocks.map(b=>Object.assign({},b))}; fact.roads=roads.map(r=>Object.assign({},r)); ls.set('vf_fact_'+cur,fact);}
 function halfExt(m){ // 回した後の大きさの半分（x,z）
   const S=sz(m), K=KOF(m), a=K.half?K.half:[3.6*S.sx,1.6*S.sy];
   return m.q%2?[a[1],a[0]]:a;
@@ -1111,7 +1151,7 @@ function reroute(p){
 /* 工場を切り替える */
 function loadMachines(){
   machines.forEach(disposeMachine); machines=[];
-  fact.machines.forEach(o=>{const m=addMachine(o.no,o.x,o.z,o.q|0,o.size,o.kind); if(KOF(m).mobile){m.area=o.area===undefined?defaultArea(m):o.area; drawArea(m);}});
+  fact.machines.forEach(o=>{const m=addMachine(o.no,o.x,o.z,o.q|0,o.size,o.kind); if(o.mname) m.mname=String(o.mname).slice(0,30); if(KOF(m).mobile){m.area=o.area===undefined?defaultArea(m):o.area; drawArea(m);}});
   machines.forEach(clampMachine);
   rebuildGrid();
 }
@@ -1257,6 +1297,8 @@ function personAt(m){return people.find(p=>p.id===assign[keyOf(cur,m.no)])||null
 let factActive=false;
 function workingAt(m){if(KOF(m).auto) return factActive; const p=personAt(m);return !!(p&&p.in&&p.state==='work'&&machineOf(p)===m);}
 const kindName=m=>KOF(m).name;
+const mName=m=>m.mname||KOF(m).model||KOF(m).name;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ===== 配置を変えるモード ===== */
 const selSize=$('#selSize');
@@ -1366,6 +1408,7 @@ function setEdit(on){
 function refreshEditBar(){
   const m=selM();
   ['btnRot','btnDel'].forEach(id=>$('#'+id).disabled=!m);
+  const ni=$('#mName'); ni.disabled=!m; if(document.activeElement!==ni) ni.value=m?mName(m):'';
   selSize.disabled=!m||!KOF(m).sizeable;
   $('#sizeLbl').style.opacity=(!m||!KOF(m).sizeable)?.45:1;
   if(m) selSize.value=m.size;
@@ -1404,8 +1447,11 @@ function addNew(kind){
 $('#btnEdit').onclick=()=>setEdit(!editMode);
 $('#btnDone').onclick=()=>setEdit(false);
 $('#btnRot').onclick=rotateSelected;
-$('#addKind').innerHTML=Object.keys(KINDS).map(k=>'<option value="'+k+'">'+KINDS[k].btn+'</option>').join('');
+{const G={}; Object.keys(KINDS).forEach(k=>{(G[KINDS[k].group]=G[KINDS[k].group]||[]).push(k);});
+ $('#addKind').innerHTML=Object.keys(G).map(g=>'<optgroup label="'+g+'">'+G[g].map(k=>'<option value="'+k+'">'+(KINDS[k].model.replace(/\s/g,'')===KINDS[k].name.replace(/\s/g,'')?KINDS[k].model:KINDS[k].model+'（'+KINDS[k].name+'）')+'</option>').join('')+'</optgroup>').join('');}
 $('#btnAdd').onclick=()=>addNew($('#addKind').value);
+$('#mName').oninput=()=>{const m=selM(); if(!m) return; const v=$('#mName').value.trim(); m.mname=v&&v!==(KOF(m).model||'')?v:''; refreshUI();};
+$('#mName').onchange=()=>{saveLayout(); buildCards();};
 selSize.onchange=()=>{const m=selM(); if(!m||!KOF(m).sizeable) return; setPose(m,m.x,m.z,m.q,selSize.value); clampMachine(m); followWorkers(m); finishLayout();};
 function hideDelAsk(){$('#delAsk').hidden=true;}
 $('#btnDel').onclick=()=>{
@@ -1436,7 +1482,7 @@ function buildCards(){
   if(!machines.length){map.innerHTML='<div class="note">機械がありません。「配置を変える」から追加してください。</div>';}
   machines.forEach(m=>{
     const c=document.createElement('div'); c.className='card';
-    const K=KOF(m), tag=m.kind==='bender'?'':'<span class="red" style="font-size:10px;margin-left:4px">'+K.name+'</span>';
+    const K=KOF(m), tag='<span class="red" style="font-size:10px;margin-left:4px">'+esc(mName(m))+'</span>';
     c.innerHTML='<div class="no">'+m.no+'号機'+tag+'</div><div class="nm"></div><div class="st"></div>';
     c.onclick=()=>select(m.no,!editMode); map.appendChild(c); m.card=c;
     const a=document.createElement('div'); a.className='card'; a.style.cursor='default';
@@ -1477,7 +1523,7 @@ function refreshUI(){
     const coming=p&&p.in&&p.state==='walk';
     m.label.className='mlabel'+(on?' on':'')+(selected===m.no?' sel':'');
     const K=KOF(m);
-    m.label.innerHTML='<b>'+m.no+'号機</b>'+(m.kind==='bender'?'':'<small>'+K.name+'</small>')+'<span>'+(K.auto?(on?'自動で運転中':'停止中'):(p?(on?p.name:(coming?p.name+'（向かっています）':p.name+'（未出勤）')):'担当なし'))+'</span>';
+    m.label.innerHTML='<b>'+m.no+'号機</b><small>'+esc(mName(m))+'</small>'+'<span>'+(K.auto?(on?'自動で運転中':'停止中'):(p?(on?p.name:(coming?p.name+'（向かっています）':p.name+'（未出勤）')):'担当なし'))+'</span>';
     if(m.card){
       m.card.className='card'+(on?' on':'')+(selected===m.no?' sel':'');
       m.card.querySelector('.nm').textContent=K.auto?'自動運転':(p?p.name:'担当なし');
@@ -1492,6 +1538,7 @@ function refreshUI(){
   if(m){
     const p=personAt(m), on=workingAt(m);
     $('#detail').innerHTML='<div class="t">'+m.no+'号機（'+factName(cur)+'）</div><table>'+
+      '<tr><td>機械名</td><td>'+esc(mName(m))+'</td></tr>'+
       '<tr><td>種類</td><td>'+kindName(m)+'</td></tr>'+
       '<tr><td>担当</td><td>'+(KOF(m).auto?'自動（人はいりません）':(p?p.name:'担当なし'))+'</td></tr>'+
       (KOF(m).sizeable?'<tr><td>大きさ</td><td>'+sz(m).label+'</td></tr>':'')+
