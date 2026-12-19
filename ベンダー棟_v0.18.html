@@ -126,7 +126,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>ベンダー棟</h1>
     <div class="sub">ベンダー工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.17 ・ 開発時間 約12時間<b>工事中</b></div>
+  <div class="ver">v0.18 ・ 開発時間 約13.5時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -649,32 +649,35 @@ function buildAMR(g,no){
   [0,1,2].forEach(i=>{box(body,0.02,0.035,0.35-i*0.06,red,0.505,0.26-i*0.06,-0.1);box(body,0.02,0.035,0.35-i*0.06,red,-0.505,0.26-i*0.06,-0.1);});
   cyl(body,0.035,0.04,mat.redBtn,0.3,0.26,0.69).rotation.x=Math.PI/2;
   const pal=new THREE.Group(); pal.position.y=0.36; body.add(pal);
-  box(pal,1.15,0.13,1.25,M(0x2b2e33),0,0.065,0);
+  box(pal,1.15,0.13,1.25,M(0x2f6fd0,{roughness:.5}),0,0.065,0);
   for(let i=0;i<5;i++) box(pal,1.15,0.02,0.06,mat.grey,0,0.14,-0.5+i*0.25,true);
   for(let i=0;i<3;i++) box(pal,0.7,0.04,0.45,M(0xc9ced4,{metalness:.6,roughness:.35}),0,0.17+i*0.045,0);
   const lamp=new THREE.MeshStandardMaterial({color:0x1d5c2c,emissive:0x35d16a,emissiveIntensity:0});
   box(body,0.3,0.04,0.04,lamp,-0.2,0.37,0.66,true);
-  return {body,pal,scr:lamp,amr:{path:[],wait:0,next:0}};
+  return {body,pal,scr:lamp,amr:{path:[],wait:0,next:0,carry:false,tg:null,via:false}};
 }
 function animAMR(m,t,dt,on){
   m.scr.emissiveIntensity=on?1.2:0;
-  const A=m.amr, g=m.g;
+  const A=m.amr, g=m.g; m.pal.visible=A.carry;
   if(editMode){g.position.set(m.x,0,m.z); A.path=[]; A.wait=0; A.home=false; return false;}
   if(A.wait>0){A.wait-=dt; m.pal.position.y=0.36+Math.sin(Math.max(0,A.wait)/2.5*Math.PI)*0.08; return false;}
   if(!A.path.length){
     if(on){
       const ar=m.area, inA=p=>!ar||(p.x>=ar.x0+0.5&&p.x<=ar.x1-0.5&&p.z>=ar.z0+0.5&&p.z<=ar.z1-0.5);
       // 範囲の中にある機械の前（パレットの受け渡し場所）
-      const stops=machines.filter(x=>!KINDS[x.kind].auto).map(tg=>{const c=KINDS[tg.kind].core; return toWorld(tg,(c[0]+c[1])/2,c[3]+1.0,new THREE.Vector3());}).filter(inA);
+      // 置き場（ステーション）：持っている時は空いた置き場へ、持っていない時はパレットのある置き場へ
+      // 取ったら一度機械に届けてから、空いた置き場に戻す
+      const sts=(A.carry&&A.via)?[]:machines.filter(x=>x.kind==='amrst'&&inA(x.pos)&&x.has!==A.carry).map(tg=>({p:V(tg.x,tg.z),tg}));
+      const stops=sts.length?sts:machines.filter(x=>(!KINDS[x.kind].auto||KINDS[x.kind].amrStop)&&x.kind!=='amrst').map(tg=>{const c=KINDS[tg.kind].core; return {p:toWorld(tg,(c[0]+c[1])/2,c[3]+1.0,new THREE.Vector3()),tg};}).filter(o=>inA(o.p));
       if(stops.length<2&&ar){ // 機械が少ないときは範囲の中を巡回
         const ix=Math.min(1.2,(ar.x1-ar.x0)/3), iz=Math.min(1.2,(ar.z1-ar.z0)/3);
-        stops.push(V(ar.x0+ix,ar.z0+iz),V(ar.x1-ix,ar.z0+iz),V(ar.x1-ix,ar.z1-iz),V(ar.x0+ix,ar.z1-iz));
+        [V(ar.x0+ix,ar.z0+iz),V(ar.x1-ix,ar.z0+iz),V(ar.x1-ix,ar.z1-iz),V(ar.x0+ix,ar.z1-iz)].forEach(p=>stops.push({p,tg:null}));
       }
-      stops.push(V(m.x,m.z));
+      if(!sts.length) stops.push({p:V(m.x,m.z),tg:null});
       for(let tries=0;tries<stops.length&&!A.path.length;tries++){
-        const p=stops[A.next%stops.length]; A.next++;
-        if(Math.hypot(p.x-g.position.x,p.z-g.position.z)<0.5) continue;
-        A.path=planPath(g.position.clone(),p,ar);
+        const o=stops[A.next%stops.length]; A.next++;
+        if(Math.hypot(o.p.x-g.position.x,o.p.z-g.position.z)<0.5) continue;
+        A.path=planPath(g.position.clone(),o.p,ar); A.tg=o.tg;
       }
       A.home=false;
     } else if(Math.hypot(g.position.x-m.x,g.position.z-m.z)>0.3){A.path=planPath(g.position.clone(),V(m.x,m.z),m.area); if(!A.path.length) A.path=[V(m.x,m.z)]; A.home=true;}
@@ -682,7 +685,7 @@ function animAMR(m,t,dt,on){
   }
   const tgt=A.path[0], dx=tgt.x-g.position.x, dz=tgt.z-g.position.z, d=Math.hypot(dx,dz), step=1.4*dt;
   if(d>0.02) g.rotation.y=lerpAngle(g.rotation.y,Math.atan2(dx,dz),Math.min(1,dt*5));
-  if(d<=step){g.position.x=tgt.x; g.position.z=tgt.z; A.path.shift(); if(!A.path.length&&!A.home){A.wait=2.5; m.bends++; return true;}}
+  if(d<=step){g.position.x=tgt.x; g.position.z=tgt.z; A.path.shift(); if(!A.path.length&&!A.home){A.wait=2.5; m.bends++; const st=A.tg; if(st&&st.kind==='amrst'&&st.has!==A.carry){A.carry=!A.carry; st.has=!A.carry; st.palG.visible=st.has; A.via=A.carry&&machines.some(x=>!KINDS[x.kind].auto);} else if(A.carry) A.via=false; m.pal.visible=A.carry; A.tg=null; return true;}}
   else{g.position.x+=dx/d*step; g.position.z+=dz/d*step;}
   return false;
 }
@@ -807,12 +810,14 @@ function animATC(m,t,dt,on){
   return ch;
 }
 /* パンチ＋材料タワーのライン（タワー・吸着装置・コンベア・柵・パンチ機・取り出し台） */
-function buildPunchLine(g,no){
+function buildPunchLine(g,no,noTower){
   const blk=M(0x1e2024,{roughness:.5}), sil=M(0xb9bec5,{metalness:.45,roughness:.3}), ora=M(0xd9461e,{roughness:.45}),
         tan=M(0xe2b77e,{roughness:.6}), blue=M(0x3f8fae,{roughness:.6}), wht=M(0xeceef0), sMat=M(0xc9ced4,{metalness:.6,roughness:.35});
   const net=new THREE.MeshStandardMaterial({color:0x2b2e33,transparent:true,opacity:.35,depthWrite:false});
   const tnet=new THREE.MeshStandardMaterial({color:0xe2b77e,transparent:true,opacity:.3,depthWrite:false});
   const dot=new THREE.MeshStandardMaterial({map:dotTex(),roughness:.8});
+  let lift,liftSheet,loader,suck,carried,ps=scrMat();
+  if(!noTower){
   // ── 材料タワー（左奥） ──
   const TX=-3.6, TZ=-2.0, TW=3.4, TD=2.6, TH=5.4;
   [[TX-TW/2,TZ+TD/2,ora],[TX+TW/2,TZ+TD/2,ora],[TX-TW/2,TZ-TD/2,blk],[TX+TW/2,TZ-TD/2,blk]].forEach(([x,z,mm])=>box(g,0.26,TH,0.26,mm,x,TH/2,z));
@@ -824,17 +829,17 @@ function buildPunchLine(g,no){
     box(g,0.5,0.06,0.08,ora,TX+TW/2-0.35,y+0.03,TZ+TD/2-0.05,true);
     if(i%3!==1) box(g,2.6,0.03+(i%2)*0.03,1.7,sMat,TX,y+0.05,TZ,true);
   }
-  const lift=new THREE.Group(); lift.position.set(TX,0.55,TZ+TD/2+0.35); g.add(lift);
-  box(lift,TW-0.1,0.08,0.6,ora,0,0,0); const liftSheet=box(lift,2.4,0.03,0.5,sMat,0,0.05,0);
+  lift=new THREE.Group(); lift.position.set(TX,0.55,TZ+TD/2+0.35); g.add(lift);
+  box(lift,TW-0.1,0.08,0.6,ora,0,0,0); liftSheet=box(lift,2.4,0.03,0.5,sMat,0,0.05,0);
   // ── 吸着装置の橋（タワーからパンチへ） ──
   const BY=3.0, BZ=-0.6;
   box(g,5.6,0.16,0.16,blk,-1.4,BY,BZ-0.45); box(g,5.6,0.16,0.16,blk,-1.4,BY,BZ+0.45);
   [[1.3,BZ-0.45],[1.3,BZ+0.45]].forEach(([x,z])=>box(g,0.16,BY,0.16,blk,x,BY/2,z));
-  const loader=new THREE.Group(); loader.position.set(-3.6,BY-0.1,BZ); g.add(loader);
+  loader=new THREE.Group(); loader.position.set(-3.6,BY-0.1,BZ); g.add(loader);
   box(loader,0.9,0.18,1.1,ora,0,0,0);
-  const suck=new THREE.Group(); loader.add(suck); box(suck,0.08,1.2,0.08,mat.steel,0,-0.6,0);
+  suck=new THREE.Group(); loader.add(suck); box(suck,0.08,1.2,0.08,mat.steel,0,-0.6,0);
   box(suck,1.6,0.06,0.9,blk,0,-1.2,0); [[-0.6,-0.3],[0.6,-0.3],[-0.6,0.3],[0.6,0.3]].forEach(([x,z])=>cyl(suck,0.07,0.06,ora,x,-1.27,z));
-  const carried=box(suck,1.5,0.02,0.85,sMat,0,-1.32,0); carried.visible=false;
+  carried=box(suck,1.5,0.02,0.85,sMat,0,-1.32,0); carried.visible=false;
   // 受け台
   box(g,2.3,0.82,1.7,blk,-1.4,0.41,BZ); box(g,2.2,0.04,1.6,dot,-1.4,0.84,BZ);
   // ── 青いコンベアと柵（左手前） ──
@@ -848,6 +853,7 @@ function buildPunchLine(g,no){
   };
   fence(-5.6,0.2,-5.6,2.4); fence(-5.6,2.4,-4.9,2.4); fence(-2.2,0.4,-2.2,2.6); fence(-2.2,2.6,-0.9,2.6);
   box(g,0.6,0.25,0.4,ora,-5.1,0.5,0.9);
+  }
   // ── パンチ機（前後に長い黒い胴） ──
   const PX=1.0;
   box(g,1.6,0.9,5.2,blk,PX,0.45,-0.3);
@@ -882,8 +888,114 @@ function buildPunchLine(g,no){
   const work=new THREE.Group(); work.position.set(-0.2,0.87,0.3); g.add(work);
   const wsheet=box(work,1.5,0.02,0.85,sMat,0,0,0); work.visible=false;
   // 左の端の操作スタンド
-  box(g,0.4,1.4,0.35,blk,-6.0,0.7,1.6); const ps=scrMat(); const sp2=new THREE.Mesh(new THREE.PlaneGeometry(0.3,0.25),ps); sp2.position.set(-6.0,1.15,1.78); g.add(sp2);
+  if(!noTower) box(g,0.4,1.4,0.35,blk,-6.0,0.7,1.6); if(!noTower){const sp2=new THREE.Mesh(new THREE.PlaneGeometry(0.3,0.25),ps); sp2.position.set(-6.0,1.15,1.78); g.add(sp2);}
   return {lift,liftSheet,loader,suck,carried,head,tip,spark,work,stack,scr,panelScr:ps};
+}
+/* パンチ機だけ（EML）：板を台の上で動かして打ち、取り出し台に積む（12秒で1回） */
+function animEML(m,t,dt,on){
+  m.scr.emissiveIntensity+=((on?0.9:0.05)-m.scr.emissiveIntensity)*Math.min(1,dt*4);
+  if(!on){m.spark.visible=false; m.work.visible=false; return false;}
+  const T=t+m.offset, ph=T%12, cyc=Math.floor(T/12), w=m.work; w.visible=ph<11.5;
+  if(ph<1){w.position.set(-0.25,0.87,0.6+(1-ease(ph))*0.6);}
+  else if(ph<9.5){const k=ph-1; w.position.set(0.6+Math.sin(k*1.3)*0.9,0.87,0.3+Math.sin(k*0.9)*0.5);
+    const hp=(k*2.4)%1; m.tip.position.y=-0.05-(hp<0.25?Math.sin(hp/0.25*Math.PI)*0.12:0); m.spark.visible=hp<0.2; m.spark.scale.setScalar(0.7+Math.random()*0.6);}
+  else {m.spark.visible=false; const k=ease((ph-9.5)/2); w.position.set(0.6+k*3.3,0.87,0.3+k*2.75);}
+  if(ph>=11.5&&m.lastCycle!==cyc){m.lastCycle=cyc; m.bends++; m.stack.children.forEach((c,i)=>c.visible=i<(m.bends%9)); return true;}
+  return false;
+}
+/* 材料の棚2台（入れる棚・受け取る棚）＋黒い囲いのパンチ・レーザー複合機 */
+function rackUnit(g,cx,red,blk,sMat,goldy){
+  const W=2.4,D=3.0,H=2.7;
+  // 赤いななめのわく（左右）
+  [-W/2,W/2].forEach(x=>{
+    const a=box(g,0.14,H,0.14,red,cx+x,H/2,-D/2+0.2); a.rotation.x=0.12;
+    box(g,0.14,H*0.95,0.14,red,cx+x,H*0.47,D/2-0.3);
+    box(g,0.14,0.16,D,red,cx+x,0.08,0); box(g,0.12,0.12,D-0.4,red,cx+x,H*0.55,0);
+  });
+  box(g,W+0.2,0.12,D-0.2,blk,cx,H,0);
+  const net=new THREE.MeshStandardMaterial({color:0x222428,transparent:true,opacity:.45,depthWrite:false});
+  const tp=new THREE.Mesh(new THREE.BoxGeometry(W,0.02,D-0.3),net); tp.position.set(cx,H+0.07,0); g.add(tp);
+  for(let i=0;i<7;i++){const y=0.5+i*0.3; box(g,W-0.1,0.03,D-0.5,blk,cx,y,-0.1,true); box(g,W-0.4,0.025,D-0.9,i%2&&goldy?M(0xc7a65a,{metalness:.5,roughness:.35}):sMat,cx,y+0.03,-0.1,true);}
+  const lift=new THREE.Group(); lift.position.set(cx,0.35,D/2-0.1); g.add(lift);
+  box(lift,W-0.2,0.06,0.6,blk,0,0,0); const ls=box(lift,W-0.5,0.025,0.5,sMat,0,0.05,0);
+  return {lift,ls};
+}
+function buildEMLine2(g,no){
+  const red=M(0xcf2a20,{roughness:.45}), blk=M(0x1d1f22,{roughness:.55}), sMat=M(0xc9ced4,{metalness:.6,roughness:.35}), brn=M(0x5a3a28,{roughness:.5}), gry=M(0x9da3aa,{metalness:.35,roughness:.4});
+  const r1=rackUnit(g,-4.6,red,blk,sMat,false), r2=rackUnit(g,-1.9,red,blk,sMat,true);
+  // 搬送のレールと赤い台車
+  box(g,6.0,0.12,0.12,blk,-1.6,2.95,-0.5); box(g,6.0,0.12,0.12,blk,-1.6,2.95,0.5);
+  [-5.9,-3.25,-0.55,1.2].forEach(x=>box(g,0.1,2.95,0.1,blk,x,1.47,0.5));
+  const car=new THREE.Group(); car.position.set(-4.6,2.85,0); g.add(car);
+  box(car,0.8,0.25,1.2,red,0,0,0); box(car,0.05,0.9,0.05,mat.steel,0,-0.55,0); box(car,1.4,0.05,0.9,blk,0,-1.0,0);
+  const held=box(car,1.3,0.02,0.85,sMat,0,-1.05,0); held.visible=false;
+  // パンチ・レーザー複合機（黒い囲い・茶色の窓）
+  const PX=2.0;
+  box(g,3.6,2.2,2.0,blk,PX,1.1,0);
+  for(let i=0;i<5;i++){const p=new THREE.Mesh(new THREE.PlaneGeometry(0.55,1.2),new THREE.MeshStandardMaterial({color:0x6b432c,transparent:true,opacity:.85,roughness:.4})); p.position.set(PX-1.35+i*0.68,1.15,1.01); g.add(p);}
+  box(g,3.62,0.05,0.02,red,PX,2.0,1.01,true);
+  box(g,1.4,0.9,1.2,gry,PX-0.6,2.6,-0.2); box(g,0.9,0.6,0.8,red,PX-1.7,2.5,-0.5);
+  box(g,1.0,0.8,2.2,blk,0.15,0.4,0); box(g,0.9,0.04,2.0,new THREE.MeshStandardMaterial({map:dotTex(),roughness:.8}),0.15,0.82,0);
+  const head=new THREE.Group(); head.position.set(PX-0.6,2.1,0.3); g.add(head);
+  const spark=new THREE.Mesh(new THREE.SphereGeometry(0.08,10,8),SPARK()); spark.visible=false; head.add(spark);
+  // 操作盤（右と左）
+  box(g,0.55,1.3,0.45,M(0xd4d8dc),PX+2.25,0.65,0.9); const scr=scrMat(); const sp=new THREE.Mesh(new THREE.PlaneGeometry(0.4,0.3),scr); sp.position.set(PX+2.25,1.05,1.13); g.add(sp);
+  box(g,0.5,1.0,0.4,M(0xd4d8dc),-6.2,0.5,1.4);
+  return {lift1:r1.lift,ls1:r1.ls,lift2:r2.lift,ls2:r2.ls,car,held,spark,scr};
+}
+/* 流れ（16秒で1回）：棚1から材料 → パンチで加工 → 棚2へしまう */
+function animEMLine2(m,t,dt,on){
+  m.scr.emissiveIntensity+=((on?0.9:0.05)-m.scr.emissiveIntensity)*Math.min(1,dt*4);
+  if(!on){m.spark.visible=false; m.held.visible=false; return false;}
+  const T=t+m.offset, ph=T%16, cyc=Math.floor(T/16), lv=[1.4,0.8,2.0][cyc%3];
+  m.lift1.position.y=ph<2?0.35+(lv-0.35)*ease(ph/2):ph<4?lv+(0.35-lv)*ease((ph-2)/2):0.35; m.ls1.visible=ph<5;
+  let cx=-4.6; if(ph>=4&&ph<6) cx=-4.6+ease((ph-4)/2)*6.0; else if(ph>=6&&ph<11) cx=1.4; else if(ph>=11&&ph<13) cx=1.4-ease((ph-11)/2)*3.3; else if(ph>=13&&ph<15) cx=-1.9-ease((ph-13)/2)*2.7; else if(ph>=15) cx=-4.6;
+  m.car.position.x=cx; m.held.visible=(ph>=4&&ph<6)||(ph>=11&&ph<13);
+  const pun=ph>=6.5&&ph<10.5, hp=(ph*2.4)%1; m.spark.visible=pun&&hp<0.25; m.spark.scale.setScalar(0.7+Math.random()*0.6);
+  m.lift2.position.y=ph>=13?0.35+(lv-0.35)*ease((ph-13)/3):0.35; m.ls2.visible=ph>=13;
+  if(ph>=13&&m.lastCycle!==cyc){m.lastCycle=cyc;m.bends++;return true;} return false;
+}
+/* AMRの置き場（赤い低い台と青いパレット） */
+function buildAMRSt(g,no){
+  const red=M(0xd32a22,{roughness:.45}), bl=M(0x2f6fd0,{roughness:.5}), sMat=M(0xc9ced4,{metalness:.6,roughness:.35}), ylw=M(0xf2c81e), blk=M(0x1d1f22);
+  [-0.62,0.62].forEach(x=>{box(g,0.14,0.3,1.4,red,x,0.15,0); box(g,0.06,0.06,1.4,blk,x,0.33,0);});
+  box(g,1.38,0.06,0.12,red,0,0.25,-0.68);
+  const palG=new THREE.Group(); palG.position.y=0.36; g.add(palG);
+  box(palG,1.2,0.14,1.3,bl,0,0.07,0); for(let i=0;i<5;i++) box(palG,1.2,0.02,0.06,M(0x2a5fb8),0,0.15,-0.5+i*0.25,true);
+  for(let i=0;i<4;i++) box(palG,0.8,0.05,0.6,sMat,0,0.19+i*0.055,0);
+  // 床の黄色い線
+  [[1.6,0.06,0,-0.85],[1.6,0.06,0,0.85],[0.06,1.7,-0.8,0],[0.06,1.7,0.8,0]].forEach(([w,d,x,z])=>{const l=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({color:0xf2c81e}));l.rotation.x=-Math.PI/2;l.position.set(x,0.009,z);g.add(l);});
+  return {palG,has:no%2===1};
+}
+function animAMRSt(m,t,dt,on){m.palG.visible=m.has; return false;}
+/* BS：青い箱の棚（無人搬送車が下に入る・中の台が上下して箱を出し入れ） */
+function buildBS(g,no){
+  const blk=M(0x1d1f22,{roughness:.55}), wh=M(0xf2f3f4), red=M(0xd32a22,{roughness:.45}), bl=M(0x2f6fd0,{roughness:.5});
+  const W=3.2,D=2.4,H=2.7;
+  [[-W/2,-D/2],[W/2,-D/2],[-W/2,D/2],[W/2,D/2],[-0.5,D/2],[0.5,D/2],[-0.5,-D/2],[0.5,-D/2]].forEach(([x,z])=>box(g,0.12,H,0.12,blk,x,H/2,z));
+  box(g,W+0.12,0.12,D+0.12,blk,0,H,0);
+  [0.55,1.3,2.05].forEach((y,i)=>{
+    [-1.05,1.05].forEach(x=>{box(g,1.05,0.04,D-0.1,blk,x,y,0,true); for(let k=0;k<3;k++) box(g,0.42,0.3,0.6,bl,x+(k-1)*0.33,y+0.17,-0.4+((k+i)%2)*0.6,true);});
+    box(g,W,0.22,0.05,wh,0,y+0.55,D/2+0.03,true);
+  });
+  // 真ん中の上下する台と赤い床のレール
+  const lift=new THREE.Group(); lift.position.set(0,0.3,0); g.add(lift);
+  box(lift,0.9,0.06,D-0.3,blk,0,0,0); const bin=box(lift,0.42,0.3,0.6,bl,0,0.18,0.3);
+  box(g,0.12,0.12,D+1.2,red,-0.42,0.06,0.5); box(g,0.12,0.12,D+1.2,red,0.42,0.06,0.5);
+  // 左の操作盤と表示灯
+  box(g,0.6,1.8,0.6,blk,-W/2-0.4,0.9,0.5); box(g,0.45,0.35,0.02,wh,-W/2-0.4,1.55,0.81,true);
+  const scr=scrMat(); const sp=new THREE.Mesh(new THREE.PlaneGeometry(0.3,0.22),scr); sp.position.set(-W/2-0.4,1.2,0.815); g.add(sp);
+  const lamp=new THREE.MeshStandardMaterial({color:0x1d5c2c,emissive:0x35d16a,emissiveIntensity:0});
+  cyl(g,0.05,0.12,red,-W/2+0.1,H+0.12,D/2-0.1); cyl(g,0.05,0.12,lamp,-W/2+0.1,H+0.24,D/2-0.1);
+  return {lift,bin,scr,lamp};
+}
+function animBS(m,t,dt,on){
+  m.scr.emissiveIntensity+=((on?0.9:0.05)-m.scr.emissiveIntensity)*Math.min(1,dt*4); m.lamp.emissiveIntensity=on?1.4:0;
+  if(!on) return false;
+  const T=(t+m.offset)%8, lv=[0.55,1.3,2.05][Math.floor((t+m.offset)/8)%3];
+  m.lift.position.y=T<3?0.3+(lv-0.3)*ease(T/3):T<4?lv:T<7?lv+(0.3-lv)*ease((T-4)/3):0.3;
+  m.bin.visible=T<3.5||T>=7;
+  return false;
 }
 /* 流れ（16秒で1回）：タワー → 吸着 → 受け台 → パンチ加工 → 取り出し台 */
 function animPunchLine(m,t,dt,on){
@@ -1260,6 +1372,10 @@ const KINDS={
   atc:{model:'ATC付き曲げセル',group:'曲げ',count:'曲げ回数',unit:'回',name:'ATC付き 曲げセル',btn:'ATC付き 曲げセル（囲いつき）',build:buildATC,rects:[[-3.55,4.75,-1.95,1.85],[-2.9,-2.3,1.85,2.5]],core:[-3.5,4.7,-1.9,2.1],half:[4.8,2.4],op:[-2.6,2.55],face:[-2.6,2.05],anim:animATC,arm:armPanel,labelH:4.0,camR:13},
   punch:{model:'EM-3612ZRT',group:'パンチ・レーザー',count:'加工した枚数',unit:'枚',name:'パンチ・レーザー複合機',btn:'パンチ・レーザー複合機',build:buildPunch,rects:[[-3.5,3.95,-2.4,2.15]],core:[-3.5,3.9,-2.3,2.1],half:[3.95,2.4],op:[-3.2,2.45],face:[-3.2,1.6],anim:animPunch,arm:armPanel,labelH:3.2,camR:13},
   pline:{model:'EML＋ASR ライン',group:'パンチ・レーザー',count:'加工した枚数',unit:'枚',name:'パンチ＋材料タワー（ライン）',btn:'パンチ＋材料タワーのライン',build:buildPunchLine,rects:[[-6.3,5.9,-3.8,3.0],[2.7,5.9,3.0,3.85]],core:[-6.3,5.9,-3.8,3.85],half:[6.4,3.95],op:[0.4,3.55],face:[0.4,2.9],anim:animPunchLine,arm:armPanel,labelH:6.2,camR:20},
+  eml:{model:'EML（パンチ機）',group:'パンチ・レーザー',count:'加工した枚数',unit:'枚',name:'パンチ機（タワーなし）',btn:'',build:(g,no)=>buildPunchLine(g,no,true),rects:[[-1.0,5.9,-3.8,3.0],[2.7,5.9,3.0,3.85],[-0.1,0.9,3.0,3.3]],core:[-1.0,5.9,-3.8,3.85],half:[5.95,3.9],op:[0.4,3.6],face:[0.4,2.9],anim:animEML,arm:armPanel,labelH:3.2,camR:12},
+  emline2:{model:'EM-3612ZRT＋AS-3015N＋ULS-3015N',group:'パンチ・レーザー',count:'加工した枚数',unit:'枚',name:'棚2台＋パンチ・レーザー（ライン）',btn:'',build:buildEMLine2,rects:[[-6.55,3.9,-1.6,1.6],[3.9,4.55,0.65,1.15]],core:[-6.55,4.6,-1.6,2.1],half:[6.6,2.1],op:[4.25,1.65],face:[4.25,1.1],anim:animEMLine2,arm:armPanel,labelH:3.6,camR:16},
+  amrst:{model:'AMR置き場',group:'運ぶ・しまう',count:'受け渡し',unit:'回',name:'無人搬送車の置き場（パレット台）',btn:'',build:buildAMRSt,rects:[],core:[-0.8,0.8,-0.85,0.85],half:[0.85,0.9],auto:true,anim:animAMRSt,labelH:1.3,camR:6},
+  bs:{model:'BS',group:'運ぶ・しまう',count:'出し入れ',unit:'回',name:'青い箱の棚（無人搬送車の受け渡し）',btn:'',build:buildBS,rects:[[-2.35,1.7,-1.3,1.3]],core:[-2.35,1.7,-1.3,1.9],half:[2.4,1.95],auto:true,amrStop:true,anim:animBS,labelH:3.2,camR:9},
   tower:{model:'ASR 自動倉庫',group:'運ぶ・しまう',count:'出し入れ',unit:'回',name:'材料の自動倉庫',btn:'材料の自動倉庫（タワー）',build:buildTower,rects:[[-2.8,2.0,-1.4,1.8]],core:[-2.8,2.0,-1.4,1.8],half:[2.8,1.8],auto:true,anim:animTower,labelH:5.9,camR:13},
   amr:{model:'AMTES 500',group:'運ぶ・しまう',count:'運んだ回数',unit:'回',name:'無人搬送車',btn:'無人搬送車（パレット運び）',build:buildAMR,rects:[],core:[-0.55,0.55,-0.7,0.7],half:[0.7,0.8],auto:true,mobile:true,anim:animAMR,labelH:1.4,camR:9},
   flw:{model:'FLW ENSIS-e',group:'溶接',count:'溶接した品物',unit:'個',name:'レーザー溶接ロボット（ブース）',btn:'',build:buildFLW,rects:[[-3.1,3.1,-2.1,2.15],[1.1,2.1,2.15,3.15]],core:[-3.1,3.1,-2.1,3.1],half:[3.2,3.2],op:[1.6,3.4],face:[1.6,2.75],anim:animFLW,arm:armPanel,labelH:3.6,camR:13},
