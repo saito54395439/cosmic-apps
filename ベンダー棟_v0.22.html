@@ -126,7 +126,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>ベンダー棟</h1>
     <div class="sub">ベンダー工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.21 ・ 開発時間 約15時間<b>工事中</b></div>
+  <div class="ver">v0.22 ・ 開発時間 約15.5時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -651,8 +651,7 @@ function buildEGAR(g,no){
   box(g,0.6,2.4,0.8,blk,-1.5,1.2,BZ-0.2);
   const du=cyl(g,0.12,1.6,gry,-1.5,3.2,BZ-0.2); const du2=cyl(g,0.12,1.4,gry,-0.85,4.0,BZ-0.2); du2.rotation.z=Math.PI/2;
   // 上の信号灯（赤・黄・緑）
-  const lamp=new THREE.MeshStandardMaterial({color:0x1d5c2c,emissive:0x35d16a,emissiveIntensity:0});
-  cyl(g,0.03,0.25,dgry,0.95,3.42,BZ); cyl(g,0.07,0.12,M(0xd42a2a),0.95,3.88,BZ); cyl(g,0.07,0.12,M(0xf2c81e),0.95,3.76,BZ); cyl(g,0.07,0.12,lamp,0.95,3.64,BZ);
+  const lamp=new THREE.MeshStandardMaterial({color:0x10151d,emissive:0x5aa0ff,emissiveIntensity:0});
   // ── ロボット（赤い台の上） ──
   box(g,0.55,0.75,0.55,red,0.35,0.375,0.45);
   const R=smallRobot(g,0.35,0.75,0.45,red);
@@ -1444,10 +1443,26 @@ const KINDS={
 KINDS.wt1212=wtKind(1200,1200); KINDS.wt2412=wtKind(2438,1219); KINDS.wt3015=wtKind(3048,1524);
 const KOF=m=>KINDS[m.kind]||KINDS.bender;
 
+/* 稼働中に緑が光るパトライト（ベンダーのセルとNCTのセル） */
+const PATLITE_KINDS=['robot','egar','atc','punch','pline','eml','emline2'];
+function addPatlite(g,K){
+  const bb=new THREE.Box3().setFromObject(g), H=Math.max(2.6,bb.max.y+0.35);
+  const x=K.core[1]-0.15, z=K.core[2]+0.15, grey=M(0x6b7077,{roughness:.5});
+  const pole=new THREE.Group(); pole.position.set(x,0,z); g.add(pole);
+  cyl(pole,0.025,H-0.5,grey,0,(H-0.5)/2,0); cyl(pole,0.09,0.06,grey,0,H-0.47,0);
+  const off=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.35,transparent:true,opacity:.9});
+  const gm=new THREE.MeshStandardMaterial({color:0x1e5a32,emissive:0x2bff6a,emissiveIntensity:0,roughness:.3,transparent:true,opacity:.95});
+  cyl(pole,0.12,0.2,gm,0,H-0.42,0); cyl(pole,0.12,0.2,off(0x8a7420),0,H-0.21,0); cyl(pole,0.12,0.2,off(0x7a1f1f),0,H,0);
+  cyl(pole,0.08,0.04,grey,0,H+0.12,0);
+  const glow=new THREE.Mesh(new THREE.SphereGeometry(0.36,16,12),new THREE.MeshBasicMaterial({color:0x19d955,transparent:true,opacity:0,depthWrite:false}));
+  glow.position.y=H-0.42; pole.add(glow);
+  return {patG:gm,patGlow:glow};
+}
 function makeMachine(no,kind){
   if(!KINDS[kind]) kind='bender';
   const K=KINDS[kind], g=new THREE.Group();
   const P=K.build(g,no);
+  if(PATLITE_KINDS.includes(kind)) Object.assign(P,addPatlite(g,K));
   const olMat=new THREE.MeshBasicMaterial({color:0xf0c419});
   const [a0,a1,b0,b1]=K.core, cx=(a0+a1)/2, cz=(b0+b1)/2, w=a1-a0+0.1, d=b1-b0+0.1, th=w>6?0.1:0.07;
   [[w,th,cx,b0-0.05],[w,th,cx,b1+0.05],[th,d,a0-0.05,cz],[th,d,a1+0.05,cz]].forEach(([ww,dd,x,z])=>{const l=new THREE.Mesh(new THREE.PlaneGeometry(ww,dd),olMat);l.rotation.x=-Math.PI/2;l.position.set(x,0.012,z);g.add(l);});
@@ -2230,6 +2245,7 @@ function updateMachines(dt,t){
     if(m.led) m.led.emissiveIntensity+=((on?1.4:0)-m.led.emissiveIntensity)*Math.min(1,dt*4);
     if(m.scr&&m.ram) m.scr.emissiveIntensity+=((on?0.9:0.05)-m.scr.emissiveIntensity)*Math.min(1,dt*4);
     if(m.panelScr) m.panelScr.emissiveIntensity=on?0.9:0.05;
+    if(m.patG){const b=on?1.6+Math.sin(t*4)*0.25:0; m.patG.emissiveIntensity+=(b-m.patG.emissiveIntensity)*Math.min(1,dt*8); m.patG.color.setHex(on?0x5dff8f:0x1e5a32); m.patGlow.material.opacity=on?0.38+Math.sin(t*4)*0.1:0; m.patGlow.visible=on;}
     if(m.red) m.red.color.lerp(on?C_ON:C_OFF,Math.min(1,dt*3));
     if(KOF(m).anim(m,t,dt,on)) changed=true;
   });
