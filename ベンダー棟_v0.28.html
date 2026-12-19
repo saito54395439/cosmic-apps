@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>コスミックバーチャルファクトリー</title>
-<meta name="claude:search" content="コスミックバーチャルファクトリー（アプリ名：ベンダー棟）。組み立て場などのエリアを囲める。敷地は継ぎ足し・けずって小さくもできる。ベンダー棟と第二工場（ロボット曲げセル）を切り替えて見られる。板金工場のベンダー12台を立体で並べた、稼働の見える化ページ。出勤した作業者が担当の機械まで歩き、曲げ作業をする様子をアニメーションで表示する。機械はドラッグで自由に並べ替え・追加・削除・大きさの変更ができ、工場の敷地は長方形を何枚でも継ぎ足して、L字やコの字にも広げられる。配置はファイルに保存・読み込みできる。パンチ・レーザー複合機、材料の自動倉庫、無人搬送車、スポット溶接機なども置ける。工場内に道（通路）を引くと、人や無人搬送車は道を通って歩く。無人搬送車は、囲った範囲の中だけを走る。工場を追加したり、通路でつないで合体したりできる。機械ごとの担当の割り当て、出勤・退勤の試し、稼働台数と曲げ回数の集計ができる。デジタルツイン、工場モニター風。">
+<meta name="claude:search" content="コスミックバーチャルファクトリー（アプリ名：ベンダー棟）。事務所の机（PC付き）も置ける。組み立て場などのエリアを囲める。敷地は継ぎ足し・けずって小さくもできる。ベンダー棟と第二工場（ロボット曲げセル）を切り替えて見られる。板金工場のベンダー12台を立体で並べた、稼働の見える化ページ。出勤した作業者が担当の機械まで歩き、曲げ作業をする様子をアニメーションで表示する。機械はドラッグで自由に並べ替え・追加・削除・大きさの変更ができ、工場の敷地は長方形を何枚でも継ぎ足して、L字やコの字にも広げられる。配置はファイルに保存・読み込みできる。パンチ・レーザー複合機、材料の自動倉庫、無人搬送車、スポット溶接機なども置ける。工場内に道（通路）を引くと、人や無人搬送車は道を通って歩く。無人搬送車は、囲った範囲の中だけを走る。工場を追加したり、通路でつないで合体したりできる。機械ごとの担当の割り当て、出勤・退勤の試し、稼働台数と曲げ回数の集計ができる。デジタルツイン、工場モニター風。">
 <style>
 :root{
   --navy:#16295c; --navy2:#22397a; --gold:#c8a24a; --bg:#f3f5f9; --line:#dde3ee;
@@ -126,7 +126,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>ベンダー棟</h1>
     <div class="sub">ベンダー工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.27 ・ 開発時間 約17.5時間<b>工事中</b></div>
+  <div class="ver">v0.28 ・ 開発時間 約18時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -830,6 +830,39 @@ function buildSpot(g,no){
   box(g,0.3,0.12,0.36,M(0xe8b820),0.35,0.06,0.75);
   return {up,spark:sp,scr};
 }
+/* 事務所の机（机の上にパソコン、いす付き） */
+function buildDesk(g,no){
+  const wood=M(0xd9c4a0,{roughness:.6}), gry=M(0xb9bec4,{roughness:.5}), dgry=M(0x5f646b,{roughness:.5}), blk=M(0x1d1f23,{roughness:.45}), wh=M(0xeeeeee,{roughness:.5});
+  // 机
+  box(g,1.4,0.04,0.7,wood,0,0.72,0);
+  box(g,0.04,0.7,0.62,gry,-0.66,0.35,0); box(g,0.42,0.68,0.62,gry,0.47,0.35,0);          // 左の脚と右の引き出し
+  [0.18,0.4,0.6].forEach(y=>box(g,0.38,0.005,0.01,dgry,0.47,y,0.315,true)); [0.29,0.5].forEach(y=>box(g,0.1,0.02,0.02,dgry,0.47,y,0.33,true));
+  box(g,1.28,0.4,0.02,gry,0,0.48,-0.3);                                                 // 奥の板
+  // モニター
+  box(g,0.24,0.02,0.16,blk,-0.05,0.75,-0.17); box(g,0.05,0.24,0.04,blk,-0.05,0.87,-0.2);
+  box(g,0.62,0.38,0.035,blk,-0.05,1.13,-0.17);
+  const scr=scrMat(); scr.color.setHex(0x182230); const sp=new THREE.Mesh(new THREE.PlaneGeometry(0.57,0.33),scr); sp.position.set(-0.05,1.13,-0.15); g.add(sp);
+  // 画面の中の表（光ると見える）
+  const tm=new THREE.MeshBasicMaterial({color:0xcfe3ff,transparent:true,opacity:0});
+  for(let i=0;i<5;i++){const l=new THREE.Mesh(new THREE.PlaneGeometry(0.46,0.025),tm); l.position.set(-0.05,1.24-i*0.055,-0.148); g.add(l);}
+  // キーボードとマウス
+  box(g,0.44,0.02,0.15,dgry,-0.05,0.75,0.12); for(let r=0;r<4;r++) box(g,0.4,0.004,0.025,M(0x2e3238),-0.05,0.762,0.07+r*0.033,true);
+  box(g,0.06,0.025,0.1,dgry,0.27,0.75,0.13);
+  // 書類と本体（PC）
+  box(g,0.21,0.01,0.3,wh,-0.5,0.745,0.05); box(g,0.21,0.01,0.3,M(0xf6f0d8),-0.48,0.755,0.02);
+  box(g,0.18,0.42,0.42,blk,0.47,0.95,-0.1); const pw=new THREE.Mesh(new THREE.CircleGeometry(0.012,10),new THREE.MeshBasicMaterial({color:0x56d0ff})); pw.position.set(0.47,1.08,0.112); g.add(pw);
+  // いす（黒、5本脚）
+  const ch=new THREE.Group(); ch.position.set(0.62,0,0.82); ch.rotation.y=-0.5; g.add(ch); // 立って作業するので、いすは横に引いておく
+  for(let i=0;i<5;i++){const a=i/5*Math.PI*2, l=box(ch,0.04,0.03,0.3,dgry,Math.sin(a)*0.15,0.05,Math.cos(a)*0.15); l.rotation.y=a; const w=cyl(ch,0.025,0.03,blk,Math.sin(a)*0.29,0.025,Math.cos(a)*0.29); w.rotation.z=Math.PI/2;}
+  cyl(ch,0.025,0.38,gry,0,0.25,0); box(ch,0.48,0.07,0.46,blk,0,0.46,0); box(ch,0.46,0.5,0.06,blk,0,0.78,0.24); box(ch,0.03,0.35,0.03,dgry,0,0.58,0.22);
+  return {scr,txt:tm,pw};
+}
+function animDesk(m,t,dt,on){
+  m.scr.emissiveIntensity+=((on?0.75:0)-m.scr.emissiveIntensity)*Math.min(1,dt*4);
+  m.txt.opacity=on?0.55+Math.sin(t*1.5+m.no)*0.1:0; m.pw.visible=on;
+  if(on){const c=Math.floor((t+m.offset)/10); if(c!==m.lastCycle){m.lastCycle=c; m.bends++; return true;}}
+  return false;
+}
 function animSpot(m,t,dt,on){
   m.scr.emissiveIntensity+=((on?0.9:0.05)-m.scr.emissiveIntensity)*Math.min(1,dt*4);
   if(!on){m.up.position.y=1.35; m.spark.visible=false; return false;}
@@ -1482,6 +1515,7 @@ const KINDS={
   flw:{model:'FLW ENSIS-e',group:'溶接',count:'溶接した品物',unit:'個',name:'レーザー溶接ロボット（ブース）',btn:'',build:buildFLW,rects:[[-3.1,3.1,-2.1,2.15],[1.1,2.1,2.15,3.15]],core:[-3.1,3.1,-2.1,3.1],half:[3.2,3.2],op:[1.6,3.4],face:[1.6,2.75],anim:animFLW,arm:armPanel,labelH:3.6,camR:13},
   yrobot:{model:'ロボットセル（青いロボット）',group:'ロボット',count:'運んだ部品',unit:'個',name:'青いロボットのセル',btn:'',build:buildYRobot,rects:[[-2.8,2.8,-1.9,1.1],[-3.2,-2.8,0.8,1.2]],core:[-3.2,2.8,-1.9,1.8],half:[3.3,1.95],op:[-3.0,1.65],face:[-3.0,1.0],anim:animYRobot,arm:armPanel,labelH:3.6,camR:11},
   spotT:{model:'TS-Ⅲs NT',group:'溶接',count:'溶接の回数',unit:'回',name:'テーブル式 スポット溶接機',btn:'テーブル式 スポット溶接機',build:buildSpotT,rects:[[-1.6,1.1,-0.8,0.8]],core:[-1.6,1.1,-0.8,0.8],half:[1.7,1.1],op:[0,1.25],face:[0,0.2],anim:animSpotT,arm:armBench,labelH:3.1,camR:8.5},
+  desk:{model:'事務所の机（PC付き）',group:'事務所',count:'パソコン作業',unit:'回',name:'事務所の机',btn:'',build:buildDesk,rects:[[-0.72,0.72,-0.36,0.36]],core:[-0.72,1.0,-0.38,1.15],half:[1.0,0.75],op:[0,0.62],face:[0,-0.1],anim:animDesk,arm:(m,t)=>-0.75+Math.sin(t*9+m.no)*0.05,labelH:1.8,camR:4.5},
   spot:{model:'ID40Ⅳ',group:'溶接',count:'溶接の回数',unit:'回',name:'スポット溶接機',btn:'スポット溶接機',build:buildSpot,rects:[[-0.8,0.6,-0.6,0.95]],core:[-0.8,0.6,-0.6,0.95],half:[0.85,1.0],op:[0.05,1.25],face:[0.05,0.5],anim:animSpot,arm:armBench,labelH:2.9,camR:7.5}
 };
 KINDS.wt1212=wtKind(1200,1200); KINDS.wt2412=wtKind(2438,1219); KINDS.wt3015=wtKind(3048,1524);
