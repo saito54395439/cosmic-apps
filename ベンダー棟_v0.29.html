@@ -126,7 +126,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>ベンダー棟</h1>
     <div class="sub">ベンダー工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.28 ・ 開発時間 約18時間<b>工事中</b></div>
+  <div class="ver">v0.29 ・ 開発時間 約18.5時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -174,7 +174,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
       <div class="erow" style="align-items:center"><span style="font-size:12px;color:var(--navy);font-weight:700">名前</span><input id="zoneName" value="組み立て場" maxlength="20" style="flex:1;min-width:0;font-family:inherit;font-size:13px;padding:6px 8px;border:1px solid #cfd6e4;border-radius:8px"></div>
       <div class="erow"><button class="btn" id="btnZone">エリアを囲む</button></div>
       <div id="zoneList"></div>
-      <div class="hint">名前を入れて「エリアを囲む」を押し、床をドラッグして囲むと、色の付いたエリアができます（何か所でも作れます）。下の一覧で名前を変えたり、消したりできます。</div>
+      <div class="hint">名前を入れて「エリアを囲む」を押し、床をドラッグして囲むと、色の付いたエリアができます（何か所でも作れます）。一覧でテーブルの台数を入れると、エリアの中に作業テーブルが並びます。下の一覧で名前を変えたり、消したりできます。</div>
     </section>
     <section>
       <h4>敷地の継ぎ足し・小さくする</h4>
@@ -345,7 +345,7 @@ function siteBlocks(st){
   const w=(st&&st.w>=10)?st.w:46, d=(st&&st.d>=10)?st.d:28; return [{x0:-w/2,x1:w/2,z0:-d/2,z1:d/2}];
 }
 let roads=Array.isArray(fact.roads)?fact.roads.map(r=>({x0:+r.x0,x1:+r.x1,z0:+r.z0,z1:+r.z1})):[];
-const readZones=f=>{const L=Array.isArray(f.zones)?f.zones.filter(z=>z&&isFinite(z.x0)).map(z=>({x0:+z.x0,x1:+z.x1,z0:+z.z0,z1:+z.z1,name:String(z.name||'エリア').slice(0,20),id:/^z\d+$/.test(z.id||'')?z.id:''})):[];
+const readZones=f=>{const L=Array.isArray(f.zones)?f.zones.filter(z=>z&&isFinite(z.x0)).map(z=>({x0:+z.x0,x1:+z.x1,z0:+z.z0,z1:+z.z1,name:String(z.name||'エリア').slice(0,20),id:/^z\d+$/.test(z.id||'')?z.id:'',tables:isFinite(z.tables)?Math.max(0,Math.min(30,Math.round(+z.tables))):2})):[];
   let n=Math.max(0,...L.map(z=>+(z.id||'z0').slice(1))); L.forEach(z=>{if(!z.id) z.id='z'+(++n);}); return L;};
 const newZoneId=()=>'z'+(Math.max(0,...zones.map(z=>+z.id.slice(1)))+1);
 /* エリアの担当：キーは「工場:エリアid.人のid」（1つのエリアに何人でも入れる） */
@@ -1601,7 +1601,8 @@ function rebuildGrid(){
   blocked.fill(0); roadCell.fill(0);
   roads.forEach(r=>{for(let j=0;j<GZ;j++){const z=BZ0+(j+0.5)*CELL; if(z<r.z0||z>r.z1) continue; for(let i=0;i<GX;i++){const x=BX0+(i+0.5)*CELL; if(x>=r.x0&&x<=r.x1) roadCell[i+j*GX]=1;}}});
   for(let j=0;j<GZ;j++)for(let i=0;i<GX;i++) if(!insideSite(BX0+(i+0.5)*CELL,BZ0+(j+0.5)*CELL)) blocked[i+j*GX]=1;
-  machines.forEach(m=>machineRects(m,0.3).forEach(([ax,bx,az,bz])=>{
+  const trs=[]; zones.forEach(z=>zoneTables(z).forEach(t=>trs.push([t.x-TW/2-0.15,t.x+TW/2+0.15,t.z-TD/2-0.15,t.z+TD/2+0.15])));
+  machines.map(m=>machineRects(m,0.3)).concat([trs]).forEach(L=>L.forEach(([ax,bx,az,bz])=>{
     for(let j=0;j<GZ;j++){const z=BZ0+(j+0.5)*CELL; if(z<az||z>bz) continue;
       for(let i=0;i<GX;i++){const x=BX0+(i+0.5)*CELL; if(x>=ax&&x<=bx) blocked[i+j*GX]=1;}}
   }));
@@ -1700,9 +1701,15 @@ function syncKintai(){
 function zoneSpot(p,k){ // エリアの中で、その人が立つ場所
   const z=zones.find(q=>q.id===zoneIdOfKey(k)); if(!z) return null;
   const mates=Object.keys(assign).filter(x=>x.startsWith(cur+':'+z.id+'.')).sort(), i=Math.max(0,mates.indexOf(k)), n=Math.max(1,mates.length);
+  p._zs=p._zs||{isZone:true,op:new THREE.Vector3(),face:new THREE.Vector3()}; p._zs.zone=z;
+  const T=zoneTables(z);
+  if(T.length){ // テーブルの前に立つ（人がテーブルより多いときは、1台に並んで立つ）
+    const t=T[i%T.length], per=Math.ceil(n/T.length), k=Math.floor(i/T.length), off=per>1?(k-(per-1)/2)*Math.min(0.6,TW/per):0;
+    p._zs.op.set(t.x+off,0,t.z+TD/2+0.42); p._zs.face.set(t.x+off,0,t.z); return p._zs;
+  }
   const w=z.x1-z.x0, d=z.z1-z.z0, cols=Math.max(1,Math.ceil(Math.sqrt(n*w/d))), rows=Math.ceil(n/cols), c=i%cols, r=Math.floor(i/cols);
   const x=z.x0+w*(c+0.5)/cols, zz=z.z0+d*(r+0.5)/rows;
-  p._zs=p._zs||{isZone:true,op:new THREE.Vector3(),face:new THREE.Vector3()}; p._zs.zone=z; p._zs.op.set(x,0,zz+0.35); p._zs.face.set(x,0,zz-0.5); return p._zs;
+  p._zs.op.set(x,0,zz+0.35); p._zs.face.set(x,0,zz-0.5); return p._zs;
 }
 function machineOf(p){ // 今見ている工場の担当機械（エリアのときは、エリアの中の立つ場所）
   const k=assignKeyOf(p); if(!k) return null; const [fid,no]=k.split(':');
@@ -1961,7 +1968,7 @@ function endPtr(e){
       if(m&&KOF(m).mobile&&r&&r.x1-r.x0>=2&&r.z1-r.z0>=2){m.area=r; fitHome(m); m.amr.path=[]; m.g.position.set(m.x,0,m.z); drawArea(m); setAreaMode(false); finishLayout();}
       else $('#ovWarn').textContent='⚠ 範囲は2m×2m以上で囲んでください';}
     else if(drag&&drag.btn==='zone'){roadPrev.visible=false; const r=drag.rect;
-      if(r&&r.x1-r.x0>=2&&r.z1-r.z0>=2){zones.push(Object.assign(r,{name:($('#zoneName').value.trim()||'エリア').slice(0,20),id:newZoneId()})); buildZones(); setZoneMode(false); finishLayout(); buildCards(); refreshUI(); $('#ovWarn').textContent='';}
+      if(r&&r.x1-r.x0>=2&&r.z1-r.z0>=2){zones.push(Object.assign(r,{name:($('#zoneName').value.trim()||'エリア').slice(0,20),id:newZoneId(),tables:2})); buildZones(); rebuildGrid(); setZoneMode(false); finishLayout(); buildCards(); refreshUI(); $('#ovWarn').textContent='';}
       else $('#ovWarn').textContent='⚠ エリアは2m×2m以上で囲んでください';}
     else if(drag&&drag.btn==='road'){roadPrev.visible=false; const r=drag.rect; if(r&&r.x1-r.x0>=1&&r.z1-r.z0>=1){roads.push(r); buildRoads(); rebuildGrid(); finishLayout();}}
     else if(drag&&moved<6){const no=hitMachine(e); if(no!==null) select(no,!editMode);}
@@ -2056,6 +2063,27 @@ function zoneTex(name,w,d){
   x.textAlign='center'; x.textBaseline='middle'; x.fillStyle='rgba(120,60,0,.55)'; x.fillText(name,cw/2,ch/2);
   const t=new THREE.CanvasTexture(c); t.anisotropy=4; return t;
 }
+/* 組み立て場のテーブル（エリアの中に並べる。1台 1.8m×0.9m、前に人が立つ） */
+const TW=1.8, TD=0.9, TCW=2.6, TCD=2.2;
+function zoneTables(z){
+  const w=z.x1-z.x0, d=z.z1-z.z0, cols=Math.max(1,Math.floor(w/TCW)), rows=Math.max(1,Math.floor(d/TCD)), n=Math.min(z.tables||0,cols*rows), out=[];
+  if(w<TW+0.2||d<TD+1.0) return out;
+  const uc=Math.max(1,Math.min(cols,n)), ur=Math.max(1,Math.ceil(n/uc)); // まず横に並べ、入りきらなければ次の列へ
+  for(let i=0;i<n;i++){const c=i%uc, r=Math.floor(i/uc); out.push({x:z.x0+w*(c+0.5)/uc, z:z.z0+d*(r+0.5)/ur-0.35});}
+  return out;
+}
+function buildZoneTable(gp,x,z){
+  const top=M(0xcfd5dc,{metalness:.3,roughness:.45}), leg=M(0x3a6fb0,{roughness:.5}), mat=M(0x2f7d4f,{roughness:.8}), part=M(0xb9bec4,{metalness:.6,roughness:.35});
+  const g=new THREE.Group(); g.position.set(x,0,z); gp.add(g);
+  box(g,TW,0.05,TD,top,0,0.85,0); box(g,TW-0.1,0.012,TD-0.1,mat,0,0.88,0,true);
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>box(g,0.06,0.83,0.06,leg,a*(TW/2-0.06),0.415,b*(TD/2-0.06)));
+  box(g,TW-0.15,0.04,0.04,leg,0,0.15,TD/2-0.06); box(g,TW-0.15,0.04,0.04,leg,0,0.15,-TD/2+0.06);
+  box(g,TW-0.12,0.03,TD-0.15,top,0,0.3,0);
+  box(g,TW,0.6,0.04,M(0x8a93a0,{roughness:.6}),0,1.17,-TD/2+0.02);
+  [[-0.55,1.25],[-0.3,1.3],[0.4,1.22],[0.6,1.32]].forEach(([px,py])=>box(g,0.05,0.18,0.03,M(0x2b2e33),px,py,-TD/2+0.06,true));
+  box(g,0.45,0.03,0.3,part,-0.35,0.9,0.05); box(g,0.25,0.12,0.2,part,0.35,0.95,0.05);
+  box(g,0.3,0.18,0.22,M(0x2f6fd0,{roughness:.5}),0.62,0.39,0);
+}
 function buildZones(){
   if(zoneGroup) scene.remove(zoneGroup);
   zoneGroup=new THREE.Group(); scene.add(zoneGroup);
@@ -2068,16 +2096,19 @@ function buildZones(){
       const l=new THREE.Mesh(new THREE.PlaneGeometry(Math.max(0.12,Math.abs(bx-ax)),Math.max(0.12,Math.abs(bz-az))),lm); l.rotation.x=-Math.PI/2; l.position.set((ax+bx)/2,0.013,(az+bz)/2); zoneGroup.add(l);}};
     dash(z.x0,z.z0,z.x1,z.z0); dash(z.x0,z.z1,z.x1,z.z1); dash(z.x0,z.z0,z.x0,z.z1); dash(z.x1,z.z0,z.x1,z.z1);
     const tx=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({map:zoneTex(z.name,w,d),transparent:true,depthWrite:false})); tx.rotation.x=-Math.PI/2; tx.position.set(cx,0.016,cz); zoneGroup.add(tx);
+    zoneTables(z).forEach(t=>buildZoneTable(zoneGroup,t.x,t.z));
   });
   renderZoneList();
 }
 function renderZoneList(){
   const L=$('#zoneList'); if(!L) return;
-  L.innerHTML=zones.map((z,i)=>'<div class="erow" style="align-items:center"><span style="width:12px;height:12px;border-radius:3px;background:#'+ZCOL[i%ZCOL.length].toString(16).padStart(6,'0')+'"></span><input data-zi="'+i+'" value="'+esc(z.name)+'" maxlength="20" style="flex:1;min-width:0;font-family:inherit;font-size:12px;padding:4px 6px;border:1px solid #cfd6e4;border-radius:6px"><span style="font-size:11px;color:#6b7280">'+(z.x1-z.x0)+'×'+(z.z1-z.z0)+'m</span><button class="btn danger" data-zd="'+i+'" style="padding:4px 8px">消す</button></div>').join('');
+  L.innerHTML=zones.map((z,i)=>'<div class="erow" style="align-items:center"><span style="width:12px;height:12px;border-radius:3px;background:#'+ZCOL[i%ZCOL.length].toString(16).padStart(6,'0')+'"></span><input data-zi="'+i+'" value="'+esc(z.name)+'" maxlength="20" style="flex:1;min-width:0;font-family:inherit;font-size:12px;padding:4px 6px;border:1px solid #cfd6e4;border-radius:6px"><button class="btn danger" data-zd="'+i+'" style="padding:4px 8px">消す</button></div>'
+    +'<div class="erow" style="align-items:center;margin-top:-4px;padding-left:18px;font-size:12px"><span style="color:#6b7280">'+(z.x1-z.x0)+'×'+(z.z1-z.z0)+'m</span><span style="margin-left:auto">テーブル</span><input type="number" data-zt="'+i+'" min="0" max="30" value="'+(z.tables||0)+'" style="width:52px;font-family:inherit;font-size:12px;padding:3px 4px;border:1px solid #cfd6e4;border-radius:6px"><span>台</span></div>'+(zoneTables(z).length<(z.tables||0)?'<div class="red" style="font-size:11px;padding-left:18px">このエリアに入るのは'+zoneTables(z).length+'台までです</div>':'')).join('');
   L.querySelectorAll('[data-zi]').forEach(inp=>inp.onchange=()=>{const z=zones[+inp.dataset.zi]; if(z){z.name=(inp.value.trim()||'エリア').slice(0,20); buildZones(); finishLayout(); buildCards(); refreshUI();}});
+  L.querySelectorAll('[data-zt]').forEach(inp=>inp.onchange=()=>{const z=zones[+inp.dataset.zt]; if(z){z.tables=Math.max(0,Math.min(30,Math.round(+inp.value||0))); buildZones(); rebuildGrid(); finishLayout(); people.forEach(p=>{if(p.in&&machineOf(p)&&machineOf(p).isZone) reroute(p);});}});
   L.querySelectorAll('[data-zd]').forEach(b=>b.onclick=()=>{const z=zones[+b.dataset.zd]; if(z){Object.keys(assign).forEach(k=>{if(k.startsWith(cur+':'+z.id+'.')){const p=people.find(q=>q.id===assign[k]); delete assign[k]; if(p) setTimeout(()=>reroute(p),0);}}); saveAssign();} zones.splice(+b.dataset.zd,1); buildZones(); finishLayout(); buildCards(); refreshUI();});
 }
-function cutZones(c){const out=[]; zones.forEach(z=>{let first=true; cutRects([z],c).forEach(r=>{if(r.x1-r.x0>=1&&r.z1-r.z0>=1){out.push(Object.assign(r,{name:z.name,id:first?z.id:'z'+(Date.now()%100000)+out.length})); first=false;}});}); zones=out; buildZones();}
+function cutZones(c){const out=[]; zones.forEach(z=>{let first=true; cutRects([z],c).forEach(r=>{if(r.x1-r.x0>=1&&r.z1-r.z0>=1){out.push(Object.assign(r,{name:z.name,id:first?z.id:'z'+(Date.now()%100000)+out.length,tables:first?z.tables:0})); first=false;}});}); zones=out; buildZones();}
 function setZoneMode(on){zoneMode=on; if(on){setRoadMode(false); setAreaMode(false);} $('#btnZone').classList.toggle('on',on); $('#btnZone').textContent=on?'囲んでいます（床をドラッグ）':'エリアを囲む';}
 $('#btnZone').onclick=()=>setZoneMode(!zoneMode);
 $('#btnRoadClear').onclick=()=>{
