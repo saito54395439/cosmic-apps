@@ -126,7 +126,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>ベンダー棟</h1>
     <div class="sub">ベンダー工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.29 ・ 開発時間 約18.5時間<b>工事中</b></div>
+  <div class="ver">v0.30 ・ 開発時間 約18.5時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -2272,8 +2272,16 @@ function buildCards(){
   machines.forEach(m=>{
     const c=document.createElement('div'); c.className='card';
     const K=KOF(m), tag='<span class="red" style="font-size:10px;margin-left:4px">'+esc(mName(m))+'</span>';
-    c.innerHTML='<div class="no">'+m.no+'号機'+tag+'</div><div class="nm"></div><div class="st"></div>';
+    c.innerHTML='<div class="no">'+m.no+'号機'+tag+'<button class="ren" title="名前を変える" style="float:right;border:0;background:#eef2fb;border-radius:6px;cursor:pointer;font-size:11px;padding:1px 5px;color:#1f3a73">✎</button></div><div class="nm"></div><div class="st"></div>';
     c.onclick=()=>select(m.no,!editMode); map.appendChild(c); m.card=c;
+    // ✎ を押すと、その場で機械の名前を変えられる（空にすると元の機種名に戻る）
+    c.querySelector('.ren').onclick=e=>{
+      e.stopPropagation(); const no=c.querySelector('.no');
+      no.innerHTML=m.no+'号機 <input maxlength="30" style="width:calc(100% - 52px);font-family:inherit;font-size:12px;padding:2px 4px;border:1px solid #9fb3d9;border-radius:5px">';
+      const inp=no.querySelector('input'); inp.value=mName(m); inp.onclick=ev=>ev.stopPropagation(); inp.focus(); inp.select();
+      let done=false; const fin=ok=>{if(done) return; done=true; if(ok){const v=inp.value.trim(); m.mname=v&&v!==(KOF(m).model||'')?v.slice(0,30):''; saveLayout(); if(selM()===m&&$('#mName')) $('#mName').value=mName(m);} buildCards(); refreshUI(); if(selected===m.no) select(m.no,false);};
+      inp.onkeydown=ev=>{if(ev.key==='Enter') fin(true); else if(ev.key==='Escape') fin(false);}; inp.onblur=()=>fin(true);
+    };
     const a=document.createElement('div'); a.className='card'; a.style.cursor='default';
     if(K.auto){a.innerHTML='<div class="no">'+m.no+'号機'+tag+'</div><div class="st" style="margin-top:8px">人はいりません（だれかが出勤すると自動で動きます）</div>'; as.appendChild(a); return;}
     // ① 勤怠管理のグループを選ぶ → ② そのグループの人から担当を選ぶ
