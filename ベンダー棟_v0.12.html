@@ -49,17 +49,6 @@ main{flex:1;display:flex;min-height:0}
 .btn.primary{background:var(--navy);color:#fff;border-color:var(--navy)}
 .btn.primary:hover{background:var(--navy2)}
 #viewbtns button.on{background:var(--gold);color:#fff;border-color:var(--gold)}
-#editbar{position:absolute;left:50%;top:62px;transform:translateX(-50%);background:#fff;border:2px solid var(--gold);border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;box-shadow:0 4px 16px rgba(0,0,0,.15);font-size:13px;max-width:calc(100% - 28px)}
-#editbar[hidden]{display:none}
-#editbar.fold .erow,#editbar.fold .hint{display:none}
-#editbar .warn{margin:0;font-weight:bold;width:100%}
-#editbar .hint{color:var(--sub);font-size:12px}
-#editbar .erow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;width:100%}
-#editbar .erow[hidden]{display:none}
-#editbar .btn.on{background:var(--gold);color:#fff;border-color:var(--gold)}
-#editbar .site{border-top:1px dashed var(--line);padding-top:8px}
-#editbar select{padding:6px;border:1px solid var(--line);border-radius:6px;font-family:inherit;font-size:13px}
-#editbar input{width:72px;padding:6px;border:1px solid var(--line);border-radius:6px;font-family:inherit;font-size:14px}
 .btn.danger{color:var(--red);border-color:#f1b5b0}
 .btn.danger:hover{background:#fdeceb}
 .red{color:var(--red)}
@@ -67,8 +56,25 @@ main{flex:1;display:flex;min-height:0}
 #viewbtns button.save:hover{background:var(--navy2)}
 #toast{position:absolute;left:50%;bottom:56px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.2);max-width:90%;text-align:center}
 #toast.err{background:#fff;color:var(--red);border:2px solid var(--red);font-weight:bold}
+#editbar{width:340px;flex:none;background:#fff;border-right:3px solid var(--gold);overflow-y:auto;padding:14px 14px 20px;display:flex;flex-direction:column;gap:10px;font-size:13px;box-shadow:2px 0 10px rgba(0,0,0,.06);z-index:4}
+#editbar[hidden]{display:none}
+body.editing .mlabel{pointer-events:none;opacity:.85}
+#editbar .ehead{display:flex;align-items:center;justify-content:space-between;font-size:16px;color:var(--navy)}
+#editbar section{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:8px}
+#editbar h4{margin:0;font-size:14px;color:var(--navy)}
+#editbar .hint{color:var(--sub);font-size:12px;line-height:1.55}
+#editbar .warn{margin:0;font-weight:bold}
+#editbar .warn:empty{display:none}
+#editbar .erow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#editbar .erow[hidden]{display:none}
+#editbar .btn{padding:8px 11px;font-size:13px}
+#editbar .btn:disabled{opacity:.4;cursor:default}
+#editbar .btn.on{background:var(--gold);color:#fff;border-color:var(--gold)}
+#editbar select{padding:6px;border:1px solid var(--line);border-radius:6px;font-family:inherit;font-size:13px;max-width:100%}
+#editbar #addKind{flex:1}
+@media(max-width:900px){#editbar{width:auto;max-height:40%;border-right:none;border-bottom:3px solid var(--gold)}}
 #help{position:absolute;left:14px;bottom:12px;font-size:12px;color:var(--sub);background:rgba(255,255,255,.85);padding:6px 10px;border-radius:8px}
-#sample{position:absolute;right:14px;top:14px;background:#fff6e0;border:1px solid #f0d48a;color:#8a6510;font-size:12px;padding:6px 10px;border-radius:8px}
+#sample{position:absolute;right:14px;bottom:52px;background:#fff6e0;border:1px solid #f0d48a;color:#8a6510;font-size:12px;padding:6px 10px;border-radius:8px}
 aside{width:420px;flex:none;background:#fff;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
 .stats{display:flex;gap:10px;padding:14px 16px 8px}
 .stat{flex:1;background:var(--bg);border-radius:12px;padding:10px 12px}
@@ -118,12 +124,44 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>ベンダー棟</h1>
     <div class="sub">ベンダー工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.11 ・ 開発時間 約8.5時間<b>工事中</b></div>
+  <div class="ver">v0.12 ・ 開発時間 約9時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
 </header>
 <main>
+  <div id="editbar" hidden>
+    <div class="ehead"><b>配置を変える</b><button class="btn primary" id="btnDone">終わる</button></div>
+    <div class="hint">機械はドラッグで動かします。クリックで選ぶと、回す・削除・大きさの変更ができます（Rキーでも回せます）。</div>
+    <div class="warn" id="ovWarn"></div>
+    <section>
+      <h4>機械</h4>
+      <div class="erow"><select id="addKind"></select><button class="btn" id="btnAdd">＋ 追加</button></div>
+      <div class="erow"><button class="btn" id="btnRot">選んだ機械を90°回す</button><button class="btn danger" id="btnDel">選んだ機械を削除</button></div>
+      <div class="erow" id="delAsk" hidden><b class="red" id="delMsg"></b><button class="btn danger" id="delYes">削除する</button><button class="btn" id="delNo">やめる</button></div>
+      <div class="erow"><label id="sizeLbl">選んだベンダーの大きさ <select id="selSize"></select></label></div>
+      <div class="erow"><button class="btn" id="btnReset">最初の並びに戻す</button></div>
+    </section>
+    <section id="amrRow">
+      <h4>無人搬送車の走る範囲</h4>
+      <div class="hint" id="amrHint">無人搬送車をクリックして選ぶと使えます。</div>
+      <div class="erow"><button class="btn" id="btnArea">範囲を囲む</button><button class="btn" id="btnAreaAll">範囲をなくす（工場ぜんぶ）</button></div>
+      <div class="hint">「範囲を囲む」を押してから床をドラッグして四角く囲むと、選んだ無人搬送車はその中だけを走ります。</div>
+    </section>
+    <section>
+      <h4>工場の道</h4>
+      <div class="erow"><button class="btn" id="btnRoad">道を引く</button><button class="btn" id="btnRoadUndo">↶ 最後の道を消す</button><button class="btn danger" id="btnRoadClear">道を全部消す</button></div>
+      <div class="hint">「道を引く」を押してから床をドラッグすると、黄色い線の道ができます（何本でも引けます）。人や無人搬送車は、なるべく道を通って歩きます。</div>
+    </section>
+    <section>
+      <h4>敷地の継ぎ足し</h4>
+      <div class="erow"><label>幅 <select id="extAmt"><option value="1">1m</option><option value="5" selected>5m</option><option value="10">10m</option><option value="20">20m</option></select></label></div>
+      <div class="erow"><button class="btn" data-ext="L">← 左へ</button><button class="btn" data-ext="R">右へ →</button><button class="btn" data-ext="B">↑ 奥へ</button><button class="btn" data-ext="F">↓ 手前へ</button></div>
+      <div class="erow"><button class="btn" id="btnUndoBlk">↶ 最後の継ぎ足しを消す</button><button class="btn" id="btnResetSite">元の敷地に戻す</button></div>
+      <div class="hint">床のふちの金色の線をドラッグすると、つかんだ長方形の辺に沿って継ぎ足せます。何回でも継ぎ足せます（L字・コの字もできます）。今ある機械や床は動きません。</div>
+      <b id="siteInfo" style="font-size:12px;color:var(--navy)"></b>
+    </section>
+  </div>
   <div id="view">
     <canvas id="cv"></canvas>
     <div id="labels"></div>
@@ -134,46 +172,6 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
       <button id="btnSave" class="save">保存</button>
       <button id="btnLoad">読み込み</button>
       <input type="file" id="loadFile" accept=".json,application/json" hidden>
-    </div>
-    <div id="editbar" hidden>
-      <b>配置を変えています</b>
-      <button class="btn" id="btnFold" style="padding:4px 10px;font-size:12px">▲ たたむ</button>
-      <button class="btn primary" id="btnDone" style="padding:4px 14px;font-size:12px">終わる</button>
-      <span class="hint">機械をドラッグで動かす ／ クリックで選んで回す・削除（Rキーでも回せます）</span>
-      <div class="erow">
-        <select id="addKind"></select>
-        <button class="btn" id="btnAdd">＋ 追加</button>
-        <button class="btn" id="btnRot">選んだ機械を90°回す</button>
-        <label id="sizeLbl">選んだベンダーの大きさ <select id="selSize"></select></label>
-        <button class="btn danger" id="btnDel">選んだ機械を削除</button>
-        <button class="btn" id="btnReset">最初の並びに戻す</button>
-      </div>
-      <div class="erow" id="delAsk" hidden><b class="red" id="delMsg"></b><button class="btn danger" id="delYes">削除する</button><button class="btn" id="delNo">やめる</button></div>
-      <div class="erow site">
-        <b>敷地の継ぎ足し</b>
-        <select id="extAmt"><option value="1">1m</option><option value="5" selected>5m</option><option value="10">10m</option><option value="20">20m</option></select>
-        <button class="btn" data-ext="L">← 左へ</button>
-        <button class="btn" data-ext="R">右へ →</button>
-        <button class="btn" data-ext="B">↑ 奥へ</button>
-        <button class="btn" data-ext="F">↓ 手前へ</button>
-        <button class="btn" id="btnUndoBlk">↶ 最後の継ぎ足しを消す</button>
-        <button class="btn" id="btnResetSite">元の敷地に戻す</button>
-      </div>
-      <div class="erow" id="amrRow" hidden>
-        <b>無人搬送車の走る範囲</b>
-        <button class="btn" id="btnArea">範囲を囲む</button>
-        <button class="btn" id="btnAreaAll">範囲をなくす（工場ぜんぶ）</button>
-        <span class="hint">「範囲を囲む」を押してから床をドラッグして四角く囲むと、選んだ無人搬送車はその中だけを走ります。</span>
-      </div>
-      <div class="erow site">
-        <b>工場の道</b>
-        <button class="btn" id="btnRoad">道を引く</button>
-        <button class="btn" id="btnRoadUndo">↶ 最後の道を消す</button>
-        <button class="btn danger" id="btnRoadClear">道を全部消す</button>
-        <span class="hint">「道を引く」を押してから床をドラッグすると、黄色い線の道ができます（何本でも引けます）。人や無人搬送車は、なるべく道を通って歩きます。</span>
-      </div>
-      <div class="erow"><span class="hint">床のふちの金色の線をドラッグすると、つかんだ長方形の辺に沿って敷地を継ぎ足せます。何回でも継ぎ足せます（L字・コの字もできます）。今ある機械や床は動きません。</span><b id="siteInfo" style="font-size:12px;color:var(--navy)"></b></div>
-      <div class="warn" id="ovWarn"></div>
     </div>
     <div id="sample">見本データで動いています（社員名は架空です）</div>
     <div id="toast" hidden></div>
@@ -1146,7 +1144,7 @@ loadMachines();
 function overview(){return {tx:CX,ty:1,tz:CZ,r:Math.max(36,Math.max(FX*1.55,FZ*2.2)),th:0.4,ph:0.92};}
 const cam=overview(), goal=Object.assign({},cam);
 function setView(v){
-  if(v==='top') Object.assign(goal,{tx:CX,ty:0,tz:CZ,r:Math.max(40,Math.max(FX*2.4,FZ*3.8)),th:0.001,ph:0.12});
+  if(v==='top') Object.assign(goal,{tx:CX,ty:0,tz:CZ,r:Math.max(40,Math.max(FX*2.4*Math.max(1,1.6/(camera.aspect||1.6)),FZ*3.8)),th:0.001,ph:0.12});
   else Object.assign(goal,overview());
   fixTheta();
 }
@@ -1361,8 +1359,8 @@ $('#btnResetSite').onclick=()=>{
 };
 function setEdit(on){
   if(!on&&typeof setRoadMode==='function'){setRoadMode(false); setAreaMode(false);}
-  editMode=on; $('#btnEdit').classList.toggle('on',on); $('#editbar').hidden=!on; gridH.visible=on;
-  hideDelAsk(); setView(on?'top':'all'); dragM=null;
+  editMode=on; document.body.classList.toggle('editing',on); $('#btnEdit').classList.toggle('on',on); $('#editbar').hidden=!on; gridH.visible=on;
+  hideDelAsk(); dragM=null; setTimeout(()=>{resize(); setView(on?'top':'all');},30);
   checkOverlap(); refreshOutlines(); refreshEditBar();
 }
 function refreshEditBar(){
@@ -1371,7 +1369,8 @@ function refreshEditBar(){
   selSize.disabled=!m||!KOF(m).sizeable;
   $('#sizeLbl').style.opacity=(!m||!KOF(m).sizeable)?.45:1;
   if(m) selSize.value=m.size;
-  $('#amrRow').hidden=!(m&&KOF(m).mobile); if(!(m&&KOF(m).mobile)&&areaMode) setAreaMode(false);
+  const isA=!!(m&&KOF(m).mobile); $('#btnArea').disabled=!isA; $('#btnAreaAll').disabled=!isA;
+  $('#amrHint').textContent=isA?m.no+'号機（無人搬送車）を選んでいます。':'無人搬送車をクリックして選ぶと使えます。'; $('#amrHint').style.color=isA?'var(--green)':''; if(!isA&&areaMode) setAreaMode(false);
 }
 function followWorkers(m){people.forEach(p=>{if(p.state==='work'&&machineOf(p)===m) p.g.position.copy(m.op);});}
 function finishLayout(){
@@ -1403,7 +1402,6 @@ function addNew(kind){
   buildCards(); selected=no; finishLayout();
 }
 $('#btnEdit').onclick=()=>setEdit(!editMode);
-$('#btnFold').onclick=()=>{const f=$('#editbar').classList.toggle('fold');$('#btnFold').textContent=f?'▼ ひらく':'▲ たたむ';};
 $('#btnDone').onclick=()=>setEdit(false);
 $('#btnRot').onclick=rotateSelected;
 $('#addKind').innerHTML=Object.keys(KINDS).map(k=>'<option value="'+k+'">'+KINDS[k].btn+'</option>').join('');
