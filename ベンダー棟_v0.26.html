@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>コスミックバーチャルファクトリー</title>
-<meta name="claude:search" content="コスミックバーチャルファクトリー（アプリ名：ベンダー棟）。組み立て場などのエリアを囲める。敷地は継ぎ足し・けずって小さくもできる。EML＋ASRラインは材料タワー（ASR）2台。ベンダー棟と第二工場（ロボット曲げセル）を切り替えて見られる。板金工場のベンダー12台を立体で並べた、稼働の見える化ページ。出勤した作業者が担当の機械まで歩き、曲げ作業をする様子をアニメーションで表示する。機械はドラッグで自由に並べ替え・追加・削除・大きさの変更ができ、工場の敷地は長方形を何枚でも継ぎ足して、L字やコの字にも広げられる。配置はファイルに保存・読み込みできる。パンチ・レーザー複合機、材料の自動倉庫、無人搬送車、スポット溶接機なども置ける。工場内に道（通路）を引くと、人や無人搬送車は道を通って歩く。無人搬送車は、囲った範囲の中だけを走る。工場を追加したり、通路でつないで合体したりできる。機械ごとの担当の割り当て、出勤・退勤の試し、稼働台数と曲げ回数の集計ができる。デジタルツイン、工場モニター風。">
+<meta name="claude:search" content="コスミックバーチャルファクトリー（アプリ名：ベンダー棟）。組み立て場などのエリアを囲める。敷地は継ぎ足し・けずって小さくもできる。ベンダー棟と第二工場（ロボット曲げセル）を切り替えて見られる。板金工場のベンダー12台を立体で並べた、稼働の見える化ページ。出勤した作業者が担当の機械まで歩き、曲げ作業をする様子をアニメーションで表示する。機械はドラッグで自由に並べ替え・追加・削除・大きさの変更ができ、工場の敷地は長方形を何枚でも継ぎ足して、L字やコの字にも広げられる。配置はファイルに保存・読み込みできる。パンチ・レーザー複合機、材料の自動倉庫、無人搬送車、スポット溶接機なども置ける。工場内に道（通路）を引くと、人や無人搬送車は道を通って歩く。無人搬送車は、囲った範囲の中だけを走る。工場を追加したり、通路でつないで合体したりできる。機械ごとの担当の割り当て、出勤・退勤の試し、稼働台数と曲げ回数の集計ができる。デジタルツイン、工場モニター風。">
 <style>
 :root{
   --navy:#16295c; --navy2:#22397a; --gold:#c8a24a; --bg:#f3f5f9; --line:#dde3ee;
@@ -126,7 +126,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>ベンダー棟</h1>
     <div class="sub">ベンダー工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.25 ・ 開発時間 約17時間<b>工事中</b></div>
+  <div class="ver">v0.26 ・ 開発時間 約17時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -263,11 +263,15 @@ function readKintai(){
   const imp=ls.get('vf_kintai'); if(imp&&Array.isArray(imp.employees)&&imp.employees.length) return {db:imp,src:'file'};
   return null;
 }
-const WGROUPS=['ベンダー','NCT','溶接'];
-function benderEmps(db){const hk=e=>/^\d{4}-\d{2}-\d{2}$/.test(e.hire||'')?e.hire:'9999-99-99'; return (db.employees||[]).filter(e=>e&&e.active!==false&&WGROUPS.includes(e.group)&&String(e.name||'').trim()).sort((a,b)=>(WGROUPS.indexOf(a.group)-WGROUPS.indexOf(b.group))||hk(a).localeCompare(hk(b)));}
-const KIN=readKintai();
+/* 勤怠管理のグループ（勤怠管理の設定にあるグループを、その順番で使う） */
+const DEF_KGROUPS=['NCT','ベンダー','溶接','女性','パート・アルバイト'];
+let WGROUPS=DEF_KGROUPS.slice();
+function kGroups(db){const g=db&&db.settings&&Array.isArray(db.settings.groups)?db.settings.groups.map(x=>typeof x==='string'?x:x&&x.name).filter(Boolean):[]; return g.length?g:DEF_KGROUPS.slice();}
+const gIdx=g=>{const i=WGROUPS.indexOf(g||''); return i<0?99:i;};
+function benderEmps(db){const hk=e=>/^\d{4}-\d{2}-\d{2}$/.test(e.hire||'')?e.hire:'9999-99-99'; return (db.employees||[]).filter(e=>e&&e.active!==false&&String(e.name||'').trim()).sort((a,b)=>(gIdx(a.group)-gIdx(b.group))||hk(a).localeCompare(hk(b)));}
+const KIN=readKintai(); if(KIN) WGROUPS=kGroups(KIN.db);
 let WORKERS=SAMPLE_WORKERS, REAL=false;
-if(KIN){const list=benderEmps(KIN.db); if(list.length){REAL=true; WORKERS=list.map((e,i)=>({id:'k_'+e.id,kid:e.id,grp:e.group,name:String(e.name).trim(),cap:CAPS[i%CAPS.length]}));}}
+if(KIN){const list=benderEmps(KIN.db); if(list.length){REAL=true; WORKERS=list.map((e,i)=>({id:'k_'+e.id,kid:e.id,grp:e.group||'グループなし',name:String(e.name).trim(),cap:CAPS[i%CAPS.length]}));}}
 const AKEY=REAL?'vf_assign_k':'vf_assign3';
 /* 機械の大きさ（曲げ長さの目安） */
 const SIZES={
@@ -306,6 +310,7 @@ else if(!assign||typeof assign!=='object'||Array.isArray(assign)){
   if(!Object.keys(assign).some(k=>k.startsWith('f2:'))){const used=new Set(Object.values(assign)); const free=[10,9,8,7,6,5,4,3,2,1].find(id=>!used.has(id)); if(free) assign['f2:1']=free;}
 }
 function saveAssign(){ls.set(AKEY,assign);}
+let agrp=ls.get('vf_agrp'); if(!agrp||typeof agrp!=='object'||Array.isArray(agrp)) agrp={}; // 機械ごとに選んだグループ
 const keyOf=(fid,no)=>fid+':'+no;
 function assignKeysOf(p){return Object.keys(assign).filter(k=>assign[k]===p.id);}
 function assignKeyOf(p){ // 今向かう担当の機械（かけもちの人は順番に回る）
@@ -915,11 +920,11 @@ function buildPunchLine(g,no,noTower){
   const lf=new THREE.Group(); lf.position.set(TX,0.55,TZ+TD/2+0.35); g.add(lf);
   box(lf,TW-0.1,0.08,0.6,ora,0,0,0); return [lf,box(lf,2.4,0.03,0.5,sMat,0,0.05,0)];
   };
-  [lift,liftSheet]=tower(-3.6); [lift2,liftSheet2]=tower(-7.2);
+  [lift,liftSheet]=tower(-3.6); // 材料タワー（ASR）は1列
   // ── 吸着装置の橋（2台のタワーからパンチへ） ──
   const BY=3.0, BZ=-0.6;
-  box(g,9.4,0.16,0.16,blk,-3.3,BY,BZ-0.45); box(g,9.4,0.16,0.16,blk,-3.3,BY,BZ+0.45);
-  [[1.3,BZ-0.45],[1.3,BZ+0.45],[-5.4,BZ-0.45],[-5.4,BZ+0.45]].forEach(([x,z])=>box(g,0.16,BY,0.16,blk,x,BY/2,z));
+  box(g,5.6,0.16,0.16,blk,-1.4,BY,BZ-0.45); box(g,5.6,0.16,0.16,blk,-1.4,BY,BZ+0.45);
+  [[1.3,BZ-0.45],[1.3,BZ+0.45]].forEach(([x,z])=>box(g,0.16,BY,0.16,blk,x,BY/2,z));
   loader=new THREE.Group(); loader.position.set(-3.6,BY-0.1,BZ); g.add(loader);
   box(loader,0.9,0.18,1.1,ora,0,0,0);
   suck=new THREE.Group(); loader.add(suck); box(suck,0.08,1.2,0.08,mat.steel,0,-0.6,0);
@@ -1461,7 +1466,7 @@ const KINDS={
   egar:{model:'EG-6013AR',group:'曲げ',count:'曲げ回数',unit:'回',name:'コンパクト ロボットベンダー',btn:'コンパクト ロボットベンダー',build:buildEGAR,rects:[[-4.25,3.0,-1.8,3.2]],core:[-4.2,2.9,-1.8,3.2],half:[4.3,3.3],op:[-3.7,2.9],face:[-3.7,2.3],anim:animEGAR,arm:armPanel,labelH:4.3,camR:12},
   atc:{model:'ATC付き曲げセル',group:'曲げ',count:'曲げ回数',unit:'回',name:'ATC付き 曲げセル',btn:'ATC付き 曲げセル（囲いつき）',build:buildATC,rects:[[-3.55,4.75,-1.95,1.85],[-2.9,-2.3,1.85,2.5]],core:[-3.5,4.7,-1.9,2.1],half:[4.8,2.4],op:[-2.6,2.55],face:[-2.6,2.05],anim:animATC,arm:armPanel,labelH:4.0,camR:13},
   punch:{model:'EM-3612ZRT',group:'パンチ・レーザー',count:'加工した枚数',unit:'枚',name:'パンチ・レーザー複合機',btn:'パンチ・レーザー複合機',build:buildPunch,rects:[[-3.5,3.95,-2.4,2.15]],core:[-3.5,3.9,-2.3,2.1],half:[3.95,2.4],op:[-3.2,2.45],face:[-3.2,1.6],anim:animPunch,arm:armPanel,labelH:3.2,camR:13},
-  pline:{model:'EML＋ASR ライン',group:'パンチ・レーザー',count:'加工した枚数',unit:'枚',name:'パンチ＋材料タワー2台（ライン）',btn:'パンチ＋材料タワーのライン',build:buildPunchLine,rects:[[-9.1,5.9,-3.8,3.0],[2.7,5.9,3.0,3.85]],core:[-9.1,5.9,-3.8,3.85],half:[9.2,3.95],op:[0.4,3.55],face:[0.4,2.9],anim:animPunchLine,arm:armPanel,labelH:6.2,camR:24},
+  pline:{model:'EML＋ASR ライン',group:'パンチ・レーザー',count:'加工した枚数',unit:'枚',name:'パンチ＋材料タワー（ライン）',btn:'パンチ＋材料タワーのライン',build:buildPunchLine,rects:[[-6.3,5.9,-3.8,3.0],[2.7,5.9,3.0,3.85]],core:[-6.3,5.9,-3.8,3.85],half:[6.4,3.95],op:[0.4,3.55],face:[0.4,2.9],anim:animPunchLine,arm:armPanel,labelH:6.2,camR:20},
   eml:{model:'EML（パンチ機）',group:'パンチ・レーザー',count:'加工した枚数',unit:'枚',name:'パンチ機（タワーなし）',btn:'',build:(g,no)=>buildPunchLine(g,no,true),rects:[[-1.0,5.9,-3.8,3.0],[2.7,5.9,3.0,3.85],[-0.1,0.9,3.0,3.3]],core:[-1.0,5.9,-3.8,3.85],half:[5.95,3.9],op:[0.4,3.6],face:[0.4,2.9],anim:animEML,arm:armPanel,labelH:3.2,camR:12},
   emline2:{model:'EM-3612ZRT＋AS-3015N＋ULS-3015N',group:'パンチ・レーザー',count:'加工した枚数',unit:'枚',name:'棚2台＋パンチ・レーザー（ライン）',btn:'',build:buildEMLine2,rects:[[-6.55,3.9,-1.6,1.6],[3.9,4.55,0.65,1.15]],core:[-6.55,4.6,-1.6,2.1],half:[6.6,2.1],op:[4.25,1.65],face:[4.25,1.1],anim:animEMLine2,arm:armPanel,labelH:3.6,camR:16},
   amrst:{model:'AMR置き場',group:'運ぶ・しまう',count:'受け渡し',unit:'回',name:'無人搬送車の置き場（パレット台）',btn:'',build:buildAMRSt,rects:[],core:[-0.8,0.8,-0.85,0.85],half:[0.85,0.9],auto:true,anim:animAMRSt,labelH:1.3,camR:6},
@@ -2192,11 +2197,19 @@ function buildCards(){
     c.onclick=()=>select(m.no,!editMode); map.appendChild(c); m.card=c;
     const a=document.createElement('div'); a.className='card'; a.style.cursor='default';
     if(K.auto){a.innerHTML='<div class="no">'+m.no+'号機'+tag+'</div><div class="st" style="margin-top:8px">人はいりません（だれかが出勤すると自動で動きます）</div>'; as.appendChild(a); return;}
-    const gw=wGroupFor(m.kind,cur), curP=assign[keyOf(cur,m.no)], cell=CELL_KINDS.includes(m.kind);
-    const list=WORKERS.filter(w=>!gw||w.grp===gw||w.id===curP);
-    a.innerHTML='<div class="no">'+m.no+'号機'+tag+'</div><select><option value="0">（担当なし）</option>'+list.map(w=>'<option value="'+w.id+'">'+esc(w.name)+(gw?'':'（'+esc(w.grp)+'）')+'</option>').join('')+'</select>'
-      +'<div class="st" style="margin-top:4px">'+(gw?gw+'グループから選びます':'')+(cell?(gw?'・':'')+'セルは1人で何台もかけもちできます':'')+'</div>';
-    const sel=a.querySelector('select'); sel.value=String(assign[keyOf(cur,m.no)]||0);
+    // ① 勤怠管理のグループを選ぶ → ② そのグループの人から担当を選ぶ
+    const key=keyOf(cur,m.no), curP=assign[key], cell=CELL_KINDS.includes(m.kind), curW=WORKERS.find(w=>w.id===curP);
+    const grps=WGROUPS.concat(WORKERS.map(w=>w.grp)).filter((g,i,a)=>a.indexOf(g)===i&&WORKERS.some(w=>w.grp===g));
+    let gsel=agrp[key]||(curW&&curW.grp)||wGroupFor(m.kind,cur)||grps[0]||'';
+    if(gsel!=='すべて'&&!grps.includes(gsel)) gsel=grps[0]||'すべて';
+    const list=WORKERS.filter(w=>gsel==='すべて'||w.grp===gsel||w.id===curP);
+    a.innerHTML='<div class="no">'+m.no+'号機'+tag+'</div>'
+      +'<div style="font-size:10px;color:#6b7280;margin-top:4px">① グループ</div><select class="gsel" style="width:100%;background:#f4f7ff">'+grps.map(g=>'<option value="'+esc(g)+'">'+esc(g)+'（'+WORKERS.filter(w=>w.grp===g).length+'人）</option>').join('')+'<option value="すべて">すべての人</option></select>'
+      +'<div style="font-size:10px;color:#6b7280;margin-top:3px">② 担当</div><select class="psel" style="width:100%"><option value="0">（担当なし）</option>'+list.map(w=>'<option value="'+w.id+'">'+esc(w.name)+(gsel==='すべて'||w.grp!==gsel?'（'+esc(w.grp)+'）':'')+'</option>').join('')+'</select>'
+      +(cell?'<div class="st" style="margin-top:4px">セルは1人で何台もかけもちできます</div>':'');
+    const gs=a.querySelector('.gsel'); gs.value=gsel;
+    gs.onchange=()=>{agrp[key]=gs.value; ls.set('vf_agrp',agrp); buildCards(); refreshUI();};
+    const sel=a.querySelector('.psel'); sel.value=String(curP||0);
     sel.onchange=()=>{
       const v=sel.value==='0'?0:(REAL?sel.value:+sel.value), k=keyOf(cur,m.no), old=assign[k];
       // セル同士ならかけもちOK。それ以外は1人1台
@@ -2450,15 +2463,15 @@ $('#kinFile').onchange=async()=>{
   const keep=new Set(); for(let i=0;i<3;i++){const x=new Date(); x.setDate(x.getDate()-i); keep.add(x.getFullYear()+'-'+kpad(x.getMonth()+1)+'-'+kpad(x.getDate()));}
   const rec={}; Object.keys(d.records||{}).forEach(k=>{if(keep.has(k)) rec[k]=d.records[k];});
   const emps=d.employees.map(e=>({id:e.id,name:e.name,group:e.group,hire:e.hire,active:e.active}));
-  if(!benderEmps({employees:emps}).length){toast('「ベンダー」「NCT」「溶接」グループの社員がいません');return;}
-  ls.set('vf_kintai',{employees:emps,records:rec,loadedAt:new Date().toISOString()});
+  if(!benderEmps({employees:emps}).length){toast('社員が登録されていません');return;}
+  ls.set('vf_kintai',{employees:emps,records:rec,settings:{groups:kGroups(d).map(n=>({name:n}))},loadedAt:new Date().toISOString()});
   location.reload();
 };
 $('#btnKinClear').onclick=()=>{localStorage.removeItem('vf_kintai'); location.reload();};
 (function(){
   const sm=$('#sample'), cnt=g=>WORKERS.filter(w=>w.grp===g).length;
-  if(REAL){sm.textContent='勤怠管理のデータで動いています（ベンダー '+cnt('ベンダー')+'人・NCT '+cnt('NCT')+'人・溶接 '+cnt('溶接')+'人）'+(KIN.src==='file'?'・読み込んだバックアップ':''); sm.style.background='#e8f6ee'; sm.style.borderColor='#9fd6b4'; sm.style.color='#1c6b3c';}
-  else if(KIN) sm.textContent='見本データで動いています（勤怠管理に「ベンダー」「NCT」「溶接」グループの人がいません）';
+  if(REAL){sm.textContent='勤怠管理のデータで動いています（'+WGROUPS.filter(g=>cnt(g)).map(g=>g+' '+cnt(g)+'人').join('・')+'）'+(KIN.src==='file'?'・読み込んだバックアップ':''); sm.style.background='#e8f6ee'; sm.style.borderColor='#9fd6b4'; sm.style.color='#1c6b3c';}
+  else if(KIN) sm.textContent='見本データで動いています（勤怠管理に社員がいません）';
   $('#btnKinClear').hidden=!(KIN&&KIN.src==='file');
   $('#kinNote').textContent=REAL?(KIN.src==='live'?'このパソコンの勤怠管理アプリのデータを読んでいます。出勤・退勤を押すと、15秒ほどでここに出ます。':'読み込んだバックアップの名前と、今日の打刻を使っています。'):'勤怠管理アプリと同じパソコン・同じブラウザで開くと、ベンダーグループの社員の名前が自動で入ります。ほかの場所では、勤怠管理のバックアップ（.json）を読み込んでください。';
 })();
