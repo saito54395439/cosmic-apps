@@ -126,7 +126,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>ベンダー棟</h1>
     <div class="sub">ベンダー工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.23 ・ 開発時間 約16時間<b>工事中</b></div>
+  <div class="ver">v0.24 ・ 開発時間 約16.5時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -243,7 +243,8 @@ const SAMPLE_WORKERS=[
   {id:5,name:'伊藤 拓也',cap:0x9b59b6},{id:6,name:'渡辺 浩二',cap:0xe67e22},
   {id:7,name:'山本 亮',cap:0x1abc9c},{id:8,name:'中村 隼人',cap:0xff6fa8},
   {id:9,name:'小林 直樹',cap:0x34495e},{id:10,name:'加藤 優斗',cap:0x8bc34a},
-  {id:11,name:'松本 剛',cap:0x795548,grp:'NCT'},{id:12,name:'井上 和也',cap:0x00bcd4,grp:'NCT'}
+  {id:11,name:'松本 剛',cap:0x795548,grp:'NCT'},{id:12,name:'井上 和也',cap:0x00bcd4,grp:'NCT'},
+  {id:13,name:'木村 慎吾',cap:0xcddc39,grp:'溶接'},{id:14,name:'林 大樹',cap:0x607d8b,grp:'溶接'}
 ].map(w=>Object.assign({grp:'ベンダー'},w));
 /* ===== 勤怠管理のデータ（ベンダーグループの社員） =====
    同じパソコン・同じブラウザで勤怠管理アプリを使っていれば、そのデータをそのまま読みます。
@@ -255,7 +256,7 @@ function readKintai(){
   const imp=ls.get('vf_kintai'); if(imp&&Array.isArray(imp.employees)&&imp.employees.length) return {db:imp,src:'file'};
   return null;
 }
-const WGROUPS=['ベンダー','NCT'];
+const WGROUPS=['ベンダー','NCT','溶接'];
 function benderEmps(db){const hk=e=>/^\d{4}-\d{2}-\d{2}$/.test(e.hire||'')?e.hire:'9999-99-99'; return (db.employees||[]).filter(e=>e&&e.active!==false&&WGROUPS.includes(e.group)&&String(e.name||'').trim()).sort((a,b)=>(WGROUPS.indexOf(a.group)-WGROUPS.indexOf(b.group))||hk(a).localeCompare(hk(b)));}
 const KIN=readKintai();
 let WORKERS=SAMPLE_WORKERS, REAL=false;
@@ -295,7 +296,8 @@ function assignKeyOf(p){ // 今向かう担当の機械（かけもちの人は�
   L.sort((a,b)=>(+a.split(':')[1])-(+b.split(':')[1])); return L[(p.ki||0)%L.length];
 }
 function kindAtKey(k){const [fid,no]=k.split(':'); if(fid===cur&&typeof machines!=='undefined'){const m=machines.find(x=>x.no===+no); return m?m.kind:null;} const f=loadFact(fid); const m=(f.machines||[]).find(x=>x.no===+no); return m?m.kind:null;}
-function wGroupFor(kind){if(NCT_KINDS.includes(kind)) return 'NCT'; const K=KINDS[kind]; return K&&K.group==='曲げ'?'ベンダー':null;}
+/* 担当のグループ：名前に「溶接」が入った工場の機械と溶接の機械は溶接グループ、NCTの機械はNCTグループ、曲げの機械はベンダーグループ */
+function wGroupFor(kind,fid){const K=KINDS[kind]; if((fid&&factName(fid).includes('溶接'))||(K&&K.group==='溶接')) return '溶接'; if(NCT_KINDS.includes(kind)) return 'NCT'; return K&&K.group==='曲げ'?'ベンダー':null;}
 
 const XS=[-15,-9,-3,3,9,15], ROW_ZS=[-5,3.5];
 function defaultFact(id){
@@ -1456,18 +1458,24 @@ const KOF=m=>KINDS[m.kind]||KINDS.bender;
 
 /* 稼働中に緑が光るパトライト（ベンダーのセルとNCTのセル） */
 const PATLITE_KINDS=['robot','egar','atc','punch','pline','eml','emline2'];
-function addPatlite(g,K){
+function addPatlite(g,K){ // 回転灯（中の反射板がくるくる回って光を回す）
   const bb=new THREE.Box3().setFromObject(g), H=Math.max(2.6,bb.max.y+0.35);
-  const x=K.core[1]-0.15, z=K.core[2]+0.15, grey=M(0x6b7077,{roughness:.5});
+  const x=K.core[1]-0.15, z=K.core[2]+0.15, grey=M(0x6b7077,{roughness:.5}), dark=M(0x2a2d31,{roughness:.5});
   const pole=new THREE.Group(); pole.position.set(x,0,z); g.add(pole);
-  cyl(pole,0.025,H-0.5,grey,0,(H-0.5)/2,0); cyl(pole,0.09,0.06,grey,0,H-0.47,0);
-  const off=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.35,transparent:true,opacity:.9});
-  const gm=new THREE.MeshStandardMaterial({color:0x1e5a32,emissive:0x2bff6a,emissiveIntensity:0,roughness:.3,transparent:true,opacity:.95});
-  cyl(pole,0.12,0.2,gm,0,H-0.42,0); cyl(pole,0.12,0.2,off(0x8a7420),0,H-0.21,0); cyl(pole,0.12,0.2,off(0x7a1f1f),0,H,0);
-  cyl(pole,0.08,0.04,grey,0,H+0.12,0);
-  const glow=new THREE.Mesh(new THREE.SphereGeometry(0.36,16,12),new THREE.MeshBasicMaterial({color:0x19d955,transparent:true,opacity:0,depthWrite:false}));
-  glow.position.y=H-0.42; pole.add(glow);
-  return {patG:gm,patGlow:glow};
+  cyl(pole,0.025,H-0.3,grey,0,(H-0.3)/2,0); cyl(pole,0.13,0.08,dark,0,H-0.26,0);
+  const gm=new THREE.MeshStandardMaterial({color:0x1e5a32,emissive:0x2bff6a,emissiveIntensity:0,roughness:.2,transparent:true,opacity:.55,depthWrite:false});
+  const dome=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.12,0.26,20),gm); dome.position.y=H-0.09; pole.add(dome);
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(0.12,20,10,0,Math.PI*2,0,Math.PI/2),gm); cap.position.y=H+0.04; pole.add(cap);
+  const rot=new THREE.Group(); rot.position.y=H-0.09; pole.add(rot);
+  const bulb=new THREE.MeshStandardMaterial({color:0x2b6b3d,emissive:0x6dff9a,emissiveIntensity:0});
+  const lamp=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.18,8),bulb); rot.add(lamp);
+  const refl=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.2,16,1,true,0,Math.PI),M(0xd8dde2,{metalness:.8,roughness:.2,side:THREE.DoubleSide})); refl.rotation.y=Math.PI/2; rot.add(refl);
+  // 回る光のすじ（反射板の前に出る）
+  const bm=new THREE.MeshBasicMaterial({color:0x3dff7a,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide});
+  const beam=new THREE.Mesh(new THREE.ConeGeometry(0.42,1.6,16,1,true),bm); beam.rotation.z=Math.PI/2; beam.position.x=0.8; rot.add(beam);
+  const glow=new THREE.Mesh(new THREE.SphereGeometry(0.3,16,12),new THREE.MeshBasicMaterial({color:0x19d955,transparent:true,opacity:0,depthWrite:false}));
+  glow.position.y=H-0.06; pole.add(glow);
+  return {patG:gm,patBulb:bulb,patRot:rot,patBeam:bm,patGlow:glow};
 }
 function makeMachine(no,kind){
   if(!KINDS[kind]) kind='bender';
@@ -1601,10 +1609,12 @@ buildSite();
 const people=WORKERS.map(w=>Object.assign({},w,makeWorker(w),{in:false,time:null,state:'away',path:[]}));
 /* 勤怠のデータのとき：最初は、ベンダー棟の人が要る機械に、入社の古い順で担当を入れる */
 function kintaiDefAssign(){
-  const A={}, f=loadFact(FACTS[0].id), nos=(f.machines||[]).filter(m=>KINDS[m.kind]&&!KINDS[m.kind].auto&&wGroupFor(m.kind)==='ベンダー').map(m=>m.no).sort((a,b)=>a-b);
+  const A={}, f=loadFact(FACTS[0].id), nos=(f.machines||[]).filter(m=>KINDS[m.kind]&&!KINDS[m.kind].auto&&wGroupFor(m.kind,FACTS[0].id)==='ベンダー').map(m=>m.no).sort((a,b)=>a-b);
   WORKERS.filter(w=>w.grp==='ベンダー').forEach((w,i)=>{if(i<nos.length) A[keyOf(FACTS[0].id,nos[i])]=w.id;});
-  const nk=[]; FACTS.forEach(F=>(loadFact(F.id).machines||[]).forEach(m=>{if(NCT_KINDS.includes(m.kind)) nk.push(keyOf(F.id,m.no));}));
-  WORKERS.filter(w=>w.grp==='NCT').forEach((w,i)=>{if(i<nk.length) A[nk[i]]=w.id;}); return A;
+  ['NCT','溶接'].forEach(gp=>{
+    const nk=[]; FACTS.forEach(F=>(loadFact(F.id).machines||[]).forEach(m=>{if(KINDS[m.kind]&&!KINDS[m.kind].auto&&wGroupFor(m.kind,F.id)===gp&&!A[keyOf(F.id,m.no)]) nk.push(keyOf(F.id,m.no));}));
+    WORKERS.filter(w=>w.grp===gp).forEach((w,i)=>{if(i<nk.length) A[nk[i]]=w.id;});
+  }); return A;
 }
 if(REAL&&!assign){assign=kintaiDefAssign(); saveAssign();}
 if(REAL) Object.keys(assign).forEach(k=>{if(!WORKERS.some(w=>w.id===assign[k])) delete assign[k];});
@@ -2119,7 +2129,7 @@ function buildCards(){
     c.onclick=()=>select(m.no,!editMode); map.appendChild(c); m.card=c;
     const a=document.createElement('div'); a.className='card'; a.style.cursor='default';
     if(K.auto){a.innerHTML='<div class="no">'+m.no+'号機'+tag+'</div><div class="st" style="margin-top:8px">人はいりません（だれかが出勤すると自動で動きます）</div>'; as.appendChild(a); return;}
-    const gw=wGroupFor(m.kind), curP=assign[keyOf(cur,m.no)], cell=CELL_KINDS.includes(m.kind);
+    const gw=wGroupFor(m.kind,cur), curP=assign[keyOf(cur,m.no)], cell=CELL_KINDS.includes(m.kind);
     const list=WORKERS.filter(w=>!gw||w.grp===gw||w.id===curP);
     a.innerHTML='<div class="no">'+m.no+'号機'+tag+'</div><select><option value="0">（担当なし）</option>'+list.map(w=>'<option value="'+w.id+'">'+esc(w.name)+(gw?'':'（'+esc(w.grp)+'）')+'</option>').join('')+'</select>'
       +'<div class="st" style="margin-top:4px">'+(gw?gw+'グループから選びます':'')+(cell?(gw?'・':'')+'セルは1人で何台もかけもちできます':'')+'</div>';
@@ -2273,7 +2283,12 @@ function updateMachines(dt,t){
     if(m.led) m.led.emissiveIntensity+=((on?1.4:0)-m.led.emissiveIntensity)*Math.min(1,dt*4);
     if(m.scr&&m.ram) m.scr.emissiveIntensity+=((on?0.9:0.05)-m.scr.emissiveIntensity)*Math.min(1,dt*4);
     if(m.panelScr) m.panelScr.emissiveIntensity=on?0.9:0.05;
-    if(m.patG){const b=on?1.6+Math.sin(t*4)*0.25:0; m.patG.emissiveIntensity+=(b-m.patG.emissiveIntensity)*Math.min(1,dt*8); m.patG.color.setHex(on?0x5dff8f:0x1e5a32); m.patGlow.material.opacity=on?0.38+Math.sin(t*4)*0.1:0; m.patGlow.visible=on;}
+    if(m.patG){
+      if(on) m.patRot.rotation.y+=dt*7; // くるくる回る
+      const f=on?0.5+0.5*Math.max(0,Math.cos(m.patRot.rotation.y*1)):0; // 光がこちらを向くと明るく見える
+      m.patG.emissiveIntensity+=((on?0.9:0)-m.patG.emissiveIntensity)*Math.min(1,dt*8); m.patG.color.setHex(on?0x52ff88:0x1e5a32);
+      m.patBulb.emissiveIntensity=on?2:0; m.patBeam.opacity=on?0.28:0; m.patGlow.visible=on; m.patGlow.material.opacity=on?0.12+0.18*f:0;
+    }
     if(m.red) m.red.color.lerp(on?C_ON:C_OFF,Math.min(1,dt*3));
     if(KOF(m).anim(m,t,dt,on)) changed=true;
   });
@@ -2372,15 +2387,15 @@ $('#kinFile').onchange=async()=>{
   const keep=new Set(); for(let i=0;i<3;i++){const x=new Date(); x.setDate(x.getDate()-i); keep.add(x.getFullYear()+'-'+kpad(x.getMonth()+1)+'-'+kpad(x.getDate()));}
   const rec={}; Object.keys(d.records||{}).forEach(k=>{if(keep.has(k)) rec[k]=d.records[k];});
   const emps=d.employees.map(e=>({id:e.id,name:e.name,group:e.group,hire:e.hire,active:e.active}));
-  if(!benderEmps({employees:emps}).length){toast('「ベンダー」「NCT」グループの社員がいません');return;}
+  if(!benderEmps({employees:emps}).length){toast('「ベンダー」「NCT」「溶接」グループの社員がいません');return;}
   ls.set('vf_kintai',{employees:emps,records:rec,loadedAt:new Date().toISOString()});
   location.reload();
 };
 $('#btnKinClear').onclick=()=>{localStorage.removeItem('vf_kintai'); location.reload();};
 (function(){
-  const sm=$('#sample'), n=WORKERS.length, nb=WORKERS.filter(w=>w.grp==='ベンダー').length;
-  if(REAL){sm.textContent='勤怠管理のデータで動いています（ベンダー '+nb+'人・NCT '+(n-nb)+'人）'+(KIN.src==='file'?'・読み込んだバックアップ':''); sm.style.background='#e8f6ee'; sm.style.borderColor='#9fd6b4'; sm.style.color='#1c6b3c';}
-  else if(KIN) sm.textContent='見本データで動いています（勤怠管理に「ベンダー」「NCT」グループの人がいません）';
+  const sm=$('#sample'), cnt=g=>WORKERS.filter(w=>w.grp===g).length;
+  if(REAL){sm.textContent='勤怠管理のデータで動いています（ベンダー '+cnt('ベンダー')+'人・NCT '+cnt('NCT')+'人・溶接 '+cnt('溶接')+'人）'+(KIN.src==='file'?'・読み込んだバックアップ':''); sm.style.background='#e8f6ee'; sm.style.borderColor='#9fd6b4'; sm.style.color='#1c6b3c';}
+  else if(KIN) sm.textContent='見本データで動いています（勤怠管理に「ベンダー」「NCT」「溶接」グループの人がいません）';
   $('#btnKinClear').hidden=!(KIN&&KIN.src==='file');
   $('#kinNote').textContent=REAL?(KIN.src==='live'?'このパソコンの勤怠管理アプリのデータを読んでいます。出勤・退勤を押すと、15秒ほどでここに出ます。':'読み込んだバックアップの名前と、今日の打刻を使っています。'):'勤怠管理アプリと同じパソコン・同じブラウザで開くと、ベンダーグループの社員の名前が自動で入ります。ほかの場所では、勤怠管理のバックアップ（.json）を読み込んでください。';
 })();
