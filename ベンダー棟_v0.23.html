@@ -126,7 +126,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>ベンダー棟</h1>
     <div class="sub">ベンダー工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.22 ・ 開発時間 約15.5時間<b>工事中</b></div>
+  <div class="ver">v0.23 ・ 開発時間 約16時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -242,8 +242,9 @@ const SAMPLE_WORKERS=[
   {id:3,name:'高橋 翔',cap:0xf1c40f},{id:4,name:'田中 誠',cap:0x2ecc71},
   {id:5,name:'伊藤 拓也',cap:0x9b59b6},{id:6,name:'渡辺 浩二',cap:0xe67e22},
   {id:7,name:'山本 亮',cap:0x1abc9c},{id:8,name:'中村 隼人',cap:0xff6fa8},
-  {id:9,name:'小林 直樹',cap:0x34495e},{id:10,name:'加藤 優斗',cap:0x8bc34a}
-];
+  {id:9,name:'小林 直樹',cap:0x34495e},{id:10,name:'加藤 優斗',cap:0x8bc34a},
+  {id:11,name:'松本 剛',cap:0x795548,grp:'NCT'},{id:12,name:'井上 和也',cap:0x00bcd4,grp:'NCT'}
+].map(w=>Object.assign({grp:'ベンダー'},w));
 /* ===== 勤怠管理のデータ（ベンダーグループの社員） =====
    同じパソコン・同じブラウザで勤怠管理アプリを使っていれば、そのデータをそのまま読みます。
    ほかの場所で開くときは、勤怠管理のバックアップ（.json）を読み込みます。 */
@@ -254,10 +255,11 @@ function readKintai(){
   const imp=ls.get('vf_kintai'); if(imp&&Array.isArray(imp.employees)&&imp.employees.length) return {db:imp,src:'file'};
   return null;
 }
-function benderEmps(db){const hk=e=>/^\d{4}-\d{2}-\d{2}$/.test(e.hire||'')?e.hire:'9999-99-99'; return (db.employees||[]).filter(e=>e&&e.active!==false&&e.group==='ベンダー'&&String(e.name||'').trim()).sort((a,b)=>hk(a).localeCompare(hk(b)));}
+const WGROUPS=['ベンダー','NCT'];
+function benderEmps(db){const hk=e=>/^\d{4}-\d{2}-\d{2}$/.test(e.hire||'')?e.hire:'9999-99-99'; return (db.employees||[]).filter(e=>e&&e.active!==false&&WGROUPS.includes(e.group)&&String(e.name||'').trim()).sort((a,b)=>(WGROUPS.indexOf(a.group)-WGROUPS.indexOf(b.group))||hk(a).localeCompare(hk(b)));}
 const KIN=readKintai();
 let WORKERS=SAMPLE_WORKERS, REAL=false;
-if(KIN){const list=benderEmps(KIN.db); if(list.length){REAL=true; WORKERS=list.map((e,i)=>({id:'k_'+e.id,kid:e.id,name:String(e.name).trim(),cap:CAPS[i%CAPS.length]}));}}
+if(KIN){const list=benderEmps(KIN.db); if(list.length){REAL=true; WORKERS=list.map((e,i)=>({id:'k_'+e.id,kid:e.id,grp:e.group,name:String(e.name).trim(),cap:CAPS[i%CAPS.length]}));}}
 const AKEY=REAL?'vf_assign_k':'vf_assign3';
 /* 機械の大きさ（曲げ長さの目安） */
 const SIZES={
@@ -273,6 +275,8 @@ let cur=ls.get('vf_cur'); if(!FACTS.some(f=>f.id===cur)) cur=FACTS[0].id;
 const factName=id=>(FACTS.find(f=>f.id===id)||{}).name||'';
 /* 担当：キーは「工場:号機」 */
 const DEF_ASSIGN={'vendor:1':1,'vendor:2':2,'vendor:3':3,'vendor:4':4,'vendor:5':5,'vendor:7':6,'vendor:8':7,'vendor:9':8,'vendor:10':9,'f2:1':10};
+/* 担当のグループ：NCTのセルはNCTグループ、曲げの機械はベンダーグループ。セルは1人で何台もかけもちできる */
+const NCT_KINDS=['punch','pline','eml','emline2'], CELL_KINDS=['robot','egar','atc','punch','pline','eml','emline2','yrobot','flw'];
 let assign=ls.get(AKEY);
 if(REAL){if(!assign||typeof assign!=='object'||Array.isArray(assign)) assign=null;}
 else if(!assign||typeof assign!=='object'||Array.isArray(assign)){
@@ -284,7 +288,14 @@ else if(!assign||typeof assign!=='object'||Array.isArray(assign)){
 }
 function saveAssign(){ls.set(AKEY,assign);}
 const keyOf=(fid,no)=>fid+':'+no;
-function assignKeyOf(p){return Object.keys(assign).find(k=>assign[k]===p.id)||null;}
+function assignKeysOf(p){return Object.keys(assign).filter(k=>assign[k]===p.id);}
+function assignKeyOf(p){ // 今向かう担当の機械（かけもちの人は順番に回る）
+  const ks=assignKeysOf(p); if(!ks.length) return null; if(ks.length===1) return ks[0];
+  const here=ks.filter(k=>k.split(':')[0]===cur), L=here.length?here:ks;
+  L.sort((a,b)=>(+a.split(':')[1])-(+b.split(':')[1])); return L[(p.ki||0)%L.length];
+}
+function kindAtKey(k){const [fid,no]=k.split(':'); if(fid===cur&&typeof machines!=='undefined'){const m=machines.find(x=>x.no===+no); return m?m.kind:null;} const f=loadFact(fid); const m=(f.machines||[]).find(x=>x.no===+no); return m?m.kind:null;}
+function wGroupFor(kind){if(NCT_KINDS.includes(kind)) return 'NCT'; const K=KINDS[kind]; return K&&K.group==='曲げ'?'ベンダー':null;}
 
 const XS=[-15,-9,-3,3,9,15], ROW_ZS=[-5,3.5];
 function defaultFact(id){
@@ -1590,8 +1601,10 @@ buildSite();
 const people=WORKERS.map(w=>Object.assign({},w,makeWorker(w),{in:false,time:null,state:'away',path:[]}));
 /* 勤怠のデータのとき：最初は、ベンダー棟の人が要る機械に、入社の古い順で担当を入れる */
 function kintaiDefAssign(){
-  const A={}, f=loadFact(FACTS[0].id), nos=(f.machines||[]).filter(m=>KINDS[m.kind]&&!KINDS[m.kind].auto).map(m=>m.no).sort((a,b)=>a-b);
-  WORKERS.forEach((w,i)=>{if(i<nos.length) A[keyOf(FACTS[0].id,nos[i])]=w.id;}); return A;
+  const A={}, f=loadFact(FACTS[0].id), nos=(f.machines||[]).filter(m=>KINDS[m.kind]&&!KINDS[m.kind].auto&&wGroupFor(m.kind)==='ベンダー').map(m=>m.no).sort((a,b)=>a-b);
+  WORKERS.filter(w=>w.grp==='ベンダー').forEach((w,i)=>{if(i<nos.length) A[keyOf(FACTS[0].id,nos[i])]=w.id;});
+  const nk=[]; FACTS.forEach(F=>(loadFact(F.id).machines||[]).forEach(m=>{if(NCT_KINDS.includes(m.kind)) nk.push(keyOf(F.id,m.no));}));
+  WORKERS.filter(w=>w.grp==='NCT').forEach((w,i)=>{if(i<nk.length) A[nk[i]]=w.id;}); return A;
 }
 if(REAL&&!assign){assign=kintaiDefAssign(); saveAssign();}
 if(REAL) Object.keys(assign).forEach(k=>{if(!WORKERS.some(w=>w.id===assign[k])) delete assign[k];});
@@ -1614,7 +1627,11 @@ function machineOf(p){ // 今見ている工場の担当機械
   return fid===cur?machines.find(m=>m.no===+no)||null:null;
 }
 function otherFact(p){const k=assignKeyOf(p); if(!k) return false; return k.split(':')[0]!==cur;}
-function placeLabelFor(p){const k=assignKeyOf(p); if(!k) return '担当の機械なし'; const [fid,no]=k.split(':'); return factName(fid)+' '+no+'号機';}
+function placeLabelFor(p){
+  const ks=assignKeysOf(p); if(!ks.length) return '担当の機械なし';
+  const by={}; ks.forEach(k=>{const [fid,no]=k.split(':'); (by[fid]=by[fid]||[]).push(+no);});
+  return Object.keys(by).map(fid=>factName(fid)+' '+by[fid].sort((a,b)=>a-b).join('・')+'号機').join('、')+(ks.length>1?'（かけもち）':'');
+}
 function checkIn(p){
   if(p.in) return;
   p.in=true; p.time=new Date();
@@ -1878,7 +1895,12 @@ function select(no,focus){
 function fmtTime(d){return d?d.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}):'－';}
 function personAt(m){return people.find(p=>p.id===assign[keyOf(cur,m.no)])||null;}
 let factActive=false;
-function workingAt(m){if(KOF(m).auto) return factActive; const p=personAt(m);return !!(p&&p.in&&p.state==='work'&&machineOf(p)===m);}
+function workingAt(m){
+  if(KOF(m).auto) return factActive; const p=personAt(m); if(!p||!p.in) return false;
+  if(p.state==='work'&&machineOf(p)===m) return true;
+  // かけもちのセル：担当の人が工場の中にいれば、ほかのセルにいる間も動き続ける
+  return CELL_KINDS.includes(m.kind)&&!otherFact(p)&&(p.state==='work'||p.state==='walk')&&assignKeysOf(p).length>1;
+}
 const kindName=m=>KOF(m).name;
 const mName=m=>m.mname||KOF(m).model||KOF(m).name;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2097,11 +2119,15 @@ function buildCards(){
     c.onclick=()=>select(m.no,!editMode); map.appendChild(c); m.card=c;
     const a=document.createElement('div'); a.className='card'; a.style.cursor='default';
     if(K.auto){a.innerHTML='<div class="no">'+m.no+'号機'+tag+'</div><div class="st" style="margin-top:8px">人はいりません（だれかが出勤すると自動で動きます）</div>'; as.appendChild(a); return;}
-    a.innerHTML='<div class="no">'+m.no+'号機'+tag+'</div><select><option value="0">（担当なし）</option>'+WORKERS.map(w=>'<option value="'+w.id+'">'+w.name+'</option>').join('')+'</select>';
+    const gw=wGroupFor(m.kind), curP=assign[keyOf(cur,m.no)], cell=CELL_KINDS.includes(m.kind);
+    const list=WORKERS.filter(w=>!gw||w.grp===gw||w.id===curP);
+    a.innerHTML='<div class="no">'+m.no+'号機'+tag+'</div><select><option value="0">（担当なし）</option>'+list.map(w=>'<option value="'+w.id+'">'+esc(w.name)+(gw?'':'（'+esc(w.grp)+'）')+'</option>').join('')+'</select>'
+      +'<div class="st" style="margin-top:4px">'+(gw?gw+'グループから選びます':'')+(cell?(gw?'・':'')+'セルは1人で何台もかけもちできます':'')+'</div>';
     const sel=a.querySelector('select'); sel.value=String(assign[keyOf(cur,m.no)]||0);
     sel.onchange=()=>{
       const v=sel.value==='0'?0:(REAL?sel.value:+sel.value), k=keyOf(cur,m.no), old=assign[k];
-      Object.keys(assign).forEach(k2=>{if(v&&assign[k2]===v) delete assign[k2];});
+      // セル同士ならかけもちOK。それ以外は1人1台
+      Object.keys(assign).forEach(k2=>{if(v&&assign[k2]===v&&k2!==k&&!(cell&&CELL_KINDS.includes(kindAtKey(k2)))) delete assign[k2];});
       if(v) assign[k]=v; else delete assign[k];
       saveAssign();
       [old,v].forEach(id=>{const p=people.find(q=>q.id===id); if(p) reroute(p);});
@@ -2194,6 +2220,8 @@ function updatePeople(dt,t){
     }else if(p.state==='work'){
       const m=machineOf(p);
       if(!m){p.state='idle';return;}
+      const here=assignKeysOf(p).filter(k=>k.split(':')[0]===cur);
+      if(here.length>1){p.stay=(p.stay||0)+dt; if(p.stay>20){p.stay=0; p.ki=(p.ki||0)+1; const n=machineOf(p); if(n){p.path=planPath(g.position.clone(),n.op); p.state='walk'; refreshUI(); return;}}}
       g.rotation.y=lerpAngle(g.rotation.y,Math.atan2(m.face.x-g.position.x,m.face.z-g.position.z),Math.min(1,dt*6));
       p.legs.forEach(l=>l.rotation.x*=0.8); g.position.y=0;
       const a=(KOF(m).arm||armBender)(m,t);
@@ -2344,15 +2372,15 @@ $('#kinFile').onchange=async()=>{
   const keep=new Set(); for(let i=0;i<3;i++){const x=new Date(); x.setDate(x.getDate()-i); keep.add(x.getFullYear()+'-'+kpad(x.getMonth()+1)+'-'+kpad(x.getDate()));}
   const rec={}; Object.keys(d.records||{}).forEach(k=>{if(keep.has(k)) rec[k]=d.records[k];});
   const emps=d.employees.map(e=>({id:e.id,name:e.name,group:e.group,hire:e.hire,active:e.active}));
-  if(!benderEmps({employees:emps}).length){toast('「ベンダー」グループの社員がいません');return;}
+  if(!benderEmps({employees:emps}).length){toast('「ベンダー」「NCT」グループの社員がいません');return;}
   ls.set('vf_kintai',{employees:emps,records:rec,loadedAt:new Date().toISOString()});
   location.reload();
 };
 $('#btnKinClear').onclick=()=>{localStorage.removeItem('vf_kintai'); location.reload();};
 (function(){
-  const sm=$('#sample'), n=WORKERS.length;
-  if(REAL){sm.textContent='勤怠管理のデータで動いています（ベンダー '+n+'人）'+(KIN.src==='file'?'・読み込んだバックアップ':''); sm.style.background='#e8f6ee'; sm.style.borderColor='#9fd6b4'; sm.style.color='#1c6b3c';}
-  else if(KIN) sm.textContent='見本データで動いています（勤怠管理に「ベンダー」グループの人がいません）';
+  const sm=$('#sample'), n=WORKERS.length, nb=WORKERS.filter(w=>w.grp==='ベンダー').length;
+  if(REAL){sm.textContent='勤怠管理のデータで動いています（ベンダー '+nb+'人・NCT '+(n-nb)+'人）'+(KIN.src==='file'?'・読み込んだバックアップ':''); sm.style.background='#e8f6ee'; sm.style.borderColor='#9fd6b4'; sm.style.color='#1c6b3c';}
+  else if(KIN) sm.textContent='見本データで動いています（勤怠管理に「ベンダー」「NCT」グループの人がいません）';
   $('#btnKinClear').hidden=!(KIN&&KIN.src==='file');
   $('#kinNote').textContent=REAL?(KIN.src==='live'?'このパソコンの勤怠管理アプリのデータを読んでいます。出勤・退勤を押すと、15秒ほどでここに出ます。':'読み込んだバックアップの名前と、今日の打刻を使っています。'):'勤怠管理アプリと同じパソコン・同じブラウザで開くと、ベンダーグループの社員の名前が自動で入ります。ほかの場所では、勤怠管理のバックアップ（.json）を読み込んでください。';
 })();
