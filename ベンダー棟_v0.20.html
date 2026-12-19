@@ -126,7 +126,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>ベンダー棟</h1>
     <div class="sub">ベンダー工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.19 ・ 開発時間 約14時間<b>工事中</b></div>
+  <div class="ver">v0.20 ・ 開発時間 約14.5時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -611,23 +611,53 @@ function smallRobot(parent,x,y,z,red){
   const held=box(wr,0.6,0.35,0.012,M(0xc9ced4,{metalness:.65,roughness:.3}),0,0.32,0); held.visible=false;
   return {turret,sh,el,wr,held};
 }
-/* コンパクトなロボット付きベンダー */
+/* コンパクトなロボット付きベンダー（EG-6013AR：ガラスの囲いの中に、赤い顔の小さなベンダーと赤いロボット） */
 function buildEGAR(g,no){
-  const bg=new THREE.Group(); bg.scale.set(0.6,0.92,0.92); bg.position.set(-0.3,0,-0.7); g.add(bg);
-  const P=buildBenderParts(bg,no);
-  const blk=M(0x1e2024), red=M(0xd42a2a,{roughness:.45}), grn=M(0x1f6b5a,{roughness:.8});
-  box(g,1.7,2.7,1.7,blk,2.0,1.35,-0.9);
-  box(g,1.7,0.9,0.9,blk,2.0,0.45,0.45); for(let i=0;i<8;i++) box(g,0.12,0.32,0.55,mat.silver,1.4+i*0.17,1.06,0.45);
-  box(g,0.6,0.8,0.6,red,-0.3,0.4,0.55);
-  const R=smallRobot(g,-0.3,0.8,0.55,red);
-  box(g,1.4,0.75,2.3,blk,0.6,0.375,2.0); box(g,1.2,0.04,2.2,grn,0.6,0.77,2.0);
-  [-0.08,1.28].forEach(x=>box(g,0.12,0.12,2.3,blk,x,0.82,2.0));
-  box(g,1.6,0.05,0.12,red,0.6,0.9,1.1); box(g,1.6,0.05,0.12,red,0.6,0.9,1.9);
-  for(let i=0;i<4;i++){const x=-3.1+i*0.62; box(g,0.52,0.75,0.75,blk,x,0.375,1.4); box(g,0.52,0.04,0.75,red,x,0.77,1.4); const pl=box(g,0.5,0.5,0.03,M(0x3a3d42),x,1.0,1.15); pl.rotation.x=-0.25;}
+  const red=M(0xd42a2a,{roughness:.42}), blk=M(0x1e2024,{roughness:.55}), gry=M(0xb7bbc0,{roughness:.45}), dgry=M(0x55595f,{roughness:.5}),
+        sil=M(0xc9ced4,{metalness:.6,roughness:.3}), ylw=M(0xf2c81e,{roughness:.5});
+  const BZ=-0.9;
+  // ── ベンダー本体 ──
+  box(g,2.0,0.95,1.1,blk,0,0.475,BZ);                       // 下の黒い台
+  box(g,1.6,0.06,0.2,sil,0,0.98,BZ+0.25);                   // 下型（銀）
+  [-0.75,0.75].forEach(x=>box(g,0.16,1.3,0.9,red,x,1.6,BZ-0.05)); // 左右の赤い柱
+  box(g,1.5,1.2,0.12,M(0x2a2c30),0,1.6,BZ-0.42);            // 奥の暗い板
+  box(g,2.3,1.05,1.15,gry,0,2.78,BZ);                       // 上の灰色の箱
+  box(g,1.25,1.0,0.04,red,0,2.78,BZ+0.585);                 // 正面の赤い板
+  box(g,0.5,0.03,0.01,M(0xffffff),0.25,3.1,BZ+0.61,true);   // 白い名前の線（字は入れない）
+  box(g,0.36,0.24,0.01,M(0xf4f4f4),-0.25,2.55,BZ+0.61,true); box(g,0.2,0.14,0.01,M(0xf4f4f4),0.25,2.55,BZ+0.61,true);
+  const ram=new THREE.Group(); g.add(ram);
+  box(ram,1.6,0.16,0.22,sil,0,2.12,BZ+0.25);                // 上の銀の梁
+  box(ram,1.5,0.28,0.12,dgry,0,1.9,BZ+0.25);
+  for(let i=0;i<8;i++) box(ram,0.15,0.12,0.07,mat.steel,-0.6+i*0.17,1.7,BZ+0.25);
+  // 左の黒い盤と灰色のダクト
+  box(g,0.6,2.4,0.8,blk,-1.5,1.2,BZ-0.2);
+  const du=cyl(g,0.12,1.6,gry,-1.5,3.2,BZ-0.2); const du2=cyl(g,0.12,1.4,gry,-0.85,4.0,BZ-0.2); du2.rotation.z=Math.PI/2;
+  // 上の信号灯（赤・黄・緑）
+  const lamp=new THREE.MeshStandardMaterial({color:0x1d5c2c,emissive:0x35d16a,emissiveIntensity:0});
+  cyl(g,0.03,0.25,dgry,0.95,3.42,BZ); cyl(g,0.07,0.12,M(0xd42a2a),0.95,3.88,BZ); cyl(g,0.07,0.12,M(0xf2c81e),0.95,3.76,BZ); cyl(g,0.07,0.12,lamp,0.95,3.64,BZ);
+  // ── ロボット（赤い台の上） ──
+  box(g,0.55,0.75,0.55,red,0.35,0.375,0.45);
+  const R=smallRobot(g,0.35,0.75,0.45,red);
+  // ── 右：材料と製品の台 ──
+  box(g,1.2,0.75,1.4,blk,1.95,0.375,0.25); for(let i=0;i<4;i++) box(g,0.9,0.03,0.6,sil,1.95,0.78+i*0.035,-0.05);
+  box(g,1.2,0.75,0.9,blk,1.95,0.375,1.55); for(let i=0;i<6;i++) box(g,0.16,0.18,0.6,gry,1.5+i*0.18,0.84,1.55);
+  // ── 手前：金型の置き場（灰色のブロックが並ぶ） ──
+  for(let i=0;i<5;i++){const x=-1.85+i*0.42; box(g,0.36,0.5,0.55,blk,x,0.25,1.6); box(g,0.3,0.55,0.4,dgry,x,0.78,1.6); box(g,0.32,0.06,0.42,gry,x,1.08,1.6);}
+  // ── ガラスの囲い（黒いわく、正面に赤い柱、黄色い扉のロック） ──
+  const glass=new THREE.MeshStandardMaterial({color:0x1b2128,transparent:true,opacity:.22,depthWrite:false,roughness:.1});
+  const X0=-2.5, X1=2.85, Z0=-1.75, Z1=2.25, H=2.3;
+  const pane=(x0,z0,x1,z1)=>{const L=Math.hypot(x1-x0,z1-z0), p=new THREE.Mesh(new THREE.BoxGeometry(L,H-0.25,0.02),glass); p.position.set((x0+x1)/2,H/2+0.1,(z0+z1)/2); p.rotation.y=-Math.atan2(z1-z0,x1-x0); g.add(p);
+    const t=box(g,L,0.06,0.06,blk,(x0+x1)/2,H,(z0+z1)/2,true); t.rotation.y=p.rotation.y; const m=box(g,L,0.05,0.05,blk,(x0+x1)/2,1.1,(z0+z1)/2,true); m.rotation.y=p.rotation.y;};
+  pane(X0,Z1,-0.35,Z1); pane(0.35,Z1,X1,Z1); pane(-0.35,Z1,0.35,Z1);
+  pane(X0,Z0,X0,Z1); pane(X1,Z0,X1,Z1); pane(X0,Z0,X1,Z0);
+  [[X0,Z0],[X1,Z0],[X0,Z1],[X1,Z1],[-1.4,Z1],[1.6,Z1],[X0,0.25],[X1,0.25]].forEach(([x,z])=>box(g,0.07,H,0.07,blk,x,H/2,z));
+  [-0.35,0.35].forEach(x=>box(g,0.1,H+0.1,0.1,red,x,(H+0.1)/2,Z1));
+  [[-0.5,1.05],[0.5,1.05],[-2.1,0.85]].forEach(([x,y])=>{box(g,0.32,0.26,0.1,ylw,x,y,Z1+0.06); box(g,0.14,0.12,0.06,red,x+(x<0?0.14:-0.14),y-0.05,Z1+0.12);});
+  // ── 囲いの外の操作盤 ──
   box(g,0.05,1.1,0.05,mat.grey,-3.7,0.55,2.3); box(g,0.45,0.3,0.08,blk,-3.7,1.15,2.3);
   const ps=scrMat(); const sp=new THREE.Mesh(new THREE.PlaneGeometry(0.36,0.22),ps); sp.position.set(-3.7,1.16,2.35); g.add(sp);
   box(g,0.36,0.12,0.3,red,-4.05,0.06,2.6);
-  return Object.assign(P,{rob:R,panelScr:ps});
+  return Object.assign({ram,scr:lamp,rob:R,panelScr:ps},bendSheet(g,1.03,BZ+0.25,0.55));
 }
 function animEGAR(m,t,dt,on){
   const ch=animBender(m,t,dt,on,8);
@@ -635,7 +665,7 @@ function animEGAR(m,t,dt,on){
   if(!on){R.turret.rotation.y+=(0-R.turret.rotation.y)*k; R.sh.rotation.x+=(0.2-R.sh.rotation.x)*k; R.el.rotation.x+=(0.8-R.el.rotation.x)*k; R.wr.rotation.x=Math.PI/2-(R.sh.rotation.x+R.el.rotation.x); R.held.visible=false; return ch;}
   const ph=(t+m.offset)%8;
   // 左のストッカー → ベンダー → コンベア
-  const K=[[0,2.0,0.6,1.2,0],[1.2,2.0,1.0,1.4,0],[1.6,2.0,1.0,1.4,1],[2.6,Math.PI,0.8,1.3,1],[3.4,Math.PI,1.15,1.1,1],[5.4,Math.PI,1.15,1.1,1],[6.2,0.45,0.9,1.2,1],[7.2,0.45,1.1,1.3,0],[8,2.0,0.6,1.2,0]];
+  const K=[[0,1.6,0.5,1.1,0],[1.2,1.6,0.9,1.3,0],[1.6,1.6,0.9,1.3,1],[2.6,Math.PI,0.6,1.2,1],[3.4,Math.PI,0.75,1.0,1],[5.4,Math.PI,0.75,1.0,1],[6.2,1.05,0.8,1.2,1],[7.2,1.05,1.0,1.3,0],[8,1.6,0.5,1.1,0]];
   let i=0; while(i<K.length-2&&K[i+1][0]<=ph) i++;
   const A=K[i],B=K[i+1],e=ease((ph-A[0])/(B[0]-A[0]));
   R.turret.rotation.y=A[1]+(B[1]-A[1])*e; R.sh.rotation.x=A[2]+(B[2]-A[2])*e; R.el.rotation.x=A[3]+(B[3]-A[3])*e;
@@ -1378,7 +1408,7 @@ const KINDS={
   rg35:{model:'RG-35',group:'曲げ',count:'曲げ回数',unit:'回',name:'ベンダー（小型）',btn:'',build:buildRG,rects:[[-1.75,0.95,-0.7,0.6],[0.2,0.5,0.7,1.0]],core:[-1.75,0.95,-0.7,1.2],half:[1.8,1.25],op:[0,1.0],face:[0,0],anim:(m,t,dt,on)=>animBender(m,t,dt,on,4),arm:(m,t)=>{const ph=(t+m.offset)%4; let a=-0.8; if(ph>2.7) a+=Math.sin((ph-2.7)/1.3*Math.PI)*0.5; return a;},labelH:2.95,camR:6},
   hrb:{model:'HRB-1303',group:'曲げ',count:'曲げ回数',unit:'回',name:'ベンダー（銀色のカバー）',btn:'',build:buildHRB,rects:[[-3.3,2.35,-1.1,0.6],[0.05,0.55,0.6,1.35]],core:[-2.45,2.35,-1.0,1.3],sizeable:true,anim:(m,t,dt,on)=>animBender(m,t,dt,on,4),arm:armBender,labelH:3.6,camR:9.5},
   robot:{model:'ロボット曲げセル',group:'曲げ',count:'曲げ回数',unit:'回',name:'ロボット曲げセル',btn:'ロボット曲げセル（柵つき）',build:buildRobotCell,rects:[[-5.45,5.05,-3.65,3.65]],core:[-5.45,5.05,-3.7,3.7],half:[5.6,3.9],op:[-6.0,2.6],face:[-5.35,2.6],anim:animRobotCell,arm:armPanel,labelH:3.6,camR:17},
-  egar:{model:'EG-6013AR',group:'曲げ',count:'曲げ回数',unit:'回',name:'コンパクト ロボットベンダー',btn:'コンパクト ロボットベンダー',build:buildEGAR,rects:[[-4.25,3.0,-1.8,3.2]],core:[-4.2,2.9,-1.8,3.2],half:[4.3,3.3],op:[-3.7,2.9],face:[-3.7,2.3],anim:animEGAR,arm:armPanel,labelH:3.3,camR:12},
+  egar:{model:'EG-6013AR',group:'曲げ',count:'曲げ回数',unit:'回',name:'コンパクト ロボットベンダー',btn:'コンパクト ロボットベンダー',build:buildEGAR,rects:[[-4.25,3.0,-1.8,3.2]],core:[-4.2,2.9,-1.8,3.2],half:[4.3,3.3],op:[-3.7,2.9],face:[-3.7,2.3],anim:animEGAR,arm:armPanel,labelH:4.3,camR:12},
   atc:{model:'ATC付き曲げセル',group:'曲げ',count:'曲げ回数',unit:'回',name:'ATC付き 曲げセル',btn:'ATC付き 曲げセル（囲いつき）',build:buildATC,rects:[[-3.55,4.75,-1.95,1.85],[-2.9,-2.3,1.85,2.5]],core:[-3.5,4.7,-1.9,2.1],half:[4.8,2.4],op:[-2.6,2.55],face:[-2.6,2.05],anim:animATC,arm:armPanel,labelH:4.0,camR:13},
   punch:{model:'EM-3612ZRT',group:'パンチ・レーザー',count:'加工した枚数',unit:'枚',name:'パンチ・レーザー複合機',btn:'パンチ・レーザー複合機',build:buildPunch,rects:[[-3.5,3.95,-2.4,2.15]],core:[-3.5,3.9,-2.3,2.1],half:[3.95,2.4],op:[-3.2,2.45],face:[-3.2,1.6],anim:animPunch,arm:armPanel,labelH:3.2,camR:13},
   pline:{model:'EML＋ASR ライン',group:'パンチ・レーザー',count:'加工した枚数',unit:'枚',name:'パンチ＋材料タワー2台（ライン）',btn:'パンチ＋材料タワーのライン',build:buildPunchLine,rects:[[-9.1,5.9,-3.8,3.0],[2.7,5.9,3.0,3.85]],core:[-9.1,5.9,-3.8,3.85],half:[9.2,3.95],op:[0.4,3.55],face:[0.4,2.9],anim:animPunchLine,arm:armPanel,labelH:6.2,camR:24},
