@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>コスミックバーチャルファクトリー</title>
-<meta name="claude:search" content="コスミックバーチャルファクトリー（アプリ名：ベンダー棟）。ベンダー棟と第二工場（ロボット曲げセル）を切り替えて見られる。板金工場のベンダー12台を立体で並べた、稼働の見える化ページ。出勤した作業者が担当の機械まで歩き、曲げ作業をする様子をアニメーションで表示する。機械はドラッグで自由に並べ替え・追加・削除・大きさの変更ができ、工場の敷地は長方形を何枚でも継ぎ足して、L字やコの字にも広げられる。配置はファイルに保存・読み込みできる。パンチ・レーザー複合機、材料の自動倉庫、無人搬送車、スポット溶接機なども置ける。工場内に道（通路）を引くと、人や無人搬送車は道を通って歩く。機械ごとの担当の割り当て、出勤・退勤の試し、稼働台数と曲げ回数の集計ができる。デジタルツイン、工場モニター風。">
+<meta name="claude:search" content="コスミックバーチャルファクトリー（アプリ名：ベンダー棟）。ベンダー棟と第二工場（ロボット曲げセル）を切り替えて見られる。板金工場のベンダー12台を立体で並べた、稼働の見える化ページ。出勤した作業者が担当の機械まで歩き、曲げ作業をする様子をアニメーションで表示する。機械はドラッグで自由に並べ替え・追加・削除・大きさの変更ができ、工場の敷地は長方形を何枚でも継ぎ足して、L字やコの字にも広げられる。配置はファイルに保存・読み込みできる。パンチ・レーザー複合機、材料の自動倉庫、無人搬送車、スポット溶接機なども置ける。工場内に道（通路）を引くと、人や無人搬送車は道を通って歩く。無人搬送車は、囲った範囲の中だけを走る。機械ごとの担当の割り当て、出勤・退勤の試し、稼働台数と曲げ回数の集計ができる。デジタルツイン、工場モニター風。">
 <style>
 :root{
   --navy:#16295c; --navy2:#22397a; --gold:#c8a24a; --bg:#f3f5f9; --line:#dde3ee;
@@ -118,7 +118,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>ベンダー棟</h1>
     <div class="sub">ベンダー工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.10 ・ 開発時間 約8時間<b>工事中</b></div>
+  <div class="ver">v0.11 ・ 開発時間 約8.5時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -158,6 +158,12 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
         <button class="btn" data-ext="F">↓ 手前へ</button>
         <button class="btn" id="btnUndoBlk">↶ 最後の継ぎ足しを消す</button>
         <button class="btn" id="btnResetSite">元の敷地に戻す</button>
+      </div>
+      <div class="erow" id="amrRow" hidden>
+        <b>無人搬送車の走る範囲</b>
+        <button class="btn" id="btnArea">範囲を囲む</button>
+        <button class="btn" id="btnAreaAll">範囲をなくす（工場ぜんぶ）</button>
+        <span class="hint">「範囲を囲む」を押してから床をドラッグして四角く囲むと、選んだ無人搬送車はその中だけを走ります。</span>
       </div>
       <div class="erow site">
         <b>工場の道</b>
@@ -641,11 +647,21 @@ function animAMR(m,t,dt,on){
   if(A.wait>0){A.wait-=dt; m.pal.position.y=0.36+Math.sin(Math.max(0,A.wait)/2.5*Math.PI)*0.08; return false;}
   if(!A.path.length){
     if(on){
-      const list=machines.filter(x=>!KINDS[x.kind].auto); if(!list.length) return false;
-      const tg=list[A.next%list.length]; A.next++;
-      const c=KINDS[tg.kind].core, p=toWorld(tg,(c[0]+c[1])/2,c[3]+1.0,new THREE.Vector3());
-      A.path=planPath(g.position.clone(),p); A.home=false;
-    } else if(Math.hypot(g.position.x-m.x,g.position.z-m.z)>0.3){A.path=planPath(g.position.clone(),V(m.x,m.z)); A.home=true;}
+      const ar=m.area, inA=p=>!ar||(p.x>=ar.x0+0.5&&p.x<=ar.x1-0.5&&p.z>=ar.z0+0.5&&p.z<=ar.z1-0.5);
+      // 範囲の中にある機械の前（パレットの受け渡し場所）
+      const stops=machines.filter(x=>!KINDS[x.kind].auto).map(tg=>{const c=KINDS[tg.kind].core; return toWorld(tg,(c[0]+c[1])/2,c[3]+1.0,new THREE.Vector3());}).filter(inA);
+      if(stops.length<2&&ar){ // 機械が少ないときは範囲の中を巡回
+        const ix=Math.min(1.2,(ar.x1-ar.x0)/3), iz=Math.min(1.2,(ar.z1-ar.z0)/3);
+        stops.push(V(ar.x0+ix,ar.z0+iz),V(ar.x1-ix,ar.z0+iz),V(ar.x1-ix,ar.z1-iz),V(ar.x0+ix,ar.z1-iz));
+      }
+      stops.push(V(m.x,m.z));
+      for(let tries=0;tries<stops.length&&!A.path.length;tries++){
+        const p=stops[A.next%stops.length]; A.next++;
+        if(Math.hypot(p.x-g.position.x,p.z-g.position.z)<0.5) continue;
+        A.path=planPath(g.position.clone(),p,ar);
+      }
+      A.home=false;
+    } else if(Math.hypot(g.position.x-m.x,g.position.z-m.z)>0.3){A.path=planPath(g.position.clone(),V(m.x,m.z),m.area); if(!A.path.length) A.path=[V(m.x,m.z)]; A.home=true;}
     if(!A.path.length) return false;
   }
   const tgt=A.path[0], dx=tgt.x-g.position.x, dz=tgt.z-g.position.z, d=Math.hypot(dx,dz), step=1.4*dt;
@@ -962,10 +978,10 @@ function setPose(m,x,z,q,size){
   else if(K.auto){m.op.copy(m.pos); m.face.copy(m.pos);}
   else {toWorld(m,0,0.55*S.sy+0.4,m.op); m.face.copy(m.pos);}
 }
-function disposeMachine(m){scene.remove(m.g); m.label.remove(); m.meshes.forEach(o=>{const i=pickables.indexOf(o); if(i>=0) pickables.splice(i,1);});}
+function disposeMachine(m){scene.remove(m.g); if(m.areaG) scene.remove(m.areaG); m.label.remove(); m.meshes.forEach(o=>{const i=pickables.indexOf(o); if(i>=0) pickables.splice(i,1);});}
 function removeMachine(m){disposeMachine(m); machines=machines.filter(x=>x!==m); delete assign[keyOf(cur,m.no)]; saveAssign();}
 function addMachine(no,x,z,q,size,kind){const m=makeMachine(no,kind||'bender'); setPose(m,x,z,q,size); machines.push(m); machines.sort((a,b)=>a.no-b.no); return m;}
-function saveLayout(){fact.machines=machines.map(m=>({no:m.no,kind:m.kind,x:m.x,z:m.z,q:m.q,size:m.size})); fact.site={blocks:blocks.map(b=>Object.assign({},b))}; fact.roads=roads.map(r=>Object.assign({},r)); ls.set('vf_fact_'+cur,fact);}
+function saveLayout(){fact.machines=machines.map(m=>Object.assign({no:m.no,kind:m.kind,x:m.x,z:m.z,q:m.q,size:m.size},m.area!==undefined?{area:m.area}:{})); fact.site={blocks:blocks.map(b=>Object.assign({},b))}; fact.roads=roads.map(r=>Object.assign({},r)); ls.set('vf_fact_'+cur,fact);}
 function halfExt(m){ // 回した後の大きさの半分（x,z）
   const S=sz(m), K=KOF(m), a=K.half?K.half:[3.6*S.sx,1.6*S.sy];
   return m.q%2?[a[1],a[0]]:a;
@@ -1007,13 +1023,14 @@ function checkOverlap(){
   out.forEach(m=>m.overlap=true);
   $('#ovWarn').textContent=(ov.length?'⚠ 重なっている機械があります：'+ov.join('・')+'（少し離してください）　':'')+(out.length?'⚠ 敷地からはみ出している機械があります：'+out.map(m=>m.no+'号機').join('・'):'');
 }
-function astar(si,gi){
+function astar(si,gi,area){
   const N=GX*GZ, g=new Float32Array(N).fill(Infinity), came=new Int32Array(N).fill(-1), done=new Uint8Array(N);
   const hx=gi%GX, hz=Math.floor(gi/GX), h=k=>Math.hypot(k%GX-hx,Math.floor(k/GX)-hz);
   const heap=[];
   const push=(f,k)=>{heap.push([f,k]);let i=heap.length-1;while(i>0){const p=(i-1)>>1;if(heap[p][0]<=heap[i][0])break;[heap[p],heap[i]]=[heap[i],heap[p]];i=p;}};
   const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let i=0;for(;;){const l=2*i+1,r=l+1;let m=i;if(l<heap.length&&heap[l][0]<heap[m][0])m=l;if(r<heap.length&&heap[r][0]<heap[m][0])m=r;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m;}}return top;};
-  const free=k=>!blocked[k]||k===si||k===gi;
+  const inA=k=>{if(!area) return true; const x=BX0+((k%GX)+0.5)*CELL, z=BZ0+(Math.floor(k/GX)+0.5)*CELL; return x>=area.x0&&x<=area.x1&&z>=area.z0&&z<=area.z1;};
+  const free=k=>k===si||k===gi||(!blocked[k]&&inA(k));
   g[si]=0; push(h(si),si);
   while(heap.length){
     const k=pop()[1]; if(done[k]) continue; done[k]=1;
@@ -1028,12 +1045,12 @@ function astar(si,gi){
   }
   return null;
 }
-function planPath(from,to){
+function planPath(from,to,area){
   const si=cellIdx(from.x,from.z), gi=cellIdx(to.x,to.z);
   if(si===gi) return [to.clone()];
-  const cells=astar(si,gi); if(!cells) return [to.clone()];
+  const cells=astar(si,gi,area); if(!cells) return area?[]:[to.clone()];
   const pts=[from.clone(),...cells.slice(1,-1).map(cellPt),to.clone()];
-  const los=(a,b)=>{const d=a.distanceTo(b),n=Math.ceil(d/0.2),both=roadCell[cellIdx(a.x,a.z)]&&roadCell[cellIdx(b.x,b.z)];for(let i=1;i<n;i++){const t=i/n,k=cellIdx(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t);if(blocked[k]&&k!==si&&k!==gi)return false;if(both&&!roadCell[k])return false;}return true;};
+  const los=(a,b)=>{const d=a.distanceTo(b),n=Math.ceil(d/0.2),both=roadCell[cellIdx(a.x,a.z)]&&roadCell[cellIdx(b.x,b.z)];for(let i=1;i<n;i++){const t=i/n,k=cellIdx(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t);if(blocked[k]&&k!==si&&k!==gi)return false;if(both&&!roadCell[k])return false;if(area){const px=a.x+(b.x-a.x)*t,pz=a.z+(b.z-a.z)*t;if(px<area.x0||px>area.x1||pz<area.z0||pz>area.z1)return false;}}return true;};
   const out=[]; let c=0;
   while(c<pts.length-1){let j=pts.length-1;while(j>c+1&&!los(pts[c],pts[j]))j--;out.push(pts[j]);c=j;}
   return out;
@@ -1096,7 +1113,7 @@ function reroute(p){
 /* 工場を切り替える */
 function loadMachines(){
   machines.forEach(disposeMachine); machines=[];
-  fact.machines.forEach(o=>addMachine(o.no,o.x,o.z,o.q|0,o.size,o.kind));
+  fact.machines.forEach(o=>{const m=addMachine(o.no,o.x,o.z,o.q|0,o.size,o.kind); if(KOF(m).mobile){m.area=o.area===undefined?defaultArea(m):o.area; drawArea(m);}});
   machines.forEach(clampMachine);
   rebuildGrid();
 }
@@ -1149,7 +1166,8 @@ canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('pointerdown',e=>{
   canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   drag={btn:(e.button===2||e.shiftKey||editMode)?'pan':'rot',x:e.clientX,y:e.clientY}; moved=0;
-  if(editMode&&roadMode&&e.button===0&&ptrs.size===1){const pt=floorPt(e); if(pt){drag.btn='road'; drag.p0=pt;}}
+  if(editMode&&areaMode&&e.button===0&&ptrs.size===1){const pt=floorPt(e); if(pt){drag.btn='area'; drag.p0=pt;}}
+  else if(editMode&&roadMode&&e.button===0&&ptrs.size===1){const pt=floorPt(e); if(pt){drag.btn='road'; drag.p0=pt;}}
   else if(editMode&&e.button===0&&ptrs.size===1){
     const no=hitMachine(e);
     if(no!==null){const m=machines.find(x=>x.no===no),pt=floorPt(e); if(m&&pt){dragM=m;dragOff.set(pt.x-m.x,0,pt.z-m.z);drag.btn='move';select(no,false);}}
@@ -1168,7 +1186,14 @@ canvas.addEventListener('pointermove',e=>{
   const pv=ptrs.get(e.pointerId); if(pv){pv.x=e.clientX;pv.y=e.clientY;}
   if(ptrs.size===2){const a=[...ptrs.values()];const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);if(pinch){goal.r=Math.min(maxR(),Math.max(5,goal.r*pinch/d));}pinch=d;moved+=10;return;}
   const dx=e.clientX-drag.x, dy=e.clientY-drag.y; drag.x=e.clientX; drag.y=e.clientY; moved+=Math.abs(dx)+Math.abs(dy);
-  if(drag.btn==='road'){
+  if(drag.btn==='area'){
+    const pt=floorPt(e); if(!pt) return; const sn=v=>Math.round(v*2)/2;
+    const r={x0:Math.max(BX0,sn(Math.min(drag.p0.x,pt.x))),x1:Math.min(BX1,sn(Math.max(drag.p0.x,pt.x))),z0:Math.max(BZ0,sn(Math.min(drag.p0.z,pt.z))),z1:Math.min(BZ1,sn(Math.max(drag.p0.z,pt.z)))};
+    drag.rect=r; roadPrev.material.color.setHex(0x2f7fd8);
+    roadPrev.visible=true; roadPrev.scale.set(Math.max(0.1,r.x1-r.x0),Math.max(0.1,r.z1-r.z0),1); roadPrev.position.set((r.x0+r.x1)/2,0.02,(r.z0+r.z1)/2);
+    return;
+  }
+  if(drag.btn==='road'){ roadPrev.material.color.setHex(0xf0c419);
     const pt=floorPt(e); if(!pt) return; const r=roadRect(drag.p0,pt); drag.rect=r;
     roadPrev.visible=true; roadPrev.scale.set(Math.max(0.1,r.x1-r.x0),Math.max(0.1,r.z1-r.z0),1); roadPrev.position.set((r.x0+r.x1)/2,0.02,(r.z0+r.z1)/2);
     return;
@@ -1188,7 +1213,9 @@ canvas.addEventListener('pointermove',e=>{
     const pt=floorPt(e); if(!pt||!dragM) return;
     const snap=v=>Math.round(v*2)/2;
     const [nx,nz]=clampPos(dragM,snap(pt.x-dragOff.x),snap(pt.z-dragOff.z));
-    if(nx!==dragM.x||nz!==dragM.z){setPose(dragM,nx,nz,dragM.q);followWorkers(dragM);checkOverlap();refreshOutlines();}
+    if(nx!==dragM.x||nz!==dragM.z){const ox=dragM.x, oz=dragM.z; setPose(dragM,nx,nz,dragM.q);followWorkers(dragM);
+      if(dragM.area){const a=dragM.area, dx=nx-ox, dz=nz-oz; dragM.area={x0:a.x0+dx,x1:a.x1+dx,z0:a.z0+dz,z1:a.z1+dz}; drawArea(dragM);}
+      checkOverlap();refreshOutlines();}
     return;
   }
   if(drag.btn==='rot'){goal.th-=dx*0.006; goal.ph=Math.min(1.45,Math.max(0.1,goal.ph-dy*0.005));}
@@ -1203,6 +1230,9 @@ function endPtr(e){
   if(ptrs.size===0){
     if(drag&&drag.btn==='move') finishLayout();
     else if(drag&&drag.btn==='edge'){buildSite(); finishLayout();}
+    else if(drag&&drag.btn==='area'){roadPrev.visible=false; const r=drag.rect, m=selM();
+      if(m&&KOF(m).mobile&&r&&r.x1-r.x0>=2&&r.z1-r.z0>=2){m.area=r; fitHome(m); m.amr.path=[]; m.g.position.set(m.x,0,m.z); drawArea(m); setAreaMode(false); finishLayout();}
+      else $('#ovWarn').textContent='⚠ 範囲は2m×2m以上で囲んでください';}
     else if(drag&&drag.btn==='road'){roadPrev.visible=false; const r=drag.rect; if(r&&r.x1-r.x0>=1&&r.z1-r.z0>=1){roads.push(r); buildRoads(); rebuildGrid(); finishLayout();}}
     else if(drag&&moved<6){const no=hitMachine(e); if(no!==null) select(no,!editMode);}
     drag=null; pinch=0; canvas.classList.remove('drag');
@@ -1233,6 +1263,28 @@ const kindName=m=>KOF(m).name;
 /* ===== 配置を変えるモード ===== */
 const selSize=$('#selSize');
 selSize.innerHTML=Object.keys(SIZES).map(k=>'<option value="'+k+'">'+SIZES[k].label+'</option>').join('');
+/* ===== 無人搬送車の走る範囲 ===== */
+let areaMode=false;
+function defaultArea(m){return {x0:Math.max(BX0,m.x-7),x1:Math.min(BX1,m.x+7),z0:Math.max(BZ0,m.z-4.5),z1:Math.min(BZ1,m.z+4.5)};}
+function drawArea(m){
+  if(m.areaG) scene.remove(m.areaG); m.areaG=null;
+  const a=m.area; if(!a) return;
+  const g=new THREE.Group(); scene.add(g); m.areaG=g;
+  const col=new THREE.MeshBasicMaterial({color:0x2f7fd8}), fill=new THREE.MeshBasicMaterial({color:0x2f7fd8,transparent:true,opacity:.07,depthWrite:false});
+  const w=a.x1-a.x0, d=a.z1-a.z0;
+  const f=new THREE.Mesh(new THREE.PlaneGeometry(w,d),fill); f.rotation.x=-Math.PI/2; f.position.set((a.x0+a.x1)/2,0.013,(a.z0+a.z1)/2); g.add(f);
+  const dash=(x0,z0,x1,z1)=>{const L=Math.hypot(x1-x0,z1-z0), n=Math.max(1,Math.floor(L/0.8)); for(let i=0;i<n;i++){const t0=i/n, t1=(i+0.55)/n, cx=x0+(x1-x0)*(t0+t1)/2, cz=z0+(z1-z0)*(t0+t1)/2, l=L*(t1-t0);
+    const p=new THREE.Mesh(new THREE.PlaneGeometry(x1!==x0?l:0.12,x1!==x0?0.12:l),col); p.rotation.x=-Math.PI/2; p.position.set(cx,0.016,cz); g.add(p);}};
+  dash(a.x0,a.z0,a.x1,a.z0); dash(a.x0,a.z1,a.x1,a.z1); dash(a.x0,a.z0,a.x0,a.z1); dash(a.x1,a.z0,a.x1,a.z1);
+  const lb=new THREE.Mesh(new THREE.PlaneGeometry(3.2,0.55),new THREE.MeshBasicMaterial({map:textTex(m.no+'号機 無人搬送車の範囲','#2f7fd8','#ffffff',512,88,40),transparent:true}));
+  lb.rotation.x=-Math.PI/2; lb.position.set(a.x0+1.75,0.02,a.z0+0.45); g.add(lb);
+}
+function setAreaMode(on){areaMode=on; if(on&&roadMode) setRoadMode(false); $('#btnArea').classList.toggle('on',on); $('#btnArea').textContent=on?'囲んでいます（床をドラッグ）':'範囲を囲む';}
+$('#btnArea').onclick=()=>setAreaMode(!areaMode);
+$('#btnAreaAll').onclick=()=>{const m=selM(); if(!m||!KOF(m).mobile) return; m.area=null; drawArea(m); m.amr.path=[]; finishLayout();};
+/* 範囲の中に、家（置いた場所）を入れる */
+function fitHome(m){const a=m.area; if(!a) return; const nx=Math.max(a.x0+0.8,Math.min(a.x1-0.8,m.x)), nz=Math.max(a.z0+0.9,Math.min(a.z1-0.9,m.z)); if(nx!==m.x||nz!==m.z) setPose(m,nx,nz,m.q);}
+
 /* ===== 工場の道（黄色い線の通路） ===== */
 let roadGroup=null, roadMode=false, roadPrev=null;
 const roadMat=new THREE.MeshStandardMaterial({color:0xaeb8b6,roughness:.9}), roadLine=new THREE.MeshBasicMaterial({color:0xf0c419});
@@ -1308,7 +1360,7 @@ $('#btnResetSite').onclick=()=>{
   buildSite(); finishLayout(); setView('top'); $('#ovWarn').textContent='';
 };
 function setEdit(on){
-  if(!on&&typeof setRoadMode==='function') setRoadMode(false);
+  if(!on&&typeof setRoadMode==='function'){setRoadMode(false); setAreaMode(false);}
   editMode=on; $('#btnEdit').classList.toggle('on',on); $('#editbar').hidden=!on; gridH.visible=on;
   hideDelAsk(); setView(on?'top':'all'); dragM=null;
   checkOverlap(); refreshOutlines(); refreshEditBar();
@@ -1319,6 +1371,7 @@ function refreshEditBar(){
   selSize.disabled=!m||!KOF(m).sizeable;
   $('#sizeLbl').style.opacity=(!m||!KOF(m).sizeable)?.45:1;
   if(m) selSize.value=m.size;
+  $('#amrRow').hidden=!(m&&KOF(m).mobile); if(!(m&&KOF(m).mobile)&&areaMode) setAreaMode(false);
 }
 function followWorkers(m){people.forEach(p=>{if(p.state==='work'&&machineOf(p)===m) p.g.position.copy(m.op);});}
 function finishLayout(){
@@ -1346,6 +1399,7 @@ function freeSpot(kind){
 function addNew(kind){
   let no=1; while(machines.some(m=>m.no===no)) no++;
   const p=freeSpot(kind); const m=addMachine(no,p.x,p.z,0,'L',kind); clampMachine(m);
+  if(KOF(m).mobile){m.area=defaultArea(m); drawArea(m);}
   buildCards(); selected=no; finishLayout();
 }
 $('#btnEdit').onclick=()=>setEdit(!editMode);
