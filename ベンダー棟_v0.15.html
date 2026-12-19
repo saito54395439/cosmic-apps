@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>コスミックバーチャルファクトリー</title>
-<meta name="claude:search" content="コスミックバーチャルファクトリー（アプリ名：ベンダー棟）。ベンダー棟と第二工場（ロボット曲げセル）を切り替えて見られる。板金工場のベンダー12台を立体で並べた、稼働の見える化ページ。出勤した作業者が担当の機械まで歩き、曲げ作業をする様子をアニメーションで表示する。機械はドラッグで自由に並べ替え・追加・削除・大きさの変更ができ、工場の敷地は長方形を何枚でも継ぎ足して、L字やコの字にも広げられる。配置はファイルに保存・読み込みできる。パンチ・レーザー複合機、材料の自動倉庫、無人搬送車、スポット溶接機なども置ける。工場内に道（通路）を引くと、人や無人搬送車は道を通って歩く。無人搬送車は、囲った範囲の中だけを走る。機械ごとの担当の割り当て、出勤・退勤の試し、稼働台数と曲げ回数の集計ができる。デジタルツイン、工場モニター風。">
+<meta name="claude:search" content="コスミックバーチャルファクトリー（アプリ名：ベンダー棟）。ベンダー棟と第二工場（ロボット曲げセル）を切り替えて見られる。板金工場のベンダー12台を立体で並べた、稼働の見える化ページ。出勤した作業者が担当の機械まで歩き、曲げ作業をする様子をアニメーションで表示する。機械はドラッグで自由に並べ替え・追加・削除・大きさの変更ができ、工場の敷地は長方形を何枚でも継ぎ足して、L字やコの字にも広げられる。配置はファイルに保存・読み込みできる。パンチ・レーザー複合機、材料の自動倉庫、無人搬送車、スポット溶接機なども置ける。工場内に道（通路）を引くと、人や無人搬送車は道を通って歩く。無人搬送車は、囲った範囲の中だけを走る。工場を追加したり、通路でつないで合体したりできる。機械ごとの担当の割り当て、出勤・退勤の試し、稼働台数と曲げ回数の集計ができる。デジタルツイン、工場モニター風。">
 <style>
 :root{
   --navy:#16295c; --navy2:#22397a; --gold:#c8a24a; --bg:#f3f5f9; --line:#dde3ee;
@@ -23,6 +23,8 @@ header .ver b{color:#ffd36b;margin-left:6px}
 header .sp{flex:1}
 .facts{display:flex;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:3px;gap:3px;margin-left:8px}
 .facts button{border:none;background:none;color:#fff;font-family:inherit;font-size:14px;padding:7px 16px;border-radius:7px;cursor:pointer;opacity:.8}
+.facts #btnAddFact{opacity:.95;border:1px dashed rgba(255,255,255,.5);margin-left:4px}
+.facts{flex-wrap:wrap;max-width:46vw}
 .facts button.on{background:#fff;color:var(--navy);font-weight:bold;opacity:1}
 .mlabel small{display:block;font-size:10px;color:#b3141c}
 header .clock{font-size:22px;letter-spacing:.05em;font-variant-numeric:tabular-nums}
@@ -124,7 +126,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>ベンダー棟</h1>
     <div class="sub">ベンダー工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.14 ・ 開発時間 約10時間<b>工事中</b></div>
+  <div class="ver">v0.15 ・ 開発時間 約11時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -134,6 +136,19 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <div class="ehead"><b>配置を変える</b><button class="btn primary" id="btnDone">終わる</button></div>
     <div class="hint">機械はドラッグで動かします。クリックで選ぶと、回す・削除・大きさの変更ができます（Rキーでも回せます）。</div>
     <div class="warn" id="ovWarn"></div>
+    <section>
+      <h4>工場</h4>
+      <div class="erow"><label>この工場の名前 <input id="factName" maxlength="20" style="width:150px;padding:6px;border:1px solid var(--line);border-radius:6px;font-family:inherit;font-size:13px"></label></div>
+      <div class="erow"><button class="btn" id="btnFactAdd">＋ 工場を追加</button><button class="btn danger" id="btnFactDel">この工場を削除</button></div>
+      <div class="erow" id="factDelAsk" hidden><b class="red" id="factDelMsg"></b><button class="btn danger" id="factDelYes">削除する</button><button class="btn" id="factDelNo">やめる</button></div>
+      <h4 style="margin-top:6px">工場をつなげて合体</h4>
+      <div class="erow"><label>つなげる工場 <select id="mergeFrom"></select></label></div>
+      <div class="erow"><label>つなげる方向 <select id="mergeSide"><option value="R">右</option><option value="L">左</option><option value="B">奥</option><option value="F">手前</option></select></label></div>
+      <div class="erow"><label>通路の長さ <select id="mergeLen"><option value="0">0m（くっつける）</option><option value="3">3m</option><option value="6" selected>6m</option><option value="10">10m</option><option value="20">20m</option></select></label><label>幅 <select id="mergeWid"><option value="4">4m</option><option value="6" selected>6m</option><option value="8">8m</option></select></label></div>
+      <div class="erow"><button class="btn" id="btnMerge">合体する</button><button class="btn" id="btnMergeUndo">↶ 合体を元に戻す</button></div>
+      <div class="erow" id="mergeAsk" hidden><b class="red" id="mergeMsg"></b><button class="btn" id="mergeYes" style="border-color:var(--gold)">合体する</button><button class="btn" id="mergeNo">やめる</button></div>
+      <div class="hint">選んだ工場を、この工場の横に通路でつないで1つの工場にします。つないだ工場の機械・道・担当もいっしょに移ります（機械の番号は続きの番号になります）。</div>
+    </section>
     <section>
       <h4>機械</h4>
       <div class="erow"><select id="addKind"></select><button class="btn" id="btnAdd">＋ 追加</button></div>
@@ -234,8 +249,9 @@ const SIZES={
   XL:{label:'大（約4m）',sx:1.3,sy:1.08}
 };
 /* ===== 工場（ベンダー棟・第二工場） ===== */
-const FACTS=[{id:'vendor',name:'ベンダー棟'},{id:'f2',name:'第二工場'}];
-let cur=ls.get('vf_cur'); if(!FACTS.some(f=>f.id===cur)) cur='vendor';
+let FACTS=ls.get('vf_facts'); if(!Array.isArray(FACTS)||!FACTS.length||!FACTS.every(f=>f&&f.id&&f.name)) FACTS=[{id:'vendor',name:'ベンダー棟'},{id:'f2',name:'第二工場'}];
+function saveFacts(){ls.set('vf_facts',FACTS);}
+let cur=ls.get('vf_cur'); if(!FACTS.some(f=>f.id===cur)) cur=FACTS[0].id;
 const factName=id=>(FACTS.find(f=>f.id===id)||{}).name||'';
 /* 担当：キーは「工場:号機」 */
 const DEF_ASSIGN={'vendor:1':1,'vendor:2':2,'vendor:3':3,'vendor:4':4,'vendor:5':5,'vendor:7':6,'vendor:8':7,'vendor:9':8,'vendor:10':9,'f2:1':10};
@@ -253,6 +269,7 @@ function assignKeyOf(p){return Object.keys(assign).find(k=>assign[k]===p.id)||nu
 
 const XS=[-15,-9,-3,3,9,15], ROW_ZS=[-5,3.5];
 function defaultFact(id){
+  if(id!=='vendor'&&id!=='f2') return {site:{w:30,d:20},machines:[],roads:[]};
   if(id==='f2') return {site:{w:30,d:22},machines:[{no:1,kind:'robot',x:0,z:-1.5,q:0,size:'L'}]};
   return {site:{w:46,d:28},machines:Array.from({length:12},(_,i)=>({no:i+1,kind:'bender',x:XS[i%6],z:ROW_ZS[i<6?0:1],q:0,size:'L'}))};
 }
@@ -1047,6 +1064,72 @@ function animFLW(m,t,dt,on){
   m.spark.visible=weld&&Math.random()>0.1; m.glow.visible=m.spark.visible; m.glow.scale.setScalar(0.7+Math.random()*0.6);
   if(ph>=8.5&&m.lastCycle!==cyc){m.lastCycle=cyc;m.bends++;return true;} return false;
 }
+/* 青いロボットのセル（長い作業台・黄色い柱の柵・青い柱のペンダント） */
+const YB={x:0.2,z:-0.75,sh:1.35,L1:1.3,L2:1.2,tool:0.4};
+function buildYRobot(g,no){
+  const blue=M(0x1e56c8,{roughness:.4,metalness:.15}), gry=M(0x9ea4ab,{metalness:.5,roughness:.35}), dk=M(0x2b2e33), ylw=M(0xf2c81e,{roughness:.5}), wh=M(0xf4f5f6,{roughness:.5});
+  const net=new THREE.MeshStandardMaterial({color:0x1a1b1e,transparent:true,opacity:.35,depthWrite:false});
+  // 長い作業台
+  const TW=4.2, TD=1.2, TZ=0.45, TH=0.85;
+  box(g,TW,0.04,TD,wh,0,TH,TZ);
+  box(g,TW,0.06,0.06,gry,0,TH-0.05,TZ-TD/2+0.03); box(g,TW,0.06,0.06,gry,0,TH-0.05,TZ+TD/2-0.03);
+  [-2.0,-1.0,0,1.0,2.0].forEach(x=>{[TZ-TD/2+0.05,TZ+TD/2-0.05].forEach(z=>box(g,0.06,TH-0.05,0.06,gry,x,(TH-0.05)/2,z)); box(g,0.05,0.05,TD,gry,x,0.25,TZ);});
+  box(g,TW,0.05,0.05,gry,0,0.25,TZ+TD/2-0.05); box(g,TW,0.05,0.05,gry,0,0.25,TZ-TD/2+0.05);
+  [[-1.5,1],[1.5,-1]].forEach(([x,sg])=>{const d=box(g,1.1,0.05,0.05,gry,x,0.5,TZ+TD/2-0.05); d.rotation.z=sg*0.5;});
+  // 部品の山（左が取る所、右が置く所）
+  const sMat=M(0xc9ced4,{metalness:.6,roughness:.35});
+  for(let i=0;i<5;i++) box(g,0.35,0.02,0.25,sMat,-1.5,TH+0.03+i*0.022,TZ);
+  const placed=new THREE.Group(); g.add(placed);
+  for(let i=0;i<6;i++){const p=box(placed,0.35,0.02,0.25,sMat,1.5,TH+0.03+i*0.022,TZ); p.visible=false;}
+  // ロボット（青い台の上）
+  box(g,0.75,YB.sh-0.55,0.75,blue,YB.x,(YB.sh-0.55)/2,YB.z); box(g,0.95,0.06,0.95,dk,YB.x,0.03,YB.z);
+  const tur=new THREE.Group(); tur.position.set(YB.x,YB.sh-0.55,YB.z); g.add(tur);
+  cyl(tur,0.32,0.25,blue,0,0.12,0); box(tur,0.5,0.35,0.45,blue,0,0.4,0);
+  const sh=new THREE.Group(); sh.position.y=0.55; tur.add(sh);
+  cyl(sh,0.2,0.55,dk,0,0,0).rotation.z=Math.PI/2; box(sh,0.26,YB.L1,0.3,blue,0,YB.L1/2,0);
+  box(sh,0.1,0.25,0.06,M(0xf3d23a),0.14,YB.L1*0.6,0.13,true);
+  const el=new THREE.Group(); el.position.y=YB.L1; sh.add(el);
+  cyl(el,0.17,0.45,blue,0,0,0).rotation.z=Math.PI/2; box(el,0.32,0.36,0.36,dk,0,0,-0.15);
+  box(el,0.2,YB.L2,0.22,blue,0,YB.L2/2,0);
+  const wr=new THREE.Group(); wr.position.y=YB.L2; el.add(wr);
+  cyl(wr,0.1,0.22,gry,0,0.05,0); box(wr,0.26,0.16,0.26,gry,0,0.2,0);
+  box(wr,0.3,0.1,0.3,dk,0,0.32,0); [[-0.1,0],[0.1,0]].forEach(([x])=>box(wr,0.04,0.12,0.2,gry,x,0.42,0));
+  const cab=new THREE.Mesh(new THREE.TorusGeometry(0.18,0.02,6,14,Math.PI*1.3),M(0x3fbfa0)); cab.position.set(0.15,0.2,0.05); cab.rotation.y=Math.PI/2; wr.add(cab);
+  const held=box(wr,0.35,0.25,0.02,sMat,0,0.47,0); held.rotation.x=Math.PI/2; held.visible=false;
+  // 柵（黄色い柱と黒い網）
+  const post=(x,z)=>box(g,0.08,2.0,0.08,ylw,x,1.0,z);
+  const panel=(x0,z0,x1,z1)=>{const L=Math.hypot(x1-x0,z1-z0),p=new THREE.Mesh(new THREE.BoxGeometry(L,1.7,0.02),net);p.position.set((x0+x1)/2,1.0,(z0+z1)/2);p.rotation.y=-Math.atan2(z1-z0,x1-x0);g.add(p);
+    const bt=box(g,L,0.04,0.04,dk,(x0+x1)/2,1.88,(z0+z1)/2,true); bt.rotation.y=p.rotation.y;};
+  const FX0=-2.7, FX1=2.7, FZ0=-1.8, FZ1=1.0;
+  [[FX0,FZ0],[FX0,-0.4],[FX0,FZ1],[FX1,FZ0],[FX1,-0.4],[FX1,FZ1],[-0.9,FZ0],[0.9,FZ0]].forEach(([x,z])=>post(x,z));
+  panel(FX0,FZ0,FX0,-0.4); panel(FX0,-0.4,FX0,FZ1); panel(FX1,FZ0,FX1,-0.4); panel(FX1,-0.4,FX1,FZ1);
+  panel(FX0,FZ0,-0.9,FZ0); panel(-0.9,FZ0,0.9,FZ0); panel(0.9,FZ0,FX1,FZ0);
+  // 青い柱のペンダント（柵の外・左手前）
+  box(g,0.1,1.5,0.1,blue,-3.0,0.75,1.0); box(g,0.3,0.04,0.3,dk,-3.0,0.02,1.0);
+  box(g,0.22,0.32,0.08,dk,-3.0,1.25,1.08); const scr=scrMat(); const sp=new THREE.Mesh(new THREE.PlaneGeometry(0.16,0.12),scr); sp.position.set(-3.0,1.3,1.125); g.add(sp);
+  const lamp=new THREE.MeshStandardMaterial({color:0x1d5c2c,emissive:0x35d16a,emissiveIntensity:0}); box(g,0.04,0.04,0.02,lamp,-3.06,1.38,1.13,true);
+  return {tur,sh,el,wr,held,placed,scr,lamp};
+}
+/* ロボットの動き：左の山から取り、右に置く（9秒で1回） */
+const YK=[[0,-1.5,1.75,0],[1.2,-1.5,1.38,0],[1.6,-1.5,1.38,1],[2.6,-1.5,1.8,1],[4.6,1.5,1.8,1],[5.6,1.5,1.4,1],[6.0,1.5,1.4,0],[7.0,1.5,1.8,0],[9,-1.5,1.75,0]];
+function yPose(m,x,wy){
+  const dx=x-YB.x, dz=0.45-YB.z, yaw=Math.atan2(dx,dz), f=Math.hypot(dx,dz), u=wy-YB.sh;
+  const d=Math.min(YB.L1+YB.L2-0.02,Math.max(0.3,Math.hypot(f,u))), phi=Math.atan2(f,u);
+  const al=Math.acos(Math.max(-1,Math.min(1,(YB.L1*YB.L1+d*d-YB.L2*YB.L2)/(2*YB.L1*d))));
+  const be=Math.acos(Math.max(-1,Math.min(1,(YB.L1*YB.L1+YB.L2*YB.L2-d*d)/(2*YB.L1*YB.L2))));
+  const a1=phi-al, a2=Math.PI-be;
+  m.tur.rotation.y=yaw; m.sh.rotation.x=a1; m.el.rotation.x=a2; m.wr.rotation.x=Math.PI-(a1+a2);
+}
+function animYRobot(m,t,dt,on){
+  m.scr.emissiveIntensity+=((on?0.9:0.05)-m.scr.emissiveIntensity)*Math.min(1,dt*4); m.lamp.emissiveIntensity=on?1.4:0;
+  if(!on){yPose(m,0.2,1.9); m.held.visible=false; return false;}
+  const T=t+m.offset, ph=T%9, cyc=Math.floor(T/9);
+  let i=0; while(i<YK.length-2&&YK[i+1][0]<=ph) i++;
+  const A=YK[i],B=YK[i+1],e=ease((ph-A[0])/(B[0]-A[0]));
+  yPose(m,A[1]+(B[1]-A[1])*e,A[2]+(B[2]-A[2])*e); m.held.visible=!!A[3];
+  if(ph>=6.0&&m.lastCycle!==cyc){m.lastCycle=cyc; m.bends++; m.placed.children.forEach((c,j)=>c.visible=j<(m.bends%7)); return true;}
+  return false;
+}
 /* ふつうのベンダーの動き（上型を下ろして板を曲げる） */
 function animBender(m,t,dt,on,period){
   const P=period||4; let dy=0, ch=false;
@@ -1093,6 +1176,7 @@ const KINDS={
   tower:{model:'ASR 自動倉庫',group:'運ぶ・しまう',count:'出し入れ',unit:'回',name:'材料の自動倉庫',btn:'材料の自動倉庫（タワー）',build:buildTower,rects:[[-2.8,2.0,-1.4,1.8]],core:[-2.8,2.0,-1.4,1.8],half:[2.8,1.8],auto:true,anim:animTower,labelH:5.9,camR:13},
   amr:{model:'AMTES 500',group:'運ぶ・しまう',count:'運んだ回数',unit:'回',name:'無人搬送車',btn:'無人搬送車（パレット運び）',build:buildAMR,rects:[],core:[-0.55,0.55,-0.7,0.7],half:[0.7,0.8],auto:true,mobile:true,anim:animAMR,labelH:1.4,camR:9},
   flw:{model:'FLW ENSIS-e',group:'溶接',count:'溶接した品物',unit:'個',name:'レーザー溶接ロボット（ブース）',btn:'',build:buildFLW,rects:[[-3.1,3.1,-2.1,2.15],[1.1,2.1,2.15,3.15]],core:[-3.1,3.1,-2.1,3.1],half:[3.2,3.2],op:[1.6,3.4],face:[1.6,2.75],anim:animFLW,arm:armPanel,labelH:3.6,camR:13},
+  yrobot:{model:'ロボットセル（青いロボット）',group:'ロボット',count:'運んだ部品',unit:'個',name:'青いロボットのセル',btn:'',build:buildYRobot,rects:[[-2.8,2.8,-1.9,1.1],[-3.2,-2.8,0.8,1.2]],core:[-3.2,2.8,-1.9,1.8],half:[3.3,1.95],op:[-3.0,1.65],face:[-3.0,1.0],anim:animYRobot,arm:armPanel,labelH:3.6,camR:11},
   spotT:{model:'TS-Ⅲs NT',group:'溶接',count:'溶接の回数',unit:'回',name:'テーブル式 スポット溶接機',btn:'テーブル式 スポット溶接機',build:buildSpotT,rects:[[-1.6,1.1,-0.8,0.8]],core:[-1.6,1.1,-0.8,0.8],half:[1.7,1.1],op:[0,1.25],face:[0,0.2],anim:animSpotT,arm:armBench,labelH:3.1,camR:8.5},
   spot:{model:'ID40Ⅳ',group:'溶接',count:'溶接の回数',unit:'回',name:'スポット溶接機',btn:'スポット溶接機',build:buildSpot,rects:[[-0.8,0.6,-0.6,0.95]],core:[-0.8,0.6,-0.6,0.95],half:[0.85,1.0],op:[0.05,1.25],face:[0.05,0.5],anim:animSpot,arm:armBench,labelH:2.9,camR:7.5}
 };
@@ -1288,10 +1372,91 @@ function switchFact(id,noSave){
   buildFactTabs(); buildCards(); checkOverlap(); refreshOutlines(); refreshUI();
 }
 function buildFactTabs(){
-  $('#facts').innerHTML=FACTS.map(f=>'<button data-f="'+f.id+'" class="'+(f.id===cur?'on':'')+'">'+f.name+'</button>').join('');
-  $('#facts').querySelectorAll('button').forEach(b=>b.onclick=()=>switchFact(b.dataset.f));
+  $('#facts').innerHTML=FACTS.map(f=>'<button data-f="'+f.id+'" class="'+(f.id===cur?'on':'')+'">'+esc(f.name)+'</button>').join('')+'<button id="btnAddFact" title="工場を追加">＋ 工場</button>';
+  $('#facts').querySelectorAll('button[data-f]').forEach(b=>b.onclick=()=>switchFact(b.dataset.f));
+  $('#btnAddFact').onclick=addFactory;
+  if(typeof refreshFactPanel==='function') refreshFactPanel();
 }
 loadMachines();
+
+/* ===== 工場の追加・名前・削除・合体 ===== */
+function refreshFactPanel(){
+  const fn=$('#factName'); if(fn&&document.activeElement!==fn) fn.value=factName(cur);
+  const mf=$('#mergeFrom'); if(mf){const others=FACTS.filter(f=>f.id!==cur); mf.innerHTML=others.length?others.map(f=>'<option value="'+f.id+'">'+esc(f.name)+'</option>').join(''):'<option value="">（ほかの工場がありません）</option>';}
+  const u=$('#btnMergeUndo'); if(u){const b=ls.get('vf_merge_undo'); u.disabled=!(b&&b.into===cur);}
+  const dl=$('#btnFactDel'); if(dl) dl.disabled=FACTS.length<2;
+}
+function addFactory(){
+  let n=FACTS.length+1, name='工場'+n; while(FACTS.some(f=>f.name===name)) name='工場'+(++n);
+  const id='f'+Date.now().toString(36);
+  FACTS.push({id,name}); saveFacts(); ls.set('vf_fact_'+id,defaultFact(id));
+  switchFact(id); if(!editMode) setEdit(true);
+  setTimeout(()=>{const fn=$('#factName'); fn.focus(); fn.select();},80);
+}
+$('#btnFactAdd').onclick=addFactory;
+$('#factName').oninput=()=>{const v=$('#factName').value.trim(); const f=FACTS.find(x=>x.id===cur); if(f&&v){f.name=v.slice(0,20); saveFacts(); buildFactTabs(); refreshUI();}};
+$('#btnFactDel').onclick=()=>{if(FACTS.length<2) return; $('#factDelMsg').textContent='「'+factName(cur)+'」を削除しますか？（機械・道・敷地も消えます）'; $('#factDelAsk').hidden=false;};
+$('#factDelNo').onclick=()=>$('#factDelAsk').hidden=true;
+$('#factDelYes').onclick=()=>{
+  $('#factDelAsk').hidden=true; if(FACTS.length<2) return;
+  const id=cur; Object.keys(assign).forEach(k=>{if(k.startsWith(id+':')) delete assign[k];}); saveAssign();
+  FACTS=FACTS.filter(f=>f.id!==id); saveFacts(); try{localStorage.removeItem('vf_fact_'+id);}catch(e){}
+  cur=null; switchFact(FACTS[0].id,true); people.forEach(p=>{if(p.in) reroute(p);});
+};
+/* 合体：選んだ工場（B）を、今の工場（A）の横に通路でつなぐ */
+function mergeFactory(bid,side,L,Wd){
+  saveLayout();
+  const A=JSON.parse(JSON.stringify(fact)), B=loadFact(bid);
+  const aB=siteBlocks(A.site), bB=siteBlocks(B.site);
+  const bb=bl=>({x0:Math.min(...bl.map(b=>b.x0)),x1:Math.max(...bl.map(b=>b.x1)),z0:Math.min(...bl.map(b=>b.z0)),z1:Math.max(...bl.map(b=>b.z1))});
+  const a=bb(aB), b=bb(bB), horiz=side==='R'||side==='L';
+  // A側・B側で、つなぐ辺に接している長方形の真ん中にそろえる
+  const edgeA=horiz?aB.filter(r=>side==='R'?r.x1===a.x1:r.x0===a.x0):aB.filter(r=>side==='F'?r.z1===a.z1:r.z0===a.z0);
+  const edgeB=horiz?bB.filter(r=>side==='R'?r.x0===b.x0:r.x1===b.x1):bB.filter(r=>side==='F'?r.z0===b.z0:r.z1===b.z1);
+  const mid=(list,ax)=>{const r=list.sort((p,q)=>(ax==='z'?(q.z1-q.z0)-(p.z1-p.z0):(q.x1-q.x0)-(p.x1-p.x0)))[0]; return ax==='z'?(r.z0+r.z1)/2:(r.x0+r.x1)/2;};
+  let dx,dz;
+  if(horiz){const ca=mid(edgeA,'z'), cb=mid(edgeB,'z'); dz=ca-cb; dx=side==='R'?a.x1+L-b.x0:a.x0-L-b.x1;}
+  else {const ca=mid(edgeA,'x'), cb=mid(edgeB,'x'); dx=ca-cb; dz=side==='F'?a.z1+L-b.z0:a.z0-L-b.z1;}
+  const sh=r=>({x0:r.x0+dx,x1:r.x1+dx,z0:r.z0+dz,z1:r.z1+dz});
+  const newBlocks=aB.concat(bB.map(sh));
+  const c=horiz?mid(edgeA,'z'):mid(edgeA,'x'), newRoads=(A.roads||[]).concat((B.roads||[]).map(sh));
+  if(L>0){
+    const cor=horiz?{x0:side==='R'?a.x1:a.x0-L,x1:side==='R'?a.x1+L:a.x0,z0:c-Wd/2,z1:c+Wd/2}:{x0:c-Wd/2,x1:c+Wd/2,z0:side==='F'?a.z1:a.z0-L,z1:side==='F'?a.z1+L:a.z0};
+    newBlocks.push(cor);
+    const rw=Math.min(3,Wd-1), road=horiz?{x0:cor.x0-1,x1:cor.x1+1,z0:c-rw/2,z1:c+rw/2}:{x0:c-rw/2,x1:c+rw/2,z0:cor.z0-1,z1:cor.z1+1};
+    newRoads.push(road);
+  }
+  const nb=bb(newBlocks);
+  if(nb.x1-nb.x0>MAXW||nb.z1-nb.z0>MAXD) return '⚠ 合体すると大きすぎます（全体で横'+MAXW+'m・奥行き'+MAXD+'mまで）。通路を短くするか、方向を変えてください';
+  // 元に戻すための控え
+  ls.set('vf_merge_undo',{into:cur,from:bid,fromName:factName(bid),facts:JSON.parse(JSON.stringify(FACTS)),A:JSON.parse(JSON.stringify(A)),B:JSON.parse(JSON.stringify(B)),assign:JSON.parse(JSON.stringify(assign))});
+  const maxNo=Math.max(0,...A.machines.map(m=>m.no)), map={};
+  const movedM=B.machines.map((m,i)=>{const no=maxNo+1+i; map[m.no]=no; const o=Object.assign({},m,{no,x:m.x+dx,z:m.z+dz}); if(m.area) o.area=sh(m.area); return o;});
+  Object.keys(assign).forEach(k=>{if(k.startsWith(bid+':')){const n=+k.split(':')[1]; if(map[n]) assign[cur+':'+map[n]]=assign[k]; delete assign[k];}}); saveAssign();
+  const merged={site:{blocks:newBlocks},machines:A.machines.concat(movedM),roads:newRoads};
+  ls.set('vf_fact_'+cur,merged); try{localStorage.removeItem('vf_fact_'+bid);}catch(e){}
+  FACTS=FACTS.filter(f=>f.id!==bid); saveFacts();
+  const here=cur; cur=null; switchFact(here,true); people.forEach(p=>{if(p.in) reroute(p);});
+  return '';
+}
+$('#btnMerge').onclick=()=>{
+  const bid=$('#mergeFrom').value; if(!bid){$('#ovWarn').textContent='⚠ つなげる工場がありません。先に「＋ 工場を追加」で作ってください';return;}
+  const sideName={R:'右',L:'左',B:'奥',F:'手前'}[$('#mergeSide').value];
+  $('#mergeMsg').textContent='「'+factName(bid)+'」を、この工場の'+sideName+'に通路'+$('#mergeLen').value+'mでつないで合体しますか？'; $('#mergeAsk').hidden=false;
+};
+$('#mergeNo').onclick=()=>$('#mergeAsk').hidden=true;
+$('#mergeYes').onclick=()=>{
+  $('#mergeAsk').hidden=true;
+  const msg=mergeFactory($('#mergeFrom').value,$('#mergeSide').value,+$('#mergeLen').value,+$('#mergeWid').value);
+  $('#ovWarn').textContent=msg; if(!msg) setTimeout(()=>setView('top'),60);
+};
+$('#btnMergeUndo').onclick=()=>{
+  const u=ls.get('vf_merge_undo'); if(!u||u.into!==cur) return;
+  FACTS=u.facts; saveFacts(); ls.set('vf_fact_'+u.into,u.A); ls.set('vf_fact_'+u.from,u.B); assign=u.assign; saveAssign();
+  try{localStorage.removeItem('vf_merge_undo');}catch(e){}
+  const here=u.into; cur=null; switchFact(here,true); people.forEach(p=>{if(p.in) reroute(p);}); setTimeout(()=>setView('top'),60);
+  $('#ovWarn').textContent='';
+};
 
 /* ===== カメラ操作 ===== */
 function overview(){return {tx:CX,ty:1,tz:CZ,r:Math.max(36,Math.max(FX*1.55,FZ*2.2)),th:0.4,ph:0.92};}
@@ -1516,7 +1681,7 @@ function setEdit(on){
   if(!on&&typeof setRoadMode==='function'){setRoadMode(false); setAreaMode(false);}
   editMode=on; document.body.classList.toggle('editing',on); $('#btnEdit').classList.toggle('on',on); $('#editbar').hidden=!on; gridH.visible=on;
   hideDelAsk(); dragM=null; setTimeout(()=>{resize(); setView(on?'top':'all');},30);
-  checkOverlap(); refreshOutlines(); refreshEditBar();
+  checkOverlap(); refreshOutlines(); refreshEditBar(); refreshFactPanel();
 }
 function refreshEditBar(){
   const m=selM();
@@ -1807,7 +1972,7 @@ function toast(msg,err){const t=$('#toast'); t.textContent=msg; t.className=err?
 function allData(){
   saveLayout();
   const facts={}; FACTS.forEach(f=>{facts[f.id]=f.id===cur?fact:loadFact(f.id);});
-  return {app:'ベンダー棟',version:'0.08',savedAt:new Date().toISOString(),cur,assign,facts};
+  return {app:'ベンダー棟',version:'0.15',savedAt:new Date().toISOString(),cur,assign,facts,factList:FACTS};
 }
 function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes());}
 $('#btnSave').onclick=async()=>{
@@ -1826,6 +1991,7 @@ $('#loadFile').onchange=async e=>{
   const file=e.target.files[0]; if(!file) return;
   let d; try{d=JSON.parse(await file.text());}catch(err){toast('読み込めませんでした：ベンダー棟の保存ファイルではありません',true);return;}
   if(!d||d.app!=='ベンダー棟'||!d.facts||typeof d.facts!=='object'){toast('読み込めませんでした：ベンダー棟の保存ファイルではありません',true);return;}
+  if(Array.isArray(d.factList)&&d.factList.length&&d.factList.every(f=>f&&f.id&&f.name)){FACTS=d.factList.map(f=>({id:String(f.id),name:String(f.name).slice(0,20)})); saveFacts();}
   FACTS.forEach(f=>{if(d.facts[f.id]) ls.set('vf_fact_'+f.id,d.facts[f.id]);});
   if(d.assign&&typeof d.assign==='object'){assign=d.assign; saveAssign();}
   const to=FACTS.some(f=>f.id===d.cur)?d.cur:cur;
