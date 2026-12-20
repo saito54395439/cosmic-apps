@@ -141,7 +141,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>ベンダー棟</h1>
     <div class="sub">ベンダー工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.33 ・ 開発時間 約20.5時間<b>工事中</b></div>
+  <div class="ver">v0.34 ・ 開発時間 約21.5時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -223,6 +223,10 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
         <div id="cList"></div>
         <div class="crow"><button class="btn" id="cRot">↻ 選んだ工場を回す</button></div>
         <div class="cwarn" id="cWarn"></div>
+        <h4>敷地を決める</h4>
+        <div class="crow"><button class="btn" id="cDecide" style="border-color:var(--gold)">✔ この並びで決める</button></div>
+        <div id="cAsk" hidden style="background:#fffaf0;border:1px solid #f0d48a;border-radius:8px;padding:8px;margin:6px 0"><b>工場を合成しますか？</b><div style="font-size:12px;color:#6b7280;margin:4px 0">合成すると屋根がはずれて、すべての工場の中身（機械・人・道・エリア）を、会社の敷地の上でまとめて見られます。</div><div class="crow"><button class="btn" id="cAskYes" style="border-color:var(--gold)">合成する</button><button class="btn" id="cAskNo">合成しない</button></div></div>
+        <div class="crow" id="cMergedRow" hidden><span style="color:#1c6b3c;font-weight:700">● 合成して中身を表示中</span><button class="btn" id="cUnmerge">合成をやめる</button></div>
         <h4>見え方</h4>
         <div class="crow"><button class="btn" id="cTop">上から</button><button class="btn" id="cAll">全体</button></div>
         <div class="crow" style="margin-top:14px"><button class="btn" id="cClose" style="border-color:var(--gold)">閉じる（工場に戻る）</button></div>
@@ -1914,11 +1918,11 @@ let CAMP=ls.get('vf_campus'); if(!CAMP||typeof CAMP!=='object') CAMP={w:160,d:11
 const saveCamp=()=>ls.set('vf_campus',CAMP);
 const CCOL=[0x3f6fb5,0xc0563b,0x3e9a6a,0x8a5cc2,0xc79a2e,0x2e8fa5,0xb54d7d];
 let cR=null, cScene=null, cCam=null, cGoal={tx:0,tz:0,r:150,th:0.5,ph:0.85}, cObjs=[], cSel=null, cOpen=false, cDrag=null, cGround=null;
-function factFoot(fid){ // 工場の敷地の形（真ん中を原点に）
+function factFoot(fid){ // 工場の敷地の形（真ん中を原点に。cx,cz は元の真ん中）
   const f=fid===cur?{site:{blocks:blocks}}:loadFact(fid), bl=siteBlocks(f.site);
   const x0=Math.min(...bl.map(b=>b.x0)), x1=Math.max(...bl.map(b=>b.x1)), z0=Math.min(...bl.map(b=>b.z0)), z1=Math.max(...bl.map(b=>b.z1)), cx=(x0+x1)/2, cz=(z0+z1)/2;
   const mc=(fid===cur?machines.length:(f.machines||[]).length);
-  return {bl:bl.map(b=>({x0:b.x0-cx,x1:b.x1-cx,z0:b.z0-cz,z1:b.z1-cz})),w:x1-x0,d:z1-z0,mc};
+  return {bl:bl.map(b=>({x0:b.x0-cx,x1:b.x1-cx,z0:b.z0-cz,z1:b.z1-cz})),w:x1-x0,d:z1-z0,mc,cx,cz};
 }
 function campRects(fid){const P=CAMP.pos[fid], F=factFoot(fid), r=(P.q||0)%2; return F.bl.map(b=>{const R=r?{x0:-b.z1,x1:-b.z0,z0:b.x0,z1:b.x1}:b; const s=(P.q||0)>=2?-1:1; const RR=s<0?{x0:-R.x1,x1:-R.x0,z0:-R.z1,z1:-R.z0}:R; return {x0:RR.x0+P.x,x1:RR.x1+P.x,z0:RR.z0+P.z,z1:RR.z1+P.z};});}
 function initCampus(){
@@ -1942,19 +1946,57 @@ function initCampus(){
     else {const k=cGoal.r*0.0016, s=Math.sin(cGoal.th), c=Math.cos(cGoal.th); cGoal.tx-=(dx*c+dy*s)*k; cGoal.tz-=(-dx*s+dy*c)*k;}});
   const end=()=>{if(cDrag&&cDrag.mode==='move') saveCamp(); cDrag=null;};
   cv.addEventListener('pointerup',end); cv.addEventListener('pointercancel',end);
-  cv.addEventListener('wheel',e=>{e.preventDefault(); cGoal.r=Math.max(20,Math.min(1200,cGoal.r*(e.deltaY>0?1.1:0.9)));},{passive:false});
+  cv.addEventListener('wheel',e=>{e.preventDefault(); const k=e.deltaY>0?1.1:0.9, nr=Math.max(12,Math.min(1200,cGoal.r*k)), p=floorAt(e); if(p&&k<1){const t=1-nr/cGoal.r; cGoal.tx+=(p.x-cGoal.tx)*t; cGoal.tz+=(p.z-cGoal.tz)*t;} cGoal.r=nr;},{passive:false}); // マウスの所に近づく
   cv.addEventListener('dblclick',e=>{const fid=hitB(e); if(fid) enterFact(fid);});
   $('#cW').onchange=$('#cD').onchange=()=>{CAMP.w=Math.max(20,Math.min(600,+$('#cW').value||160)); CAMP.d=Math.max(20,Math.min(600,+$('#cD').value||110)); saveCamp(); buildCampus();};
   $('#cRot').onclick=()=>{if(!cSel||!CAMP.pos[cSel]) {$('#cWarn').textContent='回す工場を選んでください'; return;} CAMP.pos[cSel].q=((CAMP.pos[cSel].q||0)+1)%4; saveCamp(); buildCampus();};
   $('#cTop').onclick=()=>{Object.assign(cGoal,{th:0,ph:1.45,tx:0,tz:0,r:Math.max(CAMP.w,CAMP.d)*1.4});};
   $('#cAll').onclick=()=>{Object.assign(cGoal,{th:0.35,ph:0.95,tx:0,tz:0,r:Math.max(CAMP.w,CAMP.d)*1.45});};
   $('#cClose').onclick=closeCampus;
+  $('#cDecide').onclick=()=>{placeCampObjs(); if($('#cWarn').textContent){$('#cAsk').hidden=true; $('#cWarn').textContent='⚠ 重なり・はみ出しを直してから決めてください。'+$('#cWarn').textContent; return;} if(!Object.keys(CAMP.pos).length){$('#cWarn').textContent='⚠ 工場を1つ以上置いてください'; return;} $('#cAsk').hidden=false;};
+  $('#cAskYes').onclick=()=>{CAMP.merged=true; CAMP.decided=true; saveCamp(); buildCampus(); toast('合成しました。工場の中身を表示しています');};
+  $('#cAskNo').onclick=()=>{CAMP.merged=false; CAMP.decided=true; saveCamp(); buildCampus(); toast('合成せずに、この並びで決めました');};
+  $('#cUnmerge').onclick=()=>{CAMP.merged=false; saveCamp(); buildCampus();};
   new ResizeObserver(()=>{if(cOpen) cResize();}).observe($('#campus'));
 }
 function cResize(){const cv=$('#ccv'), w=cv.clientWidth, h=cv.clientHeight; if(!w||!h) return; cR.setSize(w,h,false); cCam.aspect=w/h; cCam.updateProjectionMatrix();}
 function campLabel(txt,sub){const d=document.createElement('div'); d.className='clab'; d.innerHTML=esc(txt)+(sub?'<small>'+esc(sub)+'</small>':''); $('#clabels').appendChild(d); return d;}
+/* 合成したときの中身：床・道・エリア・機械・出勤している人 */
+let cAnim=[];
+function buildInterior(g,fid,ft){
+  const f=fid===cur?fact:loadFact(fid), cx=ft.cx, cz=ft.cz;
+  const fl=M(0x9db7a6,{roughness:.85}); ft.bl.forEach(b=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(b.x1-b.x0,b.z1-b.z0),fl); p.rotation.x=-Math.PI/2; p.position.set((b.x0+b.x1)/2,0.03,(b.z0+b.z1)/2); p.receiveShadow=true; g.add(p);});
+  (f.roads||[]).forEach(r=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(r.x1-r.x0,r.z1-r.z0),M(0xaeb8b6,{roughness:.9})); p.rotation.x=-Math.PI/2; p.position.set((r.x0+r.x1)/2-cx,0.04,(r.z0+r.z1)/2-cz); g.add(p);});
+  readZones(f).forEach((z,i)=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(z.x1-z.x0,z.z1-z.z0),new THREE.MeshBasicMaterial({color:ZCOL[i%ZCOL.length],transparent:true,opacity:.3,depthWrite:false})); p.rotation.x=-Math.PI/2; p.position.set((z.x0+z.x1)/2-cx,0.05,(z.z0+z.z1)/2-cz); g.add(p);
+    zoneTables(z).forEach(t=>buildZoneTable(g,t.x-cx,t.z-cz));});
+  const inNow=new Set(); people.forEach(p=>{if(p.in) assignKeysOf(p).forEach(k=>{if(k.split(':')[0]===fid) inNow.add(k);});});
+  (f.machines||[]).forEach(o=>{
+    const K=KINDS[o.kind]||KINDS.bender, mg=new THREE.Group(); let P={};
+    try{P=K.build(mg,o.no)||{};}catch(e){}
+    mg.position.set(o.x-cx,0,o.z-cz); mg.rotation.y=(o.q|0)*Math.PI/2;
+    if(K.sizeable){const S=SIZES[o.size]||SIZES.L; mg.scale.set(S.sx,S.sy,S.sy);}
+    mg.traverse(x=>{if(x.isMesh){x.castShadow=false;}}); g.add(mg);
+    const key=fid+':'+o.no, who=people.find(p=>p.in&&assign[key]===p.id);
+    const on=K.auto?people.some(p=>p.in&&assignKeysOf(p).some(k=>k.startsWith(fid+':'))):!!who;
+    if(!K.mobile) cAnim.push(Object.assign({no:o.no,kind:o.kind,offset:o.no*0.73,lastCycle:-1,bends:0,active:on,K,on,ok:true},P));
+    if(who&&!K.auto){ // 担当の人を機械の前に立たせる（工場の中と同じ立ち位置）
+      const w=who.g.clone(); w.visible=true; w.traverse(x=>{if(x.isMesh) x.castShadow=false;}); const S=K.sizeable?(SIZES[o.size]||SIZES.L):{sx:1,sy:1};
+      const op=K.op||[0,0.55*S.sy+0.4], fc=K.op?K.face:[0,0];
+      const lx=op[0], lz=op[1], r=(o.q|0)*Math.PI/2, rot=(a,b)=>[a*Math.cos(r)+b*Math.sin(r),-a*Math.sin(r)+b*Math.cos(r)];
+      const [wx,wz]=rot(lx,lz); w.position.set(o.x-cx+wx,0,o.z-cz+wz);
+      const [vx,vz]=rot(fc[0]-lx,fc[1]-lz); w.rotation.y=Math.atan2(vx,vz); g.add(w);
+    }
+  });
+  // エリアの担当の人
+  readZones(f).forEach(z=>{const T=zoneTables(z), ks=Object.keys(assign).filter(k=>k.startsWith(fid+':'+z.id+'.')).sort();
+    ks.forEach((k,i)=>{const p=people.find(q=>q.id===assign[k]&&q.in); if(!p) return; const w=p.g.clone(); w.visible=true;
+      if(T.length){const t=T[i%T.length]; w.position.set(t.x-cx+((Math.floor(i/T.length))-0.5)*0.6*(ks.length>T.length?1:0),0,t.z+TD/2+0.42-cz); w.rotation.y=Math.PI;}
+      else {w.position.set((z.x0+z.x1)/2-cx+i*0.7,0,(z.z0+z.z1)/2-cz); w.rotation.y=Math.PI;}
+      g.add(w);});});
+}
 function buildCampus(){
-  cObjs.forEach(o=>cScene.remove(o.g)); cObjs=[]; $('#clabels').innerHTML='';
+  cObjs.forEach(o=>cScene.remove(o.g)); cObjs=[]; cAnim=[]; $('#clabels').innerHTML='';
+  const merged=!!CAMP.merged; $('#cMergedRow').hidden=!merged; $('#cAsk').hidden=true;
   if(cGround) cScene.remove(cGround);
   cGround=new THREE.Group(); cScene.add(cGround);
   const W=CAMP.w, D=CAMP.d;
@@ -1967,10 +2009,16 @@ function buildCampus(){
     const col=CCOL[i%CCOL.length], wall=M(0xf4f5f7,{roughness:.85}), roof=M(col,{roughness:.6});
     ft.bl.forEach(b=>{const w=b.x1-b.x0, d=b.z1-b.z0, cx=(b.x0+b.x1)/2, cz=(b.z0+b.z1)/2;
       const h=Math.min(10,Math.max(4,Math.sqrt(w*d)/5));
+      if(merged){ // 合成：屋根をはずし、低い壁だけにして中を見せる
+        const wh=1.2, wm=M(0xf4f5f7,{roughness:.85}), rm=M(col,{roughness:.6});
+        [[w,0.25,cx,b.z0],[w,0.25,cx,b.z1],[0.25,d,b.x0,cz],[0.25,d,b.x1,cz]].forEach(([ww,dd,x,z])=>{box(g,ww,wh,dd,wm,x,wh/2,z); box(g,ww+0.02,0.12,dd+0.02,rm,x,wh+0.06,z);});
+        return;
+      }
       const m1=box(g,w,h,d,wall,cx,h/2,cz); m1.castShadow=true; m1.receiveShadow=true;
       const r=box(g,w+0.4,0.5,d+0.4,roof,cx,h+0.25,cz); r.castShadow=true;
       if(w>8) for(let k=0;k<Math.floor(w/7);k++) box(g,3.5,1,0.05,M(0xcfe6ff,{emissive:0x9cc8f0,emissiveIntensity:.3}),b.x0+(k+0.5)*w/Math.floor(w/7),h*0.7,b.z1+0.03,true);});
-    const sel=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0xf0c419,transparent:true,opacity:.35,depthWrite:false})); sel.rotation.x=-Math.PI/2; sel.position.y=0.05; sel.scale.set(ft.w+2,ft.d+2,1); g.add(sel);
+    if(merged) buildInterior(g,F.id,ft);
+    const sel=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0xf0c419,transparent:true,opacity:.35,depthWrite:false})); sel.rotation.x=-Math.PI/2; sel.position.y=merged?0.01:0.05; sel.scale.set(ft.w+2,ft.d+2,1); g.add(sel);
     const lb=campLabel(F.name,(ft.w|0)+'×'+(ft.d|0)+'m・機械'+ft.mc+'台'); lb.onclick=()=>{cSel=F.id; renderCList(); placeCampObjs();}; lb.ondblclick=()=>enterFact(F.id);
     cObjs.push({fid:F.id,g,sel,lab:lb,ft});
   });
@@ -2007,6 +2055,9 @@ function campFrame(){
   if(!cOpen) return;
   const g=cGoal, y=g.r*Math.sin(g.ph), h=g.r*Math.cos(g.ph);
   cCam.position.set(g.tx+h*Math.sin(g.th),y,g.tz+h*Math.cos(g.th)); cCam.lookAt(g.tx,0,g.tz);
+  const now=performance.now(), dt=Math.min(0.05,(now-(campFrame.last||now))/1000); campFrame.last=now; campFrame.t=(campFrame.t||0)+dt;
+  if(CAMP.merged&&!cDrag&&now-(campFrame.chk||0)>1500){campFrame.chk=now; const sig=people.map(p=>p.in?1:0).join('')+JSON.stringify(assign).length; if(campFrame.sig!==undefined&&sig!==campFrame.sig) buildCampus(); campFrame.sig=sig;} // 出勤・退勤があったら中身を作り直す
+  cAnim.forEach(m=>{if(!m.ok) return; try{m.K.anim(m,campFrame.t,dt,m.on);}catch(e){m.ok=false;} if(m.patG){m.patGlow.visible=m.on; if(m.on) m.patRot.rotation.y+=dt*7; m.patBulb.emissiveIntensity=m.on?2:0; m.patBeam.opacity=m.on?0.28:0;}});
   cR.render(cScene,cCam);
   const cv=$('#ccv'), W=cv.clientWidth, H=cv.clientHeight, v=new THREE.Vector3();
   $('#clabels').querySelectorAll('.clab').forEach(d=>{v.set(+d.dataset.x,+d.dataset.y,+d.dataset.z).project(cCam); const vis=v.z<1; d.style.display=vis?'':'none'; d.style.left=((v.x+1)/2*W)+'px'; d.style.top=((1-v.y)/2*H)+'px';});
