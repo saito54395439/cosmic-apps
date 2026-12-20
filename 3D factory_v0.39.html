@@ -141,7 +141,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>3D factory</h1>
     <div class="sub">工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.38 ・ 開発時間 約22.5時間<b>工事中</b></div>
+  <div class="ver">v0.39 ・ 開発時間 約23時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -259,6 +259,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     </div>
     <div class="pane act" id="p1">
       <div class="detail" id="detail"><div class="note">機械か下のカードをクリックすると、ここに詳しく出ます。</div></div>
+      <div class="detail" id="kinBox" hidden></div>
       <div class="rowlbl">機械の一覧</div><div class="grid" id="mapA"></div>
     </div>
     <div class="pane" id="p2">
@@ -2326,6 +2327,52 @@ function select(no,focus){
   document.querySelector('.tabs button[data-p="p1"]').click();
   refreshOutlines(); refreshUI();
 }
+/* ===== 機械をタップして、担当の人の出勤・退勤を勤怠管理に記録する ===== */
+let kinAsk=null, kinMsg='', kinSig='';
+const kinMode=()=>REAL?(KIN.src==='live'?'live':'file'):'sample';
+const kNowMin=()=>{const d=new Date(); return d.getHours()*60+d.getMinutes();};
+const kDkey=d=>d.getFullYear()+'-'+kpad(d.getMonth()+1)+'-'+kpad(d.getDate());
+function kHol(db,k){ // 勤怠管理と同じ考え方で、休日かどうか（会社カレンダーがあればそれを使う）
+  const d=new Date(k+'T00:00:00'), w=d.getDay(), st=db.settings||{}, cal=st.cal&&st.cal[String(d.getFullYear())];
+  if(Array.isArray(cal)) return cal.includes(k); if(Array.isArray(st.works)&&st.works.includes(k)) return false; return w===0||w===6;
+}
+function kPunch(p,act){
+  const mode=kinMode();
+  if(mode==='sample'){act==='in'?checkIn(p):checkOut(p); return '（見本データなので、勤怠管理には記録していません）';}
+  if(mode==='file') return '⚠ 読み込んだバックアップでは、勤怠管理に記録できません';
+  let db=null; try{db=JSON.parse(localStorage.getItem('cosmic_kintai_v1')||'null');}catch(e){}
+  if(!db||typeof db!=='object') return '⚠ 勤怠管理のデータが読めませんでした';
+  db.records=db.records&&typeof db.records==='object'?db.records:{};
+  const today=kDkey(new Date()); let k=today, r=(db.records[today]||{})[p.kid]||null, prev=false;
+  if(!r&&kNowMin()<360){const y=new Date(); y.setDate(y.getDate()-1); const yk=kDkey(y), yr=(db.records[yk]||{})[p.kid]; if(yr&&yr.in!=null&&yr.out==null){k=yk; r=yr; prev=true;}} // 深夜は前の日の退勤
+  r=r?Object.assign({},r):{in:null,out:null,ot:false,holiday:false,note:''};
+  const t=kNowMin();
+  if(act==='in'){if(r.in!=null) return '⚠ '+p.name+' さんは、もう出勤しています'; r.in=t; r.holiday=kHol(db,k); r.inAt=new Date().toISOString();}
+  else {if(r.in==null) return '⚠ '+p.name+' さんは、まだ出勤していません'; if(r.out!=null) return '⚠ '+p.name+' さんは、もう退勤しています'; r.out=prev?t+1440:t;}
+  (db.records[k]=db.records[k]||{})[p.kid]=r;
+  try{localStorage.setItem('cosmic_kintai_v1',JSON.stringify(db));}catch(e){return '⚠ 勤怠管理に保存できませんでした';}
+  p.kin=undefined; syncKintai();
+  return p.name+' さんを'+(act==='in'?(r.holiday?'休日出勤':'出勤'):'退勤')+'にしました（'+kpad(Math.floor(t/60))+':'+kpad(t%60)+'・勤怠管理に記録）';
+}
+function renderKinBox(){
+  const box=$('#kinBox'); if(!box) return; const m=selM();
+  if(!m||KOF(m).auto){if(!box.hidden){box.hidden=true; kinSig='';} return;}
+  const key=keyOf(cur,m.no), ps=people.filter(p=>assignKeysOf(p).includes(key)), mode=kinMode();
+  const sig=[m.no,mode,kinMsg,JSON.stringify(kinAsk),...ps.map(p=>p.id+':'+p.in+':'+(p.time?p.time.getTime():0))].join('|');
+  if(sig===kinSig&&!box.hidden) return; kinSig=sig; box.hidden=false;
+  const note=mode==='live'?'勤怠管理アプリのデータに、そのまま出勤・退勤を記録します。':mode==='file'?'読み込んだバックアップで動いているので、ここからは記録できません。勤怠管理アプリと同じパソコン・同じブラウザで開いてください。':'見本データで動いています（押すと画面の中だけで出勤・退勤します）。';
+  box.innerHTML='<div class="t" style="font-size:14px">出勤・退勤（勤怠管理）</div><div class="note" style="margin:2px 0 6px">'+note+'</div>'
+    +(ps.length?ps.map(p=>{const ask=kinAsk&&kinAsk.pid===p.id;
+      return '<div style="display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px dashed var(--line)"><span class="cap" style="width:12px;height:12px;border-radius:50%;background:#'+p.cap.toString(16).padStart(6,'0')+'"></span><b style="flex:1">'+esc(p.name)+' <small style="font-weight:normal;color:'+(p.in?'var(--green)':'var(--sub)')+'">'+(p.in?'出勤中 '+fmtTime(p.time):'未出勤・退勤済み')+'</small></b>'
+        +(ask?'<span style="font-size:12px;color:var(--red);font-weight:bold">'+(kinAsk.act==='in'?'出勤':'退勤')+'にしますか？</span><button class="btn primary" data-kyes="'+p.id+'" style="padding:5px 10px">はい</button><button class="btn" data-kno="1" style="padding:5px 10px">やめる</button>'
+             :'<button class="btn primary" data-kact="in" data-kp="'+p.id+'" style="padding:5px 12px"'+(p.in||mode==='file'?' disabled':'')+'>出勤</button><button class="btn" data-kact="out" data-kp="'+p.id+'" style="padding:5px 12px"'+(!p.in||mode==='file'?' disabled':'')+'>退勤</button>')+'</div>';}).join('')
+      :'<div class="note">この機械には担当の人がいません（「割り当て設定」で決められます）</div>')
+    +(kinMsg?'<div style="margin-top:6px;font-size:12px;font-weight:bold;color:'+(kinMsg.startsWith('⚠')?'var(--red)':'var(--green)')+'">'+esc(kinMsg)+'</div>':'');
+  const idv=v=>REAL?v:+v;
+  box.querySelectorAll('[data-kact]').forEach(b=>b.onclick=()=>{kinAsk={pid:idv(b.dataset.kp),act:b.dataset.kact}; kinMsg=''; renderKinBox();});
+  box.querySelectorAll('[data-kno]').forEach(b=>b.onclick=()=>{kinAsk=null; renderKinBox();});
+  box.querySelectorAll('[data-kyes]').forEach(b=>b.onclick=()=>{const p=people.find(q=>q.id===kinAsk.pid), act=kinAsk.act; kinAsk=null; kinMsg=p?kPunch(p,act):''; refreshUI(); renderKinBox();});
+}
 function fmtTime(d){return d?d.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}):'－';}
 function personAt(m){return people.find(p=>p.id===assign[keyOf(cur,m.no)])||null;}
 let factActive=false;
@@ -2711,6 +2758,7 @@ function refreshUI(){
       '<tr><td>出勤時刻</td><td>'+(p&&p.in?fmtTime(p.time):'－')+'</td></tr>'+
       '<tr><td>'+KOF(m).count+'</td><td>'+m.bends+KOF(m).unit+'（見本の動き）</td></tr></table>';
   }
+  if(typeof renderKinBox==='function'){if(m&&m.no!==renderKinBox.lastNo){kinAsk=null; kinMsg='';} renderKinBox.lastNo=m?m.no:null; renderKinBox();}
 }
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('act',x===b));
