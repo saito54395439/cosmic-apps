@@ -46,6 +46,10 @@ main{flex:1;display:flex;min-height:0}
 #campus .clab small{opacity:.75;margin-left:4px}
 #campus .cwarn{color:#c0392b;font-size:12px;min-height:16px}
 #btnCampus{border:1px solid rgba(255,215,120,.7)!important;margin-right:4px}
+#kinBox{position:absolute;left:14px;top:64px;z-index:20;width:330px;max-width:calc(100% - 28px);background:#fff;border:2px solid var(--gold);border-radius:12px;padding:10px 12px;box-shadow:0 6px 22px rgba(0,0,0,.18);font-size:13px}
+#kinBox[hidden]{display:none}
+#kinBox .btn:disabled{opacity:.35;cursor:default}
+#kinBox select{width:100%;padding:6px;border:1px solid var(--line);border-radius:6px;font-family:inherit;font-size:13px;margin-top:4px}
 #cv{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
 #cv.drag{cursor:grabbing}
 #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
@@ -141,7 +145,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>3D factory</h1>
     <div class="sub">工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.39 ・ 開発時間 約23時間<b>工事中</b></div>
+  <div class="ver">v0.40 ・ 開発時間 約23.5時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -234,6 +238,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     </div>
     <canvas id="cv"></canvas>
     <div id="labels"></div>
+    <div id="kinBox" hidden></div>
     <div id="viewbtns">
       <button data-v="all">全体</button>
       <button data-v="top">上から</button>
@@ -259,7 +264,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     </div>
     <div class="pane act" id="p1">
       <div class="detail" id="detail"><div class="note">機械か下のカードをクリックすると、ここに詳しく出ます。</div></div>
-      <div class="detail" id="kinBox" hidden></div>
+
       <div class="rowlbl">機械の一覧</div><div class="grid" id="mapA"></div>
     </div>
     <div class="pane" id="p2">
@@ -2318,7 +2323,7 @@ canvas.addEventListener('wheel',e=>{e.preventDefault();goal.r=Math.min(maxR(),Ma
 let selected=null; // 号機の番号
 const selM=()=>machines.find(m=>m.no===selected)||null;
 function select(no,focus){
-  selected=no; const m=selM(); if(!m) return;
+  selected=no; if(typeof kinClosed!=='undefined') kinClosed=null; const m=selM(); if(!m) return;
   if(focus){
     goal.tx=m.g.position.x; goal.ty=1.2; goal.tz=m.g.position.z; goal.r=KOF(m).camR*Math.max(1,sz(m).sx); goal.ph=KOF(m).camR>12?0.95:1.05;
     goal.th=m.q*Math.PI/2+0.45; fixTheta();
@@ -2328,7 +2333,7 @@ function select(no,focus){
   refreshOutlines(); refreshUI();
 }
 /* ===== 機械をタップして、担当の人の出勤・退勤を勤怠管理に記録する ===== */
-let kinAsk=null, kinMsg='', kinSig='';
+let kinAsk=null, kinMsg='', kinSig='', kinGrp='', kinClosed=null;
 const kinMode=()=>REAL?(KIN.src==='live'?'live':'file'):'sample';
 const kNowMin=()=>{const d=new Date(); return d.getHours()*60+d.getMinutes();};
 const kDkey=d=>d.getFullYear()+'-'+kpad(d.getMonth()+1)+'-'+kpad(d.getDate());
@@ -2356,21 +2361,35 @@ function kPunch(p,act){
 }
 function renderKinBox(){
   const box=$('#kinBox'); if(!box) return; const m=selM();
-  if(!m||KOF(m).auto){if(!box.hidden){box.hidden=true; kinSig='';} return;}
+  if(!m||KOF(m).auto||editMode||kinClosed===m.no){if(!box.hidden){box.hidden=true; kinSig='';} return;}
   const key=keyOf(cur,m.no), ps=people.filter(p=>assignKeysOf(p).includes(key)), mode=kinMode();
-  const sig=[m.no,mode,kinMsg,JSON.stringify(kinAsk),...ps.map(p=>p.id+':'+p.in+':'+(p.time?p.time.getTime():0))].join('|');
+  const sig=[m.no,mode,kinMsg,JSON.stringify(kinAsk),kinGrp,...people.map(p=>p.id+':'+p.in+':'+(p.time?p.time.getTime():0))].join('|');
   if(sig===kinSig&&!box.hidden) return; kinSig=sig; box.hidden=false;
   const note=mode==='live'?'勤怠管理アプリのデータに、そのまま出勤・退勤を記録します。':mode==='file'?'読み込んだバックアップで動いているので、ここからは記録できません。勤怠管理アプリと同じパソコン・同じブラウザで開いてください。':'見本データで動いています（押すと画面の中だけで出勤・退勤します）。';
-  box.innerHTML='<div class="t" style="font-size:14px">出勤・退勤（勤怠管理）</div><div class="note" style="margin:2px 0 6px">'+note+'</div>'
+  // 担当でない人も選んで出勤できる（出勤すると、この機械の担当にも入る）
+  const grps=WGROUPS.concat(WORKERS.map(w=>w.grp)).filter((g,i,a)=>a.indexOf(g)===i&&WORKERS.some(w=>w.grp===g));
+  const g0=kinGrp||agrp[key]||wGroupFor(m.kind,cur)||grps[0]||'すべて'; kinGrp=g0;
+  const others=people.filter(p=>!ps.includes(p)&&!p.in&&(g0==='すべて'||p.grp===g0));
+  const pick='<div style="margin-top:8px;padding-top:6px;border-top:1px solid var(--line)"><div style="font-size:12px;color:var(--sub)">ほかの人をこの機械で出勤にする</div>'
+    +'<select id="kinG">'+grps.map(g=>'<option value="'+esc(g)+'"'+(g===g0?' selected':'')+'>'+esc(g)+'</option>').join('')+'<option value="すべて"'+(g0==='すべて'?' selected':'')+'>すべての人</option></select>'
+    +'<div style="display:flex;gap:6px;align-items:center"><select id="kinP"><option value="">（人を選ぶ）</option>'+others.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('')+'</select><button class="btn primary" id="kinPIn" style="margin-top:4px;padding:6px 12px;white-space:nowrap"'+(mode==='file'?' disabled':'')+'>出勤</button></div></div>';
+  box.innerHTML='<div style="display:flex;align-items:center;gap:6px"><b style="flex:1;font-size:14px;color:var(--navy)">'+m.no+'号機 '+esc(mName(m))+'　出勤・退勤</b><button class="btn" id="kinX" style="padding:2px 8px">×</button></div><div class="note" style="margin:2px 0 6px">'+note+'</div>'
     +(ps.length?ps.map(p=>{const ask=kinAsk&&kinAsk.pid===p.id;
       return '<div style="display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px dashed var(--line)"><span class="cap" style="width:12px;height:12px;border-radius:50%;background:#'+p.cap.toString(16).padStart(6,'0')+'"></span><b style="flex:1">'+esc(p.name)+' <small style="font-weight:normal;color:'+(p.in?'var(--green)':'var(--sub)')+'">'+(p.in?'出勤中 '+fmtTime(p.time):'未出勤・退勤済み')+'</small></b>'
         +(ask?'<span style="font-size:12px;color:var(--red);font-weight:bold">'+(kinAsk.act==='in'?'出勤':'退勤')+'にしますか？</span><button class="btn primary" data-kyes="'+p.id+'" style="padding:5px 10px">はい</button><button class="btn" data-kno="1" style="padding:5px 10px">やめる</button>'
              :'<button class="btn primary" data-kact="in" data-kp="'+p.id+'" style="padding:5px 12px"'+(p.in||mode==='file'?' disabled':'')+'>出勤</button><button class="btn" data-kact="out" data-kp="'+p.id+'" style="padding:5px 12px"'+(!p.in||mode==='file'?' disabled':'')+'>退勤</button>')+'</div>';}).join('')
-      :'<div class="note">この機械には担当の人がいません（「割り当て設定」で決められます）</div>')
+      :'<div class="note">この機械には、まだ担当の人がいません。下で人を選ぶと、出勤と同時にこの機械の担当になります。</div>')
+    +pick
     +(kinMsg?'<div style="margin-top:6px;font-size:12px;font-weight:bold;color:'+(kinMsg.startsWith('⚠')?'var(--red)':'var(--green)')+'">'+esc(kinMsg)+'</div>':'');
   const idv=v=>REAL?v:+v;
   box.querySelectorAll('[data-kact]').forEach(b=>b.onclick=()=>{kinAsk={pid:idv(b.dataset.kp),act:b.dataset.kact}; kinMsg=''; renderKinBox();});
   box.querySelectorAll('[data-kno]').forEach(b=>b.onclick=()=>{kinAsk=null; renderKinBox();});
+  $('#kinX').onclick=()=>{kinClosed=m.no; renderKinBox();};
+  $('#kinG').onchange=()=>{kinGrp=$('#kinG').value; renderKinBox();};
+  $('#kinPIn').onclick=()=>{const v=$('#kinP').value; if(!v){kinMsg='⚠ 出勤にする人を選んでください'; renderKinBox(); return;}
+    const p=people.find(q=>String(q.id)===v); if(!p) return;
+    assign[key]=p.id; saveAssign(); // この機械の担当にする（ほかの担当はそのまま＝かけもち）
+    kinMsg=kPunch(p,'in'); buildCards(); refreshUI(); renderKinBox();};
   box.querySelectorAll('[data-kyes]').forEach(b=>b.onclick=()=>{const p=people.find(q=>q.id===kinAsk.pid), act=kinAsk.act; kinAsk=null; kinMsg=p?kPunch(p,act):''; refreshUI(); renderKinBox();});
 }
 function fmtTime(d){return d?d.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}):'－';}
@@ -2758,7 +2777,7 @@ function refreshUI(){
       '<tr><td>出勤時刻</td><td>'+(p&&p.in?fmtTime(p.time):'－')+'</td></tr>'+
       '<tr><td>'+KOF(m).count+'</td><td>'+m.bends+KOF(m).unit+'（見本の動き）</td></tr></table>';
   }
-  if(typeof renderKinBox==='function'){if(m&&m.no!==renderKinBox.lastNo){kinAsk=null; kinMsg='';} renderKinBox.lastNo=m?m.no:null; renderKinBox();}
+  if(typeof renderKinBox==='function'){if((m?m.no:null)!==renderKinBox.lastNo){kinAsk=null; kinMsg=''; kinGrp=''; kinClosed=null;} renderKinBox.lastNo=m?m.no:null; renderKinBox();}
 }
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('act',x===b));
