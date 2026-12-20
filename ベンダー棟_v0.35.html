@@ -141,7 +141,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>ベンダー棟</h1>
     <div class="sub">ベンダー工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.34 ・ 開発時間 約21.5時間<b>工事中</b></div>
+  <div class="ver">v0.35 ・ 開発時間 約22時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -1917,7 +1917,7 @@ $('#mergeYes').onclick=()=>{
 let CAMP=ls.get('vf_campus'); if(!CAMP||typeof CAMP!=='object') CAMP={w:160,d:110,pos:{}}; if(!CAMP.pos) CAMP.pos={};
 const saveCamp=()=>ls.set('vf_campus',CAMP);
 const CCOL=[0x3f6fb5,0xc0563b,0x3e9a6a,0x8a5cc2,0xc79a2e,0x2e8fa5,0xb54d7d];
-let cR=null, cScene=null, cCam=null, cGoal={tx:0,tz:0,r:150,th:0.5,ph:0.85}, cObjs=[], cSel=null, cOpen=false, cDrag=null, cGround=null;
+let cLost=false, cR=null, cScene=null, cCam=null, cGoal={tx:0,tz:0,r:150,th:0.5,ph:0.85}, cObjs=[], cSel=null, cOpen=false, cDrag=null, cGround=null;
 function factFoot(fid){ // 工場の敷地の形（真ん中を原点に。cx,cz は元の真ん中）
   const f=fid===cur?{site:{blocks:blocks}}:loadFact(fid), bl=siteBlocks(f.site);
   const x0=Math.min(...bl.map(b=>b.x0)), x1=Math.max(...bl.map(b=>b.x1)), z0=Math.min(...bl.map(b=>b.z0)), z1=Math.max(...bl.map(b=>b.z1)), cx=(x0+x1)/2, cz=(z0+z1)/2;
@@ -1925,12 +1925,16 @@ function factFoot(fid){ // 工場の敷地の形（真ん中を原点に。cx,cz
   return {bl:bl.map(b=>({x0:b.x0-cx,x1:b.x1-cx,z0:b.z0-cz,z1:b.z1-cz})),w:x1-x0,d:z1-z0,mc,cx,cz};
 }
 function campRects(fid){const P=CAMP.pos[fid], F=factFoot(fid), r=(P.q||0)%2; return F.bl.map(b=>{const R=r?{x0:-b.z1,x1:-b.z0,z0:b.x0,z1:b.x1}:b; const s=(P.q||0)>=2?-1:1; const RR=s<0?{x0:-R.x1,x1:-R.x0,z0:-R.z1,z1:-R.z0}:R; return {x0:RR.x0+P.x,x1:RR.x1+P.x,z0:RR.z0+P.z,z1:RR.z1+P.z};});}
+let cWired=false;
 function initCampus(){
-  const cv=$('#ccv'); cR=new THREE.WebGLRenderer({canvas:cv,antialias:true}); cR.setPixelRatio(Math.min(2,window.devicePixelRatio||1)); cR.shadowMap.enabled=true;
+  // 開くたびに新しいキャンバスを作る（閉じたら消して、パソコンの負担を軽くする）
+  const old=$('#ccv'), cv=document.createElement('canvas'); cv.id='ccv'; old.replaceWith(cv);
+  cR=new THREE.WebGLRenderer({canvas:cv,antialias:true}); cR.setPixelRatio(1); cR.shadowMap.enabled=true; cR.outputEncoding=THREE.sRGBEncoding;
+  cv.addEventListener('webglcontextlost',e=>{e.preventDefault(); cLost=true; $('#cWarn').textContent='⚠ 画面の表示が止まりました。「閉じる」を押して、もう一度「会社の敷地」を開いてください。';});
   cScene=new THREE.Scene(); cScene.background=new THREE.Color(0xdfe9f2); cScene.fog=new THREE.Fog(0xdfe9f2,500,1400);
   cCam=new THREE.PerspectiveCamera(40,1,1,3000);
   cScene.add(new THREE.HemisphereLight(0xffffff,0x8a9a8a,0.75));
-  const sun=new THREE.DirectionalLight(0xffffff,0.75); sun.position.set(120,220,160); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-400,right:400,top:400,bottom:-400,far:900}); cScene.add(sun);
+  const sun=new THREE.DirectionalLight(0xffffff,0.75); sun.position.set(120,220,160); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); Object.assign(sun.shadow.camera,{left:-400,right:400,top:400,bottom:-400,far:900}); cScene.add(sun);
   const grass=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000),M(0xa9c99a,{roughness:1})); grass.rotation.x=-Math.PI/2; grass.position.y=-0.05; grass.receiveShadow=true; cScene.add(grass);
   const pick=(e)=>{const r=cv.getBoundingClientRect(), v=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1), rc=new THREE.Raycaster(); rc.setFromCamera(v,cCam); return rc;};
   const floorAt=e=>{const rc=pick(e), p=new THREE.Vector3(); return rc.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),p)?p:null;};
@@ -1948,6 +1952,7 @@ function initCampus(){
   cv.addEventListener('pointerup',end); cv.addEventListener('pointercancel',end);
   cv.addEventListener('wheel',e=>{e.preventDefault(); const k=e.deltaY>0?1.1:0.9, nr=Math.max(12,Math.min(1200,cGoal.r*k)), p=floorAt(e); if(p&&k<1){const t=1-nr/cGoal.r; cGoal.tx+=(p.x-cGoal.tx)*t; cGoal.tz+=(p.z-cGoal.tz)*t;} cGoal.r=nr;},{passive:false}); // マウスの所に近づく
   cv.addEventListener('dblclick',e=>{const fid=hitB(e); if(fid) enterFact(fid);});
+  if(cWired) return; cWired=true;
   $('#cW').onchange=$('#cD').onchange=()=>{CAMP.w=Math.max(20,Math.min(600,+$('#cW').value||160)); CAMP.d=Math.max(20,Math.min(600,+$('#cD').value||110)); saveCamp(); buildCampus();};
   $('#cRot').onclick=()=>{if(!cSel||!CAMP.pos[cSel]) {$('#cWarn').textContent='回す工場を選んでください'; return;} CAMP.pos[cSel].q=((CAMP.pos[cSel].q||0)+1)%4; saveCamp(); buildCampus();};
   $('#cTop').onclick=()=>{Object.assign(cGoal,{th:0,ph:1.45,tx:0,tz:0,r:Math.max(CAMP.w,CAMP.d)*1.4});};
@@ -1994,7 +1999,7 @@ function buildInterior(g,fid,ft){
       else {w.position.set((z.x0+z.x1)/2-cx+i*0.7,0,(z.z0+z.z1)/2-cz); w.rotation.y=Math.PI;}
       g.add(w);});});
 }
-function buildCampus(){
+let buildCampus=function(){
   cObjs.forEach(o=>cScene.remove(o.g)); cObjs=[]; cAnim=[]; $('#clabels').innerHTML='';
   const merged=!!CAMP.merged; $('#cMergedRow').hidden=!merged; $('#cAsk').hidden=true;
   if(cGround) cScene.remove(cGround);
@@ -2024,6 +2029,8 @@ function buildCampus(){
   });
   placeCampObjs(); renderCList();
 }
+const buildCampusRaw=buildCampus;
+buildCampus=function(){try{buildCampusRaw();}catch(e){console.error(e); $('#cWarn').textContent='⚠ 表示でつまずきました：'+(e&&e.message||e);}};
 function placeCampObjs(){
   let warn='';
   cObjs.forEach(o=>{const P=CAMP.pos[o.fid]; o.g.position.set(P.x,0,P.z); o.g.rotation.y=-(P.q||0)*Math.PI/2; o.sel.visible=cSel===o.fid;
@@ -2042,7 +2049,8 @@ function renderCList(){
 }
 function enterFact(fid){closeCampus(); if(fid!==cur) switchFact(fid);}
 function openCampus(){
-  if(!cR) initCampus(); saveLayout();
+  try{saveLayout();}catch(e){}
+  if(!cR){cLost=false; try{initCampus();}catch(e){toast('会社の敷地の画面を開けませんでした',true); return;}}
   // まだ置いていない工場は、最初に開いたときに並べておく
   if(!ls.get('vf_campus')){FACTS.forEach((F,i)=>{const ft=factFoot(F.id); CAMP.pos[F.id]={x:Math.round(-CAMP.w/2+ft.w/2+6+(i%2)*(CAMP.w/2)),z:Math.round(-CAMP.d/2+ft.d/2+6+Math.floor(i/2)*(CAMP.d/2)),q:0};}); saveCamp();}
   Object.keys(CAMP.pos).forEach(id=>{if(!FACTS.some(f=>f.id===id)) delete CAMP.pos[id];});
@@ -2050,9 +2058,15 @@ function openCampus(){
   const hd=document.querySelector('header'); if(hd) $('#campus').style.top=hd.offsetHeight+'px';
   $('#campus').hidden=false; cOpen=true; cResize(); Object.assign(cGoal,{th:0.35,ph:0.95,tx:0,tz:0,r:Math.max(CAMP.w,CAMP.d)*1.45}); buildCampus(); requestAnimationFrame(campFrame);
 }
-function closeCampus(){$('#campus').hidden=true; cOpen=false;}
+function closeCampus(){
+  $('#campus').hidden=true; cOpen=false;
+  // 会社の敷地の画面を片付けて、工場の画面だけを動かす
+  if(cR){try{cObjs.forEach(o=>cScene.remove(o.g)); cObjs=[]; cAnim=[]; cR.dispose(); cR.forceContextLoss();}catch(e){} cR=null;}
+  resize();
+}
 function campFrame(){
-  if(!cOpen) return;
+  if(!cOpen||!cR) return;
+  try{
   const g=cGoal, y=g.r*Math.sin(g.ph), h=g.r*Math.cos(g.ph);
   cCam.position.set(g.tx+h*Math.sin(g.th),y,g.tz+h*Math.cos(g.th)); cCam.lookAt(g.tx,0,g.tz);
   const now=performance.now(), dt=Math.min(0.05,(now-(campFrame.last||now))/1000); campFrame.last=now; campFrame.t=(campFrame.t||0)+dt;
@@ -2061,6 +2075,7 @@ function campFrame(){
   cR.render(cScene,cCam);
   const cv=$('#ccv'), W=cv.clientWidth, H=cv.clientHeight, v=new THREE.Vector3();
   $('#clabels').querySelectorAll('.clab').forEach(d=>{v.set(+d.dataset.x,+d.dataset.y,+d.dataset.z).project(cCam); const vis=v.z<1; d.style.display=vis?'':'none'; d.style.left=((v.x+1)/2*W)+'px'; d.style.top=((1-v.y)/2*H)+'px';});
+  }catch(e){console.error(e);}
   requestAnimationFrame(campFrame);
 }
 /* ===== 合体した工場を分離 ===== */
@@ -2795,12 +2810,17 @@ function resize(){
 }
 new ResizeObserver(resize).observe(view);
 let last=performance.now(), t=0;
+let frameErr=0;
 function frame(now){
+  requestAnimationFrame(frame); // 途中でつまずいても、次のコマは必ず描く
   const dt=Math.min(0.05,(now-last)/1000); last=now; t+=dt;
-  applyCam(dt); updatePeople(dt,t); updateMachines(dt,t);
-  renderer.render(scene,camera); placeLabels();
-  requestAnimationFrame(frame);
+  try{
+    applyCam(dt); updatePeople(dt,t); updateMachines(dt,t);
+    if(typeof cOpen!=='undefined'&&cOpen) return;   // 会社の敷地を開いている間は、工場の画面の描画を休む
+    renderer.render(scene,camera); placeLabels();
+  }catch(e){if(frameErr++<3) console.error(e);}
 }
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault(); toast('画面の表示が止まりました。ページを開き直してください（F5）',true);});
 function tickClock(){
   const d=new Date();
   $('#clock').textContent=d.toLocaleTimeString('ja-JP');
@@ -2840,7 +2860,7 @@ $('#loadFile').onchange=async e=>{
   cur=null; switchFact(to, true);
   toast('読み込みました：'+file.name);
 };
-buildRoads(); buildZones(); buildFactTabs(); buildCards(); resize(); checkOverlap(); refreshOutlines(); refreshUI();
+[buildRoads,buildZones,buildFactTabs,buildCards,resize,checkOverlap,refreshOutlines,refreshUI].forEach(fn=>{try{fn();}catch(e){console.error(e);}}); // 1つつまずいても画面は出す
 requestAnimationFrame(frame);
 if(REAL){setTimeout(syncKintai,600); if(KIN.src==='live') setInterval(syncKintai,15000);}
 else setTimeout(()=>{[10,1,2,4,7].forEach((id,k)=>setTimeout(()=>{const p=people.find(q=>q.id===id); if(p) checkIn(p);},k*900));},600);
