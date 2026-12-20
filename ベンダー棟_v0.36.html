@@ -141,7 +141,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>ベンダー棟</h1>
     <div class="sub">ベンダー工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.35 ・ 開発時間 約22時間<b>工事中</b></div>
+  <div class="ver">v0.36 ・ 開発時間 約22時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -284,6 +284,30 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
+/* 画面が出ないときに、理由を画面に出す（真っ暗のままにしない） */
+(function(){
+  function show(title,detail,tips){
+    const v=document.getElementById('view'); if(!v||document.getElementById('vfDiag')) return;
+    const d=document.createElement('div'); d.id='vfDiag';
+    d.style.cssText='position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);z-index:99;background:#fff;border:2px solid #c0392b;border-radius:12px;padding:18px 22px;max-width:560px;font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;font-size:14px;line-height:1.7;color:#222;box-shadow:0 8px 30px rgba(0,0,0,.3)';
+    d.innerHTML='<b style="color:#c0392b;font-size:16px">'+title+'</b><div style="margin:6px 0">'+tips+'</div><div style="font-size:12px;color:#666;background:#f6f6f6;border-radius:6px;padding:6px 8px;word-break:break-all">くわしい内容：'+String(detail).replace(/[<>&]/g,'')+'</div>';
+    v.appendChild(d);
+  }
+  window.vfShowDiag=show;
+  if(typeof THREE==='undefined'){
+    (()=>show('3Dの部品が読み込めませんでした','three.js が読み込めません','インターネットにつながっているか確かめてから、F5キーで開き直してください。'));
+  } else {
+    let ok=false; try{const c=document.createElement('canvas'); ok=!!(c.getContext('webgl')||c.getContext('experimental-webgl'));}catch(e){}
+    if(!ok) (()=>show('このブラウザで3Dの表示ができなくなっています','WebGL が使えません','Chrome を全部閉じて（右上の×で、ほかのタブも全部）、もう一度開いてください。それでもだめなときは、パソコンを再起動してください。'));
+  }
+  window.addEventListener('error',e=>{
+    const msg=(e&&e.message)||'不明';
+    if(/WebGL/i.test(msg)||msg==='Script error.') show('このブラウザで3Dの表示ができなくなっています',msg,'Chrome を全部閉じて、もう一度開いてください。それでもだめなときは、パソコンを再起動してください。');
+    else show('表示の途中でつまずきました',msg+(e.lineno?'（'+e.lineno+'行目）':''),'この画面の写真をClaudeに送ってください。直します。');
+  });
+})();
+</script>
+<script>
 (function(){
 'use strict';
 const $=s=>document.querySelector(s);
@@ -411,7 +435,9 @@ function insideSite(x,z){return blocks.some(b=>x>=b.x0-1e-6&&x<=b.x1+1e-6&&z>=b.
 
 /* ===== 3Dの準備 ===== */
 const canvas=$('#cv'), view=$('#view'), labelLayer=$('#labels');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas,antialias:true});}
+catch(e){if(window.vfShowDiag) vfShowDiag('このブラウザで3Dの表示ができなくなっています',e&&e.message||e,'Chrome を全部閉じて（ほかのタブも全部）、もう一度開いてください。それでもだめなときは、パソコンを再起動してください。'); throw e;}
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputEncoding=THREE.sRGBEncoding;
