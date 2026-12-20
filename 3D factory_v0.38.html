@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>コスミックバーチャルファクトリー</title>
-<meta name="claude:search" content="コスミックバーチャルファクトリー（アプリ名：ベンダー棟）。会社の敷地に各工場を建物として並べられる。事務所の机（PC付き）も置ける。組み立て場などのエリアを囲める。敷地は継ぎ足し・けずって小さくもできる。ベンダー棟と第二工場（ロボット曲げセル）を切り替えて見られる。板金工場のベンダー12台を立体で並べた、稼働の見える化ページ。出勤した作業者が担当の機械まで歩き、曲げ作業をする様子をアニメーションで表示する。機械はドラッグで自由に並べ替え・追加・削除・大きさの変更ができ、工場の敷地は長方形を何枚でも継ぎ足して、L字やコの字にも広げられる。配置はファイルに保存・読み込みできる。パンチ・レーザー複合機、材料の自動倉庫、無人搬送車、スポット溶接機なども置ける。工場内に道（通路）を引くと、人や無人搬送車は道を通って歩く。無人搬送車は、囲った範囲の中だけを走る。工場を追加したり、通路でつないで合体したりできる。機械ごとの担当の割り当て、出勤・退勤の試し、稼働台数と曲げ回数の集計ができる。デジタルツイン、工場モニター風。">
+<title>3D factory</title>
+<meta name="claude:search" content="3D factory（コスミックバーチャルファクトリー、旧アプリ名：ベンダー棟）。会社の敷地に各工場を建物として並べられる。事務所の机（PC付き）も置ける。組み立て場などのエリアを囲める。敷地は継ぎ足し・けずって小さくもできる。ベンダー棟と第二工場（ロボット曲げセル）を切り替えて見られる。板金工場のベンダー12台を立体で並べた、稼働の見える化ページ。出勤した作業者が担当の機械まで歩き、曲げ作業をする様子をアニメーションで表示する。機械はドラッグで自由に並べ替え・追加・削除・大きさの変更ができ、工場の敷地は長方形を何枚でも継ぎ足して、L字やコの字にも広げられる。配置はファイルに保存・読み込みできる。パンチ・レーザー複合機、材料の自動倉庫、無人搬送車、スポット溶接機なども置ける。工場内に道（通路）を引くと、人や無人搬送車は道を通って歩く。無人搬送車は、囲った範囲の中だけを走る。工場を追加したり、通路でつないで合体したりできる。機械ごとの担当の割り当て、出勤・退勤の試し、稼働台数と曲げ回数の集計ができる。デジタルツイン、工場モニター風。">
 <style>
 :root{
   --navy:#16295c; --navy2:#22397a; --gold:#c8a24a; --bg:#f3f5f9; --line:#dde3ee;
@@ -138,10 +138,10 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
 <header>
   <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#0b1636" stroke="#c8a24a" stroke-width="1.5"/><g fill="#fff"><circle cx="20" cy="20" r="2.6"/><circle cx="26" cy="17" r="1.6"/><circle cx="14" cy="23" r="1.6"/><circle cx="22" cy="27" r="1.3"/><circle cx="18" cy="13" r="1.3"/><circle cx="30" cy="23" r="1"/><circle cx="10" cy="17" r="1"/><circle cx="27" cy="29" r=".8"/><circle cx="13" cy="11" r=".8"/></g></svg>
   <div>
-    <h1>ベンダー棟</h1>
-    <div class="sub">ベンダー工場の稼働を立体で見える化</div>
+    <h1>3D factory</h1>
+    <div class="sub">工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.37 ・ 開発時間 約22時間<b>工事中</b></div>
+  <div class="ver">v0.38 ・ 開発時間 約22時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -2860,25 +2860,25 @@ function toast(msg,err){const t=$('#toast'); t.textContent=msg; t.className=err?
 function allData(){
   saveLayout();
   const facts={}; FACTS.forEach(f=>{facts[f.id]=f.id===cur?fact:loadFact(f.id);});
-  return {app:'ベンダー棟',version:'0.15',savedAt:new Date().toISOString(),cur,assign,facts,factList:FACTS};
+  return {app:'3D factory',version:'0.15',savedAt:new Date().toISOString(),cur,assign,facts,factList:FACTS};
 }
 function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes());}
 $('#btnSave').onclick=async()=>{
-  const text=JSON.stringify(allData(),null,1), name='ベンダー棟_配置_'+stamp()+'.json';
+  const text=JSON.stringify(allData(),null,1), name='3D factory_配置_'+stamp()+'.json';
   if(window.showSaveFilePicker){
     try{
-      const h=await window.showSaveFilePicker({id:'vendor-layout',suggestedName:name,types:[{description:'ベンダー棟の配置',accept:{'application/json':['.json']}}]});
+      const h=await window.showSaveFilePicker({id:'vendor-layout',suggestedName:name,types:[{description:'3D factoryの配置',accept:{'application/json':['.json']}}]});
       const w=await h.createWritable(); await w.write(text); await w.close();
       toast('保存しました：'+h.name); return;
     }catch(e){ if(e&&e.name==='AbortError') return; }
   }
-  toast('この画面ではファイルに保存できません。COSMIC業務アプリの中のベンダー棟（Chrome または Edge）で保存してください。※配置はこのパソコンには自動で残っています',true);
+  toast('この画面ではファイルに保存できません。3D factory（Chrome または Edge）で保存してください。※配置はこのパソコンには自動で残っています',true);
 };
 $('#btnLoad').onclick=()=>{$('#loadFile').value=''; $('#loadFile').click();};
 $('#loadFile').onchange=async e=>{
   const file=e.target.files[0]; if(!file) return;
-  let d; try{d=JSON.parse(await file.text());}catch(err){toast('読み込めませんでした：ベンダー棟の保存ファイルではありません',true);return;}
-  if(!d||d.app!=='ベンダー棟'||!d.facts||typeof d.facts!=='object'){toast('読み込めませんでした：ベンダー棟の保存ファイルではありません',true);return;}
+  let d; try{d=JSON.parse(await file.text());}catch(err){toast('読み込めませんでした：3D factoryの保存ファイルではありません',true);return;}
+  if(!d||(d.app!=='ベンダー棟'&&d.app!=='3D factory')||!d.facts||typeof d.facts!=='object'){toast('読み込めませんでした：3D factoryの保存ファイルではありません',true);return;}
   if(Array.isArray(d.factList)&&d.factList.length&&d.factList.every(f=>f&&f.id&&f.name)){FACTS=d.factList.map(f=>({id:String(f.id),name:String(f.name).slice(0,20)})); saveFacts();}
   FACTS.forEach(f=>{if(d.facts[f.id]) ls.set('vf_fact_'+f.id,d.facts[f.id]);});
   if(d.assign&&typeof d.assign==='object'){assign=d.assign; saveAssign();}
