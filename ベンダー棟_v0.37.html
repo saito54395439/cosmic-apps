@@ -141,7 +141,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>ベンダー棟</h1>
     <div class="sub">ベンダー工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.36 ・ 開発時間 約22時間<b>工事中</b></div>
+  <div class="ver">v0.37 ・ 開発時間 約22時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -476,6 +476,7 @@ function textTex(txt,bg,fg,w,h,size){
 /* ===== 工場の床と壁（敷地の広さに合わせて作り直す） ===== */
 let siteGroup=null, gridH=null, walls=[], segs=[];
 let DOOR_Z=1, DOOR, ENTRY, WAIT;
+var TW=1.8, TD=0.9, TCW=2.6, TCD=2.2; // 組み立てテーブルの大きさ（最初の読み込みでも使うので、ここで決めておく）
 const V=(x,z)=>new THREE.Vector3(x,0,z);
 /* 敷地のまわりの線（外側のふち）を求める */
 function boundarySegs(){
@@ -2386,7 +2387,6 @@ function zoneTex(name,w,d){
   const t=new THREE.CanvasTexture(c); t.anisotropy=4; return t;
 }
 /* 組み立て場のテーブル（エリアの中に並べる。1台 1.8m×0.9m、前に人が立つ） */
-const TW=1.8, TD=0.9, TCW=2.6, TCD=2.2;
 function zoneTables(z){
   const w=z.x1-z.x0, d=z.z1-z.z0, cols=Math.max(1,Math.floor(w/TCW)), rows=Math.max(1,Math.floor(d/TCD)), n=Math.min(z.tables||0,cols*rows), out=[];
   if(w<TW+0.2||d<TD+1.0) return out;
