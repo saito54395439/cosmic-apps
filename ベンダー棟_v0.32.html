@@ -126,7 +126,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>ベンダー棟</h1>
     <div class="sub">ベンダー工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.31 ・ 開発時間 約19時間<b>工事中</b></div>
+  <div class="ver">v0.32 ・ 開発時間 約19.5時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -147,6 +147,11 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
       <div class="erow"><label>通路の長さ <select id="mergeLen"><option value="0">0m（くっつける）</option><option value="3">3m</option><option value="6" selected>6m</option><option value="10">10m</option><option value="20">20m</option></select></label><label>幅 <select id="mergeWid"><option value="4">4m</option><option value="6" selected>6m</option><option value="8">8m</option></select></label></div>
       <div class="erow"><button class="btn" id="btnMerge">合体する</button><button class="btn" id="btnMergeUndo">↶ 合体を元に戻す</button></div>
       <div class="erow" id="mergeAsk" hidden><b class="red" id="mergeMsg"></b><button class="btn" id="mergeYes" style="border-color:var(--gold)">合体する</button><button class="btn" id="mergeNo">やめる</button></div>
+      <h4 style="margin-top:6px">合体した工場を分離</h4>
+      <div class="erow"><label>分ける部分 <select id="splitPart"></select></label></div>
+      <div class="erow"><button class="btn" id="btnSplit">分離する</button></div>
+      <div class="erow" id="splitAsk" hidden><b class="red" id="splitMsg"></b><button class="btn" id="splitYes" style="border-color:var(--gold)">分離する</button><button class="btn" id="splitNo">やめる</button></div>
+      <div class="hint">合体してできた工場を、元の2つの工場に分けます。分ける部分の上にある機械・道・エリア・担当は、分けた工場へいっしょに移ります（つないだ通路は消えます）。</div>
       <div class="hint">選んだ工場を、この工場の横に通路でつないで1つの工場にします。つないだ工場の機械・道・担当もいっしょに移ります（機械の番号は続きの番号になります）。</div>
     </section>
     <section>
@@ -1803,6 +1808,7 @@ loadMachines();
 function refreshFactPanel(){
   const fn=$('#factName'); if(fn&&document.activeElement!==fn) fn.value=factName(cur);
   const mf=$('#mergeFrom'); if(mf){const others=FACTS.filter(f=>f.id!==cur); mf.innerHTML=others.length?others.map(f=>'<option value="'+f.id+'">'+esc(f.name)+'</option>').join(''):'<option value="">（ほかの工場がありません）</option>';}
+  if(typeof fillSplit==='function') fillSplit();
   const u=$('#btnMergeUndo'); if(u){const b=ls.get('vf_merge_undo'); u.disabled=!(b&&b.into===cur);}
   const dl=$('#btnFactDel'); if(dl) dl.disabled=FACTS.length<2;
 }
@@ -1853,7 +1859,8 @@ function mergeFactory(bid,side,L,Wd){
   const maxNo=Math.max(0,...A.machines.map(m=>m.no)), map={};
   const movedM=B.machines.map((m,i)=>{const no=maxNo+1+i; map[m.no]=no; const o=Object.assign({},m,{no,x:m.x+dx,z:m.z+dz}); if(m.area) o.area=sh(m.area); return o;});
   Object.keys(assign).forEach(k=>{if(k.startsWith(bid+':')){const n=+k.split(':')[1]; if(map[n]) assign[cur+':'+map[n]]=assign[k]; delete assign[k];}}); saveAssign();
-  const merged={site:{blocks:newBlocks},machines:A.machines.concat(movedM),roads:newRoads,door:readDoor(A)||undefined,zones:readZones(A).concat(readZones(B).map(z=>Object.assign(sh(z),{name:z.name})))};
+  const rec={id:bid,name:factName(bid),blocks:bB.map(sh),cor:L>0?newBlocks[newBlocks.length-1]:null,road:L>0?newRoads[newRoads.length-1]:null,dx,dz,door:readDoor(B)||null,map:Object.keys(map).map(o=>[map[o],+o]),zids:readZones(B).map(z=>z.id)};
+  const merged={site:{blocks:newBlocks},machines:A.machines.concat(movedM),roads:newRoads,merges:(Array.isArray(A.merges)?A.merges:[]).concat([rec]),door:readDoor(A)||undefined,zones:readZones(A).concat(readZones(B).map(z=>Object.assign(sh(z),{name:z.name})))};
   ls.set('vf_fact_'+cur,merged); try{localStorage.removeItem('vf_fact_'+bid);}catch(e){}
   FACTS=FACTS.filter(f=>f.id!==bid); saveFacts();
   const here=cur; cur=null; switchFact(here,true); people.forEach(p=>{if(p.in) reroute(p);});
@@ -1870,6 +1877,76 @@ $('#mergeYes').onclick=()=>{
   const msg=mergeFactory($('#mergeFrom').value,$('#mergeSide').value,+$('#mergeLen').value,+$('#mergeWid').value);
   $('#ovWarn').textContent=msg; if(!msg) setTimeout(()=>setView('top'),60);
 };
+/* ===== 合体した工場を分離 ===== */
+const touch=(a,b)=>{const ox=Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0), oz=Math.min(a.z1,b.z1)-Math.max(a.z0,b.z0); return (ox>0.01&&oz>=-0.01)||(oz>0.01&&ox>=-0.01);};
+function comps(list){ // つながっている長方形のまとまり
+  const seen=new Array(list.length).fill(-1); let n=0;
+  list.forEach((_,i)=>{if(seen[i]>=0) return; const st=[i]; seen[i]=n; while(st.length){const k=st.pop(); list.forEach((b,j)=>{if(seen[j]<0&&touch(list[k],b)){seen[j]=n; st.push(j);}});} n++;});
+  return {n,of:seen};
+}
+function splitOptions(){
+  const opts=[], recs=Array.isArray(fact.merges)?fact.merges:[];
+  recs.forEach((r,i)=>{if(r&&Array.isArray(r.blocks)&&r.blocks.length) opts.push({label:r.name||('工場'+(i+1)),blocks:r.blocks,cor:r.cor,road:r.road,info:r,ri:i});});
+  if(!opts.length&&blocks.length>1){ // 記録がない合体：通路の長方形をはずすと分かれる所を探す
+    const cand=blocks.map((b,i)=>({b,i,w:Math.min(b.x1-b.x0,b.z1-b.z0)})).sort((p,q)=>p.w-q.w);
+    for(const c of cand){
+      const rest=blocks.filter((_,j)=>j!==c.i), cp=comps(rest); if(cp.n<2) continue;
+      const home=cp.of[rest.indexOf(blocks[0])>=0?rest.indexOf(blocks[0]):0];
+      for(let k=0;k<cp.n;k++){if(k===home) continue; const part=rest.filter((_,j)=>cp.of[j]===k); opts.push({label:'分かれている部分 '+(opts.length+1)+'（約'+Math.round(part.reduce((a,b)=>a+(b.x1-b.x0)*(b.z1-b.z0),0))+'㎡）',blocks:part,cor:c.b,road:null,info:null});}
+      break;
+    }
+  }
+  return opts;
+}
+let splitOpts=[];
+function fillSplit(){
+  const sel=$('#splitPart'); if(!sel) return; splitOpts=splitOptions();
+  sel.innerHTML=splitOpts.length?splitOpts.map((o,i)=>'<option value="'+i+'">'+esc(o.label)+'</option>').join(''):'<option value="">（分けられる部分はありません）</option>';
+  $('#btnSplit').disabled=!splitOpts.length;
+}
+function splitFactory(o){
+  saveLayout();
+  const inPart=(x,z)=>o.blocks.some(b=>x>=b.x0-0.01&&x<=b.x1+0.01&&z>=b.z0-0.01&&z<=b.z1+0.01);
+  const pb={x0:Math.min(...o.blocks.map(b=>b.x0)),x1:Math.max(...o.blocks.map(b=>b.x1)),z0:Math.min(...o.blocks.map(b=>b.z0)),z1:Math.max(...o.blocks.map(b=>b.z1))};
+  let aBlocks=blocks.map(b=>({...b})); o.blocks.concat(o.cor?[o.cor]:[]).forEach(c=>{aBlocks=cutRects(aBlocks,c);});
+  aBlocks=aBlocks.filter(b=>b.x1-b.x0>=1&&b.z1-b.z0>=1);
+  if(!aBlocks.length) return '⚠ 分けると、こちらの工場の敷地がなくなってしまいます';
+  // 分けた工場の座標：合体の記録があれば元の場所に戻す、なければ真ん中を原点に
+  const dx=o.info?o.info.dx:Math.round((pb.x0+pb.x1)/2*2)/2, dz=o.info?o.info.dz:Math.round((pb.z0+pb.z1)/2*2)/2;
+  const back=r=>({x0:r.x0-dx,x1:r.x1-dx,z0:r.z0-dz,z1:r.z1-dz});
+  const fo=machines.filter(m=>inPart(m.x,m.z)), stay=machines.filter(m=>!fo.includes(m));
+  const used=new Set(), mapRec=o.info&&Array.isArray(o.info.map)?new Map(o.info.map):new Map(), noMap={};
+  fo.forEach(m=>{const want=mapRec.get(m.no); if(want&&!used.has(want)){noMap[m.no]=want; used.add(want);}});
+  let nn=1; fo.slice().sort((a,b)=>a.no-b.no).forEach(m=>{if(noMap[m.no]) return; while(used.has(nn)) nn++; noMap[m.no]=nn; used.add(nn);});
+  const id=(o.info&&o.info.id&&!FACTS.some(f=>f.id===o.info.id))?o.info.id:'f'+Date.now().toString(36);
+  let name=(o.info&&o.info.name)||(factName(cur)+'（分離）'); while(FACTS.some(f=>f.name===name)) name+='＋';
+  const ser=m=>Object.assign({no:noMap[m.no],kind:m.kind,x:m.x-dx,z:m.z-dz,q:m.q,size:m.size},m.area!==undefined&&m.area?{area:back(m.area)}:{},m.mname?{mname:m.mname}:{});
+  const isCorRoad=r=>o.road&&Math.abs(r.x0-o.road.x0)<0.01&&Math.abs(r.x1-o.road.x1)<0.01&&Math.abs(r.z0-o.road.z0)<0.01&&Math.abs(r.z1-o.road.z1)<0.01;
+  const rc=r=>[(r.x0+r.x1)/2,(r.z0+r.z1)/2];
+  const bRoads=roads.filter(r=>!isCorRoad(r)&&inPart(...rc(r))).map(r=>back({x0:Math.max(r.x0,pb.x0),x1:Math.min(r.x1,pb.x1),z0:Math.max(r.z0,pb.z0),z1:Math.min(r.z1,pb.z1)}));
+  let aRoads=roads.filter(r=>!isCorRoad(r)&&!inPart(...rc(r))); o.blocks.concat(o.cor?[o.cor]:[]).forEach(c=>{aRoads=cutRects(aRoads,c);});
+  const bZones=zones.filter(z=>inPart(...rc(z))), aZones=zones.filter(z=>!bZones.includes(z));
+  const B={site:{blocks:o.blocks.map(back)},machines:fo.map(ser),roads:bRoads,zones:bZones.map(z=>Object.assign(back(z),{name:z.name,id:z.id,tables:z.tables})),door:o.info&&o.info.door?o.info.door:undefined};
+  // 担当も新しい工場へ移す
+  Object.keys(assign).forEach(k=>{const [fid,rest]=k.split(':'); if(fid!==cur) return;
+    if(isZoneKey(k)){if(bZones.some(z=>z.id===zoneIdOfKey(k))){assign[id+':'+rest]=assign[k]; delete assign[k];}}
+    else {const no=+rest, m=fo.find(x=>x.no===no); if(m){assign[id+':'+noMap[no]]=assign[k]; delete assign[k];}}});
+  saveAssign();
+  Object.keys(agrp).forEach(k=>{const [fid,rest]=k.split(':'); if(fid!==cur) return; const m=fo.find(x=>x.no===+rest); if(m){agrp[id+':'+noMap[m.no]]=agrp[k]; delete agrp[k];}}); ls.set('vf_agrp',agrp);
+  const A=JSON.parse(JSON.stringify(fact));
+  A.site={blocks:aBlocks}; A.machines=stay.map(m=>Object.assign({no:m.no,kind:m.kind,x:m.x,z:m.z,q:m.q,size:m.size},m.area!==undefined?{area:m.area}:{},m.mname?{mname:m.mname}:{}));
+  A.roads=aRoads; A.zones=aZones.map(z=>Object.assign({},z));
+  if(doorPt&&inPart(doorPt.x,doorPt.z)) delete A.door;
+  if(Array.isArray(A.merges)&&o.ri!==undefined) A.merges.splice(o.ri,1);
+  ls.set('vf_fact_'+cur,A); ls.set('vf_fact_'+id,B);
+  const at=FACTS.findIndex(f=>f.id===cur); FACTS.splice(at+1,0,{id,name}); saveFacts();
+  const u=ls.get('vf_merge_undo'); if(u&&u.into===cur){try{localStorage.removeItem('vf_merge_undo');}catch(e){}}
+  const here=cur; cur=null; switchFact(here,true); people.forEach(p=>{if(p.in) reroute(p);});
+  return '';
+}
+$('#btnSplit').onclick=()=>{const o=splitOpts[+$('#splitPart').value]; if(!o) return; $('#splitMsg').textContent='「'+o.label+'」を、別の工場に分けますか？'; $('#splitAsk').hidden=false;};
+$('#splitNo').onclick=()=>$('#splitAsk').hidden=true;
+$('#splitYes').onclick=()=>{$('#splitAsk').hidden=true; const o=splitOpts[+$('#splitPart').value]; if(!o) return; const msg=splitFactory(o); $('#ovWarn').textContent=msg; if(!msg){toast('「'+o.label+'」を分離しました'); setTimeout(()=>setView('top'),60);}};
 $('#btnMergeUndo').onclick=()=>{
   const u=ls.get('vf_merge_undo'); if(!u||u.into!==cur) return;
   FACTS=u.facts; saveFacts(); ls.set('vf_fact_'+u.into,u.A); ls.set('vf_fact_'+u.from,u.B); assign=u.assign; saveAssign();
