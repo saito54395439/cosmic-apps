@@ -141,7 +141,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>3D factory</h1>
     <div class="sub">工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.38 ・ 開発時間 約22時間<b>工事中</b></div>
+  <div class="ver">v0.38 ・ 開発時間 約22.5時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -1951,6 +1951,17 @@ function factFoot(fid){ // 工場の敷地の形（真ん中を原点に。cx,cz
   const mc=(fid===cur?machines.length:(f.machines||[]).length);
   return {bl:bl.map(b=>({x0:b.x0-cx,x1:b.x1-cx,z0:b.z0-cz,z1:b.z1-cz})),w:x1-x0,d:z1-z0,mc,cx,cz};
 }
+/* 長方形の集まりの外まわりの線だけを求める（重なり・つなぎ目の線は出さない） */
+function footSegs(bl){
+  const Rs=0.5, X0=Math.min(...bl.map(b=>b.x0)), Z0=Math.min(...bl.map(b=>b.z0));
+  const nx=Math.round((Math.max(...bl.map(b=>b.x1))-X0)/Rs), nz=Math.round((Math.max(...bl.map(b=>b.z1))-Z0)/Rs);
+  const occ=new Uint8Array(nx*nz);
+  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=X0+(i+.5)*Rs, z=Z0+(j+.5)*Rs; occ[i+j*nx]=bl.some(b=>x>=b.x0&&x<=b.x1&&z>=b.z0&&z<=b.z1)?1:0;}
+  const at=(i,j)=>(i<0||j<0||i>=nx||j>=nz)?0:occ[i+j*nx], out=[];
+  for(let j=0;j<=nz;j++){let s=-1; for(let i=0;i<=nx;i++){const e=i<nx&&at(i,j-1)!==at(i,j); if(e&&s<0) s=i; if(!e&&s>=0){out.push({x0:X0+s*Rs,x1:X0+i*Rs,z0:Z0+j*Rs,z1:Z0+j*Rs}); s=-1;}}}
+  for(let i=0;i<=nx;i++){let s=-1; for(let j=0;j<=nz;j++){const e=j<nz&&at(i-1,j)!==at(i,j); if(e&&s<0) s=j; if(!e&&s>=0){out.push({x0:X0+i*Rs,x1:X0+i*Rs,z0:Z0+s*Rs,z1:Z0+j*Rs}); s=-1;}}}
+  return out;
+}
 function campRects(fid){const P=CAMP.pos[fid], F=factFoot(fid), r=(P.q||0)%2; return F.bl.map(b=>{const R=r?{x0:-b.z1,x1:-b.z0,z0:b.x0,z1:b.x1}:b; const s=(P.q||0)>=2?-1:1; const RR=s<0?{x0:-R.x1,x1:-R.x0,z0:-R.z1,z1:-R.z0}:R; return {x0:RR.x0+P.x,x1:RR.x1+P.x,z0:RR.z0+P.z,z1:RR.z1+P.z};});}
 let cWired=false;
 function initCampus(){
@@ -2041,15 +2052,16 @@ let buildCampus=function(){
     const col=CCOL[i%CCOL.length], wall=M(0xf4f5f7,{roughness:.85}), roof=M(col,{roughness:.6});
     ft.bl.forEach(b=>{const w=b.x1-b.x0, d=b.z1-b.z0, cx=(b.x0+b.x1)/2, cz=(b.z0+b.z1)/2;
       const h=Math.min(10,Math.max(4,Math.sqrt(w*d)/5));
-      if(merged){ // 合成：屋根をはずし、低い壁だけにして中を見せる
-        const wh=1.2, wm=M(0xf4f5f7,{roughness:.85}), rm=M(col,{roughness:.6});
-        [[w,0.25,cx,b.z0],[w,0.25,cx,b.z1],[0.25,d,b.x0,cz],[0.25,d,b.x1,cz]].forEach(([ww,dd,x,z])=>{box(g,ww,wh,dd,wm,x,wh/2,z); box(g,ww+0.02,0.12,dd+0.02,rm,x,wh+0.06,z);});
-        return;
-      }
+      if(merged) return; // 合成：屋根をはずす（低い壁は、下で建物の外まわりだけに作る）
       const m1=box(g,w,h,d,wall,cx,h/2,cz); m1.castShadow=true; m1.receiveShadow=true;
       const r=box(g,w+0.4,0.5,d+0.4,roof,cx,h+0.25,cz); r.castShadow=true;
       if(w>8) for(let k=0;k<Math.floor(w/7);k++) box(g,3.5,1,0.05,M(0xcfe6ff,{emissive:0x9cc8f0,emissiveIntensity:.3}),b.x0+(k+0.5)*w/Math.floor(w/7),h*0.7,b.z1+0.03,true);});
-    if(merged) buildInterior(g,F.id,ft);
+    if(merged){ // 継ぎ足した敷地・合体した工場の、中の仕切りの壁は作らない（外まわりだけ）
+      const wh=1.2, wm=M(0xf4f5f7,{roughness:.85}), rm=M(col,{roughness:.6});
+      footSegs(ft.bl).forEach(s=>{const L=Math.max(s.x1-s.x0,s.z1-s.z0), hx=s.z0===s.z1, x=(s.x0+s.x1)/2, z=(s.z0+s.z1)/2;
+        box(g,hx?L:0.25,wh,hx?0.25:L,wm,x,wh/2,z); box(g,hx?L+0.02:0.27,0.12,hx?0.27:L+0.02,rm,x,wh+0.06,z);});
+      buildInterior(g,F.id,ft);
+    }
     const sel=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0xf0c419,transparent:true,opacity:.35,depthWrite:false})); sel.rotation.x=-Math.PI/2; sel.position.y=merged?0.01:0.05; sel.scale.set(ft.w+2,ft.d+2,1); g.add(sel);
     const lb=campLabel(F.name,(ft.w|0)+'×'+(ft.d|0)+'m・機械'+ft.mc+'台'); lb.onclick=()=>{cSel=F.id; renderCList(); placeCampObjs();}; lb.ondblclick=()=>enterFact(F.id);
     cObjs.push({fid:F.id,g,sel,lab:lb,ft});
