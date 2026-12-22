@@ -158,7 +158,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>3D factory</h1>
     <div class="sub">工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.57 ・ 開発時間 約35時間<b>工事中</b></div>
+  <div class="ver">v0.58 ・ 開発時間 約36時間<b>工事中</b></div>
   <div class="factsW"><button class="fArr" id="fL" title="左へ" hidden>◀</button><div class="facts" id="facts"></div><button class="fArr" id="fR" title="右へ" hidden>▶</button></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -937,7 +937,7 @@ function animAMR(m,t,dt,on){
       // 置き場（ステーション）：持っている時は空いた置き場へ、持っていない時はパレットのある置き場へ
       // 取ったら一度機械に届けてから、空いた置き場に戻す
       const fk=m.kind==='fork', sts=(fk||(A.carry&&A.via))?[]:machines.filter(x=>x.kind==='amrst'&&inA(x.pos)&&x.has!==A.carry).map(tg=>({p:V(tg.x,tg.z),tg}));
-      const stops=sts.length?sts:machines.filter(x=>(!KINDS[x.kind].auto||KINDS[x.kind].amrStop)&&x.kind!=='amrst').map(tg=>{const c=KINDS[tg.kind].core; return {p:toWorld(tg,(c[0]+c[1])/2,c[3]+(fk?2.4:1.0),new THREE.Vector3()),tg};}).filter(o=>inA(o.p)&&(!fk||insideSite(o.p.x,o.p.z)));
+      const stops=sts.length?sts:machines.filter(x=>KINDS[x.kind].group!=='事務所'&&(!KINDS[x.kind].auto||KINDS[x.kind].amrStop)&&x.kind!=='amrst').map(tg=>{const c=KINDS[tg.kind].core; return {p:toWorld(tg,(c[0]+c[1])/2,c[3]+(fk?2.4:1.0),new THREE.Vector3()),tg};}).filter(o=>inA(o.p)&&(!fk||insideSite(o.p.x,o.p.z)));
       if(stops.length<2&&ar){ // 機械が少ないときは範囲の中を巡回
         const ix=Math.min(1.2,(ar.x1-ar.x0)/3), iz=Math.min(1.2,(ar.z1-ar.z0)/3);
         [V(ar.x0+ix,ar.z0+iz),V(ar.x1-ix,ar.z0+iz),V(ar.x1-ix,ar.z1-iz),V(ar.x0+ix,ar.z1-iz)].forEach(p=>stops.push({p,tg:null}));
@@ -1005,6 +1005,44 @@ function buildSpot(g,no){
   const scr=scrMat(); const pl=new THREE.Mesh(new THREE.PlaneGeometry(0.47,0.33),scr); pl.position.set(-0.5,1.85,0.085); g.add(pl);
   box(g,0.3,0.12,0.36,M(0xe8b820),0.35,0.06,0.75);
   return {up,spark:sp,scr};
+}
+/* 事務所のパーテーションの部屋（四方を囲い、手前に入口が1か所。引き戸は開いた形） */
+function makeRoom(W,D){return (g,no)=>{
+  const al=M(0xc3c9cf,{metalness:.45,roughness:.4}), low=M(0xe9ecef,{roughness:.7}), nav=M(0x3f5f8f,{roughness:.6}), flo=M(0x7f8c9b,{roughness:.95});
+  const gl=new THREE.MeshStandardMaterial({color:0xbfe0f0,transparent:true,opacity:.28,roughness:.15,depthWrite:false});
+  const H=2.0, X=W/2-0.03, Z=D/2-0.03, fl=box(g,W-0.06,0.02,D-0.06,flo,0,0.01,0); fl.castShadow=false; fl.receiveShadow=true;
+  const wall=(x0,z0,x1,z1)=>{ // 下は板、上はすりガラス、柱と横の枠はアルミ
+    const L=Math.hypot(x1-x0,z1-z0), n=Math.max(1,Math.round(L/0.95)), G=new THREE.Group(); G.position.set((x0+x1)/2,0,(z0+z1)/2); G.rotation.y=-Math.atan2(z1-z0,x1-x0); g.add(G);
+    box(G,L,0.86,0.035,low,0,0.49,0); const w=new THREE.Mesh(new THREE.BoxGeometry(L,H-1.0,0.02),gl); w.position.set(0,0.95+(H-1.0)/2,0); G.add(w);
+    [[0.04,0.08],[0.94,0.05],[H-0.02,0.05]].forEach(([y,h])=>box(G,L,h,0.055,al,0,y,0)); box(G,L,0.05,0.04,nav,0,0.8,0,true);
+    for(let i=0;i<=n;i++) box(G,0.05,H,0.06,al,-L/2+L*i/n,H/2,0);};
+  const d0=X-1.87, d1=X-0.45; // 入口（幅 約1.4m）
+  wall(-X,-Z,X,-Z); wall(-X,-Z,-X,Z); wall(X,-Z,X,Z); wall(-X,Z,d0,Z); wall(d1,Z,X,Z);
+  [d0,d1].forEach(x=>box(g,0.08,2.3,0.09,al,x,1.15,Z)); box(g,d1-d0+0.08,0.09,0.09,al,(d0+d1)/2,2.26,Z); box(g,(d1-d0)*2,0.06,0.05,al,d0,2.1,Z-0.07); box(g,d1-d0,0.012,0.12,al,(d0+d1)/2,0.02,Z,true);
+  const dw=d1-d0-0.06, dr=new THREE.Group(); dr.position.set(d0-dw/2,0,Z-0.08); g.add(dr); // 開いた引き戸
+  {const w=new THREE.Mesh(new THREE.BoxGeometry(dw,1.95,0.02),gl); w.position.y=1.05; dr.add(w);} [-1,1].forEach(k=>box(dr,0.05,2.0,0.03,al,k*dw/2,1.05,0)); [0.07,2.04].forEach(y=>box(dr,dw,0.06,0.03,al,0,y,0)); box(dr,0.025,0.4,0.05,M(0x4a4f57),dw/2-0.1,1.05,-0.01,true);
+  tag(g,'入口',0.42,0.17,(d0+d1)/2,2.41,Z+0.05,'#1f3f7a','#ffffff'); box(g,0.46,0.21,0.03,al,(d0+d1)/2,2.41,Z+0.03,true);
+  return {};
+};}
+function roomKind(W,D){const x=W/2, z=D/2, d0=x-1.9, d1=x-0.48;
+  return {model:'パーテーションの部屋 '+W+'m×'+D+'m',group:'事務所',count:'－',unit:'',name:'四方の囲い・入口1か所',btn:'',build:makeRoom(W,D),rects:[[-x,x,-z,-z+0.06],[-x,-x+0.06,-z,z],[x-0.06,x,-z,z],[-x,d0,z-0.06,z],[d1,x,z-0.06,z]],core:[-x,x,-z,z],half:[x+0.1,z+0.1],auto:true,fix:true,room:true,anim:()=>false,labelH:2.75,camR:Math.max(9,W*1.6)};}
+/* 玄関の受付カウンター（正面が来客側。担当者は内側に立つ） */
+function buildCounter(g,no){
+  const wood=M(0xb98a5a,{roughness:.55}), woodD=M(0x8d633c,{roughness:.6}), wh=M(0xf4f4f1,{roughness:.35}), nav=M(0x1f3f7a,{roughness:.5}), blk=M(0x1d1f23,{roughness:.45}), gry=M(0xb9bec4,{roughness:.5}), gold=M(0xd0a845,{metalness:.6,roughness:.3}), grn=M(0x3f8a4c,{roughness:.8});
+  // 正面と右の袖（L字）。上は来客用の高い台、内側に低い机
+  box(g,2.4,0.98,0.08,wood,0,0.55,0.28); box(g,2.34,0.08,0.1,blk,0,0.04,0.25); box(g,2.5,0.05,0.36,wh,0,1.065,0.2); box(g,2.3,0.04,0.55,wh,0,0.74,-0.2);
+  for(let i=0;i<13;i++) box(g,0.025,0.86,0.02,woodD,-1.08+i*0.18,0.56,0.327,true); box(g,2.42,0.03,0.1,gold,0,1.0,0.3,true);
+  box(g,0.08,0.98,0.85,wood,1.16,0.55,-0.15); box(g,0.3,0.05,0.9,wh,1.1,1.065,-0.13); box(g,0.06,0.72,0.55,wood,-1.15,0.37,-0.2); box(g,0.42,0.7,0.5,gry,0.8,0.36,-0.2); [0.2,0.42,0.62].forEach(y=>box(g,0.36,0.17,0.02,wh,0.8,y-0.02,-0.46));
+  // 受付の札・案内・呼び鈴・花・名刺受け
+  box(g,0.62,0.24,0.02,nav,0,0.62,0.345); tag(g,'受付',0.5,0.22,0,0.62,0.358,'#1f3f7a','#ffffff');
+  cyl(g,0.05,0.015,blk,-0.4,1.1,0.24); {const b=new THREE.Mesh(new THREE.SphereGeometry(0.042,14,8,0,Math.PI*2,0,Math.PI/2),gold); b.position.set(-0.4,1.107,0.24); g.add(b);} cyl(g,0.008,0.02,gold,-0.4,1.155,0.24);
+  cyl(g,0.055,0.17,wh,0.98,1.175,0.2); for(let i=0;i<9;i++){const a=i*2.4,r=0.03+i*0.009; const f=new THREE.Mesh(new THREE.SphereGeometry(0.035,8,6),i%3?M([0xe85d75,0xf6c945][i%2]):grn); f.position.set(0.98+Math.cos(a)*r,1.32+(i%4)*0.035,0.2+Math.sin(a)*r); g.add(f);} box(g,0.2,0.03,0.13,woodD,-0.8,1.105,0.22); box(g,0.09,0.01,0.055,wh,-0.8,1.125,0.22,true);
+  // 内側：画面・キーボード・電話
+  const scr=scrMat(); scr.color.setHex(0x182230); box(g,0.2,0.02,0.14,blk,0.1,0.77,-0.12); box(g,0.05,0.16,0.03,blk,0.1,0.84,-0.1); box(g,0.5,0.3,0.03,blk,0.1,0.98,-0.1); const sp=new THREE.Mesh(new THREE.PlaneGeometry(0.46,0.26),scr); sp.position.set(0.1,0.98,-0.117); sp.rotation.y=Math.PI; g.add(sp);
+  const tm=new THREE.MeshBasicMaterial({color:0xcfe3ff,transparent:true,opacity:0}); for(let i=0;i<4;i++){const l=new THREE.Mesh(new THREE.PlaneGeometry(0.36,0.022),tm); l.position.set(0.1,1.06-i*0.05,-0.119); l.rotation.y=Math.PI; g.add(l);}
+  const pw=new THREE.Mesh(new THREE.CircleGeometry(0.008,8),new THREE.MeshBasicMaterial({color:0x56d0ff})); pw.position.set(-0.1,0.85,-0.118); pw.rotation.y=Math.PI; g.add(pw); box(g,0.4,0.02,0.14,gry,0.1,0.77,-0.32);
+  box(g,0.2,0.05,0.18,blk,-0.5,0.785,-0.2); box(g,0.05,0.04,0.2,blk,-0.57,0.83,-0.2); box(g,0.2,0.01,0.28,wh,-0.85,0.765,-0.2);
+  return {scr,txt:tm,pw};
 }
 /* 事務所の机（机の上にパソコン、いす付き） */
 function buildDesk(g,no){
@@ -1978,10 +2016,12 @@ const KINDS={
   yrobot:{model:'ロボットセル（青いロボット）',group:'ロボット',count:'運んだ部品',unit:'個',name:'青いロボットのセル',btn:'',build:buildYRobot,rects:[[-2.8,2.8,-1.9,1.1],[-3.2,-2.8,0.8,1.2]],core:[-3.2,2.8,-1.9,1.8],half:[3.3,1.95],op:[-3.0,1.65],face:[-3.0,1.0],anim:animYRobot,arm:armPanel,labelH:3.6,camR:11},
   spotT:{model:'TS-Ⅲs NT',group:'溶接',count:'溶接の回数',unit:'回',name:'テーブル式 スポット溶接機',btn:'テーブル式 スポット溶接機',build:buildSpotT,rects:[[-1.6,1.1,-0.8,0.8]],core:[-1.6,1.1,-0.8,0.8],half:[1.7,1.1],op:[0,1.25],face:[0,0.2],anim:animSpotT,arm:armBench,labelH:3.1,camR:8.5},
   desk:{model:'事務所の机（PC付き）',group:'事務所',count:'パソコン作業',unit:'回',name:'事務所の机',btn:'',build:buildDesk,rects:[[-0.72,0.72,-0.36,0.36]],core:[-0.72,1.0,-0.38,1.15],half:[1.0,0.75],op:[0,0.62],face:[0,-0.1],anim:animDesk,arm:(m,t)=>-0.75+Math.sin(t*9+m.no)*0.05,labelH:1.8,camR:4.5},
+  counter:{model:'玄関カウンター',group:'事務所',count:'受付',unit:'回',name:'受付カウンター',btn:'',build:buildCounter,rects:[[-1.25,1.26,-0.55,0.4]],core:[-1.26,1.26,-1.0,0.42],half:[1.35,1.0],op:[0.05,-0.76],face:[0.05,0.2],anim:animDesk,arm:(m,t)=>-0.75+Math.sin(t*9+m.no)*0.05,labelH:1.95,camR:5.5},
   yspot:{model:'スポット溶接ロボット',group:'溶接',count:'溶接の回数',unit:'回',name:'青い大きなロボットと作業台',btn:'',build:buildYSpot,rects:[[-2.45,2.65,-2.7,1.2],[-3.2,-2.45,0.5,1.0]],core:[-3.2,2.65,-2.7,1.65],half:[3.25,2.75],op:[-2.85,1.5],face:[-2.85,0.85],anim:animYSpot,arm:armPanel,labelH:3.4,camR:12},
   spot:{model:'ID40Ⅳ',group:'溶接',count:'溶接の回数',unit:'回',name:'スポット溶接機',btn:'スポット溶接機',build:buildSpot,rects:[[-0.8,0.6,-0.6,0.95]],core:[-0.8,0.6,-0.6,0.95],half:[0.85,1.0],op:[0.05,1.25],face:[0.05,0.5],anim:animSpot,arm:armBench,labelH:2.9,camR:7.5}
 };
 KINDS.wt1212=wtKind(1200,1200); KINDS.wt2412=wtKind(2438,1219); KINDS.wt3015=wtKind(3048,1524); KINDS.wt2004=Object.assign(wtKind(2000,400),{model:'3D定盤 400×2000'});
+KINDS.room43=roomKind(4,3); KINDS.room64=roomKind(6,4); KINDS.room85=roomKind(8,5);
 const KOF=m=>KINDS[m.kind]||KINDS.bender;
 
 /* 稼働中に緑が光るパトライト（ベンダーのセルとNCTのセル） */
@@ -2076,11 +2116,12 @@ function rebuildGrid(){
   }));
 }
 const coreRect=m=>{const c=KOF(m).core;return rectOf(m,c[0],c[1],c[2],c[3],0);};
+const inRoom=(r,m)=>{if(!KOF(r).room||KOF(m).room) return false; const a=coreRect(r), b=coreRect(m); return b[0]>=a[0]&&b[1]<=a[1]&&b[2]>=a[2]&&b[3]<=a[3];}; // 部屋の中にすっぽり入っていれば、重なりではない
 const rectHit=(a,b)=>a[0]<b[1]&&b[0]<a[1]&&a[2]<b[3]&&b[2]<a[3];
 function checkOverlap(){
   machines.forEach(m=>m.overlap=false);
   for(let i=0;i<machines.length;i++)for(let j=i+1;j<machines.length;j++){
-    if(rectHit(coreRect(machines[i]),coreRect(machines[j]))) machines[i].overlap=machines[j].overlap=true;
+    if(!inRoom(machines[i],machines[j])&&!inRoom(machines[j],machines[i])&&rectHit(coreRect(machines[i]),coreRect(machines[j]))) machines[i].overlap=machines[j].overlap=true;
   }
   const ov=machines.filter(m=>m.overlap).map(m=>m.no+'号機');
   const out=machines.filter(m=>{const r=coreRect(m);return ![[r[0],r[2]],[r[1],r[2]],[r[0],r[3]],[r[1],r[3]]].every(([x,z])=>insideSite(x,z));});
@@ -2609,7 +2650,7 @@ const ptrs=new Map(); let drag=null, moved=0, pinch=0, dragM=null;
 const dragOff=new THREE.Vector3(), floorPlane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 const ray=new THREE.Raycaster(), mv=new THREE.Vector2();
 function setRay(e){const r=canvas.getBoundingClientRect();mv.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(mv,camera);}
-function hitMachine(e){setRay(e);const hit=ray.intersectObjects(pickables,false)[0];return hit?hit.object.userData.no:null;}
+function hitMachine(e){setRay(e);const hs=ray.intersectObjects(pickables,false), rm=h=>{const m=machines.find(x=>x.no===h.object.userData.no); return m&&KOF(m).room;}, hit=hs.find(h=>!rm(h))||hs[0]; return hit?hit.object.userData.no:null;}
 function floorPt(e){setRay(e);return ray.ray.intersectPlane(floorPlane,new THREE.Vector3());}
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('pointerdown',e=>{
@@ -2793,7 +2834,7 @@ function fmtTime(d){return d?d.toLocaleTimeString('ja-JP',{hour:'2-digit',minute
 function personAt(m){return people.find(p=>p.id===assign[keyOf(cur,m.no)])||null;}
 let factActive=false;
 function workingAt(m){
-  if(KOF(m).auto) return factActive; const p=personAt(m); if(!p||!p.in) return false;
+  if(KOF(m).fix) return false; if(KOF(m).auto) return factActive; const p=personAt(m); if(!p||!p.in) return false;
   if(p.state==='work'&&machineOf(p)===m) return true;
   // かけもちのセル：担当の人が工場の中にいれば、ほかのセルにいる間も動き続ける
   return CELL_KINDS.includes(m.kind)&&!otherFact(p)&&(p.state==='work'||p.state==='walk')&&assignKeysOf(p).length>1;
@@ -3114,7 +3155,7 @@ function buildCards(){
       inp.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.isComposing) fin(true); else if(ev.key==='Escape') fin(false);}; inp.onblur=()=>fin(true);
     };
     const a=document.createElement('div'); a.className='card'; a.style.cursor='default';
-    if(K.auto){a.innerHTML='<div class="no">'+esc(mTitle(m))+tag+'</div><div class="st" style="margin-top:8px">人はいりません（だれかが出勤すると自動で動きます）</div>'; as.appendChild(a); return;}
+    if(K.auto){a.innerHTML='<div class="no">'+esc(mTitle(m))+tag+'</div><div class="st" style="margin-top:8px">'+(K.fix?'部屋なので、担当はいりません':'人はいりません（だれかが出勤すると自動で動きます）')+'</div>'; as.appendChild(a); return;}
     // ① 勤怠管理のグループを選ぶ → ② そのグループの人から担当を選ぶ
     const key=keyOf(cur,m.no), curP=assign[key], cell=CELL_KINDS.includes(m.kind), curW=WORKERS.find(w=>w.id===curP);
     const grps=WGROUPS.concat(WORKERS.map(w=>w.grp)).filter((g,i,a)=>a.indexOf(g)===i&&WORKERS.some(w=>w.grp===g));
@@ -3181,16 +3222,16 @@ function refreshUI(){
     const coming=p&&p.in&&p.state==='walk';
     m.label.className='mlabel'+(on?' on':'')+(selected===m.no?' sel':'');
     const K=KOF(m);
-    m.label.innerHTML='<b>'+esc(mTitle(m))+'</b><small>'+esc(mSub(m))+'</small>'+'<span>'+(K.auto?(on?'自動で運転中':'停止中'):(p?(on?p.name:(coming?p.name+'（向かっています）':p.name+'（未出勤）')):'担当なし'))+'</span>';
+    m.label.innerHTML='<b>'+esc(mTitle(m))+'</b><small>'+esc(mSub(m))+'</small>'+'<span>'+(K.fix?'部屋':K.auto?(on?'自動で運転中':'停止中'):(p?(on?p.name:(coming?p.name+'（向かっています）':p.name+'（未出勤）')):'担当なし'))+'</span>';
     if(m.card){
       m.card.className='card'+(on?' on':'')+(selected===m.no?' sel':'');
-      m.card.querySelector('.nm').textContent=K.auto?'自動運転':(p?p.name:'担当なし');
-      m.card.querySelector('.st').textContent=on?'稼働中 ・ '+m.bends+K.unit:(coming?'向かっています':(K.auto?'停止中':'空き'));
+      m.card.querySelector('.nm').textContent=K.fix?'部屋':K.auto?'自動運転':(p?p.name:'担当なし');
+      m.card.querySelector('.st').textContent=K.fix?'':on?'稼働中 ・ '+m.bends+K.unit:(coming?'向かっています':(K.auto?'停止中':'空き'));
     }
   });
   $('#sIn').innerHTML=inN+'<small>人</small>';
   $('#kRun').textContent='稼働中の機械（'+factName(cur)+'）';
-  $('#sRun').innerHTML=run+'<small>/ '+machines.length+'台</small>';
+  $('#sRun').innerHTML=run+'<small>/ '+machines.filter(m=>!KOF(m).fix).length+'台</small>';
   $('#sBend').innerHTML=bends+'<small>回</small>';
   const m=selM();
   { const rb=$('#renBox'), no=m?m.no:null; rb.hidden=!m; if(rb.dataset.k!==cur+':'+no){rb.dataset.k=cur+':'+no; $('#renIn').value=m?(m.mname||''):''; $('#renIn').placeholder=m?m.no+'号機（新しい名前を入れる）':'';} }
@@ -3199,11 +3240,11 @@ function refreshUI(){
     $('#detail').innerHTML='<div class="t">'+esc(mTitle(m))+'（'+esc(factName(cur))+'）</div><table>'+
       '<tr><td>号機・機種</td><td>'+m.no+'号機　'+esc(KOF(m).model||KOF(m).name)+'</td></tr>'+
       '<tr><td>種類</td><td>'+kindName(m)+'</td></tr>'+
-      '<tr><td>担当</td><td>'+(KOF(m).auto?'自動（人はいりません）':(p?p.name:'担当なし'))+'</td></tr>'+
+      '<tr><td>担当</td><td>'+(KOF(m).fix?'部屋（担当はいりません）':KOF(m).auto?'自動（人はいりません）':(p?p.name:'担当なし'))+'</td></tr>'+
       (KOF(m).sizeable?'<tr><td>曲げ長さ</td><td>'+sz(m).label+'</td></tr>':'')+
-      '<tr><td>状態</td><td style="color:'+(on?'var(--green)':'var(--sub)')+';font-weight:bold">'+(on?'稼働中':(p&&p.in?'向かっています':'空き'))+'</td></tr>'+
+      (KOF(m).fix?'</table>':'<tr><td>状態</td><td style="color:'+(on?'var(--green)':'var(--sub)')+';font-weight:bold">'+(on?'稼働中':(p&&p.in?'向かっています':'空き'))+'</td></tr>'+
       '<tr><td>出勤時刻</td><td>'+(p&&p.in?fmtTime(p.time):'－')+'</td></tr>'+
-      '<tr><td>'+KOF(m).count+'</td><td>'+m.bends+KOF(m).unit+'（見本の動き）</td></tr></table>';
+      '<tr><td>'+KOF(m).count+'</td><td>'+m.bends+KOF(m).unit+'（見本の動き）</td></tr></table>');
   }
   if(typeof renderKinBox==='function'){if((m?m.no:null)!==renderKinBox.lastNo){kinAsk=null; kinMsg=''; kinGrp=''; kinClosed=null;} renderKinBox.lastNo=m?m.no:null; renderKinBox();}
 }
@@ -3314,7 +3355,7 @@ function placeLabels(){
   const w=view.clientWidth,h=view.clientHeight;
   machines.forEach(m=>{
     proj.set(m.g.position.x,KOF(m).labelH*sz(m).sy,m.g.position.z).project(camera);
-    if(proj.z>1){m.label.style.display='none';return;}
+    if(proj.z>1||(m.kind==='amrst'&&selected!==m.no&&!editMode)){m.label.style.display='none';return;} // AMR置き場の札は、選んだときと配置を変えるときだけ出す
     m.label.style.display='';
     m.label.style.left=((proj.x+1)/2*w)+'px'; m.label.style.top=((1-proj.y)/2*h)+'px';
   });
