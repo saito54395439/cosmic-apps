@@ -163,7 +163,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>3D factory</h1>
     <div class="sub">工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.65 ・ 開発時間 約51.5時間<b>工事中</b></div>
+  <div class="ver">v0.66 ・ 開発時間 約52時間<b>工事中</b></div>
   <div class="factsW"><button class="fArr" id="fL" title="左へ" hidden>◀</button><div class="facts" id="facts"></div><button class="fArr" id="fR" title="右へ" hidden>▶</button></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -1582,12 +1582,13 @@ function buildDesk(g,no){
   box(g,0.21,0.01,0.3,wh,-0.5,0.745,0.05); box(g,0.21,0.01,0.3,M(0xf6f0d8),-0.48,0.755,0.02);
   box(g,0.18,0.42,0.42,blk,0.47,0.95,-0.1); const pw=new THREE.Mesh(new THREE.CircleGeometry(0.012,10),new THREE.MeshBasicMaterial({color:0x56d0ff})); pw.position.set(0.47,1.08,0.112); g.add(pw);
   // いす（黒、5本脚）
-  const ch=new THREE.Group(); ch.position.set(0.62,0,0.82); ch.rotation.y=-0.5; g.add(ch); // 立って作業するので、いすは横に引いておく
+  const ch=new THREE.Group(); ch.position.set(0.62,0,0.82); ch.rotation.y=-0.5; g.add(ch); // 空いているときは横に引いておき、人が座るときに動かす
   for(let i=0;i<5;i++){const a=i/5*Math.PI*2, l=box(ch,0.04,0.03,0.3,dgry,Math.sin(a)*0.15,0.05,Math.cos(a)*0.15); l.rotation.y=a; const w=cyl(ch,0.025,0.03,blk,Math.sin(a)*0.29,0.025,Math.cos(a)*0.29); w.rotation.z=Math.PI/2;}
   cyl(ch,0.025,0.38,gry,0,0.25,0); box(ch,0.48,0.07,0.46,blk,0,0.46,0); box(ch,0.46,0.5,0.06,blk,0,0.78,0.24); box(ch,0.03,0.35,0.03,dgry,0,0.58,0.22);
-  return {scr,txt:tm,pw};
+  return {scr,txt:tm,pw,ch};
 }
 function animDesk(m,t,dt,on){
+  if(m.ch) chairStep(m);
   m.scr.emissiveIntensity+=((on?0.75:0)-m.scr.emissiveIntensity)*Math.min(1,dt*4);
   m.txt.opacity=on?0.55+Math.sin(t*1.5+m.no)*0.1:0; m.pw.visible=on;
   if(on){const c=Math.floor((t+m.offset)/10); if(c!==m.lastCycle){m.lastCycle=c; m.bends++; return true;}}
@@ -2636,7 +2637,7 @@ const KINDS={
   flw:{model:'FLW ENSIS-e',group:'溶接',count:'溶接した品物',unit:'個',name:'レーザー溶接ロボット（ブース）',btn:'',build:buildFLW,rects:[[-3.1,3.1,-2.1,2.15],[1.1,2.1,2.15,3.15]],core:[-3.1,3.1,-2.1,3.1],half:[3.2,3.2],op:[1.6,3.4],face:[1.6,2.75],anim:animFLW,arm:armPanel,labelH:3.6,camR:13},
   yrobot:{model:'ロボットセル（青いロボット）',group:'ロボット',count:'運んだ部品',unit:'個',name:'青いロボットのセル',btn:'',build:buildYRobot,rects:[[-2.8,2.8,-1.9,1.1],[-3.2,-2.8,0.8,1.2]],core:[-3.2,2.8,-1.9,1.8],half:[3.3,1.95],op:[-3.0,1.65],face:[-3.0,1.0],anim:animYRobot,arm:armPanel,labelH:3.6,camR:11},
   spotT:{model:'TS-Ⅲs NT',group:'溶接',count:'溶接の回数',unit:'回',name:'テーブル式 スポット溶接機',btn:'テーブル式 スポット溶接機',build:buildSpotT,rects:[[-0.98,0.98,-0.92,0.72]],core:[-1.3,1.3,-0.92,0.95],half:[1.35,1.05],op:[0,1.25],face:[0,0.2],anim:animSpotT,arm:armBench,labelH:3.1,camR:8.5},
-  desk:{model:'事務所の机（PC付き）',group:'事務所',count:'パソコン作業',unit:'回',name:'事務所の机',btn:'',build:buildDesk,rects:[[-0.72,0.72,-0.36,0.36]],core:[-0.72,1.0,-0.38,1.15],half:[1.0,0.75],op:[0,0.62],face:[0,-0.1],anim:animDesk,arm:(m,t)=>-0.75+Math.sin(t*9+m.no)*0.05,labelH:1.8,camR:4.5},
+  desk:{model:'事務所の机（PC付き）',group:'事務所',count:'パソコン作業',unit:'回',name:'事務所の机',btn:'',build:buildDesk,rects:[[-0.72,0.72,-0.36,0.36]],core:[-0.72,1.0,-0.38,1.15],half:[1.0,0.75],op:[0,0.62],face:[0,-0.1],anim:animDesk,sit:true,arm:(m,t,k)=>(HQ?-0.86:-1.04)+Math.sin(t*(k?11:9)+m.no+k*2)*0.035,labelH:1.8,camR:4.5},
   counter:{model:'玄関カウンター',group:'事務所',count:'受付',unit:'回',name:'受付カウンター',btn:'',build:buildCounter,rects:[[-1.25,1.26,-0.55,0.4]],core:[-1.26,1.26,-1.0,0.42],half:[1.35,1.0],op:[0.05,-0.76],face:[0.05,0.2],anim:animDesk,arm:(m,t)=>-0.75+Math.sin(t*9+m.no)*0.05,labelH:1.95,camR:5.5},
   yspot:{model:'スポット溶接ロボット',group:'溶接',count:'溶接の回数',unit:'回',name:'青い大きなロボットと作業台',btn:'',build:buildYSpot,rects:[[-2.45,2.65,-2.7,1.2],[-3.2,-2.45,0.5,1.0]],core:[-3.2,2.65,-2.7,1.65],half:[3.25,2.75],op:[-2.85,1.5],face:[-2.85,0.85],anim:animYSpot,arm:armPanel,labelH:3.4,camR:12},
   spot:{model:'ID40Ⅳ',group:'溶接',count:'溶接の回数',unit:'回',name:'スポット溶接機',btn:'スポット溶接機',build:buildSpot,rects:[[-0.8,0.6,-0.6,0.95]],core:[-0.8,0.6,-0.6,0.95],half:[0.85,1.0],op:[0.05,1.25],face:[0.05,0.5],anim:animSpot,arm:armBench,labelH:2.9,camR:7.5}
@@ -2784,6 +2785,28 @@ function planPath(from,to,area){
 }
 
 /* ===== 作業する人 ===== */
+/* 事務所の机では、いすに座って仕事をする（足は、ひざで曲がる別の足に入れかえる） */
+function sitLegs(g){
+  const pants=HQ?M(0x232e4c,{roughness:.94,metalness:0}):M(0x26324f), shoe=HQ?M(0x17171a,{roughness:.55,metalness:0}):M(0x1b1b1b); if(HQ) pants.userData.hq=shoe.userData.hq=3;
+  const S=new THREE.Group(); S.name='sit'; S.visible=false; g.add(S);
+  const put=(p,geo,m,x,y,z,a)=>{const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); if(a) o.scale.set(...a); o.castShadow=o.receiveShadow=true; p.add(o);}, x0=HQ?0.095:0.1;
+  [-x0,x0].forEach(x=>{const t=new THREE.Group(); t.name='thigh'; t.position.set(x,0.85,0); S.add(t); const s=new THREE.Group(); s.name='shin'; s.position.y=-0.42; t.add(s);
+    if(HQ){put(t,new THREE.CylinderGeometry(0.092,0.074,0.42,18),pants,0,-0.21,0); put(t,new THREE.SphereGeometry(0.092,18,12),pants,0,0,0); put(t,new THREE.SphereGeometry(0.075,18,12),pants,0,-0.42,0);
+      put(s,new THREE.CylinderGeometry(0.073,0.062,0.34,18),pants,0,-0.17,0); put(s,new THREE.SphereGeometry(0.07,18,14),shoe,0,-0.37,0.075,[.82,.72,1.35]); put(s,new THREE.SphereGeometry(0.062,18,14),shoe,0,-0.345,-0.02); box(s,0.088,0.022,0.215,shoe,0,-0.418,0.045);}
+    else {box(t,0.14,0.46,0.16,pants,0,-0.21,0); box(s,0.135,0.38,0.15,pants,0,-0.17,0); box(s,0.15,0.08,0.26,shoe,0,-0.39,0.04);}});
+}
+function poseSit(g,k){ // k：0＝立つ、1＝座る（前半でいすが来て、後半で腰を下ろす）
+  const e=ease(Math.max(0,Math.min(1,(k-0.45)/0.55))), S=g.children.find(c=>c.name==='sit'); if(!S) return 0; S.visible=e>0;
+  g.children.forEach(c=>{if(c.name==='leg') c.visible=e<=0; if(e>0&&c.name==='leg') c.rotation.x=0;});
+  S.children.forEach(t=>{t.rotation.x=-1.31*e; t.children.find(c=>c.name==='shin').rotation.x=1.36*e;}); return -0.3*e; // 腰の下がる量
+}
+function sitStep(p,to,dt){ // 立つ・座るの途中なら true
+  const s=p.sit||0; if(s===to) return false; p.sit=to>s?Math.min(to,s+dt/1.3):Math.max(to,s-dt/0.9); p.g.position.y=poseSit(p.g,p.sit); if(p.sitM) p.sitM.sitF=p.sit; if(!p.sit) p.sitM=null; return true;
+}
+function chairStep(m){ // いす：空いているときは横、座るときは、うしろから机の下へ
+  const k=m.sitHold?1:(m.sitF||0), a=ease(Math.min(1,k/0.45)), b=ease(Math.max(0,Math.min(1,(k-0.45)/0.55))); m.sitF=0;
+  m.ch.position.set(0.62*(1-a),0,0.82+0.26*a-0.42*b); m.ch.rotation.y=-0.5*(1-a);
+}
 function makeWorker(w){
   const g=new THREE.Group();
   const cloth=M(0x2d4372), pants=M(0x26324f), skin=M(0xf0c8a4), shoe=M(0x1b1b1b), cap=M(w.cap), glove=M(0xf3f1ea), refl=M(0xd9e36a,{emissive:0x6b7020,emissiveIntensity:.3});
@@ -2799,6 +2822,8 @@ function makeWorker(w){
   box(g,0.22,0.02,0.14,cap,0,1.64,0.15);
   [-0.27,0.27].forEach(x=>{const p=new THREE.Group();p.position.set(x,1.4,0);g.add(p);box(p,0.1,0.56,0.12,cloth,0,-0.28,0);const h=new THREE.Mesh(new THREE.SphereGeometry(0.055,10,8),glove);h.position.y=-0.59;p.add(h);arms.push(p);});
   }
+  legs.forEach(l=>l.name='leg'); sitLegs(g);
+  arms.forEach(a=>a.name='arm');
   if(HQ) hqLayers(g);
   g.visible=false; scene.add(g);
   const label=document.createElement('div'); label.className='wlabel'; label.style.display='none'; labelLayer.appendChild(label);
@@ -2896,11 +2921,11 @@ function loadMachines(){
 }
 function placePeople(){
   people.forEach(p=>{
-    p.path=[]; p.toElse=false;
+    p.path=[]; p.toElse=false; p.sit=0; p.sitM=null; poseSit(p.g,0);
     if(!p.in){p.state='away';p.g.visible=false;return;}
     if(otherFact(p)){p.state='elsewhere';p.g.visible=false;return;}
     const m=machineOf(p); p.g.visible=true; p.g.position.copy(m?m.op:WAIT); p.g.position.y=0;
-    p.state=m?'work':'idle';
+    p.state=m?'work':'idle'; if(m&&!m.isZone&&KOF(m).sit){p.sit=1; p.sitM=m; m.sitF=1; p.g.position.y=poseSit(p.g,1);}
     if(m) p.g.rotation.y=Math.atan2(m.face.x-m.op.x,m.face.z-m.op.z);
   });
 }
@@ -3087,18 +3112,19 @@ function buildInterior(g,fid,ft){
     mg.traverse(x=>{if(x.isMesh){x.castShadow=false;}}); g.add(mg);
     const key=fid+':'+o.no, who=people.find(p=>p.in&&assign[key]===p.id);
     const on=K.auto?people.some(p=>p.in&&assignKeysOf(p).some(k=>k.startsWith(fid+':'))):!!who;
+    if(K.sit) P.sitHold=on;
     if(!K.mobile) cAnim.push(Object.assign({no:o.no,kind:o.kind,offset:o.no*0.73,lastCycle:-1,bends:0,active:on,K,on,ok:true},P));
     if(who&&!K.auto){ // 担当の人を機械の前に立たせる（工場の中と同じ立ち位置）
       const w=who.g.clone(); w.visible=true; w.traverse(x=>{if(x.isMesh) x.castShadow=false;}); const S=K.sizeable?(SIZES[o.size]||SIZES.L):{sx:1,sy:1};
       const op=K.op||[0,0.55*S.sy+0.4], fc=K.op?K.face:[0,0];
       const lx=op[0], lz=op[1], r=(o.q|0)*Math.PI/2, rot=(a,b)=>[a*Math.cos(r)+b*Math.sin(r),-a*Math.sin(r)+b*Math.cos(r)];
-      const [wx,wz]=rot(lx,lz); w.position.set(o.x-cx+wx,0,o.z-cz+wz);
-      const [vx,vz]=rot(fc[0]-lx,fc[1]-lz); w.rotation.y=Math.atan2(vx,vz); g.add(w);
+      const [wx,wz]=rot(lx,lz); w.position.set(o.x-cx+wx,poseSit(w,K.sit?1:0),o.z-cz+wz); if(K.sit) w.children.forEach(c=>{if(c.name==='arm') c.rotation.x=K.arm({no:o.no},0,0);});
+      const [vx,vz]=rot(fc[0]-lx,fc[1]-lz); w.rotation.set(0,Math.atan2(vx,vz),0); g.add(w);
     }
   });
   // エリアの担当の人
   readZones(f).forEach(z=>{const T=zoneTables(z), ks=Object.keys(assign).filter(k=>k.startsWith(fid+':'+z.id+'.')).sort();
-    ks.forEach((k,i)=>{const p=people.find(q=>q.id===assign[k]&&q.in); if(!p) return; const w=p.g.clone(); w.visible=true;
+    ks.forEach((k,i)=>{const p=people.find(q=>q.id===assign[k]&&q.in); if(!p) return; const w=p.g.clone(); w.visible=true; poseSit(w,0);
       if(T.length){const t=T[i%T.length]; w.position.set(t.x-cx+((Math.floor(i/T.length))-0.5)*0.6*(ks.length>T.length?1:0),0,t.z+TD/2+0.42-cz); w.rotation.y=Math.PI;}
       else {w.position.set((z.x0+z.x1)/2-cx+i*0.7,0,(z.z0+z.z1)/2-cz); w.rotation.y=Math.PI;}
       g.add(w);});});
@@ -3958,6 +3984,7 @@ function updatePeople(dt,t){
   people.forEach(p=>{
     if(p.state==='away'||p.state==='elsewhere') return;
     const g=p.g;
+    if(p.state!=='work'&&p.sit){sitStep(p,0,dt); p.arms.forEach(a=>{a.rotation.x*=0.85;}); return;} // 歩き出す前に立ち上がる
     if(p.state==='walk'||p.state==='leave'){
       const tgt=p.path[0];
       if(!tgt){
@@ -3977,11 +4004,11 @@ function updatePeople(dt,t){
       const m=machineOf(p);
       if(!m){p.state='idle';return;}
       const here=assignKeysOf(p).filter(k=>k.split(':')[0]===cur);
-      if(here.length>1){p.stay=(p.stay||0)+dt; if(p.stay>20){p.stay=0; p.ki=(p.ki||0)+1; const n=machineOf(p); if(n){p.path=planPath(g.position.clone(),n.op); p.state='walk'; refreshUI(); return;}}}
+      if(here.length>1){p.stay=(p.stay||0)+dt; if(p.stay>20){p.stay=0; p.ki=(p.ki||0)+1; const n=machineOf(p); if(n&&n!==m){p.path=planPath(g.position.clone(),n.op); p.state='walk'; refreshUI(); return;}}}
       g.rotation.y=lerpAngle(g.rotation.y,Math.atan2(m.face.x-g.position.x,m.face.z-g.position.z),Math.min(1,dt*6));
-      p.legs.forEach(l=>l.rotation.x*=0.8); g.position.y=0;
-      const a=m.isZone?-0.9+Math.sin(t*3+p.cap)*0.35:(KOF(m).arm||armBender)(m,t);
-      p.arms.forEach((ar,k)=>{ar.rotation.x+=(a-ar.rotation.x)*Math.min(1,dt*8); ar.rotation.z=(k?-1:1)*0.12;});
+      p.legs.forEach(l=>l.rotation.x*=0.8); const sit=!m.isZone&&KOF(m).sit; if(sit||p.sit){if(sit) p.sitM=m; sitStep(p,sit?1:0,dt); if(p.sitM) p.sitM.sitF=p.sit;} else g.position.y=0;
+      const a0=m.isZone?-0.9+Math.sin(t*3+p.cap)*0.35:(KOF(m).arm||armBender)(m,t);
+      p.arms.forEach((ar,k)=>{const a=!sit?a0:p.sit<0.8?-0.2:KOF(m).arm(m,t,k); ar.rotation.x+=(a-ar.rotation.x)*Math.min(1,dt*8); ar.rotation.z=(k?-1:1)*0.12;});
     }else{
       g.position.y=0; p.legs.forEach(l=>l.rotation.x*=0.8); p.arms.forEach(a=>{a.rotation.x*=0.8;a.rotation.z*=0.8;});
     }
