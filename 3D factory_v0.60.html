@@ -158,7 +158,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>3D factory</h1>
     <div class="sub">工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.59 ・ 開発時間 約39時間<b>工事中</b></div>
+  <div class="ver">v0.60 ・ 開発時間 約40時間<b>工事中</b></div>
   <div class="factsW"><button class="fArr" id="fL" title="左へ" hidden>◀</button><div class="facts" id="facts"></div><button class="fArr" id="fR" title="右へ" hidden>▶</button></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -210,7 +210,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
       <h4>工場の入口</h4>
       <div class="erow"><button class="btn" id="btnDoorAdd">＋ 入口を追加</button><button class="btn" id="btnDoorReset">入口1を元の場所に戻す</button></div>
       <div id="doorList"></div>
-      <div class="hint" id="doorHint">「＋ 入口を追加」か「動かす」を押してから、入口にしたい壁の近くの床をクリックします。人は、行き先にいちばん近い入口から出入りします。</div>
+      <div class="hint" id="doorHint">「＋ 入口を追加」か「動かす」を押してから、入口にしたい壁の近くの床をクリックします。人は、行き先にいちばん近い入口から出入りします。入口ごとに、ふつうの入口・シャッター（3m・4m）を選べます。シャッターは、人や無人搬送車が近づくと開きます。</div>
     </section>
     <section>
       <h4>エリア（組み立て場など）</h4>
@@ -452,7 +452,8 @@ const isZoneKey=k=>/^z\d+\./.test(k.split(':')[1]||'');
 const zoneIdOfKey=k=>(k.split(':')[1]||'').split('.')[0];
 let zones=readZones(fact);
 const readDoor=f=>f.door&&isFinite(f.door.x)&&isFinite(f.door.z)?{x:+f.door.x,z:+f.door.z}:null;
-const readDoors=f=>Array.isArray(f.doors)?f.doors.filter(d=>d&&isFinite(d.x)&&isFinite(d.z)).map(d=>({x:+d.x,z:+d.z})):[];
+const readDoors=f=>Array.isArray(f.doors)?f.doors.filter(d=>d&&isFinite(d.x)&&isFinite(d.z)).map(d=>Object.assign({x:+d.x,z:+d.z},d.t?{t:String(d.t)}:{})):[];
+let doorT=fact.doorT||''; // 入口1の種類（''ふつう・s3・s4）
 let extraDoors=readDoors(fact); // 追加した入口（入口2から）
 let doorPt=readDoor(fact); // 入口の場所（null のときは、最初の敷地の左のふち）
 let siteHist=[];
@@ -678,6 +679,28 @@ function drawGateLabs(){
   (gateLabs||[]).forEach(d=>d.el.remove());
   gateLabs=gates.map(o=>{const el=document.createElement('div'); el.className='dimlab gate'; el.textContent=gates.length>1?'入口'+o.n:'入口'; $('#labels').appendChild(el); return {el,x:o.x-o.nx*0.8,z:o.z-o.nz*0.8};});
 }
+/* シャッター（幅3m・4m）。人や無人搬送車・フォークリフトが近づくと、巻き上がって開く */
+var GT={'':{n:'ふつうの入口',w:3.2,h:3.2},s3:{n:'シャッター 3m',w:3,h:3.2,sh:true},s4:{n:'シャッター 4m',w:4,h:3.6,sh:true}}, slatC=null;
+function gtOf(t){return GT[t]||GT[''];}
+function buildShutter(g,o,wallH){
+  const T=gtOf(o.t), W=T.w, H=T.h, r=new THREE.Group(); r.position.set(o.x-o.nx*0.02,0,o.z-o.nz*0.02); r.rotation.y=Math.atan2(-o.nx,-o.nz); g.add(r); // +z が工場の中
+  const cas=M(0xe4e7ea,{roughness:.55}), rail=M(0x9aa1a8,{roughness:.45,metalness:.5}), blk=M(0x25282c,{roughness:.6});
+  box(r,W+0.5,0.52,0.46,cas,0,H+0.24,0.25); box(r,W+0.52,0.03,0.48,rail,0,H-0.01,0.25,true); [-1,1].forEach(s=>{box(r,0.1,H,0.13,rail,s*(W/2+0.05),H/2,0.08); box(r,0.03,0.56,0.5,rail,s*(W/2+0.26),H+0.24,0.25);});
+  if(!slatC){slatC=document.createElement('canvas'); slatC.width=16; slatC.height=64; const x=slatC.getContext('2d'), q=x.createLinearGradient(0,0,0,64); q.addColorStop(0,'#8f959b'); q.addColorStop(.07,'#c9ced2'); q.addColorStop(.3,'#f1f3f4'); q.addColorStop(.7,'#dde1e4'); q.addColorStop(.93,'#b4babf'); q.addColorStop(1,'#73797f'); x.fillStyle=q; x.fillRect(0,0,16,64);}
+  const tx=new THREE.CanvasTexture(slatC); tx.encoding=THREE.sRGBEncoding; tx.wrapS=tx.wrapT=THREE.RepeatWrapping; tx.repeat.set(1,H/0.1);
+  const cg=new THREE.PlaneGeometry(W,1); cg.translate(0,-0.5,0); const cur=new THREE.Mesh(cg,new THREE.MeshStandardMaterial({map:tx,roughness:.45,metalness:.2,side:THREE.DoubleSide})); cur.position.set(0,H,0.08); cur.castShadow=cur.receiveShadow=true; r.add(cur);
+  const bar=new THREE.Group(); r.add(bar); box(bar,W,0.1,0.07,rail,0,0.05,0.08); box(bar,W,0.025,0.075,blk,0,0.0125,0.08,true); [-0.45,0.45].forEach(x=>box(bar,0.16,0.03,0.04,blk,x*W*0.6,0.08,0.13,true));
+  const bx=W/2+0.42; box(r,0.13,0.26,0.07,cas,bx,1.35,0.04); [[0.07,0x2fb36b],[0,0xd9dcdf],[-0.07,0xd62020]].forEach(([y,c])=>{const b=cyl(r,0.022,0.03,M(c),bx,1.35+y,0.085); b.rotation.x=Math.PI/2;}); box(r,0.03,H-1.2,0.03,rail,bx,(H+1.5)/2,0.03,true); // 開・止・閉のボタン
+  const c=document.createElement('canvas'); c.width=128;c.height=32; {const x=c.getContext('2d'); x.fillStyle='#e6b422'; x.fillRect(0,0,128,32); x.fillStyle='#1b1b1b'; for(let i=-1;i<3;i++){x.beginPath();x.moveTo(i*64,32);x.lineTo(i*64+32,32);x.lineTo(i*64+64,0);x.lineTo(i*64+32,0);x.fill();}}
+  const t2=new THREE.CanvasTexture(c); t2.encoding=THREE.sRGBEncoding; t2.wrapS=THREE.RepeatWrapping; t2.repeat.set(W/0.5,1); const st=new THREE.Mesh(new THREE.PlaneGeometry(W,0.12),new THREE.MeshStandardMaterial({map:t2,roughness:.75})); st.rotation.x=-Math.PI/2; st.position.set(0,0.012,0.45); st.receiveShadow=true; r.add(st);
+  o.sh={cur,bar,tx,H,k:0,cl:1}; setShutter(o.sh);
+}
+function setShutter(s){const len=Math.max(0.02,s.H*(1-0.97*s.k)); s.cur.scale.y=len; s.tx.repeat.y=len/0.1; s.bar.position.y=s.H-len;} // すじの間かくは変えずに、上へ巻き取る
+function moveShutters(dt){
+  gates.forEach(o=>{const s=o.sh; if(!s) return;
+    const nr=(p,d)=>Math.hypot(p.x-o.x,p.z-o.z)<d, open=people.some(p=>p.g.visible&&nr(p.g.position,4.2))||machines.some(m=>KOF(m).mobile&&nr(m.g.position,4.5));
+    s.cl=open?0:s.cl+dt; const to=open?1:s.cl>1.5?0:null; if(to===null) return; const d=to-s.k; if(Math.abs(d)<1e-3) return; s.k+=Math.sign(d)*Math.min(Math.abs(d),dt*(to?0.95:0.4)); setShutter(s);});
+}
 function buildSite(){
   calcBBox();
   if(siteGroup) scene.remove(siteGroup);
@@ -686,26 +709,27 @@ function buildSite(){
   // 入口：最初の敷地の左のふち（なければ一番長い左向きのふち）
   // 入口の場所：決めてあればその近くのふち、なければ最初の敷地の左のふち
   let dseg=null, da=0;
-  const fit=(q,px,pz)=>{const alongX=q.nz!==0, a0=alongX?q.x0:q.z0, a1=alongX?q.x1:q.z1; if(a1-a0<3.4) return null; const a=Math.max(a0+1.7,Math.min(a1-1.7,alongX?px:pz)); const qx=alongX?a:q.x0, qz=alongX?q.z0:a; return {a,d:Math.hypot(qx-px,qz-pz)};};
-  if(doorPt){let best=1e9; segs.forEach(q=>{const r=fit(q,doorPt.x,doorPt.z); if(r&&r.d<best){best=r.d; dseg=q; da=r.a;}});}
+  const fit=(q,px,pz,t)=>{const mg=gtOf(t).w/2+0.1; const alongX=q.nz!==0, a0=alongX?q.x0:q.z0, a1=alongX?q.x1:q.z1; if(a1-a0<mg*2) return null; const a=Math.max(a0+mg,Math.min(a1-mg,alongX?px:pz)); const qx=alongX?a:q.x0, qz=alongX?q.z0:a; return {a,d:Math.hypot(qx-px,qz-pz)};};
+  if(doorPt){let best=1e9; segs.forEach(q=>{const r=fit(q,doorPt.x,doorPt.z,doorT); if(r&&r.d<best){best=r.d; dseg=q; da=r.a;}});}
   if(!dseg){
     const b0=blocks[0], want=Math.min((b0.z0+b0.z1)/2+1,b0.z1-2);
     dseg=segs.filter(q=>q.nx===-1&&q.z0<=want-1.7&&q.z1>=want+1.7).sort((a,b)=>a.x0-b.x0)[0]; da=want;
     if(!dseg){dseg=segs.filter(q=>q.nx===-1).sort((a,b)=>(b.z1-b.z0)-(a.z1-a.z0))[0]||segs.slice().sort((a,b)=>Math.hypot(b.x1-b.x0,b.z1-b.z0)-Math.hypot(a.x1-a.x0,a.z1-a.z0))[0]; da=dseg.nz?(dseg.x0+dseg.x1)/2:(dseg.z0+dseg.z1)/2;}
   }
+  {const r=fit(dseg,dseg.nz?da:dseg.x0,dseg.nz?dseg.z0:da,doorT); if(r) da=r.a;}
   const dAlongX=dseg.nz!==0, onx=dseg.nx, onz=dseg.nz;
   const dx=dAlongX?da:dseg.x0, dz=dAlongX?dseg.z0:da;
   const tx=dAlongX?1:0, tz=dAlongX?0:1;
   DOOR_Z=dz; DOOR=V(dx+onx*2.5,dz+onz*2.5); ENTRY=V(dx-onx*0.8,dz-onz*0.8); WAIT=V(dx-onx*3+tx,dz-onz*3+tz);
-  gates=[{q:dseg,a:da,i:-1}];
+  gates=[{q:dseg,a:da,i:-1,t:doorT}];
   extraDoors.forEach((dp,i)=>{
-    let best=1e9, G=null; segs.forEach(q=>{const r=fit(q,dp.x,dp.z); if(r&&r.d<best){best=r.d; G={q,a:r.a,i};}});
-    if(G&&!gates.some(o=>o.q===G.q&&Math.abs(o.a-G.a)<3.4)) gates.push(G); // ほかの入口と重なるものは作らない
+    let best=1e9, G=null; segs.forEach(q=>{const r=fit(q,dp.x,dp.z,dp.t); if(r&&r.d<best){best=r.d; G={q,a:r.a,i,t:dp.t||''};}});
+    if(G&&!gates.some(o=>o.q===G.q&&Math.abs(o.a-G.a)<(gtOf(o.t).w+gtOf(G.t).w)/2+0.2+(gtOf(o.t).sh||gtOf(G.t).sh?0.5:0))) gates.push(G); // ほかの入口と重なるものは作らない
   });
   gates.forEach((o,k)=>{
     const ax=o.q.nz!==0; o.n=k+1; o.nx=o.q.nx; o.nz=o.q.nz; o.x=ax?o.a:o.q.x0; o.z=ax?o.q.z0:o.a;
     o.D=V(o.x+o.nx*2.5,o.z+o.nz*2.5); o.E=V(o.x-o.nx*0.8,o.z-o.nz*0.8);
-    const mat=new THREE.Mesh(new THREE.PlaneGeometry(ax?1.6:3,ax?3:1.6),M(0xb3cbbb,{roughness:.85}));
+    const mat=new THREE.Mesh(new THREE.PlaneGeometry(...(w=>ax?[w,1.6]:[1.6,w])(gtOf(o.t).w-0.2)),M(0xb3cbbb,{roughness:.85}));
     mat.rotation.x=-Math.PI/2; mat.position.set(o.x-o.nx*1.5,0.005,o.z-o.nz*1.5); siteGroup.add(mat);
   });
   const flMat=M(0x9db7a6,{roughness:HQ?.36:.85}); if(HQ){flMat.userData.hq=1; flMat.metalness=0;}
@@ -723,17 +747,17 @@ function buildSite(){
     const piece=(p0,p1,h,y)=>{const L=p1-p0,c=(p0+p1)/2; if(L<=0.01)return; if(alongX) box(g,L,h,0.3,wallMat,c,y,cz); else box(g,0.3,h,L,wallMat,cx,y,c);};
     const gs=gates.filter(o=>o.q===q).sort((u,v)=>u.a-v.a); let from=a0;
     gs.forEach(o=>{
-      piece(from,o.a-1.6,6,3); piece(o.a-1.6,o.a+1.6,2.8,4.6); from=o.a+1.6;
+      const T=gtOf(o.t), hw=T.w/2; piece(from,o.a-hw,6,3); piece(o.a-hw,o.a+hw,6-T.h,(6+T.h)/2); from=o.a+hw; if(T.sh) buildShutter(g,o);
       const sign=new THREE.Mesh(new THREE.PlaneGeometry(1.6,0.5),new THREE.MeshBasicMaterial({map:textTex(gates.length>1?'入口'+o.n:'入口','#1f9d55','#fff',256,80,48)}));
-      sign.position.set(o.x-o.nx*(HQ?0.43:0.05),HQ?3.42:3.1,o.z-o.nz*(HQ?0.43:0.05)); if(HQ) sign.scale.set(.8,.8,1); sign.rotation.y=Math.atan2(-o.nx,-o.nz); g.add(sign);
+      sign.position.set(o.x-o.nx*(HQ?0.43:0.05),HQ?3.42:3.1,o.z-o.nz*(HQ?0.43:0.05)); if(HQ) sign.scale.set(.8,.8,1); if(T.sh){sign.position.set(o.x-o.nx*0.52,T.h+0.25,o.z-o.nz*0.52); sign.scale.set(.75,.75,1);} sign.rotation.y=Math.atan2(-o.nx,-o.nz); g.add(sign);
     });
     piece(from,a1,6,3);
     if(q.nz===-1&&len>6){const n=Math.floor(len/6.5); for(let i=0;i<n;i++) box(g,4.5,1.1,0.05,winMat,a0+len*(i+0.5)/n,4.6,q.z0+0.03,true);}
     if(HQ){ // 鉄骨の柱・横の胴縁・下の巾木
-      const at=(p,w,h,d,y,k)=>alongX?box(g,w,h,d,frm,p,y,q.z0-q.nz*k):box(g,d,h,w,frm,q.x0-q.nx*k,y,p), n=Math.max(1,Math.round(len/5)), gd=p=>gs.some(o=>Math.abs(o.a-p)<1.85);
+      const at=(p,w,h,d,y,k)=>alongX?box(g,w,h,d,frm,p,y,q.z0-q.nz*k):box(g,d,h,w,frm,q.x0-q.nx*k,y,p), n=Math.max(1,Math.round(len/5)), gd=p=>gs.some(o=>Math.abs(o.a-p)<gtOf(o.t).w/2+(o.t?0.62:0.25));
       for(let i=0;i<=n;i++){const p=a0+0.15+(len-0.3)*i/n; if(gd(p)) continue; at(p,0.24,6,0.03,3,0.02); at(p,0.03,6,0.2,3,0.12); at(p,0.24,6,0.03,3,0.23); at(p,0.4,0.03,0.4,0.015,0.12);}
-      const run=(y,h)=>{let f=a0; gs.concat([{a:a1+1.65}]).forEach(o=>{const e=Math.min(a1,o.a-1.65); if(e-f>0.1) at((f+e)/2,e-f,h,0.09,y,0.05); f=o.a+1.65;});}; run(0.1,0.2); run(1.9,0.09); at((a0+a1)/2,len,0.09,0.09,3.75,0.05); at((a0+a1)/2,len,0.16,0.1,5.9,0.05);
-      gs.forEach(o=>{[-1.62,1.62].forEach(k=>at(o.a+k,0.1,3.2,0.12,1.6,0.05)); at(o.a,3.3,0.42,0.42,3.42,0.2);});
+      const run=(y,h)=>{let f=a0; gs.concat([{a:a1+1.65}]).forEach(o=>{const hw=gtOf(o.t).w/2+0.05, e=Math.min(a1,o.a-hw); if(e-f>0.1) at((f+e)/2,e-f,h,0.09,y,0.05); f=o.a+hw;});}; run(0.1,0.2); run(1.9,0.09); at((a0+a1)/2,len,0.09,0.09,gs.some(o=>o.t)?4.25:3.75,0.05); at((a0+a1)/2,len,0.16,0.1,5.9,0.05);
+      gs.filter(o=>!o.t).forEach(o=>{[-1.62,1.62].forEach(k=>at(o.a+k,0.1,3.2,0.12,1.6,0.05)); at(o.a,3.3,0.42,0.42,3.42,0.2);});
     }
     walls.push({g,nx:q.nx,nz:q.nz,mx:(q.x0+q.x1)/2,mz:(q.z0+q.z1)/2});
   });
@@ -2239,7 +2263,7 @@ function setPose(m,x,z,q,size){
 function disposeMachine(m){scene.remove(m.g); if(m.areaG) scene.remove(m.areaG); m.label.remove(); m.meshes.forEach(o=>{const i=pickables.indexOf(o); if(i>=0) pickables.splice(i,1);});}
 function removeMachine(m){disposeMachine(m); machines=machines.filter(x=>x!==m); delete assign[keyOf(cur,m.no)]; saveAssign();}
 function addMachine(no,x,z,q,size,kind){const m=makeMachine(no,kind||'bender'); setPose(m,x,z,q,size); machines.push(m); machines.sort((a,b)=>a.no-b.no); return m;}
-function saveLayout(){fact.machines=machines.map(m=>Object.assign({no:m.no,kind:m.kind,x:m.x,z:m.z,q:m.q,size:m.size},m.area!==undefined?{area:m.area}:{},m.mname?{mname:m.mname}:{})); fact.site={blocks:blocks.map(b=>Object.assign({},b))}; fact.roads=roads.map(r=>Object.assign({},r)); fact.zones=zones.map(z=>Object.assign({},z)); if(doorPt) fact.door={x:doorPt.x,z:doorPt.z}; else delete fact.door; if(extraDoors.length) fact.doors=extraDoors.map(d=>({x:d.x,z:d.z})); else delete fact.doors; ls.set('vf_fact_'+cur,fact);}
+function saveLayout(){fact.machines=machines.map(m=>Object.assign({no:m.no,kind:m.kind,x:m.x,z:m.z,q:m.q,size:m.size},m.area!==undefined?{area:m.area}:{},m.mname?{mname:m.mname}:{})); fact.site={blocks:blocks.map(b=>Object.assign({},b))}; fact.roads=roads.map(r=>Object.assign({},r)); fact.zones=zones.map(z=>Object.assign({},z)); if(doorPt) fact.door={x:doorPt.x,z:doorPt.z}; else delete fact.door; if(extraDoors.length) fact.doors=extraDoors.map(d=>Object.assign({x:d.x,z:d.z},d.t?{t:d.t}:{})); else delete fact.doors; if(doorT) fact.doorT=doorT; else delete fact.doorT; ls.set('vf_fact_'+cur,fact);}
 function wallExt(m){ // 回した後、中心から左・右・奥・手前の端まで（左右で長さがちがう機械もあるので別々に測る）
   const K=KOF(m), c=K.core, S=sz(m), h=K.half||[3.6,1.6], b=[c[0]-0.05,c[1]+0.05,c[2]-0.05,c[3]+0.05];
   if(K.op&&!K.auto){ // 担当者が立つ分（今までのすきまより広くはしない）
@@ -2442,7 +2466,7 @@ function placePeople(){
 function switchFact(id,noSave){
   if(id===cur) return;
   if(!noSave) saveLayout();
-  cur=id; ls.set('vf_cur',cur); fact=loadFact(cur); blocks=siteBlocks(fact.site); siteHist=[]; roads=Array.isArray(fact.roads)?fact.roads.map(r=>({x0:+r.x0,x1:+r.x1,z0:+r.z0,z1:+r.z1})):[]; zones=readZones(fact); doorPt=readDoor(fact); extraDoors=readDoors(fact); if(typeof buildZones==='function') buildZones();
+  cur=id; ls.set('vf_cur',cur); fact=loadFact(cur); blocks=siteBlocks(fact.site); siteHist=[]; roads=Array.isArray(fact.roads)?fact.roads.map(r=>({x0:+r.x0,x1:+r.x1,z0:+r.z0,z1:+r.z1})):[]; zones=readZones(fact); doorPt=readDoor(fact); doorT=fact.doorT||''; extraDoors=readDoors(fact); if(typeof buildZones==='function') buildZones();
   selected=null; dragM=null; buildSite(); buildRoads(); loadMachines(); placePeople();
   $('#detail').innerHTML='<div class="note">機械か下のカードをクリックすると、ここに詳しく出ます。</div>';
   Object.assign(cam,editMode?{}:overview()); setView(editMode?'top':'all');
@@ -2763,7 +2787,7 @@ function splitFactory(o){
   const bRoads=roads.filter(r=>!isCorRoad(r)&&inPart(...rc(r))).map(r=>back({x0:Math.max(r.x0,pb.x0),x1:Math.min(r.x1,pb.x1),z0:Math.max(r.z0,pb.z0),z1:Math.min(r.z1,pb.z1)}));
   let aRoads=roads.filter(r=>!isCorRoad(r)&&!inPart(...rc(r))); o.blocks.concat(o.cor?[o.cor]:[]).forEach(c=>{aRoads=cutRects(aRoads,c);});
   const bZones=zones.filter(z=>inPart(...rc(z))), aZones=zones.filter(z=>!bZones.includes(z));
-  const B={site:{blocks:o.blocks.map(back)},machines:fo.map(ser),roads:bRoads,zones:bZones.map(z=>Object.assign(back(z),{name:z.name,id:z.id,tables:z.tables})),door:o.info&&o.info.door?o.info.door:undefined,doors:extraDoors.filter(d=>inPart(d.x,d.z)).map(d=>({x:d.x-dx,z:d.z-dz}))};
+  const B={site:{blocks:o.blocks.map(back)},machines:fo.map(ser),roads:bRoads,zones:bZones.map(z=>Object.assign(back(z),{name:z.name,id:z.id,tables:z.tables})),door:o.info&&o.info.door?o.info.door:undefined,doors:extraDoors.filter(d=>inPart(d.x,d.z)).map(d=>Object.assign({x:d.x-dx,z:d.z-dz},d.t?{t:d.t}:{}))};
   // 担当も新しい工場へ移す
   Object.keys(assign).forEach(k=>{const [fid,rest]=k.split(':'); if(fid!==cur) return;
     if(isZoneKey(k)){if(bZones.some(z=>z.id===zoneIdOfKey(k))){assign[id+':'+rest]=assign[k]; delete assign[k];}}
@@ -3123,17 +3147,24 @@ function setDoorMode(v){
 function doorsChanged(){buildSite(); rebuildGrid(); finishLayout(); people.forEach(p=>{if(p.in) reroute(p);});}
 function placeDoor(pt){
   const mode=doorMode, d0=doorPt, e0=extraDoors.map(d=>({...d})), want=gates.length+(mode==='add'?1:0);
-  if(mode==='add') extraDoors.push(pt); else if(mode===-1) doorPt=pt; else extraDoors[mode]=pt;
+  if(mode==='add') extraDoors.push(pt); else if(mode===-1) doorPt=pt; else extraDoors[mode]=Object.assign(pt,extraDoors[mode].t?{t:extraDoors[mode].t}:{});
   buildSite();
   if(gates.length<want){doorPt=d0; extraDoors=e0; buildSite(); rebuildGrid(); $('#ovWarn').textContent='⚠ ほかの入口と重なるか、壁が短くて置けません。少し離れた所をクリックしてください'; return;}
-  gates.forEach(o=>{if(o.i>=0) extraDoors[o.i]={x:o.x,z:o.z};}); // 壁の上の場所で覚える
+  gates.forEach(o=>{if(o.i>=0) extraDoors[o.i]=Object.assign({x:o.x,z:o.z},o.t?{t:o.t}:{});}); // 壁の上の場所で覚える
   setDoorMode(false); doorsChanged(); $('#ovWarn').textContent='';
 }
 function renderDoorList(){
   const L=$('#doorList'); if(!L) return;
-  const row=(i,name,ok)=>'<div class="erow" style="margin-top:4px"><b style="flex:1;font-size:13px">'+name+(ok?'':' <span class="red" style="font-size:11px">（置ける壁がありません）</span>')+'</b><button class="btn'+(doorMode===i?' on':'')+'" data-dm="'+i+'">'+(doorMode===i?'壁の近くをクリック（やめる）':'動かす')+'</button>'+(i>=0?'<button class="btn danger" data-dd="'+i+'">消す</button>':'')+'</div>';
+  const row=(i,name,ok)=>'<div class="erow" style="margin-top:4px;flex-wrap:wrap"><b style="flex:1;font-size:13px;min-width:52px">'+name+(ok?'':' <span class="red" style="font-size:11px">（置ける壁がありません）</span>')+'</b><select data-dt="'+i+'" title="入口の種類" style="font-family:inherit;font-size:13px;padding:5px;border:1px solid var(--line);border-radius:6px">'+Object.keys(GT).map(k=>'<option value="'+k+'"'+(k===((i<0?doorT:extraDoors[i].t)||'')?' selected':'')+'>'+GT[k].n+'</option>').join('')+'</select><button class="btn'+(doorMode===i?' on':'')+'" data-dm="'+i+'">'+(doorMode===i?'壁の近くをクリック（やめる）':'動かす')+'</button>'+(i>=0?'<button class="btn danger" data-dd="'+i+'">消す</button>':'')+'</div>';
   L.innerHTML=row(-1,'入口1',true)+extraDoors.map((d,i)=>{const o=gates.find(g=>g.i===i); return row(i,o?'入口'+o.n:'追加した入口',!!o);}).join('');
   L.querySelectorAll('[data-dm]').forEach(b=>b.onclick=()=>{const i=+b.dataset.dm; setDoorMode(doorMode===i?false:i);});
+  L.querySelectorAll('[data-dt]').forEach(b=>b.onchange=()=>{
+    const i=+b.dataset.dt, old=(i<0?doorT:extraDoors[i].t)||'', n0=gates.length, was=i<0||gates.some(g=>g.i===i), set=v=>{if(i<0) doorT=v; else if(v) extraDoors[i].t=v; else delete extraDoors[i].t;};
+    set(b.value); buildSite();
+    const bad=gates.length<n0||(was&&gtOf(b.value||'').w>(g=>g?(g.q.nz?g.q.x1-g.q.x0:g.q.z1-g.q.z0):99)(gates.find(g=>g.i===i)));
+    if(bad){set(old); setDoorMode(false); doorsChanged(); $('#ovWarn').textContent='⚠ 壁が短いか、ほかの入口に近いので、その幅は置けません。入口を動かしてから選んでください'; return;}
+    setDoorMode(false); doorsChanged(); $('#ovWarn').textContent='';
+  });
   L.querySelectorAll('[data-dd]').forEach(b=>b.onclick=()=>{extraDoors.splice(+b.dataset.dd,1); setDoorMode(false); doorsChanged();});
 }
 $('#btnDoorAdd').onclick=()=>setDoorMode(doorMode==='add'?false:'add');
@@ -3495,6 +3526,7 @@ function robotRest(m,dt){
   m.flat.visible=false; m.bent.visible=false;
 }
 function updateMachines(dt,t){
+  moveShutters(dt);
   let changed=false;
   const fa=machines.some(m=>{if(KOF(m).auto) return false; const p=personAt(m); return !!(p&&p.in&&p.state==='work'&&machineOf(p)===m);});
   if(fa!==factActive){factActive=fa; changed=true;}
