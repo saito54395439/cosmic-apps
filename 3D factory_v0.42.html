@@ -152,7 +152,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>3D factory</h1>
     <div class="sub">工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.41 ・ 開発時間 約24.5時間<b>工事中</b></div>
+  <div class="ver">v0.42 ・ 開発時間 約25時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -272,6 +272,10 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     </div>
     <div class="pane act" id="p1">
       <div class="detail" id="detail"><div class="note">機械か下のカードをクリックすると、ここに詳しく出ます。</div></div>
+      <div class="detail" id="renBox" hidden>
+        <div style="font-weight:bold;font-size:13px;color:var(--navy)">機械の名前を変える</div>
+        <div style="display:flex;gap:6px;margin-top:6px"><input id="renIn" maxlength="30" style="flex:1;min-width:0;padding:8px;border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:14px"><button class="btn primary" id="renOk">変える</button><button class="btn" id="renBack">元に戻す</button></div>
+      </div>
 
       <div class="rowlbl">機械の一覧</div><div class="grid" id="mapA"></div>
     </div>
@@ -1890,7 +1894,7 @@ function reroute(p){
 /* 工場を切り替える */
 function loadMachines(){
   machines.forEach(disposeMachine); machines=[];
-  fact.machines.forEach(o=>{const m=addMachine(o.no,o.x,o.z,o.q|0,o.size,o.kind); if(o.mname) m.mname=String(o.mname).slice(0,30); if(KOF(m).mobile){m.area=o.area===undefined?defaultArea(m):o.area; drawArea(m);}});
+  fact.machines.forEach(o=>{const m=addMachine(o.no,o.x,o.z,o.q|0,o.size,o.kind); if(o.mname){m.mname=String(o.mname).slice(0,30); paintPlate(m);} if(KOF(m).mobile){m.area=o.area===undefined?defaultArea(m):o.area; drawArea(m);}});
   machines.forEach(clampMachine);
   rebuildGrid();
 }
@@ -2412,7 +2416,7 @@ function renderKinBox(){
   const box=$('#kinBox'); if(!box) return; const m=selM();
   if(!m||KOF(m).auto||editMode||kinClosed===m.no){if(!box.hidden){box.hidden=true; kinSig='';} return;}
   const key=keyOf(cur,m.no), ps=people.filter(p=>assignKeysOf(p).includes(key)), mode=kinMode();
-  const sig=[m.no,mode,kinMsg,JSON.stringify(kinAsk),kinGrp,...people.map(p=>p.id+':'+p.in+':'+(p.time?p.time.getTime():0))].join('|');
+  const sig=[m.no,m.mname||'',mode,kinMsg,JSON.stringify(kinAsk),kinGrp,...people.map(p=>p.id+':'+p.in+':'+(p.time?p.time.getTime():0))].join('|');
   if(sig===kinSig&&!box.hidden) return; kinSig=sig; box.hidden=false;
   const note=mode==='live'?'勤怠管理アプリのデータに、そのまま出勤・退勤を記録します。':mode==='file'?'読み込んだバックアップで動いているので、ここからは記録できません。勤怠管理アプリと同じパソコン・同じブラウザで開いてください。':'見本データで動いています（押すと画面の中だけで出勤・退勤します）。';
   // 担当でない人も選んで出勤できる（出勤すると、この機械の担当にも入る）
@@ -2422,7 +2426,7 @@ function renderKinBox(){
   const pick='<div style="margin-top:8px;padding-top:6px;border-top:1px solid var(--line)"><div style="font-size:12px;color:var(--sub)">ほかの人をこの機械で出勤にする</div>'
     +'<select id="kinG">'+grps.map(g=>'<option value="'+esc(g)+'"'+(g===g0?' selected':'')+'>'+esc(g)+'</option>').join('')+'<option value="すべて"'+(g0==='すべて'?' selected':'')+'>すべての人</option></select>'
     +'<div style="display:flex;gap:6px;align-items:center"><select id="kinP"><option value="">（人を選ぶ）</option>'+others.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('')+'</select><button class="btn primary" id="kinPIn" style="margin-top:4px;padding:6px 12px;white-space:nowrap"'+(mode==='file'?' disabled':'')+'>出勤</button></div></div>';
-  box.innerHTML='<div style="display:flex;align-items:center;gap:6px"><b style="flex:1;font-size:14px;color:var(--navy)">'+m.no+'号機 '+esc(mName(m))+'　出勤・退勤</b><button class="btn" id="kinX" style="padding:2px 8px">×</button></div><div class="note" style="margin:2px 0 6px">'+note+'</div>'
+  box.innerHTML='<div style="display:flex;align-items:center;gap:6px"><b style="flex:1;font-size:14px;color:var(--navy)">'+esc(mTitle(m))+' <small class="red">'+esc(mSub(m))+'</small>　出勤・退勤</b><button class="btn" id="kinX" style="padding:2px 8px">×</button></div><div class="note" style="margin:2px 0 6px">'+note+'</div>'
     +(ps.length?ps.map(p=>{const ask=kinAsk&&kinAsk.pid===p.id;
       return '<div style="display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px dashed var(--line)"><span class="cap" style="width:12px;height:12px;border-radius:50%;background:#'+p.cap.toString(16).padStart(6,'0')+'"></span><b style="flex:1">'+esc(p.name)+' <small style="font-weight:normal;color:'+(p.in?'var(--green)':'var(--sub)')+'">'+(p.in?'出勤中 '+fmtTime(p.time):'未出勤・退勤済み')+'</small></b>'
         +(ask?'<span style="font-size:12px;color:var(--red);font-weight:bold">'+(kinAsk.act==='in'?'出勤':'退勤')+'にしますか？</span><button class="btn primary" data-kyes="'+p.id+'" style="padding:5px 10px">はい</button><button class="btn" data-kno="1" style="padding:5px 10px">やめる</button>'
@@ -2452,6 +2456,14 @@ function workingAt(m){
 }
 const kindName=m=>KOF(m).name;
 const mName=m=>m.mname||KOF(m).model||KOF(m).name;
+// 名前を付けた機械は、付けた名前を大きく出す（号機と機種名は小さく）
+function mTitle(m){return m.mname||(m.no+'号機');}
+function mSub(m){return m.mname?m.no+'号機 '+(KOF(m).model||KOF(m).name):(KOF(m).model||KOF(m).name);}
+function setMName(m,v){v=String(v||'').trim().slice(0,30); m.mname=v===m.no+'号機'||v===(KOF(m).model||'')?'':v; paintPlate(m); saveLayout(); buildCards(); refreshUI(); refreshOutlines(); if(selM()===m) $('#mName').value=mName(m);}
+function paintPlate(m){ // 機械の本体の札
+  if(!m.plate||!m.plate.material||(!m.mname&&!m.plateOn)) return; m.plateOn=true;
+  const t=mTitle(m), old=m.plate.material.map; m.plate.material.map=textTex(t,'#c0242b','#ffffff',256,88,Math.min(56,Math.floor(240/Math.max(1,t.length)))); m.plate.material.needsUpdate=true; if(old) old.dispose();
+}
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ===== 配置を変えるモード ===== */
@@ -2712,8 +2724,10 @@ $('#btnRot').onclick=rotateSelected;
 {const G={}; Object.keys(KINDS).forEach(k=>{(G[KINDS[k].group]=G[KINDS[k].group]||[]).push(k);});
  $('#addKind').innerHTML=Object.keys(G).map(g=>'<optgroup label="'+g+'">'+G[g].map(k=>'<option value="'+k+'">'+(KINDS[k].model.replace(/\s/g,'')===KINDS[k].name.replace(/\s/g,'')?KINDS[k].model:KINDS[k].model+'（'+KINDS[k].name+'）')+'</option>').join('')+'</optgroup>').join('');}
 $('#btnAdd').onclick=()=>addNew($('#addKind').value);
-$('#mName').oninput=()=>{const m=selM(); if(!m) return; const v=$('#mName').value.trim(); m.mname=v&&v!==(KOF(m).model||'')?v:''; refreshUI();};
-$('#mName').onchange=()=>{saveLayout(); buildCards();};
+$('#mName').onchange=()=>{const m=selM(); if(m) setMName(m,$('#mName').value);};
+$('#renOk').onclick=()=>{const m=selM(); if(!m) return; setMName(m,$('#renIn').value); $('#renIn').value=m.mname||''; toast('名前を「'+mTitle(m)+'」にしました');};
+$('#renIn').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing) $('#renOk').click();};
+$('#renBack').onclick=()=>{const m=selM(); if(!m) return; setMName(m,''); $('#renIn').value=''; toast('元の名前に戻しました');};
 selSize.onchange=()=>{const m=selM(); if(!m||!KOF(m).sizeable) return; setPose(m,m.x,m.z,m.q,selSize.value); clampMachine(m); followWorkers(m); finishLayout();};
 function hideDelAsk(){$('#delAsk').hidden=true;}
 $('#btnDel').onclick=()=>{
@@ -2744,26 +2758,26 @@ function buildCards(){
   if(!machines.length){map.innerHTML='<div class="note">機械がありません。「配置を変える」から追加してください。</div>';}
   machines.forEach(m=>{
     const c=document.createElement('div'); c.className='card';
-    const K=KOF(m), tag='<span class="red" style="font-size:10px;margin-left:4px">'+esc(mName(m))+'</span>';
-    c.innerHTML='<div class="no">'+m.no+'号機'+tag+'<button class="ren" title="名前を変える" style="float:right;border:0;background:#eef2fb;border-radius:6px;cursor:pointer;font-size:11px;padding:1px 5px;color:#1f3a73">✎</button></div><div class="nm"></div><div class="st"></div>';
+    const K=KOF(m), tag='<span class="red" style="font-size:10px;margin-left:4px">'+esc(mSub(m))+'</span>';
+    c.innerHTML='<div class="no">'+esc(mTitle(m))+tag+'<button class="ren" title="名前を変える" style="float:right;border:0;background:#eef2fb;border-radius:6px;cursor:pointer;font-size:11px;padding:1px 5px;color:#1f3a73">✎</button></div><div class="nm"></div><div class="st"></div>';
     c.onclick=()=>select(m.no,!editMode); map.appendChild(c); m.card=c;
     // ✎ を押すと、その場で機械の名前を変えられる（空にすると元の機種名に戻る）
     c.querySelector('.ren').onclick=e=>{
       e.stopPropagation(); const no=c.querySelector('.no');
       no.innerHTML=m.no+'号機 <input maxlength="30" style="width:calc(100% - 52px);font-family:inherit;font-size:12px;padding:2px 4px;border:1px solid #9fb3d9;border-radius:5px">';
-      const inp=no.querySelector('input'); inp.value=mName(m); inp.onclick=ev=>ev.stopPropagation(); inp.focus(); inp.select();
-      let done=false; const fin=ok=>{if(done) return; done=true; if(ok){const v=inp.value.trim(); m.mname=v&&v!==(KOF(m).model||'')?v.slice(0,30):''; saveLayout(); if(selM()===m&&$('#mName')) $('#mName').value=mName(m);} buildCards(); refreshUI(); if(selected===m.no) select(m.no,false);};
-      inp.onkeydown=ev=>{if(ev.key==='Enter') fin(true); else if(ev.key==='Escape') fin(false);}; inp.onblur=()=>fin(true);
+      const inp=no.querySelector('input'); inp.value=mTitle(m); inp.onclick=ev=>ev.stopPropagation(); inp.focus(); inp.select();
+      let done=false; const fin=ok=>{if(done) return; done=true; if(ok){const v=inp.value.trim(); setMName(m,v);} buildCards(); refreshUI(); if(selected===m.no) select(m.no,false);};
+      inp.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.isComposing) fin(true); else if(ev.key==='Escape') fin(false);}; inp.onblur=()=>fin(true);
     };
     const a=document.createElement('div'); a.className='card'; a.style.cursor='default';
-    if(K.auto){a.innerHTML='<div class="no">'+m.no+'号機'+tag+'</div><div class="st" style="margin-top:8px">人はいりません（だれかが出勤すると自動で動きます）</div>'; as.appendChild(a); return;}
+    if(K.auto){a.innerHTML='<div class="no">'+esc(mTitle(m))+tag+'</div><div class="st" style="margin-top:8px">人はいりません（だれかが出勤すると自動で動きます）</div>'; as.appendChild(a); return;}
     // ① 勤怠管理のグループを選ぶ → ② そのグループの人から担当を選ぶ
     const key=keyOf(cur,m.no), curP=assign[key], cell=CELL_KINDS.includes(m.kind), curW=WORKERS.find(w=>w.id===curP);
     const grps=WGROUPS.concat(WORKERS.map(w=>w.grp)).filter((g,i,a)=>a.indexOf(g)===i&&WORKERS.some(w=>w.grp===g));
     let gsel=agrp[key]||(curW&&curW.grp)||wGroupFor(m.kind,cur)||grps[0]||'';
     if(gsel!=='すべて'&&!grps.includes(gsel)) gsel=grps[0]||'すべて';
     const list=WORKERS.filter(w=>gsel==='すべて'||w.grp===gsel||w.id===curP);
-    a.innerHTML='<div class="no">'+m.no+'号機'+tag+'</div>'
+    a.innerHTML='<div class="no">'+esc(mTitle(m))+tag+'</div>'
       +'<div style="font-size:10px;color:#6b7280;margin-top:4px">① グループ</div><select class="gsel" style="width:100%;background:#f4f7ff">'+grps.map(g=>'<option value="'+esc(g)+'">'+esc(g)+'（'+WORKERS.filter(w=>w.grp===g).length+'人）</option>').join('')+'<option value="すべて">すべての人</option></select>'
       +'<div style="font-size:10px;color:#6b7280;margin-top:3px">② 担当</div><select class="psel" style="width:100%"><option value="0">（担当なし）</option>'+list.map(w=>'<option value="'+w.id+'">'+esc(w.name)+(gsel==='すべて'||w.grp!==gsel?'（'+esc(w.grp)+'）':'')+'</option>').join('')+'</select>'
       +'<div class="st" style="margin-top:4px">'+(cell?'1人で何台もかけもちできます（いない間も動きます）':'1人で何台もかけもちできます')+'</div>';
@@ -2823,7 +2837,7 @@ function refreshUI(){
     const coming=p&&p.in&&p.state==='walk';
     m.label.className='mlabel'+(on?' on':'')+(selected===m.no?' sel':'');
     const K=KOF(m);
-    m.label.innerHTML='<b>'+m.no+'号機</b><small>'+esc(mName(m))+'</small>'+'<span>'+(K.auto?(on?'自動で運転中':'停止中'):(p?(on?p.name:(coming?p.name+'（向かっています）':p.name+'（未出勤）')):'担当なし'))+'</span>';
+    m.label.innerHTML='<b>'+esc(mTitle(m))+'</b><small>'+esc(mSub(m))+'</small>'+'<span>'+(K.auto?(on?'自動で運転中':'停止中'):(p?(on?p.name:(coming?p.name+'（向かっています）':p.name+'（未出勤）')):'担当なし'))+'</span>';
     if(m.card){
       m.card.className='card'+(on?' on':'')+(selected===m.no?' sel':'');
       m.card.querySelector('.nm').textContent=K.auto?'自動運転':(p?p.name:'担当なし');
@@ -2835,10 +2849,11 @@ function refreshUI(){
   $('#sRun').innerHTML=run+'<small>/ '+machines.length+'台</small>';
   $('#sBend').innerHTML=bends+'<small>回</small>';
   const m=selM();
+  { const rb=$('#renBox'), no=m?m.no:null; rb.hidden=!m; if(rb.dataset.k!==cur+':'+no){rb.dataset.k=cur+':'+no; $('#renIn').value=m?(m.mname||''):''; $('#renIn').placeholder=m?m.no+'号機（新しい名前を入れる）':'';} }
   if(m){
     const p=personAt(m), on=workingAt(m);
-    $('#detail').innerHTML='<div class="t">'+m.no+'号機（'+factName(cur)+'）</div><table>'+
-      '<tr><td>機械名</td><td>'+esc(mName(m))+'</td></tr>'+
+    $('#detail').innerHTML='<div class="t">'+esc(mTitle(m))+'（'+esc(factName(cur))+'）</div><table>'+
+      '<tr><td>号機・機種</td><td>'+m.no+'号機　'+esc(KOF(m).model||KOF(m).name)+'</td></tr>'+
       '<tr><td>種類</td><td>'+kindName(m)+'</td></tr>'+
       '<tr><td>担当</td><td>'+(KOF(m).auto?'自動（人はいりません）':(p?p.name:'担当なし'))+'</td></tr>'+
       (KOF(m).sizeable?'<tr><td>曲げ長さ</td><td>'+sz(m).label+'</td></tr>':'')+
