@@ -152,7 +152,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>3D factory</h1>
     <div class="sub">工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.49 ・ 開発時間 約30時間<b>工事中</b></div>
+  <div class="ver">v0.50 ・ 開発時間 約30.5時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -750,7 +750,7 @@ function dotTex(){
 function buildPunch(g,no){
   const blk=M(0x1e2024,{roughness:.5}), sil=M(0xb9bec5,{metalness:.4,roughness:.35}), red=M(0xd23a26,{roughness:.45});
   box(g,5.6,0.8,3.2,blk,0,0.4,0.1);
-  box(g,5.4,0.06,3.0,new THREE.MeshStandardMaterial({map:dotTex(),roughness:.8}),0,0.83,0.1);
+  const tb=new THREE.Group(); g.add(tb); box(tb,5.4,0.06,3.0,new THREE.MeshStandardMaterial({map:dotTex(),roughness:.8}),0,0.86,0.1); box(tb,5.42,0.05,3.02,M(0x2d3036,{roughness:.6}),0,0.81,0.1); [-1.42,1.62].forEach(z=>box(tb,5.42,0.025,0.02,red,0,0.85,z,true));
   box(g,1.6,1.3,4.0,blk,0.3,1.55,-0.3); box(g,1.75,0.3,4.1,blk,0.3,2.3,-0.3);
   box(g,0.05,1.0,1.8,sil,-0.52,1.5,0.4); box(g,0.05,1.0,1.8,sil,1.12,1.5,0.4);
   const tur=cyl(g,0.95,0.45,sil,1.35,1.55,-0.5); tur.rotation.z=Math.PI/2;
@@ -758,20 +758,22 @@ function buildPunch(g,no){
   const head=new THREE.Group(); head.position.set(0.3,1.25,1.0); g.add(head);
   box(head,0.42,0.45,0.42,sil,0,0,0); const tip=box(head,0.12,0.2,0.12,mat.steel,0,-0.3,0);
   const spark=new THREE.Mesh(new THREE.SphereGeometry(0.08,10,8),SPARK()); spark.position.set(0,-0.42,0); spark.visible=false; head.add(spark);
-  const car=new THREE.Group(); car.position.set(0,0.88,1.5); g.add(car);
+  const car=new THREE.Group(); car.position.set(0,0.89,1.3); tb.add(car);
   box(car,5.0,0.1,0.16,blk,0,0.05,0.2); [-1.2,1.2].forEach(x=>box(car,0.2,0.08,0.25,red,x,0.06,0.05));
   box(car,2.5,0.02,1.25,M(0xc9ced4,{metalness:.65,roughness:.3}),0,0.02,-0.55);
   box(g,0.55,1.7,0.45,blk,-3.2,0.85,1.6); box(g,0.06,1.2,0.05,mat.steel,-2.9,0.9,1.86);
   const scr=scrMat(); const sp=new THREE.Mesh(new THREE.PlaneGeometry(0.4,0.3),scr); sp.position.set(-3.2,1.4,1.83); g.add(sp);
   box(g,0.3,0.25,2.6,red,3.45,1.0,0.5); box(g,0.7,0.45,0.45,red,3.45,1.1,1.85); box(g,0.15,0.9,0.15,blk,3.45,0.45,-0.6);
   box(g,0.8,1.6,0.8,M(0xe8eaec),3.3,0.8,-1.4);
-  return {head,tip,spark,car,scr};
+  return {head,tip,spark,car,scr,tb};
 }
+/* NCTのテーブルを前後に動かす（目標の位置へなめらかに。止まるとまん中に戻る） */
+function moveTable(m,z,dt){m.tb.position.z+=(z-m.tb.position.z)*Math.min(1,dt*6); return m.tb.position.z;}
 function animPunch(m,t,dt,on){
   m.scr.emissiveIntensity+=((on?0.9:0.05)-m.scr.emissiveIntensity)*Math.min(1,dt*4);
-  if(!on){m.spark.visible=false; m.tip.position.y=-0.3; return false;}
+  if(!on){m.spark.visible=false; m.tip.position.y=-0.3; moveTable(m,0,dt); m.car.position.x*=Math.max(0,1-dt*3); return false;}
   const T=t+m.offset;
-  m.car.position.x=Math.sin(T*0.45)*1.1; m.car.position.z=1.5+Math.sin(T*0.7)*0.45;
+  m.car.position.x+=(Math.sin(T*0.6)*1.1-m.car.position.x)*Math.min(1,dt*6); moveTable(m,Math.sin(T*1.1)*0.25,dt);
   const ph=(T*2.2)%1; m.tip.position.y=-0.3-(ph<0.25?Math.sin(ph/0.25*Math.PI)*0.12:0);
   m.spark.visible=ph<0.2; m.spark.scale.setScalar(0.7+Math.random()*0.6);
   const cyc=Math.floor(T/3); if(m.lastCycle!==cyc){m.lastCycle=cyc;m.bends++;return true;} return false;
@@ -1146,11 +1148,11 @@ function buildPunchLine(g,no,noTower){
   const scr=scrMat(); const sp=new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.4),scr); sp.position.set(PX-0.6,1.45,2.96); g.add(sp);
   [[PX-1.1,2.9],[PX-1.1,3.25]].forEach(([x,z])=>{box(g,0.04,1.0,0.04,mat.steel,x,0.5,z);}); box(g,0.04,0.04,0.4,mat.steel,PX-1.1,1.0,3.07);
   // 右の大きな穴あき台
-  box(g,3.6,0.78,3.0,blk,3.6,0.39,0.1); box(g,3.7,0.06,3.2,dot,3.6,0.82,0.1);
+  box(g,3.6,0.78,3.0,blk,3.6,0.39,0.1); const tb=new THREE.Group(); g.add(tb); box(tb,3.7,0.06,3.2,dot,3.6,0.82,0.1); [-1.51,1.71].forEach(z=>box(tb,3.7,0.03,0.02,ora,3.6,0.82,z,true));
   // 左の小さな穴あき台
-  box(g,1.2,0.06,2.4,dot,-0.25,0.82,0.6);
+  box(tb,1.2,0.06,2.4,dot,-0.25,0.82,0.6); box(g,0.9,0.05,1.9,blk,-0.25,0.76,0.6); [-0.1,1.3].forEach(z=>cyl(g,0.07,0.75,blk,-0.55,0.38,z));
   // 右奥のオレンジの長いレール・黒い盤・白い集じん機
-  box(g,3.2,0.25,0.32,ora,4.0,1.0,-1.8); box(g,0.25,0.4,0.25,ora,5.6,1.0,-1.8);
+  box(tb,3.2,0.25,0.32,ora,4.0,1.0,-1.8); box(tb,0.25,0.4,0.25,ora,5.6,1.0,-1.8);
   box(g,2.4,1.3,1.0,blk,2.6,0.65,-3.2); box(g,0.9,1.9,0.9,wht,5.3,0.95,-2.9); const pp=cyl(g,0.12,0.9,mat.grey,5.3,0.45,-2.4); pp.rotation.x=Math.PI/2;
   // 右手前の取り出し台（傾く台と赤い腕）
   box(g,0.12,0.7,0.12,blk,3.0,0.35,2.6); box(g,0.12,0.7,0.12,blk,4.8,0.35,2.6); box(g,0.12,0.7,0.12,blk,3.0,0.35,3.5); box(g,0.12,0.7,0.12,blk,4.8,0.35,3.5);
@@ -1164,17 +1166,18 @@ function buildPunchLine(g,no,noTower){
   const wsheet=box(work,1.5,0.02,0.85,sMat,0,0,0); work.visible=false;
   // 左の端の操作スタンド
   if(!noTower) box(g,0.4,1.4,0.35,blk,-6.0,0.7,1.6); if(!noTower){const sp2=new THREE.Mesh(new THREE.PlaneGeometry(0.3,0.25),ps); sp2.position.set(-6.0,1.15,1.78); g.add(sp2);}
-  return {lift,liftSheet,lift2,liftSheet2,loader,suck,carried,head,tip,spark,work,stack,scr,panelScr:ps};
+  return {lift,liftSheet,lift2,liftSheet2,loader,suck,carried,head,tip,spark,work,stack,scr,panelScr:ps,tb};
 }
 /* パンチ機だけ（EML）：板を台の上で動かして打ち、取り出し台に積む（12秒で1回） */
 function animEML(m,t,dt,on){
   m.scr.emissiveIntensity+=((on?0.9:0.05)-m.scr.emissiveIntensity)*Math.min(1,dt*4);
-  if(!on){m.spark.visible=false; m.work.visible=false; return false;}
+  if(!on){m.spark.visible=false; m.work.visible=false; moveTable(m,0,dt); return false;}
   const T=t+m.offset, ph=T%12, cyc=Math.floor(T/12), w=m.work; w.visible=ph<11.5;
-  if(ph<1){w.position.set(-0.25,0.87,0.6+(1-ease(ph))*0.6);}
-  else if(ph<9.5){const k=ph-1; w.position.set(0.6+Math.sin(k*1.3)*0.9,0.87,0.3+Math.sin(k*0.9)*0.5);
+  if(ph<1){w.position.set(-0.25+ease(ph)*0.85,0.87,1.2-ease(ph)*0.9);}
+  else if(ph<9.5){const k=ph-1, e=ease(Math.min(1,(9.5-ph)/0.7)); w.position.set(0.6+Math.sin(k*1.3)*0.9*e,0.87,0.3+moveTable(m,Math.sin(k*2.0)*0.25*e,dt));
     const hp=(k*2.4)%1; m.tip.position.y=-0.05-(hp<0.25?Math.sin(hp/0.25*Math.PI)*0.12:0); m.spark.visible=hp<0.2; m.spark.scale.setScalar(0.7+Math.random()*0.6);}
   else {m.spark.visible=false; const k=ease((ph-9.5)/2); w.position.set(0.6+k*3.3,0.87,0.3+k*2.75);}
+  if(ph<1||ph>=9.5) moveTable(m,0,dt);
   if(ph>=11.5&&m.lastCycle!==cyc){m.lastCycle=cyc; m.bends++; m.stack.children.forEach((c,i)=>c.visible=i<(m.bends%9)); return true;}
   return false;
 }
@@ -1267,7 +1270,7 @@ function animAMRSt(m,t,dt,on){m.palG.visible=m.has; return false;}
 /* 流れ（16秒で1回）：タワー → 吸着 → 受け台 → パンチ加工 → 取り出し台 */
 function animPunchLine(m,t,dt,on){
   m.scr.emissiveIntensity+=((on?0.9:0.05)-m.scr.emissiveIntensity)*Math.min(1,dt*4);
-  if(!on){m.spark.visible=false; m.work.visible=false; m.carried.visible=false; return false;}
+  if(!on){m.spark.visible=false; m.work.visible=false; m.carried.visible=false; moveTable(m,0,dt); return false;}
   const T=t+m.offset, ph=T%16, cyc=Math.floor(T/16), lv=[2.6,1.0,4.2,3.1][cyc%4];
   // 2台のタワーから交互に材料を出す（偶数回は右のタワー、奇数回は左のタワー）
   const two=!!m.lift2, use2=two&&cyc%2===1, TXa=use2?-7.2:-3.6, TXn=(two&&cyc%2===0)?-7.2:-3.6;
@@ -1289,11 +1292,12 @@ function animPunchLine(m,t,dt,on){
   m.loader.position.x=lx; m.suck.position.y=sy; m.carried.visible=ph>=4.6&&ph<7.5;
   // パンチ加工（8〜14秒）：板が台の上を動き、ヘッドが打つ
   const w=m.work; w.visible=ph>=7.5&&ph<15.5;
-  if(ph>=7.5&&ph<8.5){w.position.set(-1.4+ease(ph-7.5)*1.6,0.87,-0.6+ease(ph-7.5)*0.9);}
-  else if(ph>=8.5&&ph<14){const k=ph-8.5; w.position.set(0.6+Math.sin(k*1.3)*0.9,0.87,0.3+Math.sin(k*0.9)*0.5);
+  if(ph>=7.5&&ph<8.5){w.position.set(-1.4+ease(ph-7.5)*2.0,0.87,-0.6+ease(ph-7.5)*0.9);}
+  else if(ph>=8.5&&ph<14){const k=ph-8.5, e=ease(Math.min(1,(14-ph)/0.7)); w.position.set(0.6+Math.sin(k*1.3)*0.9*e,0.87,0.3+moveTable(m,Math.sin(k*2.0)*0.25*e,dt));
     const hp=(k*2.4)%1; m.tip.position.y=-0.05-(hp<0.25?Math.sin(hp/0.25*Math.PI)*0.12:0); m.spark.visible=hp<0.2; m.spark.scale.setScalar(0.7+Math.random()*0.6);}
   else if(ph>=14&&ph<15.5){m.spark.visible=false; const k=ease((ph-14)/1.5); w.position.set(0.6+k*3.3,0.87,0.3+k*2.75);}
   else m.spark.visible=false;
+  if(ph<8.5||ph>=14) moveTable(m,0,dt);
   // 取り出し台に積む
   if(ph>=15.5&&m.lastCycle!==cyc){m.lastCycle=cyc; m.bends++; m.stack.children.forEach((c,i)=>c.visible=i<(m.bends%9)); return true;}
   return false;
