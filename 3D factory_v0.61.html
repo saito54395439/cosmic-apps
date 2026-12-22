@@ -26,6 +26,7 @@ header .sp{display:none}
 .facts button[data-f]{padding:3px 12px;line-height:1.25}
 .facts button small{display:block;font-size:10px;font-weight:normal;opacity:.85}
 .dimlab{position:absolute;transform:translate(-50%,-50%);background:#fff;color:#a35510;border:1px solid #d9822b;border-radius:6px;padding:2px 8px;font-size:13px;font-weight:bold;white-space:nowrap}
+body.nolab .mlabel{display:none!important}
 .dimlab.d0{transform:translate(-50%,8px)}
 .dimlab.d1{transform:translate(10px,-50%)}
 .dimlab.gate{background:#1f9d55;color:#fff;border-color:#1f9d55;font-size:12px;z-index:3}
@@ -158,7 +159,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>3D factory</h1>
     <div class="sub">工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.60 ・ 開発時間 約40時間<b>工事中</b></div>
+  <div class="ver">v0.61 ・ 開発時間 約42時間<b>工事中</b></div>
   <div class="factsW"><button class="fArr" id="fL" title="左へ" hidden>◀</button><div class="facts" id="facts"></div><button class="fArr" id="fR" title="右へ" hidden>▶</button></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -257,6 +258,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
       <button data-v="all">全体</button>
       <button data-v="top">上から</button>
       <button id="btnHQ" title="見た目を切り替える（画面を開き直します）">✨ きれいにする</button>
+      <button id="btnLab" title="機械の上の札（号機・機種・担当）を出す・消す"></button>
       <button id="btnEdit">配置を変える</button>
       <button id="btnSave" class="save">保存</button>
       <button id="btnLoad">読み込み</button>
@@ -491,11 +493,11 @@ if(HQ){
     hqNoise=new THREE.DataTexture(d,N,N,THREE.RGBAFormat); hqNoise.wrapS=hqNoise.wrapT=THREE.RepeatWrapping; hqNoise.magFilter=THREE.LinearFilter; hqNoise.minFilter=THREE.LinearMipmapLinearFilter; hqNoise.generateMipmaps=true; hqNoise.anisotropy=8; hqNoise.needsUpdate=true;}
   // すべての材質に、よごれ・すり傷・角のはげを足す（hq：0機械 1床 2壁 3そのまま）
   THREE.MeshStandardMaterial.prototype.onBeforeCompile=function(s){
-    s.uniforms.uNz={value:hqNoise}; s.uniforms.uMd={value:this.userData.hq||0};
+    s.uniforms.uNz={value:hqNoise}; s.uniforms.uMd={value:this.userData.hq||0}; if(this.userData.hq===1||this.userData.hq===4) Object.assign(s.uniforms,hqMU,{uGr:hqGr}); this.defines=this.defines||{};
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float aO; varying vec3 hW; varying vec3 hP; varying vec3 hN;')
       .replace('#include <begin_vertex>','#include <begin_vertex>\nhW=(modelMatrix*vec4(position,1.0)).xyz; hP=position+vec3(aO,aO*1.7,aO*2.3); hN=normal;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-uniform sampler2D uNz; uniform float uMd; varying vec3 hW; varying vec3 hP; varying vec3 hN; float hR; float hB;
+uniform sampler2D uNz; uniform float uMd; uniform sampler2D uRf; uniform mat4 uRm; uniform float uRk; uniform vec3 uGr; varying vec3 hW; varying vec3 hP; varying vec3 hN; float hR; float hB;
 vec3 tri(vec3 p,vec3 w,float k){return texture2D(uNz,p.zy*k).rgb*w.x+texture2D(uNz,p.xz*k).rgb*w.y+texture2D(uNz,p.xy*k).rgb*w.z;}`)
       .replace('#include <color_fragment>',`#include <color_fragment>
 { hR=0.0; hB=0.0; float el=length(hN); vec3 w=abs(hN)/max(0.001,abs(hN.x)+abs(hN.y)+abs(hN.z));
@@ -516,9 +518,20 @@ vec3 tri(vec3 p,vec3 w,float k){return texture2D(uNz,p.zy*k).rgb*w.x+texture2D(u
     float u=abs(hN.x)>0.5?hW.z:hW.x; vec3 a=texture2D(uNz,vec2(u,hW.y)*0.12).rgb, e=texture2D(uNz,vec2(u*0.6,hW.y*0.05)).rgb;
     diffuseColor.rgb*=0.88+0.22*a.r; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.2,0.17,0.12),smoothstep(0.5,0.8,e.r)*0.18+(1.0-smoothstep(0.0,0.9,hW.y))*0.22*a.r);
     float s=abs(fract(hW.y/0.9)-0.5)*0.9, s2=abs(fract(u/2.0)-0.5)*2.0; diffuseColor.rgb*=1.0-0.35*smoothstep(0.435-fwidth(hW.y)*0.5,0.45,s)-0.18*smoothstep(0.985-fwidth(u)*0.5,1.0,s2); hR=(a.r-0.5)*0.2;
+  } else if(uMd<3.5){ // 布・肌：細かい織り目としわ
+    vec3 c=tri(hP,w,5.0), e=tri(hP,w,1.4); diffuseColor.rgb*=0.84+0.2*c.g+0.14*e.r; hB=0.05;
+  } else { // 外のアスファルト
+    vec3 a=texture2D(uNz,hW.xz*0.021).rgb, c=texture2D(uNz,hW.xz*1.7).rgb, b=texture2D(uNz,hW.zx*0.16).rgb; diffuseColor.rgb*=0.62+0.5*c.g+0.35*(a.r-0.4)+0.3*(b.r-0.4); hB=0.03;
   }
 }`)
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+hR,0.08,1.0);')
+      .replace('#include <encodings_fragment>',`#include <encodings_fragment>
+if(uMd>0.5&&uMd<1.5&&uRk>0.5){ // 床に映る：ななめから見るほど強い
+  vec4 rp=uRm*vec4(hW,1.0); vec2 ru=rp.xy/rp.w; vec3 n1=texture2D(uNz,hW.xz*0.9).rgb-0.5; ru+=n1.xy*0.006; vec3 rc=vec3(0.0); float rs=0.0035+0.004*clamp(roughnessFactor,0.0,1.0);
+  for(int i=0;i<8;i++){float an=float(i)*2.4+hW.x*7.0, rr=(float(i)+0.5)/8.0*rs; rc+=texture2D(uRf,ru+vec2(cos(an),sin(an)*1.6)*rr,1.2).rgb;} rc/=8.0;
+  float cf=clamp(dot(normalize(cameraPosition-hW),vec3(0.0,1.0,0.0)),0.0,1.0), fr=0.10+0.62*pow(1.0-cf,2.6); fr*=1.0-smoothstep(0.25,0.75,roughnessFactor)*0.6; gl_FragColor.rgb=mix(gl_FragColor.rgb,rc,clamp(fr,0.0,0.6));
+}
+if(uMd>3.5){float ds=distance(hW.xz,uGr.xy); gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(0.80,0.83,0.86),smoothstep(uGr.z,uGr.z*3.6,ds));}`)
       .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nif(uMd<0.5&&metalness>0.45) metalnessFactor=0.92;')
       .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(hB>0.0){vec3 q=texture2D(uNz,(hP.xy+hP.yz*vec2(1.3,0.7))*2.7).rgb-0.5; normal=normalize(normal+q*hB*2.0);}');
   };
@@ -534,7 +547,7 @@ function softBox(w,h,d){
   const P=i=>[ps[i*3],ps[i*3+1],ps[i*3+2]], tri=(i,j,k)=>{const a=P(i),b=P(j),c=P(k),u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]]; (n[0]*a[0]+n[1]*a[1]+n[2]*a[2]>=0)?ix.push(i,j,k):ix.push(i,k,j);};
   for(let e=0;e<3;e++){const a=(e+1)%3,b=(e+2)%3; [-1,1].forEach(i=>[-1,1].forEach(j=>{const q=t=>{const v=[0,0,0];v[e]=t;v[a]=i;v[b]=j;return v.join();}; const A=id[a+'|'+q(-1)],B=id[a+'|'+q(1)],C=id[b+'|'+q(1)],D=id[b+'|'+q(-1)]; tri(A,B,C); tri(A,C,D);}));}
   [-1,1].forEach(i=>[-1,1].forEach(j=>[-1,1].forEach(k=>{const q=[i,j,k].join(); tri(id['0|'+q],id['1|'+q],id['2|'+q]);})));
-  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(ps,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(ns,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setAttribute('aO',new THREE.Float32BufferAttribute(of,1)); g.setIndex(ix); return g;
+  const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(ps,3)); g.setAttribute('normal',new THREE.Float32BufferAttribute(ns,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setAttribute('aO',new THREE.Float32BufferAttribute(of,1)); g.setIndex(ix); g.userData.bx=[w,h,d]; return g;
 }
 /* 金網：1本ずつの針金に見える模様（きれい表示だけ） */
 function netMesh(w,h,d,mt,cell){
@@ -569,16 +582,73 @@ void main(){float c=L(v),s=0.0,w=0.0; for(int i=-2;i<=2;i++)for(int j=-2;j<=2;j+
   const om=new THREE.MeshBasicMaterial({color:0}); om.colorWrite=false; const sz2=new THREE.Vector2(); let W=0,H=0;
   return function(){
     renderer.getDrawingBufferSize(sz2); const w=Math.round(sz2.x*0.66),h=Math.round(sz2.y*0.66); if(w!==W||h!==H){W=w;H=h; [D,A,B].forEach(t=>t.setSize(w,h)); ao.uniforms.r.value.set(1/w,1/h); bl.uniforms.r.value.set(1/w,1/h);}
-    const bg=scene.background, au=renderer.shadowMap.autoUpdate, nu=renderer.shadowMap.needsUpdate; scene.background=null; scene.overrideMaterial=om; renderer.shadowMap.autoUpdate=false; renderer.shadowMap.needsUpdate=false; camera.layers.set(0);
+    const bg=scene.background, au=renderer.shadowMap.autoUpdate, nu=renderer.shadowMap.needsUpdate; scene.background=null; scene.overrideMaterial=om; renderer.shadowMap.autoUpdate=false; renderer.shadowMap.needsUpdate=false; camera.layers.set(0); camera.layers.enable(2);
     renderer.setRenderTarget(D); renderer.clear(); renderer.render(scene,camera); scene.overrideMaterial=null; scene.background=bg; camera.layers.enable(1); renderer.shadowMap.autoUpdate=au; renderer.shadowMap.needsUpdate=nu;
     ao.uniforms.P.value.copy(camera.projectionMatrix); ao.uniforms.iP.value.copy(camera.projectionMatrixInverse); bl.uniforms.n.value=camera.near; bl.uniforms.f.value=camera.far;
     q.material=ao; renderer.setRenderTarget(A); renderer.render(sc,oc); q.material=bl; renderer.setRenderTarget(B); renderer.render(sc,oc); renderer.setRenderTarget(null);
     const ac=renderer.autoClear; renderer.autoClear=false; q.material=cp; renderer.render(sc,oc); renderer.autoClear=ac;
   };
 }
+/* 床への映り込み：床の下から見た絵を小さく描いて、床にぼかして重ねる */
+var hqMir=null, hqMU={uRf:{value:null},uRm:{value:new THREE.Matrix4()},uRk:{value:0}};
+function hqMakeMirror(){
+  const T=new THREE.WebGLRenderTarget(512,512,{minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:true}); T.texture.encoding=THREE.sRGBEncoding; // 画面と同じ色で描く
+  const vc=new THREE.PerspectiveCamera(), sz2=new THREE.Vector2(), B=new THREE.Matrix4().set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1); vc.layers.set(0); hqMU.uRf.value=T.texture; let W=0,H=0;
+  return function(){
+    renderer.getDrawingBufferSize(sz2); const w=Math.round(sz2.x*0.5),h=Math.round(sz2.y*0.5); if(w!==W||h!==H){W=w;H=h;T.setSize(w,h);}
+    vc.position.set(camera.position.x,-camera.position.y,camera.position.z); vc.up.set(0,-1,0); vc.lookAt(cam.tx,-cam.ty,cam.tz); vc.near=camera.near; vc.far=camera.far; vc.projectionMatrix.copy(camera.projectionMatrix); vc.projectionMatrixInverse.copy(camera.projectionMatrixInverse); vc.updateMatrixWorld(true);
+    hqMU.uRm.value.copy(B).multiply(vc.projectionMatrix).multiply(vc.matrixWorldInverse); hqMU.uRk.value=0;
+    const au=renderer.shadowMap.autoUpdate, nu=renderer.shadowMap.needsUpdate; renderer.shadowMap.autoUpdate=false; renderer.shadowMap.needsUpdate=false;
+    renderer.setRenderTarget(T); renderer.clear(); renderer.render(scene,vc); renderer.setRenderTarget(null); renderer.shadowMap.autoUpdate=au; renderer.shadowMap.needsUpdate=nu; hqMU.uRk.value=1;
+  };
+}
+/* 工場の外の地面（アスファルト）。遠くは背景にとけこむ */
+function hqGround(){
+  const m=M(0x54575a,{roughness:.95,metalness:0}); m.userData.hq=4; const p=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),m); p.rotation.x=-Math.PI/2; p.position.set(CX,-0.04,CZ); p.receiveShadow=true; p.layers.set(2); siteGroup.add(p); hqGr.value.set(CX,CZ,Math.max(FX,FZ)*0.6+6);
+}
+var hqGr={value:new THREE.Vector3(0,0,30)};
+/* 人：丸みのある体・作業着・帽子・手袋・安全靴 */
+function hqWorker(g,w,legs,arms){
+  const cloth=M(0x2c4474,{roughness:.92,metalness:0}), pants=M(0x232e4c,{roughness:.94,metalness:0}), skin=M(0xe2b08a,{roughness:.62,metalness:0}), shoe=M(0x17171a,{roughness:.55,metalness:0}), sole=M(0x3a3531,{roughness:.9}), cap=M(w.cap,{roughness:.85,metalness:0}), glove=M(0xe6e3da,{roughness:.95,metalness:0}), refl=M(0xdfe6a0,{roughness:.35,metalness:0,emissive:0x4c5220,emissiveIntensity:.35}), hair=M(0x1a1512,{roughness:.8,metalness:0}), dk=M(0x1b2746,{roughness:.9,metalness:0}), belt=M(0x141416,{roughness:.5});
+  [cloth,pants,skin,shoe,cap,glove,hair,dk].forEach(m=>m.userData.hq=3);
+  const add=(p,geo,m,x,y,z,sx,sy,sz)=>{const o=new THREE.Mesh(geo,m); o.position.set(x,y,z); if(sx!==undefined) o.scale.set(sx,sy,sz); o.castShadow=o.receiveShadow=true; p.add(o); return o;};
+  const lathe=(pts,n)=>new THREE.LatheGeometry(pts.map(a=>new THREE.Vector2(a[0],a[1])),n||20), ball=(r,a,b)=>new THREE.SphereGeometry(r,a||18,b||14);
+  // 足
+  const legG=lathe([[0.001,-0.77],[0.066,-0.765],[0.07,-0.74],[0.066,-0.6],[0.071,-0.46],[0.074,-0.4],[0.084,-0.2],[0.094,-0.02],[0.09,0.05],[0.05,0.09],[0.001,0.1]],16);
+  [-0.095,0.095].forEach(x=>{const p=new THREE.Group(); p.position.set(x,0.85,0); g.add(p); add(p,legG,pants,0,0,0,1,1,1.12); add(p,ball(0.07),shoe,0,-0.79,0.075,.82,.72,1.35); add(p,ball(0.062),shoe,0,-0.765,-0.02,.95,1,1.05); box(p,0.088,0.022,0.215,sole,0,-0.838,0.045); legs.push(p);});
+  // 胴（作業着）
+  add(g,lathe([[0.001,0.8],[0.13,0.81],[0.158,0.86],[0.162,0.93]],22),pants,0,0,0,1.06,1,.78);
+  add(g,lathe([[0.168,0.9],[0.172,0.95],[0.166,1.04],[0.176,1.16],[0.192,1.28],[0.19,1.36],[0.15,1.425],[0.075,1.455],[0.001,1.46]],26),cloth,0,0,0,1.1,1,.72);
+  add(g,new THREE.CylinderGeometry(0.17,0.17,0.035,26,1,true),belt,0,0.905,0,1.1,1,.74);
+  [1.09,1.2].forEach(y=>add(g,new THREE.CylinderGeometry(y>1.1?0.184:0.174,y>1.1?0.181:0.171,0.036,26,1,true),refl,0,y,0,1.105,1,.725));
+  box(g,0.008,0.46,0.004,dk,0,1.16,0.134,true); [-0.085,0.085].forEach(x=>{const b=box(g,0.085,0.09,0.01,dk,x,1.3,0.127,true); b.rotation.x=-0.1; b.rotation.y=x*2.4;}); box(g,0.05,0.03,0.006,M(0xf2f2f2),0.085,1.355,0.122,true).rotation.x=-0.3;
+  const col=add(g,new THREE.TorusGeometry(0.068,0.02,8,20),cloth,0,1.455,0.004,1,.95,1); col.rotation.x=Math.PI/2-0.18;
+  // 首と頭
+  add(g,new THREE.CylinderGeometry(0.052,0.06,0.12,16),skin,0,1.49,-0.004); add(g,ball(0.105,24,20),skin,0,1.625,0.006,.86,1.14,1); add(g,ball(0.07),skin,0,1.565,0.034,.9,.72,.95);
+  add(g,ball(0.017,10,8),skin,0,1.612,0.112,.85,1.25,1); [-0.09,0.09].forEach(x=>add(g,ball(0.024,10,8),skin,x,1.615,0,.45,1.2,.85)); [-0.034,0.034].forEach(x=>{add(g,ball(0.0095,10,8),hair,x,1.637,0.099); const b=box(g,0.036,0.006,0.008,hair,x,1.66,0.101,true); b.rotation.z=x>0?-.08:.08;}); box(g,0.034,0.005,0.006,M(0xa8604e),0,1.567,0.1,true);
+  add(g,ball(0.108,20,14),hair,0,1.632,-0.012,.89,1.05,.98);
+  // 帽子
+  add(g,new THREE.SphereGeometry(0.116,26,14,0,Math.PI*2,0,Math.PI*0.52),cap,0,1.664,-0.002,.92,.92,1.04); const br=new THREE.CylinderGeometry(0.1,0.1,0.012,24,1,false,-Math.PI/2,Math.PI); const bm=add(g,br,cap,0,1.668,0.062,.92,1,1.18); bm.rotation.x=0.13; add(g,ball(0.012,8,6),cap,0,1.772,0);
+  // 腕（ひじを少し曲げる）
+  [-0.212,0.212].forEach(x=>{const p=new THREE.Group(), s=x>0?1:-1; p.position.set(x,1.365,0); g.add(p); add(p,ball(0.064),cloth,-s*0.016,0,0,1,.95,.98); add(p,new THREE.CylinderGeometry(0.058,0.047,0.29,16),cloth,0,-0.145,0); add(p,ball(0.048),cloth,0,-0.29,0);
+    const f=new THREE.Group(); f.position.y=-0.29; f.rotation.x=-0.32; p.add(f); add(f,new THREE.CylinderGeometry(0.047,0.036,0.25,16),cloth,0,-0.125,0); add(f,new THREE.CylinderGeometry(0.04,0.04,0.022,16),dk,0,-0.245,0); add(f,new THREE.CylinderGeometry(0.047,0.045,0.03,16),refl,0,-0.09,0);
+    add(f,ball(0.04),glove,0,-0.295,0.004,.62,1.05,1); add(f,ball(0.03),glove,0,-0.345,0.012,.55,1.15,1.05); const th=add(f,ball(0.016,10,8),glove,-s*0.012,-0.3,0.04,.9,1.9,.9); th.rotation.x=-0.5; arms.push(p);});
+}
+/* 大きな板の四すみにボルト、広い面に合わせ目の線（全部の機械に自動で付ける） */
+function hqBolts(root){
+  const by=new Map(), seam=M(0x070708,{roughness:.9}), st=M(0x8d9299,{metalness:.85,roughness:.38});
+  root.traverse(o=>{if(!o.isMesh||!o.geometry||!o.geometry.userData.bx||!o.castShadow) return; const m=o.material, [w,h,d]=o.geometry.userData.bx; if(m.transparent||m.map||m.emissiveIntensity>1.5||h<0.42||Math.max(w,d)<0.42||m.color.g>m.color.r*1.6) return;
+    if(!by.has(o.parent)) by.set(o.parent,{b:[],s:[]}); const L=by.get(o.parent), I=Math.min(0.05,h*.12);
+    [[w,d,0],[d,w,1]].forEach(([W,D,sd])=>{if(W<0.42||D<0.04) return; [-1,1].forEach(k=>{const n=Math.max(1,Math.min(6,Math.round(W/0.6))), P=(u,y,e)=>{const v=sd?new THREE.Vector3(k*(D/2+e),y,u):new THREE.Vector3(u,y,k*(D/2+e)); return v.applyQuaternion(o.quaternion).add(o.position);}, q=o.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(sd?new THREE.Euler(0,0,Math.PI/2):new THREE.Euler(Math.PI/2,0,0)));
+      for(let i=0;i<=n;i++) [-1,1].forEach(y=>L.b.push([P(-W/2+I+(W-2*I)*i/n,y*(h/2-I),0.002),q]));
+      if(W>1.5&&h>0.7){const c=Math.floor(W/1.1); for(let i=1;i<c;i++) L.s.push([P(-W/2+W*i/c,0,0.001),o.quaternion.clone(),sd?[0.003,h*.97,0.007]:[0.007,h*.97,0.003]]);}});});});
+  const O=new THREE.Object3D(), bg=new THREE.CylinderGeometry(0.0125,0.0125,0.01,6), sg=new THREE.BoxGeometry(1,1,1);
+  by.forEach((L,p)=>{const mk=(l,geo,mt)=>{if(!l.length) return; const im=new THREE.InstancedMesh(geo,mt,l.length); l.forEach((a,i)=>{O.position.copy(a[0]); O.quaternion.copy(a[1]); O.scale.set(...(a[2]||[1,1,1])); O.updateMatrix(); im.setMatrixAt(i,O.matrix);}); im.instanceMatrix.needsUpdate=true; im.frustumCulled=false; im.layers.set(1); p.add(im);}; mk(L.b,bg,st); mk(L.s,sg,seam);});
+}
 let hqN=0, hqT=0, hqF=0, hqWait=90;
 function hqRender(){
   renderer.shadowMap.autoUpdate=false; if(hqF++%(hqLv>1?4:2)===0) renderer.shadowMap.needsUpdate=true;
+  if(hqMir&&hqLv<1) hqMir(); else hqMU.uRk.value=0;
   renderer.render(scene,camera); if(hqLv<2&&hqAO) hqAO();
 }
 function hqAdapt(ms){ // 重いパソコンでは、自動で少しずつ軽くする
@@ -594,7 +664,7 @@ scene.fog=new THREE.Fog(0xe6ecf4,70,130); if(HQ) scene.fog.color.copy(scene.back
 const camera=new THREE.PerspectiveCamera(40,1,0.1,600);
 scene.add(new THREE.HemisphereLight(0xffffff,0xaab8ad,HQ?0.18:0.8));
 const sun=new THREE.DirectionalLight(HQ?0xfff4e2:0xffffff,HQ?1.3:0.75);
-if(HQ){try{scene.environment=hqLight(); hqAO=hqMakeAO();}catch(e){console.error(e);} camera.layers.enable(1);}
+if(HQ){try{scene.environment=hqLight(); hqAO=hqMakeAO(); hqMir=hqMakeMirror();}catch(e){console.error(e);} camera.layers.enable(1); camera.layers.enable(2);}
 sun.castShadow=true; sun.shadow.mapSize.set(HQ?4096:2048,HQ?4096:2048); sun.shadow.bias=-0.0005; if(HQ){sun.shadow.normalBias=0.03; sun.shadow.radius=2.2;}
 scene.add(sun); scene.add(sun.target);
 
@@ -605,7 +675,7 @@ const mat={
   wood:M(0xb08a5a,{roughness:.9}), yellow:M(0xf2c500), redBtn:M(0xd62020)
 };
 function box(parent,w,h,d,m,x,y,z,noShadow){
-  const me=new THREE.Mesh(HQ?softBox(w,h,d):new THREE.BoxGeometry(w,h,d),m);
+  const me=new THREE.Mesh(HQ&&!Array.isArray(m)?softBox(w,h,d):new THREE.BoxGeometry(w,h,d),m);
   me.position.set(x,y,z); if(!noShadow){me.castShadow=true;me.receiveShadow=true;}
   parent.add(me); return me;
 }
@@ -733,7 +803,7 @@ function buildSite(){
     mat.rotation.x=-Math.PI/2; mat.position.set(o.x-o.nx*1.5,0.005,o.z-o.nz*1.5); siteGroup.add(mat);
   });
   const flMat=M(0x9db7a6,{roughness:HQ?.36:.85}); if(HQ){flMat.userData.hq=1; flMat.metalness=0;}
-  blocks.forEach(b=>{const fl=new THREE.Mesh(new THREE.PlaneGeometry(b.x1-b.x0,b.z1-b.z0),flMat);fl.rotation.x=-Math.PI/2;fl.position.set((b.x0+b.x1)/2,0,(b.z0+b.z1)/2);fl.receiveShadow=true;siteGroup.add(fl);});
+  blocks.forEach(b=>{const fl=new THREE.Mesh(new THREE.PlaneGeometry(b.x1-b.x0,b.z1-b.z0),flMat);fl.rotation.x=-Math.PI/2;fl.position.set((b.x0+b.x1)/2,0,(b.z0+b.z1)/2);fl.receiveShadow=true;siteGroup.add(fl); if(HQ) fl.userData.fl=1;});
   gridH=new THREE.Group(); gridH.visible=!!editMode; siteGroup.add(gridH);
   blocks.forEach(b=>gridH.add(gridLines(b)));
   const edgeMat=new THREE.MeshBasicMaterial({color:0xc8a24a});
@@ -766,7 +836,7 @@ function buildSite(){
   Object.assign(sun.shadow.camera,{left:-Bs,right:Bs,top:Bs,bottom:-Bs,near:1,far:120+big*3});
   sun.shadow.camera.updateProjectionMatrix();
   scene.fog.near=big*10; scene.fog.far=big*24; // 上から見ても白くかすまないように
-  if(HQ){hqLayers(siteGroup); const Q=Math.max(FX,FZ)*0.62+3; Object.assign(sun.shadow.camera,{left:-Q,right:Q,top:Q,bottom:-Q}); sun.shadow.camera.updateProjectionMatrix();}
+  if(HQ){hqGround(); hqLayers(siteGroup); siteGroup.traverse(o=>{if(o.userData.fl) o.layers.set(2);}); const Q=Math.max(FX,FZ)*0.62+3; Object.assign(sun.shadow.camera,{left:-Q,right:Q,top:Q,bottom:-Q}); sun.shadow.camera.updateProjectionMatrix();}
   drawGateLabs();
   const si=document.getElementById('siteInfo'); if(si) si.textContent='いまの工場：'+sizeText({w:BX1-BX0,d:BZ1-BZ0})+'　約'+siteArea().toLocaleString()+'㎡（'+blocks.length+'枚）';
   initGrid(); if(typeof renderDoorList==='function') renderDoorList();
@@ -2237,6 +2307,7 @@ function makeMachine(no,kind){
   const olMat=new THREE.MeshBasicMaterial({color:0xf0c419});
   const [a0,a1,b0,b1]=K.core, cx=(a0+a1)/2, cz=(b0+b1)/2, w=a1-a0+0.1, d=b1-b0+0.1, th=w>6?0.1:0.07;
   [[w,th,cx,b0-0.05],[w,th,cx,b1+0.05],[th,d,a0-0.05,cz],[th,d,a1+0.05,cz]].forEach(([ww,dd,x,z])=>{const l=new THREE.Mesh(new THREE.PlaneGeometry(ww,dd),olMat);l.rotation.x=-Math.PI/2;l.position.set(x,0.012,z);g.add(l);});
+  if(HQ&&!K.room&&!/^emline/.test(kind)) hqBolts(g);
   hqLayers(g); scene.add(g);
   const meshes=[]; g.traverse(o=>{if(o.isMesh){o.userData.no=no;meshes.push(o);pickables.push(o);}});
   const m=Object.assign({no,kind,g,olMat,meshes,x:0,z:0,q:0,size:'L',overlap:false,
@@ -2350,6 +2421,7 @@ function makeWorker(w){
   const g=new THREE.Group();
   const cloth=M(0x2d4372), pants=M(0x26324f), skin=M(0xf0c8a4), shoe=M(0x1b1b1b), cap=M(w.cap), glove=M(0xf3f1ea), refl=M(0xd9e36a,{emissive:0x6b7020,emissiveIntensity:.3});
   const legs=[], arms=[];
+  if(HQ) hqWorker(g,w,legs,arms); else {
   [-0.1,0.1].forEach(x=>{const p=new THREE.Group();p.position.set(x,0.85,0);g.add(p);box(p,0.14,0.8,0.16,pants,0,-0.4,0);box(p,0.15,0.08,0.26,shoe,0,-0.81,0.04);legs.push(p);});
   box(g,0.42,0.58,0.25,cloth,0,1.15,0);
   box(g,0.43,0.05,0.26,refl,0,1.02,0);
@@ -2359,6 +2431,8 @@ function makeWorker(w){
   const c=new THREE.Mesh(new THREE.SphereGeometry(0.138,20,12,0,Math.PI*2,0,Math.PI/2),cap); c.position.y=1.63; c.castShadow=true; g.add(c);
   box(g,0.22,0.02,0.14,cap,0,1.64,0.15);
   [-0.27,0.27].forEach(x=>{const p=new THREE.Group();p.position.set(x,1.4,0);g.add(p);box(p,0.1,0.56,0.12,cloth,0,-0.28,0);const h=new THREE.Mesh(new THREE.SphereGeometry(0.055,10,8),glove);h.position.y=-0.59;p.add(h);arms.push(p);});
+  }
+  if(HQ) hqLayers(g);
   g.visible=false; scene.add(g);
   const label=document.createElement('div'); label.className='wlabel'; label.style.display='none'; labelLayer.appendChild(label);
   return {g,legs,arms,label};
@@ -3296,6 +3370,9 @@ function addNew(kind){
   buildCards(); selected=no; finishLayout();
 }
 $('#btnEdit').onclick=()=>setEdit(!editMode);
+let labOn=ls.get('vf_lab')!==0; // 機械の上の札
+function paintLab(){$('#btnLab').textContent=labOn?'🏷 札 ON':'🏷 札 OFF'; $('#btnLab').style.opacity=labOn?'':'.65'; document.body.classList.toggle('nolab',!labOn);}
+$('#btnLab').onclick=()=>{labOn=!labOn; ls.set('vf_lab',labOn?1:0); paintLab();}; paintLab();
 $('#btnHQ').textContent=HQ?'⚡ 軽くする':'✨ きれいにする';
 $('#btnHQ').onclick=()=>{
   if(!HQ&&!renderer.capabilities.isWebGL2){toast('このパソコンでは「きれい」の表示が使えません',true);return;}
