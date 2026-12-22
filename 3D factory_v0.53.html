@@ -152,7 +152,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>3D factory</h1>
     <div class="sub">工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.52 ・ 開発時間 約32.5時間<b>工事中</b></div>
+  <div class="ver">v0.53 ・ 開発時間 約33時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -740,11 +740,20 @@ function buildRobotCell(g,no){
 /* ===== いろいろな機械（写真を参考にした形。メーカー名・型式の文字は入れない） ===== */
 const SPARK=()=>new THREE.MeshBasicMaterial({color:0xffd27a});
 /* 溶接の火花：明るさ WELD_B 倍（芯の色とまわりの光に掛ける） */
-var WELD_B=1.4;
+var WELD_B=1.4, WELD_H=1.5, haloTx={}; // WELD_H：まぶしい光の強さ
+function weldHalo(rgb,r){ // 中心が白く、外へうすくなる光と、光のすじ（いつもこちらを向く）
+  let tx=haloTx[rgb]; if(!tx){const c=document.createElement('canvas'); c.width=c.height=256; const x=c.getContext('2d');
+    const gd=(R,st)=>{const q=x.createRadialGradient(128,128,0,128,128,R); st.forEach(([p,a,w])=>q.addColorStop(p,'rgba('+(w?'255,255,255':rgb)+','+Math.min(1,a*WELD_H)+')')); return q;};
+    x.fillStyle=gd(126,[[0,.66,1],[.16,.6,1],[.34,.46],[.62,.2],[1,0]]); x.fillRect(0,0,256,256);
+    x.fillStyle=gd(126,[[0,.66,1],[.45,.5,1],[1,0]]); for(let i=0;i<8;i++){x.save(); x.translate(128,128); x.rotate(i*Math.PI/4+0.2); x.beginPath(); x.moveTo(0,-5); x.lineTo(i%2?74:122,0); x.lineTo(0,5); x.fill(); x.restore();}
+    tx=haloTx[rgb]=new THREE.CanvasTexture(c);}
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tx,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:0,polygonOffsetUnits:-5000})); s.scale.set(r*2,r*2,1); s.renderOrder=5; return s;
+}
 function weldCol(h){const f=k=>Math.min(255,Math.round((h>>k&255)*WELD_B)); return f(16)<<16|f(8)<<8|f(0);}
 function weldSpark(r){ // スポット溶接の火花（芯＋まわりの光）
   const s=new THREE.Mesh(new THREE.SphereGeometry(r,12,10),new THREE.MeshBasicMaterial({color:weldCol(0xffd27a)}));
   [[1.7,.35],[2.6,.14]].forEach(([k,o])=>s.add(new THREE.Mesh(new THREE.SphereGeometry(r*k,14,12),new THREE.MeshBasicMaterial({color:0xffb648,transparent:true,opacity:o*WELD_B,depthWrite:false}))));
+  s.add(weldHalo('255,176,60',r*8));
   return s;
 }
 function scrMat(){return new THREE.MeshStandardMaterial({color:0x10151d,emissive:0x5aa0ff,emissiveIntensity:0});}
@@ -1400,7 +1409,7 @@ function makeWTable(W,D){
     // 溶接している品物（四角い枠）
     const wk=new THREE.Group(); wk.position.set(-0.1,H,narrow?0:0.15); if(narrow) wk.scale.z=Math.max(0.3,(D-0.12)/0.44); g.add(wk);
     box(wk,0.6,0.04,0.04,st,0,0.02,-0.2); box(wk,0.6,0.04,0.04,st,0,0.02,0.2); box(wk,0.04,0.04,0.44,st,-0.28,0.02,0); box(wk,0.04,0.04,0.44,st,0.28,0.02,0);
-    const spark=new THREE.Mesh(new THREE.SphereGeometry(0.05,10,8),new THREE.MeshBasicMaterial({color:weldCol(0xe8f2ff)})); spark.position.set(0.28,0.06,0.2); spark.visible=false; wk.add(spark);
+    const spark=new THREE.Mesh(new THREE.SphereGeometry(0.05,10,8),new THREE.MeshBasicMaterial({color:weldCol(0xe8f2ff)})); spark.position.set(0.28,0.06,0.2); spark.visible=false; spark.add(weldHalo('110,175,255',0.58)); wk.add(spark);
     const glow=new THREE.Mesh(new THREE.SphereGeometry(0.14,12,10),new THREE.MeshBasicMaterial({color:0x8fc4ff,transparent:true,opacity:.35*WELD_B,depthWrite:false})); glow.position.copy(spark.position); glow.visible=false; wk.add(glow);
     return {spark,glow,wk};
   };
@@ -1460,7 +1469,7 @@ function buildFLW(g,no){
   const wr=new THREE.Group(); wr.position.z=0.9; el.add(wr);
   box(wr,0.18,0.3,0.18,M(0xeceef0),0,-0.15,0); box(wr,0.08,0.18,0.08,mat.steel,0,-0.39,0);
   const hose=new THREE.Mesh(new THREE.TorusGeometry(0.45,0.035,8,20,Math.PI),M(0xdcdfe2)); hose.position.set(0,0.2,-0.4); hose.rotation.y=Math.PI/2; el.add(hose);
-  const spark=new THREE.Mesh(new THREE.SphereGeometry(0.05,10,8),new THREE.MeshBasicMaterial({color:weldCol(0xf2fff0)})); spark.position.y=-0.5; spark.visible=false; wr.add(spark);
+  const spark=new THREE.Mesh(new THREE.SphereGeometry(0.05,10,8),new THREE.MeshBasicMaterial({color:weldCol(0xf2fff0)})); spark.position.y=-0.5; spark.visible=false; spark.add(weldHalo('120,240,90',0.6)); wr.add(spark);
   const glow=new THREE.Mesh(new THREE.SphereGeometry(0.16,12,10),new THREE.MeshBasicMaterial({color:0x9dff7a,transparent:true,opacity:.35*WELD_B,depthWrite:false})); glow.position.y=-0.5; glow.visible=false; wr.add(glow);
   // 中の小さな操作スタンド
   box(g,0.05,1.1,0.05,mat.grey,-2.4,0.55,0.9); box(g,0.25,0.35,0.08,blk,-2.4,1.2,0.9);
@@ -2020,11 +2029,16 @@ function disposeMachine(m){scene.remove(m.g); if(m.areaG) scene.remove(m.areaG);
 function removeMachine(m){disposeMachine(m); machines=machines.filter(x=>x!==m); delete assign[keyOf(cur,m.no)]; saveAssign();}
 function addMachine(no,x,z,q,size,kind){const m=makeMachine(no,kind||'bender'); setPose(m,x,z,q,size); machines.push(m); machines.sort((a,b)=>a.no-b.no); return m;}
 function saveLayout(){fact.machines=machines.map(m=>Object.assign({no:m.no,kind:m.kind,x:m.x,z:m.z,q:m.q,size:m.size},m.area!==undefined?{area:m.area}:{},m.mname?{mname:m.mname}:{})); fact.site={blocks:blocks.map(b=>Object.assign({},b))}; fact.roads=roads.map(r=>Object.assign({},r)); fact.zones=zones.map(z=>Object.assign({},z)); if(doorPt) fact.door={x:doorPt.x,z:doorPt.z}; else delete fact.door; if(extraDoors.length) fact.doors=extraDoors.map(d=>({x:d.x,z:d.z})); else delete fact.doors; ls.set('vf_fact_'+cur,fact);}
-function halfExt(m){ // 回した後の大きさの半分（x,z）
-  const S=sz(m), K=KOF(m), a=K.half?K.half:[3.6*S.sx,1.6*S.sy];
-  return m.q%2?[a[1],a[0]]:a;
+function wallExt(m){ // 回した後、中心から左・右・奥・手前の端まで（左右で長さがちがう機械もあるので別々に測る）
+  const K=KOF(m), c=K.core, S=sz(m), h=K.half||[3.6,1.6], b=[c[0]-0.05,c[1]+0.05,c[2]-0.05,c[3]+0.05];
+  if(K.op&&!K.auto){ // 担当者が立つ分（今までのすきまより広くはしない）
+    b[0]=Math.min(b[0],Math.max(K.op[0]-0.25,-h[0]-0.3)); b[1]=Math.max(b[1],Math.min(K.op[0]+0.25,h[0]+0.3)); b[2]=Math.min(b[2],Math.max(K.op[1]-0.25,-h[1]-0.3)); b[3]=Math.max(b[3],Math.min(K.op[1]+0.25,h[1]+0.3));}
+  return rectOf({x:0,z:0,q:m.q,size:m.size,kind:m.kind},b[0],b[1],b[2],b[3],0);
 }
-function clampPos(m,x,z){const [hx,hz]=halfExt(m); return [Math.max(BX0+hx+0.3,Math.min(BX1-hx-0.3,x)),Math.max(BZ0+hz+0.3,Math.min(BZ1-hz-0.3,z))];}
+function clampPos(m,x,z){
+  const [ax,bx,az,bz]=wallExt(m), f=(v,a,b)=>a>b?(a+b)/2:Math.max(a,Math.min(b,v));
+  return [f(x,BX0-ax,BX1-bx),f(z,BZ0-az,BZ1-bz)];
+}
 function clampMachine(m){const [nx,nz]=clampPos(m,m.x,m.z); if(nx!==m.x||nz!==m.z) setPose(m,nx,nz,m.q);}
 
 /* ===== 通れる場所の地図（機械をよけて歩くため） ===== */
