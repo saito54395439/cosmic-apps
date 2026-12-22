@@ -152,7 +152,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>3D factory</h1>
     <div class="sub">工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.54 ・ 開発時間 約33.5時間<b>工事中</b></div>
+  <div class="ver">v0.55 ・ 開発時間 約34時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -360,6 +360,11 @@ function benderEmps(db){const hk=e=>/^\d{4}-\d{2}-\d{2}$/.test(e.hire||'')?e.hir
 const KIN=readKintai(); if(KIN) WGROUPS=kGroups(KIN.db);
 let WORKERS=SAMPLE_WORKERS, REAL=false;
 if(KIN){const list=benderEmps(KIN.db); if(list.length){REAL=true; WORKERS=list.map((e,i)=>({id:'k_'+e.id,kid:e.id,grp:e.group||'グループなし',name:String(e.name).trim(),cap:CAPS[i%CAPS.length]}));}}
+/* 勤怠管理のグループに入っていない人（担当者として選べる）。勤怠管理に同じ名前の人がいれば、そちらを使う */
+const EXTRA_NAMES=[], XGRP='そのほか', XMOVE={};
+const nameKey=n=>String(n).replace(/[\s　]/g,'').replace(/[斎斉齊]/g,'齋');
+EXTRA_NAMES.forEach((n,i)=>{const id=REAL?'x_'+(901+i):901+i, same=WORKERS.find(w=>nameKey(w.name)===nameKey(n)); if(same){XMOVE[id]=same.id; return;}
+  WORKERS=WORKERS.concat([{id,extra:true,grp:XGRP,name:n,cap:[0xd4a72c,0xffffff][i%2]}]);});
 const AKEY=REAL?'vf_assign_k':'vf_assign3';
 /* 機械の大きさ（曲げ長さの目安） */
 const SIZES={
@@ -2140,6 +2145,7 @@ function kintaiDefAssign(){
   }); return A;
 }
 if(REAL&&!assign){assign=kintaiDefAssign(); saveAssign();}
+Object.keys(assign).forEach(k=>{if(XMOVE[assign[k]]) assign[k]=XMOVE[assign[k]];});
 if(REAL) Object.keys(assign).forEach(k=>{if(!WORKERS.some(w=>w.id===assign[k])) delete assign[k];});
 /* 勤怠管理の今日の打刻を見て、出勤・退勤を反映する（勤怠のデータが変わったときだけ動かす） */
 const kpad=n=>String(n).padStart(2,'0');
@@ -2147,9 +2153,9 @@ function kToday(){const d=new Date(); return d.getFullYear()+'-'+kpad(d.getMonth
 function syncKintai(){
   if(!REAL) return;
   const src=KIN.src==='live'?readKintai():KIN; if(!src) return;
-  const recs=(src.db.records||{})[kToday()]||{};
+  const recs=(src.db.records||{})[kToday()]||{}, xr=(ls.get('vf_xpunch')||{})[kToday()]||{};
   people.forEach(p=>{
-    const r=recs[p.kid], st=!!(r&&r.in!=null&&r.out==null);
+    const r=p.extra?xr[p.id]:recs[p.kid], st=!!(r&&r.in!=null&&r.out==null);
     if(p.kin===st) return; p.kin=st;
     if(st&&!p.in){checkIn(p); const d=new Date(); d.setHours(0,0,0,0); p.time=new Date(d.getTime()+(+r.in)*60000); refreshUI();}
     else if(!st&&p.in) checkOut(p);
@@ -2715,6 +2721,13 @@ function kHol(db,k){ // 勤怠管理と同じ考え方で、休日かどうか�
 function kPunch(p,act){
   const mode=kinMode();
   if(mode==='sample'){act==='in'?checkIn(p):checkOut(p); return '（見本データなので、勤怠管理には記録していません）';}
+  if(p.extra){ // 勤怠管理にいない人は、このアプリの中だけで記録する（今日の分だけ）
+    const k=kToday(), day=(ls.get('vf_xpunch')||{})[k]||{}, t=kNowMin(), r=day[p.id];
+    if(act==='in'){if(p.in) return '⚠ '+p.name+' さんは、もう出勤しています'; day[p.id]={in:t,out:null};}
+    else {if(!p.in) return '⚠ '+p.name+' さんは、まだ出勤していません'; day[p.id]=Object.assign({in:t},r,{out:t});}
+    ls.set('vf_xpunch',{[k]:day}); p.kin=undefined; syncKintai();
+    return p.name+' さんを'+(act==='in'?'出勤':'退勤')+'にしました（このアプリの中だけの記録です）';
+  }
   if(mode==='file') return '⚠ 読み込んだバックアップでは、勤怠管理に記録できません';
   let db=null; try{db=JSON.parse(localStorage.getItem('cosmic_kintai_v1')||'null');}catch(e){}
   if(!db||typeof db!=='object') return '⚠ 勤怠管理のデータが読めませんでした';
@@ -2743,12 +2756,12 @@ function renderKinBox(){
   const others=people.filter(p=>!ps.includes(p)&&!p.in&&(g0==='すべて'||p.grp===g0));
   const pick='<div style="margin-top:8px;padding-top:6px;border-top:1px solid var(--line)"><div style="font-size:12px;color:var(--sub)">ほかの人をこの機械で出勤にする</div>'
     +'<select id="kinG">'+grps.map(g=>'<option value="'+esc(g)+'"'+(g===g0?' selected':'')+'>'+esc(g)+'</option>').join('')+'<option value="すべて"'+(g0==='すべて'?' selected':'')+'>すべての人</option></select>'
-    +'<div style="display:flex;gap:6px;align-items:center"><select id="kinP"><option value="">（人を選ぶ）</option>'+others.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('')+'</select><button class="btn primary" id="kinPIn" style="margin-top:4px;padding:6px 12px;white-space:nowrap"'+(mode==='file'?' disabled':'')+'>出勤</button></div></div>';
+    +'<div style="display:flex;gap:6px;align-items:center"><select id="kinP"><option value="">（人を選ぶ）</option>'+others.map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('')+'</select><button class="btn primary" id="kinPIn" style="margin-top:4px;padding:6px 12px;white-space:nowrap"'+(mode==='file'&&g0!==XGRP?' disabled':'')+'>出勤</button></div></div>';
   box.innerHTML='<div style="display:flex;align-items:center;gap:6px"><b style="flex:1;font-size:14px;color:var(--navy)">'+esc(mTitle(m))+' <small class="red">'+esc(mSub(m))+'</small>　出勤・退勤</b><button class="btn" id="kinX" style="padding:2px 8px">×</button></div><div class="note" style="margin:2px 0 6px">'+note+'</div>'
     +(ps.length?ps.map(p=>{const ask=kinAsk&&kinAsk.pid===p.id;
       return '<div style="display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px dashed var(--line)"><span class="cap" style="width:12px;height:12px;border-radius:50%;background:#'+p.cap.toString(16).padStart(6,'0')+'"></span><b style="flex:1">'+esc(p.name)+' <small style="font-weight:normal;color:'+(p.in?'var(--green)':'var(--sub)')+'">'+(p.in?'出勤中 '+fmtTime(p.time):'未出勤・退勤済み')+'</small></b>'
         +(ask?'<span style="font-size:12px;color:var(--red);font-weight:bold">'+(kinAsk.act==='in'?'出勤':'退勤')+'にしますか？</span><button class="btn primary" data-kyes="'+p.id+'" style="padding:5px 10px">はい</button><button class="btn" data-kno="1" style="padding:5px 10px">やめる</button>'
-             :'<button class="btn primary" data-kact="in" data-kp="'+p.id+'" style="padding:5px 12px"'+(p.in||mode==='file'?' disabled':'')+'>出勤</button><button class="btn" data-kact="out" data-kp="'+p.id+'" style="padding:5px 12px"'+(!p.in||mode==='file'?' disabled':'')+'>退勤</button>')+'</div>';}).join('')
+             :'<button class="btn primary" data-kact="in" data-kp="'+p.id+'" style="padding:5px 12px"'+(p.in||(mode==='file'&&!p.extra)?' disabled':'')+'>出勤</button><button class="btn" data-kact="out" data-kp="'+p.id+'" style="padding:5px 12px"'+(!p.in||(mode==='file'&&!p.extra)?' disabled':'')+'>退勤</button>')+'</div>';}).join('')
       :'<div class="note">この機械には、まだ担当の人がいません。下で人を選ぶと、出勤と同時にこの機械の担当になります。</div>')
     +pick
     +(kinMsg?'<div style="margin-top:6px;font-size:12px;font-weight:bold;color:'+(kinMsg.startsWith('⚠')?'var(--red)':'var(--green)')+'">'+esc(kinMsg)+'</div>':'');
