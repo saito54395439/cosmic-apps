@@ -70,6 +70,17 @@ main{flex:1;display:flex;min-height:0}
 .mlabel{position:absolute;transform:translate(-50%,-100%);background:#fff;border:2px solid var(--idle);border-radius:10px;padding:4px 10px 5px;font-size:12px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.15);text-align:center;transition:border-color .3s,opacity .2s;pointer-events:auto;cursor:pointer}
 .mlabel b{display:block;font-size:13px;color:var(--navy)}
 .mlabel span{color:var(--sub)}
+.ut{display:block;font-style:normal;font-weight:bold;font-size:12px;color:var(--navy);margin-top:3px}
+.ut i,#uAvg i{display:block;height:5px;border-radius:3px;background:#dfe5f0;overflow:hidden;margin-top:2px}
+.ut i b,#uAvg i b{display:block;height:100%;background:#2f6fd0;border-radius:3px;margin:0}
+#uAvg{display:flex;align-items:center;gap:8px;margin:0 16px 8px;font-size:12px;color:var(--sub)}
+#uAvg[hidden]{display:none} #uAvg i{flex:1;height:8px;margin:0} #uAvg strong{font-size:17px;color:var(--navy)}
+.urow{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}
+.urow span{flex:1;min-width:0;font-weight:bold;color:var(--navy);overflow-wrap:anywhere}.urow small{display:block;font-size:11px;font-weight:normal;color:var(--sub)}
+.urow input{width:64px;padding:6px;border:1px solid var(--line);border-radius:6px;font-family:inherit;font-size:14px;text-align:right}
+.urow select,.usel select{max-width:190px;padding:6px;border:1px solid var(--line);border-radius:6px;font-family:inherit;font-size:12px}
+.usel{display:block;font-size:12px;color:var(--sub);margin:6px 0}
+#p4 [hidden]{display:none!important}
 .mlabel.on{border-color:var(--green)}
 .mlabel.on{padding-left:20px}
 .mlabel.on span{color:var(--text);font-weight:bold}
@@ -163,7 +174,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>3D factory</h1>
     <div class="sub">工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.68 ・ 開発時間 約54時間<b>工事中</b></div>
+  <div class="ver">v0.69 ・ 開発時間 約55.5時間<b>工事中</b></div>
   <div class="factsW"><button class="fArr" id="fL" title="左へ" hidden>◀</button><div class="facts" id="facts"></div><button class="fArr" id="fR" title="右へ" hidden>▶</button></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -284,10 +295,12 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
       <div class="stat"><div class="k" id="kRun">稼働中の機械</div><div class="v" id="sRun">0<small>/ 0台</small></div></div>
       <div class="stat"><div class="k">加工の回数（見本の動き）</div><div class="v" id="sBend">0<small>回</small></div></div>
     </div>
+    <div id="uAvg" hidden></div>
     <div class="tabs">
       <button class="act" data-p="p1">稼働状況</button>
       <button data-p="p2">割り当て設定</button>
       <button data-p="p3">出勤の試し</button>
+      <button data-p="p4">稼働率</button>
     </div>
     <div class="pane act" id="p1">
       <div class="detail" id="detail"><div class="note">機械か下のカードをクリックすると、ここに詳しく出ます。</div></div>
@@ -304,6 +317,27 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
       <div class="warn" id="dupWarn"></div>
       <div class="rowlbl">機械の一覧</div><div class="grid" id="asA"></div>
       <div class="rowlbl" style="margin-top:12px">エリア（組み立て場など）</div><div class="grid" id="asZ"></div>
+    </div>
+    <div class="pane" id="p4">
+      <h3>稼働率を入れる</h3>
+      <div class="note">V-factoryの画面で見た稼働率を入れると、機械の上の札に出ます。数字はこのパソコンの中だけに残ります。</div>
+      <label class="usel">いつの稼働率か <input id="uPer" maxlength="20" placeholder="例：12月22日、12月分" style="width:170px;padding:6px;border:1px solid var(--line);border-radius:6px;font-family:inherit;font-size:13px"></label>
+      <div id="uList"></div>
+      <div class="bar" style="margin-top:8px"><button class="btn" id="uShowBtn"></button><button class="btn" id="uClear">この工場の稼働率を消す</button></div>
+      <div class="bar" id="uClrAsk" hidden><b class="red">消しますか？</b><button class="btn danger" id="uClrYes">消す</button><button class="btn" id="uClrNo">やめる</button></div>
+      <h3 style="margin-top:14px">まとめて入れる</h3>
+      <div class="note">V-factoryの画面やExcelの表をコピーして貼り付けるか、CSVファイルを選びます。すべての工場の機械に、一度に入れられます。</div>
+      <textarea id="uPaste" rows="4" placeholder="ここに表を貼り付け" style="width:100%;box-sizing:border-box;margin-top:6px;padding:8px;border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:12px"></textarea>
+      <div class="bar"><button class="btn" id="uRead">貼り付けた表を読む</button><button class="btn" id="uCsv">CSVファイルを選ぶ</button><input type="file" id="uFile" accept=".csv,.txt,.tsv,text/csv" hidden></div>
+      <div id="uImp" hidden style="border:2px solid var(--gold);border-radius:10px;padding:10px;margin-top:8px">
+        <b id="uSrc" style="font-size:13px;color:var(--navy)"></b>
+        <label class="usel">機械の名前の列 <select id="uCn"></select></label>
+        <label class="usel">稼働率の出し方 <select id="uWay"><option value="p">稼働率の列をそのまま使う</option><option value="r">稼働時間 ÷ 全体の時間で計算</option></select></label>
+        <div id="uP1"><label class="usel">稼働率の列 <select id="uCp"></select></label></div>
+        <div id="uP2"><label class="usel">稼働時間の列 <select id="uCa"></select></label><label class="usel">全体の時間の列 <select id="uCb"></select></label></div>
+        <div id="uRows"></div><div class="note" id="uNote"></div><b class="red" id="uWarn" style="font-size:12px"></b>
+        <div class="bar"><button class="btn primary" id="uGo">この内容で入れる</button><button class="btn" id="uNo">やめる</button></div>
+      </div>
     </div>
     <div class="pane" id="p3">
       <h3>勤怠管理のデータ</h3>
@@ -2779,7 +2813,7 @@ function setPose(m,x,z,q,size){
 function disposeMachine(m){scene.remove(m.g); if(m.areaG) scene.remove(m.areaG); m.label.remove(); m.meshes.forEach(o=>{const i=pickables.indexOf(o); if(i>=0) pickables.splice(i,1);});}
 function removeMachine(m){disposeMachine(m); machines=machines.filter(x=>x!==m); delete assign[keyOf(cur,m.no)]; saveAssign();}
 function addMachine(no,x,z,q,size,kind){const m=makeMachine(no,kind||'bender'); setPose(m,x,z,q,size); machines.push(m); machines.sort((a,b)=>a.no-b.no); return m;}
-function saveLayout(){fact.machines=machines.map(m=>Object.assign({no:m.no,kind:m.kind,x:m.x,z:m.z,q:m.q,size:m.size},m.area!==undefined?{area:m.area}:{},m.mname?{mname:m.mname}:{})); fact.site={blocks:blocks.map(b=>Object.assign({},b))}; fact.roads=roads.map(r=>Object.assign({},r)); fact.zones=zones.map(z=>Object.assign({},z)); if(doorPt) fact.door={x:doorPt.x,z:doorPt.z}; else delete fact.door; if(extraDoors.length) fact.doors=extraDoors.map(d=>Object.assign({x:d.x,z:d.z},d.t?{t:d.t}:{})); else delete fact.doors; if(doorT) fact.doorT=doorT; else delete fact.doorT; ls.set('vf_fact_'+cur,fact);}
+function saveLayout(){fact.machines=machines.map(m=>Object.assign({no:m.no,kind:m.kind,x:m.x,z:m.z,q:m.q,size:m.size},m.area!==undefined?{area:m.area}:{},m.mname?{mname:m.mname}:{},m.util?{util:m.util}:{})); fact.site={blocks:blocks.map(b=>Object.assign({},b))}; fact.roads=roads.map(r=>Object.assign({},r)); fact.zones=zones.map(z=>Object.assign({},z)); if(doorPt) fact.door={x:doorPt.x,z:doorPt.z}; else delete fact.door; if(extraDoors.length) fact.doors=extraDoors.map(d=>Object.assign({x:d.x,z:d.z},d.t?{t:d.t}:{})); else delete fact.doors; if(doorT) fact.doorT=doorT; else delete fact.doorT; ls.set('vf_fact_'+cur,fact);}
 function wallExt(m){ // 回した後、中心から左・右・奥・手前の端まで（左右で長さがちがう機械もあるので別々に測る）
   const K=KOF(m), c=K.core, S=sz(m), h=K.half||[3.6,1.6], b=[c[0]-0.05,c[1]+0.05,c[2]-0.05,c[3]+0.05];
   if(K.op&&!K.auto){ // 担当者が立つ分（今までのすきまより広くはしない）
@@ -2861,6 +2895,65 @@ function planPath(from,to,area){
   return out;
 }
 
+/* ===== 稼働率（V-factoryの画面で見た数字を入れる・表を貼り付ける・CSVを読み込む） ===== */
+var uShow=ls.get('vf_ushow')!==0, uT=null;
+function uRead(u){return u&&isFinite(u.v)&&u.v!==null?{v:Math.max(0,Math.min(100,+u.v)),p:String(u.p||'').slice(0,20)}:null;}
+function uOk(kind){const K=KINDS[kind]; return !!K&&!K.fix&&!K.mobile&&K.group!=='事務所';}
+function uFmt(v){return (Math.round(v*10)/10)+'%';}
+function uTag(m){return uShow&&m.util?'<em class="ut">稼働率 '+uFmt(m.util.v)+'<i><b style="width:'+m.util.v+'%"></b></i></em>':'';}
+function uAvg(list){const a=list.filter(m=>uOk(m.kind)&&m.util&&isFinite(m.util.v)); return a.length?{n:a.length,v:a.reduce((s,m)=>s+ +m.util.v,0)/a.length}:null;}
+function uList(){ // すべての工場の機械（key は 工場:号機）
+  const out=[]; FACTS.forEach(F=>{(F.id===cur?machines:loadFact(F.id).machines).forEach(m=>{if(uOk(m.kind)) out.push({key:F.id+':'+m.no,fid:F.id,no:m.no,mname:m.mname||'',model:KINDS[m.kind].model||KINDS[m.kind].name});});}); return out;
+}
+function uSet(key,v,p){ // 1台に入れる（v が null なら消す）
+  const i=key.indexOf(':'), fid=key.slice(0,i), no=+key.slice(i+1), u=v===null?undefined:{v:Math.round(v*10)/10,p};
+  if(fid===cur){const m=machines.find(x=>x.no===no); if(m) m.util=u;} else {const f=loadFact(fid), m=f.machines.find(x=>x.no===no); if(m){if(u) m.util=u; else delete m.util; ls.set('vf_fact_'+fid,f);}}
+}
+function uDone(){saveLayout(); refreshUI(); renderUtil();}
+function renderUtil(){
+  const L=$('#uList'); if(!L) return; const ms=machines.filter(m=>uOk(m.kind)); $('#uShowBtn').textContent=uShow?'札に出す：ON':'札に出す：OFF';
+  L.innerHTML=ms.length?'':'<div class="note">この工場には、稼働率を入れる機械がありません。</div>';
+  ms.forEach(m=>{const d=document.createElement('div'); d.className='urow'; d.innerHTML='<span>'+esc(mTitle(m))+'<small>'+esc(mSub(m))+(m.util&&m.util.p?'・'+esc(m.util.p):'')+'</small></span><input inputmode="decimal" aria-label="'+esc(mTitle(m))+'の稼働率">%';
+    const i=d.querySelector('input'); i.value=m.util?m.util.v:''; i.onchange=()=>{const t=i.value.normalize('NFKC').replace(/[%\s]/g,''); if(t===''){m.util=undefined; uDone(); return;} const v=+t; if(!isFinite(v)||v<0||v>100){toast('稼働率は0〜100の数字で入れてください',true); i.value=m.util?m.util.v:''; return;} m.util={v:Math.round(v*10)/10,p:$('#uPer').value.trim().slice(0,20)}; ls.set('vf_uper',$('#uPer').value.trim()); uDone();};
+    i.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){const a=[...L.querySelectorAll('input')], k=a.indexOf(i); i.blur(); const n=L.querySelectorAll('input')[k+1]; if(n){n.focus(); n.select();}}};
+    L.appendChild(d);});
+}
+function uAvgBar(){const a=uShow?uAvg(machines):null, b=$('#uAvg'); b.hidden=!a; if(a) b.innerHTML='<span>平均稼働率（'+esc(factName(cur))+'）</span><i><b style="width:'+a.v+'%"></b></i><strong>'+uFmt(a.v)+'</strong><small>'+a.n+'台</small>';}
+/* ── 表の読み取り ── */
+function uTable(text){ // CSV・タブ区切り（Excelや画面からの貼り付け）
+  text=text.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n'); const first=text.split('\n').find(l=>l.trim())||'', sep=first.includes('\t')?'\t':(first.includes(',')?',':(first.includes(';')?';':(/\s{2,}/.test(first.trim())?null:',')));
+  if(sep===null) return text.split('\n').filter(l=>l.trim()).map(l=>l.trim().split(/\s{2,}/));
+  const R=[]; let r=[], c='', q=false; for(let i=0;i<text.length;i++){const x=text[i]; if(q){if(x==='"'){if(text[i+1]==='"'){c+='"';i++;} else q=false;} else c+=x;} else if(x==='"'&&c==='') q=true; else if(x===sep){r.push(c.trim());c='';} else if(x==='\n'){r.push(c.trim());R.push(r);r=[];c='';} else c+=x;} r.push(c.trim()); R.push(r);
+  return R.filter(r=>r.some(x=>x!==''));
+}
+function uNum(s){ // 72.5% → 72.5、7:30 → 7.5、7時間30分 → 7.5
+  s=String(s===undefined?'':s).normalize('NFKC').replace(/[\s,]/g,''); let m; if(!s) return null;
+  if((m=s.match(/^(\d+):(\d{1,2})(?::(\d{1,2}))?$/))) return +m[1]+ +m[2]/60+(+m[3]||0)/3600;
+  if((m=s.match(/^(?:(\d+(?:\.\d+)?)時間)?(?:(\d+(?:\.\d+)?)分)?(?:(\d+)秒)?$/))&&m[0]) return (+m[1]||0)+(+m[2]||0)/60+(+m[3]||0)/3600;
+  m=s.match(/^(-?\d+(?:\.\d+)?)(%|h|H)?$/); return m?+m[1]:null;
+}
+function uOpen(text,src){
+  const R=uTable(text), n=Math.max(0,...R.map(r=>r.length)); $('#uImp').hidden=true; if(R.length<1||n<2){toast('表を読み取れませんでした。機械の名前と稼働率が入った表にしてください',true); return;}
+  let h=R.findIndex(r=>r.filter(x=>x!=='').length>=2); const isH=!R[h].some(x=>uNum(x)!==null), head=Array.from({length:n},(_,i)=>(isH&&R[h][i])||(i+1)+'列目'); uT={head,rows:R.slice(isH?h+1:h),map:{}};
+  const find=(re,not)=>head.findIndex((x,i)=>i!==not&&re.test(x)), num=i=>uT.rows.filter(r=>uNum(r[i])!==null).length;
+  let nm=find(/機械|設備|マシン|号機|machine|名称|機種/i); if(nm<0) nm=Math.max(0,head.findIndex((_,i)=>num(i)<uT.rows.length/2)); let pc=find(/稼働率|稼動率|可動率|utili|operat.*rate|rate/i,nm); const ru=find(/稼働時間|稼動時間|加工時間|運転時間/,nm), al=find(/全体|合計|総時間|電源|通電|就業|対象時間/,nm), ratio=pc<0&&ru>=0&&al>=0; if(pc<0) pc=head.findIndex((_,i)=>i!==nm&&num(i)>0);
+  const op=(id,v)=>{$(id).innerHTML=head.map((x,i)=>'<option value="'+i+'">'+esc(x)+'</option>').join(''); $(id).value=String(Math.max(0,v));}; op('#uCn',nm); op('#uCp',pc); op('#uCa',ru); op('#uCb',al); $('#uWay').value=ratio?'r':'p'; $('#uSrc').textContent=src+'（'+uT.rows.length+'行）'; $('#uImp').hidden=false; uPrev();
+}
+function uCalc(){ // 機械ごとにまとめる
+  const cn=+$('#uCn').value, way=$('#uWay').value, G=new Map(); let bad=0;
+  uT.rows.forEach(r=>{const k=String(r[cn]||'').normalize('NFKC').trim(); if(!k||/^(合計|平均|総計)$/.test(k)) return; const a=uNum(r[+$(way==='p'?'#uCp':'#uCa').value]), b=way==='p'?1:uNum(r[+$('#uCb').value]); if(!G.has(k)) G.set(k,{a:0,b:0}); if(a===null||b===null||(way==='r'&&b<=0)){bad++; return;} const g=G.get(k); g.a+=a; g.b+=b;});
+  const out=[...G].map(([k,g])=>({k,v:g.b?g.a/g.b*(way==='r'?100:1):null})); let frac=false;
+  if(way==='p'){const raw=uT.rows.map(r=>String(r[+$('#uCp').value]||'')); const vs=raw.map(uNum).filter(x=>x!==null); frac=vs.length>0&&!raw.some(x=>/[%％]/.test(x))&&!/[%％]/.test(uT.head[+$('#uCp').value])&&vs.every(x=>x<=1)&&vs.some(x=>x>0&&x<1); if(frac) out.forEach(o=>{if(o.v!==null) o.v*=100;});}
+  return {out,bad,frac};
+}
+function uPrev(){
+  const p=$('#uWay').value==='p'; $('#uP1').hidden=!p; $('#uP2').hidden=p; const {out,bad,frac}=uCalc(), M=uList(), mem=ls.get('vf_umap')||{}, nz=s=>String(s).normalize('NFKC').replace(/[\s\-ー－_・]/g,'').toLowerCase();
+  const opts='<option value="">（入れない）</option>'+FACTS.map(F=>{const a=M.filter(m=>m.fid===F.id); return a.length?'<optgroup label="'+esc(F.name)+'">'+a.map(m=>'<option value="'+m.key+'">'+esc((m.mname||m.no+'号機')+'・'+m.model)+'</option>').join('')+'</optgroup>':'';}).join('');
+  const B=$('#uRows'); B.innerHTML=''; out.forEach(o=>{const ok=o.v!==null&&o.v>=0&&o.v<=100.05, d=document.createElement('div'); d.className='urow'; d.innerHTML='<span>'+esc(o.k)+'<small'+(ok?'':' style="color:var(--red)"')+'>'+(o.v===null?'⚠ 数字を読めません':ok?uFmt(o.v):'⚠ '+uFmt(o.v)+'（0〜100ではないので入れません）')+'</small></span>'+(ok?'<select>'+opts+'</select>':''); B.appendChild(d); if(!ok) return;
+    const s=d.querySelector('select'); let to=uT.map[o.k]; if(to===undefined){to=M.some(m=>m.key===mem[o.k])?mem[o.k]:''; if(!to){let c=M.filter(m=>m.mname&&nz(m.mname)===nz(o.k)); if(!c.length) c=M.filter(m=>nz(m.model)===nz(o.k)); if(c.length===1) to=c[0].key;}} uT.map[o.k]=to; s.value=to; s.onchange=()=>{uT.map[o.k]=s.value; uChk();};});
+  $('#uNote').textContent=(frac?'0〜1の数字なので、100倍して％にしました。':'')+(bad?'数字を読めない行が'+bad+'行あり、とばしました。':''); uChk();
+}
+function uChk(){const {out}=uCalc(), v=out.filter(o=>o.v!==null&&o.v>=0&&o.v<=100.05&&uT.map[o.k]).map(o=>uT.map[o.k]), dup=v.length!==new Set(v).size; $('#uGo').disabled=!v.length||dup; $('#uWarn').textContent=dup?'⚠ 同じ機械を2回選んでいます':v.length?'':'右の欄で、どの機械の稼働率かを選んでください';}
 /* ===== 作業する人 ===== */
 /* 事務所の机では、いすに座って仕事をする（足は、ひざで曲がる別の足に入れかえる） */
 function sitLegs(g){
@@ -2992,7 +3085,7 @@ function reroute(p){
 /* 工場を切り替える */
 function loadMachines(){
   machines.forEach(disposeMachine); machines=[];
-  fact.machines.forEach(o=>{const m=addMachine(o.no,o.x,o.z,o.q|0,o.size,o.kind); if(o.mname){m.mname=String(o.mname).slice(0,30); paintPlate(m);} if(KOF(m).mobile){m.area=o.area===undefined?defaultArea(m):o.area; drawArea(m);}});
+  fact.machines.forEach(o=>{const m=addMachine(o.no,o.x,o.z,o.q|0,o.size,o.kind); if(o.mname){m.mname=String(o.mname).slice(0,30); paintPlate(m);} m.util=uRead(o.util)||undefined; if(KOF(m).mobile){m.area=o.area===undefined?defaultArea(m):o.area; drawArea(m);}});
   machines.forEach(clampMachine);
   rebuildGrid();
 }
@@ -3232,7 +3325,7 @@ let buildCampus=function(){
       buildInterior(g,F.id,ft);
     }
     const sel=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:0xf0c419,transparent:true,opacity:.35,depthWrite:false})); sel.rotation.x=-Math.PI/2; sel.position.y=merged?0.01:0.05; sel.scale.set(ft.w+2,ft.d+2,1); g.add(sel);
-    const lb=campLabel(F.name,sizeText(ft)+'・機械'+ft.mc+'台'); lb.onclick=()=>{cSel=F.id; renderCList(); placeCampObjs();}; lb.ondblclick=()=>enterFact(F.id);
+    const lb=campLabel(F.name,sizeText(ft)+'・機械'+ft.mc+'台'+(a=>a?'・平均稼働率 '+uFmt(a.v):'')(uShow?uAvg(F.id===cur?machines:loadFact(F.id).machines):null)); lb.onclick=()=>{cSel=F.id; renderCList(); placeCampObjs();}; lb.ondblclick=()=>enterFact(F.id);
     cObjs.push({fid:F.id,g,sel,lab:lb,ft});
   });
   placeCampObjs(); renderCList();
@@ -3329,7 +3422,7 @@ function splitFactory(o){
   let nn=1; fo.slice().sort((a,b)=>a.no-b.no).forEach(m=>{if(noMap[m.no]) return; while(used.has(nn)) nn++; noMap[m.no]=nn; used.add(nn);});
   const id=(o.info&&o.info.id&&!FACTS.some(f=>f.id===o.info.id))?o.info.id:'f'+Date.now().toString(36);
   let name=(o.info&&o.info.name)||(factName(cur)+'（分離）'); while(FACTS.some(f=>f.name===name)) name+='＋';
-  const ser=m=>Object.assign({no:noMap[m.no],kind:m.kind,x:m.x-dx,z:m.z-dz,q:m.q,size:m.size},m.area!==undefined&&m.area?{area:back(m.area)}:{},m.mname?{mname:m.mname}:{});
+  const ser=m=>Object.assign({no:noMap[m.no],kind:m.kind,x:m.x-dx,z:m.z-dz,q:m.q,size:m.size},m.area!==undefined&&m.area?{area:back(m.area)}:{},m.mname?{mname:m.mname}:{},m.util?{util:m.util}:{});
   const isCorRoad=r=>o.road&&Math.abs(r.x0-o.road.x0)<0.01&&Math.abs(r.x1-o.road.x1)<0.01&&Math.abs(r.z0-o.road.z0)<0.01&&Math.abs(r.z1-o.road.z1)<0.01;
   const rc=r=>[(r.x0+r.x1)/2,(r.z0+r.z1)/2];
   const bRoads=roads.filter(r=>!isCorRoad(r)&&inPart(...rc(r))).map(r=>back({x0:Math.max(r.x0,pb.x0),x1:Math.min(r.x1,pb.x1),z0:Math.max(r.z0,pb.z0),z1:Math.min(r.z1,pb.z1)}));
@@ -3343,7 +3436,7 @@ function splitFactory(o){
   saveAssign();
   Object.keys(agrp).forEach(k=>{const [fid,rest]=k.split(':'); if(fid!==cur) return; const m=fo.find(x=>x.no===+rest); if(m){agrp[id+':'+noMap[m.no]]=agrp[k]; delete agrp[k];}}); ls.set('vf_agrp',agrp);
   const A=JSON.parse(JSON.stringify(fact));
-  A.site={blocks:aBlocks}; A.machines=stay.map(m=>Object.assign({no:m.no,kind:m.kind,x:m.x,z:m.z,q:m.q,size:m.size},m.area!==undefined?{area:m.area}:{},m.mname?{mname:m.mname}:{}));
+  A.site={blocks:aBlocks}; A.machines=stay.map(m=>Object.assign({no:m.no,kind:m.kind,x:m.x,z:m.z,q:m.q,size:m.size},m.area!==undefined?{area:m.area}:{},m.mname?{mname:m.mname}:{},m.util?{util:m.util}:{}));
   A.doors=extraDoors.filter(d=>!inPart(d.x,d.z)); A.roads=aRoads; A.zones=aZones.map(z=>Object.assign({},z));
   if(doorPt&&inPart(doorPt.x,doorPt.z)) delete A.door;
   if(Array.isArray(A.merges)&&o.ri!==undefined) A.merges.splice(o.ri,1);
@@ -4000,7 +4093,7 @@ function buildCards(){
     d.querySelector('button').onclick=()=>{p.in?checkOut(p):checkIn(p);};
     ch.appendChild(d); p.chip=d;
   });
-  refreshUI();
+  refreshUI(); renderUtil();
 }
 function refreshUI(){
   if(!people[0]||!people[0].chip) return;
@@ -4016,13 +4109,14 @@ function refreshUI(){
     const coming=p&&p.in&&p.state==='walk';
     m.label.className='mlabel'+(on?' on':'')+(selected===m.no?' sel':'');
     const K=KOF(m);
-    m.label.innerHTML='<b>'+esc(mTitle(m))+'</b><small>'+esc(mSub(m))+'</small>'+'<span>'+(K.fix?'部屋':K.auto?(on?'自動で運転中':'停止中'):(p?(on?p.name:(coming?p.name+'（向かっています）':p.name+'（未出勤）')):'担当なし'))+'</span>';
+    m.label.innerHTML='<b>'+esc(mTitle(m))+'</b><small>'+esc(mSub(m))+'</small>'+'<span>'+(K.fix?'部屋':K.auto?(on?'自動で運転中':'停止中'):(p?(on?p.name:(coming?p.name+'（向かっています）':p.name+'（未出勤）')):'担当なし'))+'</span>'+uTag(m);
     if(m.card){
       m.card.className='card'+(on?' on':'')+(selected===m.no?' sel':'');
       m.card.querySelector('.nm').textContent=K.fix?'部屋':K.auto?'自動運転':(p?p.name:'担当なし');
-      m.card.querySelector('.st').textContent=K.fix?'':on?'稼働中 ・ '+m.bends+K.unit:(coming?'向かっています':(K.auto?'停止中':'空き'));
+      m.card.querySelector('.st').textContent=K.fix?'':on?'稼働中 ・ '+m.bends+K.unit:(coming?'向かっています':(K.auto?'停止中':'空き')); if(m.util&&uShow) m.card.querySelector('.st').insertAdjacentHTML('beforeend',uTag(m));
     }
   });
+  uAvgBar();
   $('#sIn').innerHTML=inN+'<small>人</small>';
   $('#kRun').textContent='稼働中の機械（'+factName(cur)+'）';
   $('#sRun').innerHTML=run+'<small>/ '+machines.filter(m=>!KOF(m).fix).length+'台</small>';
@@ -4038,7 +4132,7 @@ function refreshUI(){
       (KOF(m).sizeable?'<tr><td>曲げ長さ</td><td>'+sz(m).label+'</td></tr>':'')+
       (KOF(m).fix?'</table>':'<tr><td>状態</td><td style="color:'+(on?'var(--green)':'var(--sub)')+';font-weight:bold">'+(on?'稼働中':(p&&p.in?'向かっています':'空き'))+'</td></tr>'+
       '<tr><td>出勤時刻</td><td>'+(p&&p.in?fmtTime(p.time):'－')+'</td></tr>'+
-      '<tr><td>'+KOF(m).count+'</td><td>'+m.bends+KOF(m).unit+'（見本の動き）</td></tr></table>');
+      '<tr><td>'+KOF(m).count+'</td><td>'+m.bends+KOF(m).unit+'（見本の動き）</td></tr>'+(m.util?'<tr><td>稼働率</td><td><b>'+uFmt(m.util.v)+'</b>'+(m.util.p?'（'+esc(m.util.p)+'）':'')+'</td></tr>':'')+'</table>');
   }
   if(typeof renderKinBox==='function'){if((m?m.no:null)!==renderKinBox.lastNo){kinAsk=null; kinMsg=''; kinGrp=''; kinClosed=null;} renderKinBox.lastNo=m?m.no:null; renderKinBox();}
 }
@@ -4236,6 +4330,16 @@ $('#loadFile').onchange=async e=>{
 requestAnimationFrame(frame);
 if(REAL){setTimeout(syncKintai,600); if(KIN.src==='live') setInterval(syncKintai,15000);}
 else setTimeout(()=>{[10,1,2,4,7].forEach((id,k)=>setTimeout(()=>{const p=people.find(q=>q.id===id); if(p) checkIn(p);},k*900));},600);
+$('#uGo').onclick=()=>{const {out}=uCalc(), per=$('#uPer').value.trim().slice(0,20), mem=ls.get('vf_umap')||{}; let n=0; saveLayout(); out.forEach(o=>{const to=uT.map[o.k]; if(!to||o.v===null||o.v<0||o.v>100.05) return; uSet(to,Math.min(100,o.v),per); mem[o.k]=to; n++;}); ls.set('vf_umap',mem); ls.set('vf_uper',per); $('#uImp').hidden=true; $('#uPaste').value=''; uT=null; uDone(); toast(n+'台に稼働率を入れました');};
+$('#uNo').onclick=()=>{$('#uImp').hidden=true; uT=null;};
+['#uCn','#uCp','#uCa','#uCb','#uWay'].forEach(q=>$(q).onchange=()=>{uT.map={}; uPrev();});
+$('#uRead').onclick=()=>{const t=$('#uPaste').value; if(!t.trim()){toast('先に、表をコピーして貼り付けてください',true); return;} uOpen(t,'貼り付けた表');};
+$('#uCsv').onclick=()=>{$('#uFile').value=''; $('#uFile').click();};
+$('#uFile').onchange=async()=>{const f=$('#uFile').files[0]; if(!f) return; const b=await f.arrayBuffer(); let t; try{t=new TextDecoder('utf-8',{fatal:true}).decode(b);}catch(e){t=new TextDecoder('shift_jis').decode(b);} uOpen(t,f.name);};
+$('#uShowBtn').onclick=()=>{uShow=!uShow; ls.set('vf_ushow',uShow?1:0); refreshUI(); renderUtil();};
+$('#uClear').onclick=()=>{$('#uClrAsk').hidden=false;}; $('#uClrNo').onclick=()=>{$('#uClrAsk').hidden=true;}; $('#uClrYes').onclick=()=>{$('#uClrAsk').hidden=true; machines.forEach(m=>{m.util=undefined;}); uDone(); toast('この工場の稼働率を消しました');};
+$('#uPer').value=ls.get('vf_uper')||'';
+renderUtil();
 /* 勤怠管理のバックアップを読み込む */
 $('#btnKinLoad').onclick=()=>$('#kinFile').click();
 $('#kinFile').onchange=async()=>{
