@@ -3125,8 +3125,8 @@ function buildInterior(g,fid,ft){
   // エリアの担当の人
   readZones(f).forEach(z=>{const T=zoneTables(z), ks=Object.keys(assign).filter(k=>k.startsWith(fid+':'+z.id+'.')).sort();
     ks.forEach((k,i)=>{const p=people.find(q=>q.id===assign[k]&&q.in); if(!p) return; const w=p.g.clone(); w.visible=true; poseSit(w,0);
-      if(T.length){const t=T[i%T.length]; w.position.set(t.x-cx+((Math.floor(i/T.length))-0.5)*0.6*(ks.length>T.length?1:0),0,t.z+TD/2+0.42-cz); w.rotation.y=Math.PI;}
-      else {w.position.set((z.x0+z.x1)/2-cx+i*0.7,0,(z.z0+z.z1)/2-cz); w.rotation.y=Math.PI;}
+      if(T.length){const t=T[i%T.length]; w.position.set(t.x-cx+((Math.floor(i/T.length))-0.5)*0.6*(ks.length>T.length?1:0),0,t.z+TD/2+0.42-cz); w.rotation.set(0,Math.PI,0);}
+      else {w.position.set((z.x0+z.x1)/2-cx+i*0.7,0,(z.z0+z.z1)/2-cz); w.rotation.set(0,Math.PI,0);}
       g.add(w);});});
 }
 let buildCampus=function(){
