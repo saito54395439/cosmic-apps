@@ -152,7 +152,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>3D factory</h1>
     <div class="sub">工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.44 ・ 開発時間 約27時間<b>工事中</b></div>
+  <div class="ver">v0.45 ・ 開発時間 約27.5時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -1189,39 +1189,49 @@ function rackUnit(g,cx,red,blk,sMat,goldy){
 }
 function buildEMLine2(g,no){
   const red=M(0xcf2a20,{roughness:.45}), blk=M(0x1d1f22,{roughness:.55}), sMat=M(0xc9ced4,{metalness:.6,roughness:.35}), brn=M(0x5a3a28,{roughness:.5}), gry=M(0x9da3aa,{metalness:.35,roughness:.4});
-  const r1=rackUnit(g,-4.6,red,blk,sMat,false), r2=rackUnit(g,-1.9,red,blk,sMat,true);
+  // 本体が正面、棚2台はその真うしろに、奥へ向かって一列に並べる（全体の真ん中を原点にずらす）
+  const root=new THREE.Group(); root.position.set(-2.1,0,2.2); g.add(root); g=root;
+  const rg=new THREE.Group(); rg.position.set(0.95,0,-1.65); rg.rotation.y=-Math.PI/2; g.add(rg);
+  const r1=rackUnit(rg,-4.6,red,blk,sMat,false), r2=rackUnit(rg,-1.9,red,blk,sMat,true);
   // 搬送のレールと赤い台車
-  box(g,6.0,0.12,0.12,blk,-1.6,2.95,-0.5); box(g,6.0,0.12,0.12,blk,-1.6,2.95,0.5);
-  [-5.9,-3.25,-0.55,1.2].forEach(x=>box(g,0.1,2.95,0.1,blk,x,1.47,0.5));
-  const car=new THREE.Group(); car.position.set(-4.6,2.85,0); g.add(car);
+  box(rg,7.6,0.12,0.12,blk,-2.0,2.95,-0.5); box(rg,7.6,0.12,0.12,blk,-2.0,2.95,0.5);
+  [-5.9,-3.25,-0.55].forEach(x=>[-0.5,0.5].forEach(z=>box(rg,0.1,2.95,0.1,blk,x,1.47,z))); [-1.05,1.05].forEach(z=>box(rg,0.1,2.95,0.1,blk,1.6,1.47,z)); box(rg,0.12,0.12,2.2,blk,1.6,2.95,0);
+  const car=new THREE.Group(); car.position.set(-4.6,2.85,0); rg.add(car);
   box(car,0.8,0.25,1.2,red,0,0,0); box(car,0.05,0.9,0.05,mat.steel,0,-0.55,0); box(car,1.4,0.05,0.9,blk,0,-1.0,0);
   const held=box(car,1.3,0.02,0.85,sMat,0,-1.05,0); held.visible=false;
-  // ── パンチ・レーザー複合機の本体（写真の正面の形：左に黒い大きな箱、右へのびる黒い横長の本体、黒いブラシの台） ──
-  const al=M(0xcdd2d8,{metalness:.5,roughness:.35}), wh=M(0xeceff2,{roughness:.4}), dk=M(0x2d3036,{roughness:.6}), org=M(0xf08a2c,{roughness:.6});
-  const brush=new THREE.MeshStandardMaterial({map:dotTex(),roughness:.85});
-  // 左の黒い箱（正面）：左の面に扉、正面に操作画面とくぼんだ窓
-  box(g,1.9,2.55,1.3,blk,0.95,1.3,1.35); box(g,1.94,0.06,1.34,dk,0.95,2.6,1.35); box(g,1.94,0.08,1.34,red,0.95,0.05,1.35);
-  [1.05,1.65].forEach(z=>{box(g,0.02,2.1,0.55,dk,-0.01,1.3,z,true); const w=new THREE.Mesh(new THREE.PlaneGeometry(0.3,1.5),new THREE.MeshStandardMaterial({color:0x4a525c,roughness:.2,metalness:.3})); w.rotation.y=-Math.PI/2; w.position.set(-0.025,1.4,z); g.add(w); box(g,0.04,0.4,0.03,al,-0.03,1.2,z+(z<1.3?0.22:-0.22),true);});
-  box(g,0.5,0.65,0.03,M(0x0f1012),1.5,1.65,2.01,true); box(g,0.36,0.5,0.02,M(0x3a4048,{metalness:.3,roughness:.25}),1.5,1.65,2.03,true); box(g,0.14,0.14,0.02,M(0xf2c81e),1.5,2.15,2.01,true);
-  const scr=scrMat(); box(g,0.42,0.34,0.08,al,0.55,1.62,2.05); const sp=new THREE.Mesh(new THREE.PlaneGeometry(0.33,0.23),scr); sp.position.set(0.55,1.64,2.095); g.add(sp); box(g,0.42,0.12,0.2,al,0.55,1.38,2.12); box(g,0.3,0.2,0.08,al,0.45,1.08,2.05); cyl(g,0.03,0.04,mat.redBtn,0.75,1.1,2.06).rotation.x=Math.PI/2;
+  // ── パンチ・レーザー複合機の本体（正面の写真の形） ──
+  const al=M(0xc6cbd1,{metalness:.5,roughness:.35}), wh=M(0xeceff2,{roughness:.4}), dk=M(0x2d3036,{roughness:.6}), pit=M(0x0c0d0f,{roughness:.8}), ylw=M(0xf2c81e);
+  const brush=new THREE.MeshStandardMaterial({map:dotTex(),roughness:.85}), smoke=M(0x3b434c,{metalness:.3,roughness:.2});
+  const scr=scrMat();
+  // 左の背の高い黒い箱（左は窓のある面、右は上下に窓のある扉。左上に赤い帯）
+  box(g,1.7,2.6,1.3,blk,0.85,1.32,0.85); box(g,1.85,0.12,1.4,blk,0.85,0.06,0.85); box(g,1.15,0.16,0.5,dk,0.6,2.7,1.2); box(g,0.72,0.07,0.02,red,0.37,2.36,1.505,true);
+  box(g,0.012,2.45,0.012,pit,0.75,1.35,1.503,true); box(g,0.012,2.45,0.012,pit,1.4,1.35,1.503,true);
+  box(g,0.42,0.95,0.02,smoke,0.42,1.5,1.505,true); [[1.75,0.55],[0.75,0.55]].forEach(([y,h])=>box(g,0.4,h,0.02,smoke,1.08,y-0.1,1.505,true)); box(g,0.03,0.16,0.04,dk,1.33,1.25,1.52,true); box(g,0.3,0.22,0.01,wh,1.05,2.02,1.507,true);
+  // 上から下がる腕の画面、手持ちの操作器、非常停止
+  cyl(g,0.035,1.0,dk,0.3,2.05,1.6); box(g,0.12,0.06,0.25,dk,0.3,2.56,1.5); box(g,0.52,0.4,0.07,pit,0.28,1.42,1.62); const sp=new THREE.Mesh(new THREE.PlaneGeometry(0.42,0.29),scr); sp.position.set(0.28,1.43,1.66); g.add(sp); box(g,0.52,0.03,0.16,dk,0.28,1.2,1.68);
+  box(g,0.24,0.18,0.05,al,0.16,0.95,1.54); const sq=new THREE.Mesh(new THREE.PlaneGeometry(0.13,0.1),scr); sq.position.set(0.16,0.96,1.57); g.add(sq); cyl(g,0.045,0.02,ylw,0.48,0.95,1.515).rotation.x=Math.PI/2; cyl(g,0.032,0.05,mat.redBtn,0.48,0.95,1.53).rotation.x=Math.PI/2;
   // 箱のうしろ：棚から材料を受け取る台
-  box(g,1.8,0.7,1.7,blk,0.95,0.38,-0.25); box(g,1.8,0.05,1.75,brush,0.95,0.78,-0.25);
-  // 右へのびる黒い本体（右へ行くほど少し低い）と、まん中の銀色の柱
-  const shp=new THREE.Shape(); [[1.9,1.2],[5.35,1.2],[5.35,1.95],[4.6,2.2],[1.9,2.32]].forEach(([x,y],i)=>i?shp.lineTo(x,y):shp.moveTo(x,y));
-  const bm=new THREE.Mesh(new THREE.ExtrudeGeometry(shp,{depth:0.95,bevelEnabled:false}),blk); bm.position.z=-0.75; bm.castShadow=true; g.add(bm);
-  box(g,0.5,1.15,0.16,wh,3.05,1.85,0.27); box(g,0.2,1.15,0.18,M(0x15161a),3.12,1.85,0.28); cyl(g,0.05,0.02,al,3.12,2.2,0.38).rotation.x=Math.PI/2; box(g,0.55,0.12,0.6,blk,3.05,2.46,-0.1);
-  box(g,0.9,1.2,0.95,blk,4.9,0.6,-0.28); box(g,0.5,1.2,0.95,blk,2.2,0.6,-0.28);
-  // 板をつかんで動かす台車（赤い線と銀色のつめ）
-  const cg=new THREE.Group(); g.add(cg); box(cg,2.6,0.2,0.22,dk,3.75,1.06,0.36); box(cg,2.6,0.04,0.02,red,3.75,1.14,0.48,true); [2.75,3.4,4.1,4.75].forEach(x=>box(cg,0.14,0.1,0.2,al,x,0.94,0.5)); box(cg,0.36,0.26,0.26,red,5.15,1.04,0.4); box(cg,0.2,0.12,0.02,wh,5.15,1.06,0.54,true);
-  // 黒いブラシの台（赤いふち・銀色の足）
-  box(g,3.5,0.06,1.75,brush,3.65,0.8,1.15); box(g,3.52,0.08,0.05,red,3.65,0.78,2.04); box(g,3.5,0.12,1.7,dk,3.65,0.7,1.13);
-  [2.15,2.95,3.75,4.55,5.25].forEach(x=>[0.5,1.85].forEach(z=>{cyl(g,0.055,0.64,al,x,0.32,z); cyl(g,0.09,0.02,dk,x,0.01,z);}));
-  const work=box(g,1.9,0.02,1.1,sMat,3.6,0.85,1.1); work.visible=false;
-  const spark=new THREE.Mesh(new THREE.SphereGeometry(0.08,10,8),SPARK()); spark.position.set(3.05,0.95,0.62); spark.visible=false; g.add(spark);
-  // 手前の赤と黒の操作盤（ななめの画面）
-  const cx=2.45, cz=2.75; box(g,0.62,0.95,0.42,blk,cx,0.48,cz-0.05); box(g,0.3,0.95,0.44,red,cx+0.18,0.48,cz-0.04); for(let i=0;i<6;i++) box(g,0.2,0.02,0.01,blk,cx+0.18,0.3+i*0.07,cz+0.185,true);
-  const top=box(g,0.66,0.5,0.1,red,cx,1.15,cz-0.08); top.rotation.x=-0.45; const sp2=new THREE.Mesh(new THREE.PlaneGeometry(0.4,0.28),scr); sp2.position.set(cx-0.06,1.18,cz-0.02); sp2.rotation.x=-0.45; g.add(sp2);
-  cyl(g,0.15,0.4,wh,1.35,0.75,2.65); box(g,0.55,0.55,0.4,org,1.35,0.28,2.65);   // 手前のオレンジ色の箱と白い筒
+  box(g,1.7,0.7,1.35,blk,0.85,0.38,-0.5); box(g,1.7,0.05,1.38,brush,0.85,0.78,-0.5);
+  // 右へまっすぐのびる黒い本体（右の端は上がななめに下がる）と、白い細い線
+  const shp=new THREE.Shape(); [[1.7,1.45],[6.2,1.45],[6.2,2.02],[4.6,2.35],[1.7,2.35]].forEach(([x,y],i)=>i?shp.lineTo(x,y):shp.moveTo(x,y));
+  const bm=new THREE.Mesh(new THREE.ExtrudeGeometry(shp,{depth:0.72,bevelEnabled:false}),blk); bm.position.z=0.12; bm.castShadow=true; g.add(bm);
+  box(g,1.3,0.01,0.01,wh,2.5,1.82,0.845,true); box(g,1.9,0.01,0.01,wh,5.15,1.82,0.845,true);
+  // まん中の銀・黒・銀の柱
+  box(g,0.3,1.2,0.42,al,3.3,1.98,0.98); box(g,0.3,1.2,0.42,al,3.88,1.98,0.98); box(g,0.3,1.2,0.36,pit,3.59,1.98,0.98); cyl(g,0.07,0.02,al,3.59,1.9,1.17).rotation.x=Math.PI/2; cyl(g,0.045,0.02,wh,3.59,1.62,1.17).rotation.x=Math.PI/2;
+  // 本体の下：黒い箱と、銀色のわくの横長の窓、操作ボタン
+  box(g,2.25,1.45,0.65,blk,2.82,0.73,0.45); box(g,1.6,0.42,0.3,dk,3.05,1.2,0.92); [1.38,1.03].forEach(y=>box(g,1.62,0.045,0.32,al,3.05,y,0.93)); box(g,1.5,0.28,0.02,smoke,3.05,1.2,1.075,true); box(g,0.03,0.34,0.03,al,3.2,1.2,1.08,true);
+  box(g,0.4,0.42,0.12,blk,1.98,1.2,0.84); [0,1].forEach(i=>cyl(g,0.02,0.03,[wh,M(0x2f6fd0)][i],1.98,1.32-i*0.07,0.91).rotation.x=Math.PI/2); cyl(g,0.045,0.02,ylw,1.98,1.12,0.905).rotation.x=Math.PI/2; cyl(g,0.032,0.05,mat.redBtn,1.98,1.12,0.92).rotation.x=Math.PI/2;
+  box(g,0.12,0.45,0.02,wh,1.76,1.25,1.0,true); [2.0,2.2,2.4].forEach(x=>cyl(g,0.05,0.16,al,x,0.42,0.84)); // 空気の部品
+  // 右の奥：板をつかんで動かす台車（上が赤）
+  const cg=new THREE.Group(); g.add(cg); box(cg,2.0,0.2,0.3,dk,5.15,1.12,0.35); box(cg,1.9,0.05,0.34,red,5.2,1.25,0.36); [4.35,4.95,5.55,6.05].forEach(x=>{box(cg,0.2,0.2,0.2,pit,x,1.05,0.58); box(cg,0.13,0.06,0.16,al,x,0.93,0.7);});
+  // 手前へ広い黒いブラシの台（前のふちに赤い線）
+  box(g,4.1,0.06,1.45,brush,4.15,0.8,1.6); box(g,2.25,0.06,0.8,brush,5.07,0.8,0.5); box(g,4.1,0.1,1.4,dk,4.15,0.72,1.6); box(g,4.12,0.1,0.05,dk,4.15,0.77,2.34); box(g,4.12,0.03,0.055,red,4.15,0.79,2.345); [2.75,4.6].forEach(x=>box(g,0.6,0.02,0.06,al,x,0.835,2.28,true));
+  // 太い銀色の足（上に黄色と黒の印）
+  [[3.35,1.3],[3.6,2.0],[4.7,1.3],[4.95,2.0],[5.9,1.7]].forEach(([x,z])=>{cyl(g,0.1,0.42,al,x,0.31,z); cyl(g,0.105,0.2,pit,x,0.6,z); cyl(g,0.05,0.08,al,x,0.08,z); cyl(g,0.08,0.03,al,x,0.015,z); box(g,0.07,0.09,0.01,ylw,x,0.6,z+0.105,true);});
+  const work=box(g,1.9,0.02,1.1,sMat,4.75,0.85,1.45); work.visible=false;
+  const spark=new THREE.Mesh(new THREE.SphereGeometry(0.08,10,8),SPARK()); spark.position.set(3.85,0.95,1.3); spark.visible=false; g.add(spark);
+  // 手前の赤い柱の操作ボタン（両手で押す台）
+  box(g,0.1,0.8,0.1,red,1.75,0.42,1.95); box(g,0.42,0.02,0.32,red,1.75,0.01,1.95); box(g,0.4,0.16,0.16,blk,1.75,0.88,1.95); [[-0.13,0x2fb36b],[0,0x2f6fd0]].forEach(([x,c])=>cyl(g,0.025,0.03,M(c),1.75+x,0.97,1.97)); cyl(g,0.04,0.04,mat.redBtn,1.88,0.97,1.97);
   return {lift1:r1.lift,ls1:r1.ls,lift2:r2.lift,ls2:r2.ls,car,held,spark,scr,work,cg};
 }
 /* 流れ（16秒で1回）：棚1から材料 → パンチで加工 → 棚2へしまう */
@@ -1234,7 +1244,7 @@ function animEMLine2(m,t,dt,on){
   m.car.position.x=cx; m.held.visible=(ph>=4&&ph<6)||(ph>=11&&ph<13);
   // 台の上で板が前後左右に動いて打たれる
   m.work.visible=ph>=6&&ph<11; const u=Math.max(6.5,Math.min(10.5,ph))*2.4, st=Math.floor(u), mv=ease((u%1-0.35)/0.5), q=n=>[Math.sin(n*1.7)*0.35,Math.cos(n*2.3)*0.22];
-  const q0=q(st-1), q1=q(st), wx=q0[0]+(q1[0]-q0[0])*mv, wz=q0[1]+(q1[1]-q0[1])*mv; m.work.position.x=3.6+wx; m.work.position.z=1.1+wz; m.cg.position.x=wx*0.4;
+  const q0=q(st-1), q1=q(st), wx=q0[0]+(q1[0]-q0[0])*mv, wz=q0[1]+(q1[1]-q0[1])*mv; m.work.position.x=4.75+wx; m.work.position.z=1.45+wz; m.cg.position.x=wx*0.4;
   const pun=ph>=6.5&&ph<10.5, hp=(ph*2.4)%1; m.spark.visible=pun&&hp<0.25; m.spark.scale.setScalar(0.7+Math.random()*0.6);
   m.lift2.position.y=ph>=13?0.35+(lv-0.35)*ease((ph-13)/3):0.35; m.ls2.visible=ph>=13;
   if(ph>=13&&m.lastCycle!==cyc){m.lastCycle=cyc;m.bends++;return true;} return false;
@@ -1867,7 +1877,7 @@ const KINDS={
   punch:{model:'EM-3612ZRT',group:'パンチ・レーザー',count:'加工した枚数',unit:'枚',name:'パンチ・レーザー複合機',btn:'パンチ・レーザー複合機',build:buildPunch,rects:[[-3.5,3.95,-2.4,2.15]],core:[-3.5,3.9,-2.3,2.1],half:[3.95,2.4],op:[-3.2,2.45],face:[-3.2,1.6],anim:animPunch,arm:armPanel,labelH:3.2,camR:13},
   pline:{model:'EML＋ASR ライン',group:'パンチ・レーザー',count:'加工した枚数',unit:'枚',name:'パンチ＋材料タワー（ライン）',btn:'パンチ＋材料タワーのライン',build:buildPunchLine,rects:[[-6.3,5.9,-3.8,3.0],[2.7,5.9,3.0,3.85]],core:[-6.3,5.9,-3.8,3.85],half:[6.4,3.95],op:[0.4,3.55],face:[0.4,2.9],anim:animPunchLine,arm:armPanel,labelH:6.2,camR:20},
   eml:{model:'EML（パンチ機）',group:'パンチ・レーザー',count:'加工した枚数',unit:'枚',name:'パンチ機（タワーなし）',btn:'',build:(g,no)=>buildPunchLine(g,no,true),rects:[[-1.0,5.9,-3.8,3.0],[2.7,5.9,3.0,3.85],[-0.1,0.9,3.0,3.3]],core:[-1.0,5.9,-3.8,3.85],half:[5.95,3.9],op:[0.4,3.6],face:[0.4,2.9],anim:animEML,arm:armPanel,labelH:3.2,camR:12},
-  emline2:{model:'EM3612ZRT+ASRライン',group:'パンチ・レーザー',count:'加工した枚数',unit:'枚',name:'棚2台＋パンチ・レーザー複合機',btn:'',build:buildEMLine2,rects:[[-6.55,5.5,-1.6,2.15],[1.0,2.85,2.15,3.0]],core:[-6.55,5.5,-1.6,3.05],half:[6.6,3.1],op:[2.45,3.4],face:[2.45,2.7],anim:animEMLine2,arm:armPanel,labelH:3.6,camR:16},
+  emline2:{model:'EM3612ZRT+ASRライン',group:'パンチ・レーザー',count:'加工した枚数',unit:'枚',name:'棚2台＋パンチ・レーザー複合機',btn:'',build:buildEMLine2,rects:[[-2.8,0.5,-5.4,1.0],[-2.2,0,1.0,3.9],[-0.6,-0.1,3.9,4.35],[0,4.15,1.0,4.6],[-3.5,-2.8,-3.0,-2.4]],core:[-3.45,4.15,-5.4,5.1],half:[4.2,5.45],op:[-0.35,4.85],face:[-0.35,4.15],anim:animEMLine2,arm:armPanel,labelH:3.6,camR:16},
   amrst:{model:'AMR置き場',group:'運ぶ・しまう',count:'受け渡し',unit:'回',name:'無人搬送車の置き場（パレット台）',btn:'',build:buildAMRSt,rects:[],core:[-0.8,0.8,-0.85,0.85],half:[0.85,0.9],auto:true,anim:animAMRSt,labelH:1.3,camR:6},
   bs:{model:'AMTES BS',group:'運ぶ・しまう',count:'出し入れ',unit:'回',name:'青いパレットの棚（3列×10段）',btn:'',build:buildBS,rects:[[-2.8,2.25,-0.85,1.0]],core:[-2.75,2.2,-0.8,1.3],half:[2.85,1.35],auto:true,amrStop:true,anim:animBS,labelH:4.9,camR:11},
   asr48:{model:'ASR-48M',group:'運ぶ・しまう',count:'出し入れ',unit:'回',name:'赤い柱の材料自動倉庫',btn:'',build:buildASR48,rects:[[-2.6,2.6,-1.45,2.75],[-3.85,-2.6,0.8,1.5]],core:[-3.8,2.6,-1.4,2.75],half:[3.85,2.8],auto:true,anim:animASR48,labelH:6.2,camR:16},
