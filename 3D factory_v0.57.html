@@ -20,7 +20,7 @@ header h1{font-size:20px;margin:0;letter-spacing:.06em}
 header .sub{font-size:12px;opacity:.8;margin-top:2px}
 header .ver{font-size:12px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);padding:4px 10px;border-radius:20px}
 header .ver b{color:#ffd36b;margin-left:6px}
-header .sp{flex:1}
+header .sp{display:none}
 .facts{display:flex;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:3px;gap:3px;margin-left:8px}
 .facts button{border:none;background:none;color:#fff;font-family:inherit;font-size:14px;padding:7px 16px;border-radius:7px;cursor:pointer;opacity:.8}
 .facts button[data-f]{padding:3px 12px;line-height:1.25}
@@ -30,7 +30,13 @@ header .sp{flex:1}
 .dimlab.d1{transform:translate(10px,-50%)}
 .dimlab.gate{background:#1f9d55;color:#fff;border-color:#1f9d55;font-size:12px;z-index:3}
 .facts #btnAddFact{opacity:.95;border:1px dashed rgba(255,255,255,.5);margin-left:4px}
-.facts{flex-wrap:wrap;max-width:46vw}
+.factsW{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:4px} /* 工場のタブ：いつも横一列 */
+.facts{flex-wrap:nowrap;min-width:0;margin-left:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none} .facts::-webkit-scrollbar{display:none}
+.facts button{flex:none;white-space:nowrap;padding-left:9px;padding-right:9px;font-size:13px} .facts button[data-f]{padding:3px 9px}
+.fArr{flex:none;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:#fff;border-radius:8px;width:28px;height:40px;cursor:pointer;font-size:12px;padding:0} .fArr:disabled{opacity:.3;cursor:default} .fArr[hidden]{display:none}
+header>*{flex:none} header>.factsW{flex:1 1 0} header h1,header .ver{white-space:nowrap}
+@media(max-width:1700px){header{gap:10px;padding:0 12px} header .sub{display:none} header .clock{font-size:19px}}
+@media(max-width:1000px){header{height:auto;flex-wrap:wrap;padding:6px 12px;gap:6px 10px} header>.factsW{flex:1 1 100%;order:9}}
 .facts button.on{background:#fff;color:var(--navy);font-weight:bold;opacity:1}
 .mlabel small{display:block;font-size:10px;color:#b3141c}
 header .clock{font-size:22px;letter-spacing:.05em;font-variant-numeric:tabular-nums}
@@ -152,8 +158,8 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>3D factory</h1>
     <div class="sub">工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.56 ・ 開発時間 約34.5時間<b>工事中</b></div>
-  <div class="facts" id="facts"></div>
+  <div class="ver">v0.57 ・ 開発時間 約35時間<b>工事中</b></div>
+  <div class="factsW"><button class="fArr" id="fL" title="左へ" hidden>◀</button><div class="facts" id="facts"></div><button class="fArr" id="fR" title="右へ" hidden>▶</button></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
 </header>
@@ -2241,8 +2247,15 @@ function switchFact(id,noSave){
   Object.assign(cam,editMode?{}:overview()); setView(editMode?'top':'all');
   buildFactTabs(); buildCards(); checkOverlap(); refreshOutlines(); refreshUI();
 }
+/* 工場のタブが1行に入りきらないときだけ、左右に送るボタンを出す */
+function factArrows(){const F=$('#facts'), L=$('#fL'), Rr=$('#fR'); if(!F||!L) return; L.hidden=Rr.hidden=true; const over=F.scrollWidth>F.clientWidth+1; L.hidden=Rr.hidden=!over; if(over){L.disabled=F.scrollLeft<=1; Rr.disabled=F.scrollLeft+F.clientWidth>=F.scrollWidth-1;}}
+function factScrollInit(){const F=$('#facts'), up=()=>{$('#fL').disabled=F.scrollLeft<=1; $('#fR').disabled=F.scrollLeft+F.clientWidth>=F.scrollWidth-1;};
+  $('#fL').onclick=()=>F.scrollBy({left:-240,behavior:'smooth'}); $('#fR').onclick=()=>F.scrollBy({left:240,behavior:'smooth'}); F.addEventListener('scroll',up); addEventListener('resize',factArrows);
+  F.addEventListener('wheel',e=>{if(F.scrollWidth>F.clientWidth+1&&!e.deltaX){F.scrollLeft+=e.deltaY; e.preventDefault();}},{passive:false}); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(factArrows);}
+factScrollInit();
 function buildFactTabs(){
   $('#facts').innerHTML='<button id="btnCampus" title="会社の敷地に工場を並べる">🏢 会社の敷地</button>'+FACTS.map(f=>'<button data-f="'+f.id+'" class="'+(f.id===cur?'on':'')+'">'+esc(f.name)+'<small>'+sizeText(factSize(f.id))+'</small></button>').join('')+'<button id="btnAddFact" title="工場を追加">＋ 工場</button>';
+  const on=$('#facts button.on'); if(on){const F=$('#facts'); if(on.offsetLeft-F.offsetLeft<F.scrollLeft||on.offsetLeft-F.offsetLeft+on.offsetWidth>F.scrollLeft+F.clientWidth) F.scrollLeft=on.offsetLeft-F.offsetLeft-60;} factArrows();
   $('#facts').querySelectorAll('button[data-f]').forEach(b=>b.onclick=()=>{if(typeof closeCampus==='function'&&cOpen) closeCampus(); switchFact(b.dataset.f);});
   $('#btnAddFact').onclick=addFactory;
   $('#btnCampus').onclick=()=>openCampus();
