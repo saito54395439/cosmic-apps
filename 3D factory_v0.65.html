@@ -90,6 +90,10 @@ main{flex:1;display:flex;min-height:0}
 #viewbtns button.save{background:var(--navy);color:#fff;border-color:var(--navy)}
 #viewbtns button.save:hover{background:var(--navy2)}
 #toast{position:absolute;left:50%;bottom:56px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.2);max-width:90%;text-align:center}
+#undoBar{position:absolute;left:50%;bottom:56px;transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;background:var(--navy);color:#fff;padding:8px 12px;border-radius:10px;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.2);width:max-content;max-width:94%;z-index:5}
+#undoBar[hidden]{display:none}
+#undoBar .btn{background:#fff;color:var(--navy)}
+#undoBar .btn:disabled{opacity:.4}
 #toast.err{background:#fff;color:var(--red);border:2px solid var(--red);font-weight:bold}
 #editbar{width:340px;flex:none;background:#fff;border-right:3px solid var(--gold);overflow-y:auto;padding:14px 14px 20px;display:flex;flex-direction:column;gap:10px;font-size:13px;box-shadow:2px 0 10px rgba(0,0,0,.06);z-index:4}
 #editbar[hidden]{display:none}
@@ -159,7 +163,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>3D factory</h1>
     <div class="sub">工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.64 ・ 開発時間 約50.5時間<b>工事中</b></div>
+  <div class="ver">v0.65 ・ 開発時間 約51.5時間<b>工事中</b></div>
   <div class="factsW"><button class="fArr" id="fL" title="左へ" hidden>◀</button><div class="facts" id="facts"></div><button class="fArr" id="fR" title="右へ" hidden>▶</button></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -179,12 +183,15 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
       <div class="erow"><label>つなげる工場 <select id="mergeFrom"></select></label></div>
       <div class="erow"><label>つなげる方向 <select id="mergeSide"><option value="R">右</option><option value="L">左</option><option value="B">奥</option><option value="F">手前</option></select></label></div>
       <div class="erow"><label>通路の長さ <select id="mergeLen"><option value="0">0m（くっつける）</option><option value="3">3m</option><option value="6" selected>6m</option><option value="10">10m</option><option value="20">20m</option></select></label><label>幅 <select id="mergeWid"><option value="4">4m</option><option value="6" selected>6m</option><option value="8">8m</option></select></label></div>
-      <div class="erow"><button class="btn" id="btnMerge">合体する</button><button class="btn" id="btnMergeUndo">↶ 合体を元に戻す</button></div>
+      <div class="erow"><button class="btn" id="btnMerge">合体する</button></div>
+      <div class="erow"><button class="btn" id="btnMergeUndo">↶ 元に戻す</button><button class="btn" id="btnMergeRedo">↷ やり直す</button></div>
+      <b id="histInfo" style="font-size:12px;color:var(--navy)"></b>
       <div class="erow" id="mergeAsk" hidden><b class="red" id="mergeMsg"></b><button class="btn" id="mergeYes" style="border-color:var(--gold)">合体する</button><button class="btn" id="mergeNo">やめる</button></div>
       <h4 style="margin-top:6px">合体した工場を分離</h4>
       <div class="erow"><label>分ける部分 <select id="splitPart"></select></label></div>
       <div class="erow"><button class="btn" id="btnSplit">分離する</button></div>
       <div class="erow" id="splitAsk" hidden><b class="red" id="splitMsg"></b><button class="btn" id="splitYes" style="border-color:var(--gold)">分離する</button><button class="btn" id="splitNo">やめる</button></div>
+      <div class="hint">「↶ 元に戻す」は、合体と分離を新しい順に10回まで戻します。戻すと、その合体のあとに変えたその工場の配置も、合体の前の状態になります（「↷ やり直す」で戻せます）。</div>
       <div class="hint">合体してできた工場を、元の2つの工場に分けます。分ける部分の上にある機械・道・エリア・担当は、分けた工場へいっしょに移ります（つないだ通路は消えます）。</div>
       <div class="hint">選んだ工場を、この工場の横に通路でつないで1つの工場にします。つないだ工場の機械・道・担当もいっしょに移ります（機械の番号は続きの番号になります）。</div>
     </section>
@@ -241,6 +248,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
         <div class="crow">横 <input id="cW" type="number" min="20" max="600" step="5" style="width:64px"> m　奥行き <input id="cD" type="number" min="20" max="600" step="5" style="width:64px"> m</div>
         <h4>工場（チェックを入れると敷地に置きます）</h4>
         <div id="cList"></div>
+        <div class="crow"><button class="btn" id="cUndo">↶ 元に戻す</button><button class="btn" id="cRedo">↷ やり直す</button></div>
         <div class="crow"><button class="btn" id="cRot">↻ 選んだ工場を回す</button></div>
         <div class="cwarn" id="cWarn"></div>
         <h4>敷地を決める</h4>
@@ -266,6 +274,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
       <input type="file" id="loadFile" accept=".json,application/json" hidden>
     </div>
     <div id="sample">見本データで動いています（社員名は架空です）</div>
+    <div id="undoBar" hidden><span id="ubMsg"></span><button class="btn" id="ubUndo">↶ 元に戻す</button><button class="btn" id="ubRedo">↷ やり直す</button><button class="btn" id="ubClose" aria-label="閉じる">×</button></div>
     <div id="toast" hidden></div>
     <div id="help">配置は「配置を変える」で自由に動かせます ／ 左ドラッグ：回す ／ 右ドラッグ：動かす ／ ホイール：近づく ／ 機械をクリック：詳しく見る</div>
   </div>
@@ -2925,7 +2934,7 @@ function refreshFactPanel(){
   const fn=$('#factName'); if(fn&&document.activeElement!==fn) fn.value=factName(cur);
   const mf=$('#mergeFrom'); if(mf){const others=FACTS.filter(f=>f.id!==cur); mf.innerHTML=others.length?others.map(f=>'<option value="'+f.id+'">'+esc(f.name)+'</option>').join(''):'<option value="">（ほかの工場がありません）</option>';}
   if(typeof fillSplit==='function') fillSplit();
-  const u=$('#btnMergeUndo'); if(u){const b=ls.get('vf_merge_undo'); u.disabled=!(b&&b.into===cur);}
+  if(cHist) refreshHist();
   const dl=$('#btnFactDel'); if(dl) dl.disabled=FACTS.length<2;
 }
 function addFactory(){
@@ -2971,13 +2980,12 @@ function mergeFactory(bid,side,L,Wd){
   }
   const nb=bb(newBlocks);
   if(nb.x1-nb.x0>MAXW||nb.z1-nb.z0>MAXD) return '⚠ 合体すると大きすぎます（全体で横'+MAXW+'m・奥行き'+MAXD+'mまで）。通路を短くするか、方向を変えてください';
-  // 元に戻すための控え
-  ls.set('vf_merge_undo',{into:cur,from:bid,fromName:factName(bid),facts:JSON.parse(JSON.stringify(FACTS)),A:JSON.parse(JSON.stringify(A)),B:JSON.parse(JSON.stringify(B)),assign:JSON.parse(JSON.stringify(assign))});
-  const maxNo=Math.max(0,...A.machines.map(m=>m.no)), map={};
+  const maxNo=Math.max(0,...A.machines.map(m=>m.no)), map={}, zmap={}, zA=readZones(A), zB=readZones(B); let zn=Math.max(0,...zA.map(z=>+z.id.slice(1)||0)); zB.forEach(z=>{zmap[z.id]='z'+(++zn);});
   const movedM=B.machines.map((m,i)=>{const no=maxNo+1+i; map[m.no]=no; const o=Object.assign({},m,{no,x:m.x+dx,z:m.z+dz}); if(m.area) o.area=sh(m.area); return o;});
-  Object.keys(assign).forEach(k=>{if(k.startsWith(bid+':')){const n=+k.split(':')[1]; if(map[n]) assign[cur+':'+map[n]]=assign[k]; delete assign[k];}}); saveAssign();
+  Object.keys(assign).forEach(k=>{if(k.startsWith(bid+':')){const n=+k.split(':')[1]; const zi=isZoneKey(k)&&zmap[zoneIdOfKey(k)]; if(zi) assign[cur+':'+zi+k.split(':')[1].slice(zoneIdOfKey(k).length)]=assign[k]; else if(map[n]) assign[cur+':'+map[n]]=assign[k]; delete assign[k];}}); saveAssign();
+  Object.keys(agrp).forEach(k=>{if(k.startsWith(bid+':')){const r=k.slice(bid.length+1); if(map[r]) agrp[cur+':'+map[r]]=agrp[k]; delete agrp[k];}}); ls.set('vf_agrp',agrp);
   const rec={id:bid,name:factName(bid),blocks:bB.map(sh),cor:L>0?newBlocks[newBlocks.length-1]:null,road:L>0?newRoads[newRoads.length-1]:null,dx,dz,door:readDoor(B)||null,map:Object.keys(map).map(o=>[map[o],+o]),zids:readZones(B).map(z=>z.id)};
-  const merged={site:{blocks:newBlocks},machines:A.machines.concat(movedM),roads:newRoads,merges:(Array.isArray(A.merges)?A.merges:[]).concat([rec]),door:readDoor(A)||undefined,doors:readDoors(A).concat(readDoors(B).map(d=>({x:d.x+dx,z:d.z+dz}))),zones:readZones(A).concat(readZones(B).map(z=>Object.assign(sh(z),{name:z.name})))};
+  const merged={site:{blocks:newBlocks},machines:A.machines.concat(movedM),roads:newRoads,merges:(Array.isArray(A.merges)?A.merges:[]).concat([rec]),door:readDoor(A)||undefined,doors:readDoors(A).concat(readDoors(B).map(d=>Object.assign({},d,{x:d.x+dx,z:d.z+dz}))),doorT:A.doorT||undefined,look:A.look||undefined,zones:zA.concat(zB.map(z=>Object.assign(sh(z),{name:z.name,id:zmap[z.id],tables:z.tables})))};
   ls.set('vf_fact_'+cur,merged); try{localStorage.removeItem('vf_fact_'+bid);}catch(e){}
   FACTS=FACTS.filter(f=>f.id!==bid); saveFacts();
   const here=cur; cur=null; switchFact(here,true); people.forEach(p=>{if(p.in) reroute(p);});
@@ -2991,12 +2999,16 @@ $('#btnMerge').onclick=()=>{
 $('#mergeNo').onclick=()=>$('#mergeAsk').hidden=true;
 $('#mergeYes').onclick=()=>{
   $('#mergeAsk').hidden=true;
-  const msg=mergeFactory($('#mergeFrom').value,$('#mergeSide').value,+$('#mergeLen').value,+$('#mergeWid').value);
+  const bid=$('#mergeFrom').value; if(!bid) return;
+  const msg=histRun('「'+factName(bid)+'」を合体',[cur,bid],()=>mergeFactory(bid,$('#mergeSide').value,+$('#mergeLen').value,+$('#mergeWid').value));
   $('#ovWarn').textContent=msg; if(!msg) setTimeout(()=>setView('top'),60);
 };
 /* ===== 会社の敷地（工場を建物として並べる） ===== */
 let CAMP=ls.get('vf_campus'); if(!CAMP||typeof CAMP!=='object') CAMP={w:160,d:110,pos:{}}; if(!CAMP.pos) CAMP.pos={};
-const saveCamp=()=>ls.set('vf_campus',CAMP);
+var cHist={u:[],r:[],last:JSON.stringify(CAMP)};
+function campBtns(){$('#cUndo').disabled=!cHist.u.length; $('#cRedo').disabled=!cHist.r.length;}
+function campKeep(){ls.set('vf_campus',CAMP); cHist.last=JSON.stringify(CAMP);} // 控えを残さずに保存
+function saveCamp(){const n=JSON.stringify(CAMP); if(n!==cHist.last){cHist.u.push(cHist.last); if(cHist.u.length>50) cHist.u.shift(); cHist.r=[];} campKeep(); campBtns();}
 const CCOL=[0x3f6fb5,0xc0563b,0x3e9a6a,0x8a5cc2,0xc79a2e,0x2e8fa5,0xb54d7d];
 let cLost=false, cR=null, cScene=null, cCam=null, cGoal={tx:0,tz:0,r:150,th:0.5,ph:0.85}, cObjs=[], cSel=null, cOpen=false, cDrag=null, cGround=null;
 function factFoot(fid){ // 工場の敷地の形（真ん中を原点に。cx,cz は元の真ん中）
@@ -3145,9 +3157,9 @@ function openCampus(){
   try{saveLayout();}catch(e){}
   if(!cR){cLost=false; try{initCampus();}catch(e){toast('会社の敷地の画面を開けませんでした',true); return;}}
   // まだ置いていない工場は、最初に開いたときに並べておく
-  if(!ls.get('vf_campus')){FACTS.forEach((F,i)=>{const ft=factFoot(F.id); CAMP.pos[F.id]={x:Math.round(-CAMP.w/2+ft.w/2+6+(i%2)*(CAMP.w/2)),z:Math.round(-CAMP.d/2+ft.d/2+6+Math.floor(i/2)*(CAMP.d/2)),q:0};}); saveCamp();}
+  if(!ls.get('vf_campus')){FACTS.forEach((F,i)=>{const ft=factFoot(F.id); CAMP.pos[F.id]={x:Math.round(-CAMP.w/2+ft.w/2+6+(i%2)*(CAMP.w/2)),z:Math.round(-CAMP.d/2+ft.d/2+6+Math.floor(i/2)*(CAMP.d/2)),q:0};}); campKeep();}
   Object.keys(CAMP.pos).forEach(id=>{if(!FACTS.some(f=>f.id===id)) delete CAMP.pos[id];});
-  $('#cW').value=CAMP.w; $('#cD').value=CAMP.d;
+  cHist={u:[],r:[],last:JSON.stringify(CAMP)}; campBtns(); $('#cW').value=CAMP.w; $('#cD').value=CAMP.d;
   const hd=document.querySelector('header'); if(hd) $('#campus').style.top=hd.offsetHeight+'px';
   $('#campus').hidden=false; cOpen=true; cResize(); Object.assign(cGoal,{th:0.35,ph:0.95,tx:0,tz:0,r:Math.max(CAMP.w,CAMP.d)*1.45}); buildCampus(); requestAnimationFrame(campFrame);
 }
@@ -3234,20 +3246,66 @@ function splitFactory(o){
   if(Array.isArray(A.merges)&&o.ri!==undefined) A.merges.splice(o.ri,1);
   ls.set('vf_fact_'+cur,A); ls.set('vf_fact_'+id,B);
   const at=FACTS.findIndex(f=>f.id===cur); FACTS.splice(at+1,0,{id,name}); saveFacts();
-  const u=ls.get('vf_merge_undo'); if(u&&u.into===cur){try{localStorage.removeItem('vf_merge_undo');}catch(e){}}
   const here=cur; cur=null; switchFact(here,true); people.forEach(p=>{if(p.in) reroute(p);});
   return '';
 }
 $('#btnSplit').onclick=()=>{const o=splitOpts[+$('#splitPart').value]; if(!o) return; $('#splitMsg').textContent='「'+o.label+'」を、別の工場に分けますか？'; $('#splitAsk').hidden=false;};
 $('#splitNo').onclick=()=>$('#splitAsk').hidden=true;
-$('#splitYes').onclick=()=>{$('#splitAsk').hidden=true; const o=splitOpts[+$('#splitPart').value]; if(!o) return; const msg=splitFactory(o); $('#ovWarn').textContent=msg; if(!msg){toast('「'+o.label+'」を分離しました'); setTimeout(()=>setView('top'),60);}};
-$('#btnMergeUndo').onclick=()=>{
-  const u=ls.get('vf_merge_undo'); if(!u||u.into!==cur) return;
-  FACTS=u.facts; saveFacts(); ls.set('vf_fact_'+u.into,u.A); ls.set('vf_fact_'+u.from,u.B); assign=u.assign; saveAssign();
-  try{localStorage.removeItem('vf_merge_undo');}catch(e){}
-  const here=u.into; cur=null; switchFact(here,true); people.forEach(p=>{if(p.in) reroute(p);}); setTimeout(()=>setView('top'),60);
-  $('#ovWarn').textContent='';
-};
+$('#splitYes').onclick=()=>{$('#splitAsk').hidden=true; const o=splitOpts[+$('#splitPart').value]; if(!o) return; const msg=histRun('「'+o.label+'」を分離',[cur],()=>splitFactory(o)); $('#ovWarn').textContent=msg; if(!msg){setTimeout(()=>setView('top'),60);}};
+/* ===== 合体・分離の「元に戻す」「やり直す」（10回分。開き直しても残る） ===== */
+var HMAX=10;
+const jcp=o=>o===undefined||o===null?null:JSON.parse(JSON.stringify(o));
+function histGet(){const h=ls.get('vf_hist'); return h&&Array.isArray(h.u)&&Array.isArray(h.r)?h:{u:[],r:[]};}
+function histCap(ids){ // 関係する工場だけの控えをとる（ほかの工場には、さわらない）
+  const st={}, mine=k=>ids.includes(k.split(':')[0]), pick=o=>{const q={}; Object.keys(o).forEach(k=>{if(mine(k)) q[k]=o[k];}); return q;};
+  ids.forEach(id=>{const i=FACTS.findIndex(f=>f.id===id); st[id]=i<0?null:{i,name:FACTS[i].name,fact:jcp(loadFact(id)),pos:jcp(CAMP.pos[id])};});
+  return {st,assign:pick(assign),agrp:pick(agrp)};
+}
+function histPut(s){
+  Object.keys(s.st).forEach(id=>{const o=s.st[id], at=FACTS.findIndex(f=>f.id===id);
+    [assign,agrp].forEach(t=>Object.keys(t).forEach(k=>{if(k.split(':')[0]===id) delete t[k];}));
+    if(!o){if(at>=0) FACTS.splice(at,1); try{localStorage.removeItem('vf_fact_'+id);}catch(e){} delete CAMP.pos[id]; return;}
+    ls.set('vf_fact_'+id,o.fact); if(o.pos) CAMP.pos[id]=o.pos; else delete CAMP.pos[id];
+    if(at<0){let n=o.name; while(FACTS.some(f=>f.name===n)) n+='＋'; FACTS.splice(Math.min(o.i,FACTS.length),0,{id,name:n});}});
+  Object.assign(assign,s.assign); Object.assign(agrp,s.agrp); saveFacts(); saveAssign(); ls.set('vf_agrp',agrp); campKeep();
+}
+function histRun(label,ids,fn){ // 合体・分離を行い、うまくいったら控えを残す
+  saveLayout(); const before=FACTS.map(f=>f.id), into=cur, pre=histCap(ids), msg=fn(); if(msg) return msg;
+  FACTS.forEach(f=>{if(!before.includes(f.id)&&!(f.id in pre.st)) pre.st[f.id]=null;});
+  const h=histGet(); h.u.push({label,into,s:pre}); while(h.u.length>HMAX) h.u.shift(); h.r=[]; ls.set('vf_hist',h); refreshHist(); undoBar(label+'しました'); return '';
+}
+function histMove(from,to,word){
+  const h=histGet(), e=h[from].pop(); if(!e) return; if(cOpen) closeCampus(); if(cur) saveLayout();
+  const now=histCap(Object.keys(e.s.st)); histPut(e.s); h[to].push({label:e.label,into:e.into,s:now}); ls.set('vf_hist',h);
+  const go=FACTS.some(f=>f.id===e.into)?e.into:FACTS[0].id; cur=null; switchFact(go,true); people.forEach(p=>{if(p.in) reroute(p);}); if(editMode) setTimeout(()=>setView('top'),60);
+  ['#mergeAsk','#splitAsk'].forEach(q=>$(q).hidden=true); $('#ovWarn').textContent=''; refreshHist(); undoBar(e.label+word);
+}
+function refreshHist(){
+  const h=histGet(), u=h.u[h.u.length-1], r=h.r[h.r.length-1];
+  $('#btnMergeUndo').disabled=$('#ubUndo').disabled=!u; $('#btnMergeRedo').disabled=$('#ubRedo').disabled=!r;
+  $('#histInfo').textContent=u?'次に戻せるもの：'+u.label+'（あと'+h.u.length+'回）':'戻せる合体・分離はありません';
+}
+function undoBar(msg){$('#ubMsg').textContent=msg; $('#undoBar').hidden=false; $('#toast').hidden=true;}
+$('#btnMergeUndo').onclick=$('#ubUndo').onclick=()=>histMove('u','r','を元に戻しました');
+$('#btnMergeRedo').onclick=$('#ubRedo').onclick=()=>histMove('r','u','をやり直しました');
+$('#ubClose').onclick=()=>{$('#undoBar').hidden=true;};
+{ // 前の版で合体した直後の控えも、戻せるようにする
+  const o=ls.get('vf_merge_undo'); if(o&&o.into&&o.from&&o.A&&o.B&&Array.isArray(o.facts)&&!histGet().u.length&&FACTS.some(f=>f.id===o.into)&&!FACTS.some(f=>f.id===o.from)){
+    const q={}, one=(id,f)=>({i:Math.max(0,o.facts.findIndex(x=>x.id===id)),name:(o.facts.find(x=>x.id===id)||{name:o.fromName||'工場'}).name,fact:f,pos:jcp(CAMP.pos[id])}); Object.keys(o.assign||{}).forEach(k=>{if([o.into,o.from].includes(k.split(':')[0])) q[k]=o.assign[k];});
+    const g={}; Object.keys(agrp).forEach(k=>{if([o.into,o.from].includes(k.split(':')[0])) g[k]=agrp[k];});
+    ls.set('vf_hist',{u:[{label:'「'+one(o.from).name+'」を合体',into:o.into,s:{st:{[o.into]:one(o.into,o.A),[o.from]:one(o.from,o.B)},assign:q,agrp:g}}],r:[]});}
+  try{localStorage.removeItem('vf_merge_undo');}catch(e){} refreshHist();
+}
+/* 会社の敷地：工場を動かす・回す・置く・はずす・合成 を戻す（この画面を開いているあいだ、50回分） */
+function campUndo(back){
+  const a=back?cHist.u:cHist.r, b=back?cHist.r:cHist.u; if(!a.length) return; b.push(cHist.last); const c=JSON.parse(a.pop());
+  Object.keys(c.pos).forEach(id=>{if(!FACTS.some(f=>f.id===id)) delete c.pos[id];}); CAMP=c; campKeep(); $('#cW').value=CAMP.w; $('#cD').value=CAMP.d; if(cSel&&!CAMP.pos[cSel]) cSel=null; buildCampus(); campBtns();
+}
+$('#cUndo').onclick=()=>campUndo(true); $('#cRedo').onclick=()=>campUndo(false); campBtns();
+addEventListener('keydown',e=>{ // 会社の敷地では Ctrl+Z・Ctrl+Y でも戻せる
+  if(!cOpen||!(e.ctrlKey||e.metaKey)||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&e.target.type!=='checkbox') return; const k=e.key.toLowerCase();
+  if(k==='z'&&!e.shiftKey){e.preventDefault(); campUndo(true);} else if(k==='y'||(k==='z'&&e.shiftKey)){e.preventDefault(); campUndo(false);}
+});
 
 /* ===== カメラ操作 ===== */
 function overview(){return {tx:CX,ty:1,tz:CZ,r:Math.max(36,Math.max(FX*1.55,FZ*2.2)),th:0.4,ph:0.92};}
@@ -3685,7 +3743,7 @@ $('#btnResetSite').onclick=()=>{
 function setEdit(on){
   if(!on&&typeof setRoadMode==='function'){setRoadMode(false); setAreaMode(false); setZoneMode(false); setDoorMode(false);}
   editMode=on; document.body.classList.toggle('editing',on); $('#btnEdit').classList.toggle('on',on); $('#editbar').hidden=!on; gridH.visible=on;
-  hideDelAsk(); dragM=null; setTimeout(()=>{resize(); setView(on?'top':'all');},30);
+  if(!on) $('#undoBar').hidden=true; hideDelAsk(); dragM=null; setTimeout(()=>{resize(); setView(on?'top':'all');},30);
   checkOverlap(); refreshOutlines(); refreshEditBar(); refreshFactPanel();
 }
 function refreshEditBar(){
@@ -4067,7 +4125,7 @@ $('#loadFile').onchange=async e=>{
   FACTS.forEach(f=>{if(d.facts[f.id]) ls.set('vf_fact_'+f.id,d.facts[f.id]);});
   if(d.assign&&typeof d.assign==='object'){assign=d.assign; saveAssign();}
   const to=FACTS.some(f=>f.id===d.cur)?d.cur:cur;
-  cur=null; switchFact(to, true);
+  ls.set('vf_hist',{u:[],r:[]}); $('#undoBar').hidden=true; cur=null; switchFact(to, true); refreshHist();
   toast('読み込みました：'+file.name);
 };
 [buildRoads,buildZones,buildFactTabs,buildCards,resize,checkOverlap,refreshOutlines,refreshUI].forEach(fn=>{try{fn();}catch(e){console.error(e);}}); // 1つつまずいても画面は出す
