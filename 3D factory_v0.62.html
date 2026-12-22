@@ -159,7 +159,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>3D factory</h1>
     <div class="sub">工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.61 ・ 開発時間 約42時間<b>工事中</b></div>
+  <div class="ver">v0.62 ・ 開発時間 約43.5時間<b>工事中</b></div>
   <div class="factsW"><button class="fArr" id="fL" title="左へ" hidden>◀</button><div class="facts" id="facts"></div><button class="fArr" id="fR" title="右へ" hidden>▶</button></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -172,6 +172,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <section>
       <h4>工場</h4>
       <div class="erow"><label>この工場の名前 <input id="factName" maxlength="20" style="width:150px;padding:6px;border:1px solid var(--line);border-radius:6px;font-family:inherit;font-size:13px"></label></div>
+      <div class="erow"><label>内装 <select id="siteLook" style="padding:6px;border:1px solid var(--line);border-radius:6px;font-family:inherit;font-size:13px"><option value="factory">工場（塗り床・工場の壁）</option><option value="office">事務所（白い壁・いろいろな窓・カーペット）</option></select></label></div>
       <div class="erow"><button class="btn" id="btnFactAdd">＋ 工場を追加</button><button class="btn danger" id="btnFactDel">この工場を削除</button></div>
       <div class="erow" id="factDelAsk" hidden><b class="red" id="factDelMsg"></b><button class="btn danger" id="factDelYes">削除する</button><button class="btn" id="factDelNo">やめる</button></div>
       <h4 style="margin-top:6px">工場をつなげて合体</h4>
@@ -604,7 +605,7 @@ function hqMakeMirror(){
 }
 /* 工場の外の地面（アスファルト）。遠くは背景にとけこむ */
 function hqGround(){
-  const m=M(0x54575a,{roughness:.95,metalness:0}); m.userData.hq=4; const p=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),m); p.rotation.x=-Math.PI/2; p.position.set(CX,-0.04,CZ); p.receiveShadow=true; p.layers.set(2); siteGroup.add(p); hqGr.value.set(CX,CZ,Math.max(FX,FZ)*0.6+6);
+  const m=M(siteOff?0x5d7a3e:0x54575a,{roughness:.95,metalness:0}); m.userData.hq=4; const p=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),m); p.rotation.x=-Math.PI/2; p.position.set(CX,-0.04,CZ); p.receiveShadow=true; p.layers.set(2); siteGroup.add(p); hqGr.value.set(CX,CZ,Math.max(FX,FZ)*0.6+6);
 }
 var hqGr={value:new THREE.Vector3(0,0,30)};
 /* 人：丸みのある体・作業着・帽子・手袋・安全靴 */
@@ -648,7 +649,7 @@ function hqBolts(root){
 let hqN=0, hqT=0, hqF=0, hqWait=90;
 function hqRender(){
   renderer.shadowMap.autoUpdate=false; if(hqF++%(hqLv>1?4:2)===0) renderer.shadowMap.needsUpdate=true;
-  if(hqMir&&hqLv<1) hqMir(); else hqMU.uRk.value=0;
+  if(hqMir&&hqLv<1&&!siteOff) hqMir(); else hqMU.uRk.value=0;
   renderer.render(scene,camera); if(hqLv<2&&hqAO) hqAO();
 }
 function hqAdapt(ms){ // 重いパソコンでは、自動で少しずつ軽くする
@@ -771,8 +772,61 @@ function moveShutters(dt){
     const nr=(p,d)=>Math.hypot(p.x-o.x,p.z-o.z)<d, open=people.some(p=>p.g.visible&&nr(p.g.position,4.2))||machines.some(m=>KOF(m).mobile&&nr(m.g.position,4.5));
     s.cl=open?0:s.cl+dt; const to=open?1:s.cl>1.5?0:null; if(to===null) return; const d=to-s.k; if(Math.abs(d)<1e-3) return; s.k+=Math.sign(d)*Math.min(Math.abs(d),dt*(to?0.95:0.4)); setShutter(s);});
 }
+/* ===== 事務所の内装（白い壁・いろいろなガラス窓・タイルカーペット） ===== */
+var siteOff=false, ofT=null;
+function isOffice(){return fact.look?fact.look==='office':/事務所|オフィス|事務室/.test(factName(cur));} // 選んでいなければ、名前で決める
+function officeTex(){
+  if(ofT) return ofT; const mk=(w,h,f)=>{const c=document.createElement('canvas'); c.width=w; c.height=h; f(c.getContext('2d')); const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; return t;};
+  const car=mk(256,256,x=>{[['#727e8c',0,0],['#6e7a88',128,0],['#6f7b89',0,128],['#737f8c',128,128]].forEach(([c,a,b],i)=>{x.fillStyle=c; x.fillRect(a,b,128,128); for(let k=0;k<1500;k++){x.fillStyle=k%3?'rgba(40,48,60,.16)':'rgba(225,232,240,.16)'; const u=Math.random()*126,v=Math.random()*126; i%3?x.fillRect(a+u,b+v,1,3):x.fillRect(a+u,b+v,3,1);} x.strokeStyle='rgba(30,36,46,.35)'; x.strokeRect(a+.5,b+.5,127,127);});});
+  const bl=mk(8,32,x=>{x.clearRect(0,0,8,32); const q=x.createLinearGradient(0,4,0,28); q.addColorStop(0,'#ffffff'); q.addColorStop(1,'#cfd3d6'); x.fillStyle=q; x.fillRect(0,4,8,23);});
+  const vb=mk(32,8,x=>{x.clearRect(0,0,32,8); const q=x.createLinearGradient(2,0,30,0); q.addColorStop(0,'#dfe5e2'); q.addColorStop(.5,'#ffffff'); q.addColorStop(1,'#c9d1cd'); x.fillStyle=q; x.fillRect(2,0,28,8);});
+  return ofT={car,bl,vb};
+}
+function officeFloor(b){
+  const t=officeTex().car.clone(); t.needsUpdate=true; t.repeat.set(b.x1-b.x0,b.z1-b.z0); const m=new THREE.MeshStandardMaterial({map:t,roughness:.97,metalness:0}); if(HQ) m.userData.hq=3;
+  const f=new THREE.Mesh(new THREE.PlaneGeometry(b.x1-b.x0,b.z1-b.z0),m); return f;
+}
+function officeWall(g,q,gs,Hw,idx){
+  const alongX=q.nz!==0, a0=alongX?q.x0:q.z0, a1=alongX?q.x1:q.z1, c=(a0+a1)/2, len=a1-a0, th=Math.atan2(-q.nx,-q.nz), sg=Math.round(alongX?Math.cos(th):-Math.sin(th)), T=0.16, tx=officeTex();
+  const R=new THREE.Group(); R.position.set((q.x0+q.x1)/2,0,(q.z0+q.z1)/2); R.rotation.y=th; g.add(R); // +z が部屋の中
+  const wl=M(0xf3f1ea,{roughness:.92,metalness:0}), acc=M(0xb9cbd6,{roughness:.92,metalness:0}), al=M(0xdfe2e4,{roughness:.4,metalness:.3}), dkf=M(0x4b5058,{roughness:.45,metalness:.3}), bs=M(0x6b6259,{roughness:.8}), wood=M(0xc79f6c,{roughness:.6}), grn=M(0x3f8a4c,{roughness:.8}), pot=M(0xf2efe8,{roughness:.6});
+  if(HQ) [wl,acc].forEach(m=>m.userData.hq=3);
+  const gl=new THREE.MeshStandardMaterial({color:0xc4e2f0,transparent:true,opacity:.24,roughness:.06,metalness:.1,depthWrite:false}), fro=new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.55,roughness:.6,depthWrite:false});
+  const S=(u0,u1,y0,y1,m)=>{if(u1-u0<0.005||y1-y0<0.005) return; const o=new THREE.Mesh(new THREE.BoxGeometry(u1-u0,y1-y0,T),m||wl); o.position.set((u0+u1)/2,(y0+y1)/2,-T/2); o.castShadow=o.receiveShadow=true; R.add(o);};
+  const glass=(w,h,x,y,m,z)=>{const p=new THREE.Mesh(new THREE.BoxGeometry(w,h,0.012),m||gl); p.position.set(x,y,z===undefined?-T/2:z); R.add(p);};
+  const frame=(x,w,y0,y1,m,vs,hs)=>{ // 窓わく（vs：たての桟、hs：横の桟）
+    const h=y1-y0, yc=(y0+y1)/2; [-1,1].forEach(s=>{box(R,0.05,h,0.1,m,x+s*(w/2-0.025),yc,-T/2); box(R,w,0.05,0.1,m,x,yc+s*(h/2-0.025),-T/2);}); (vs||[]).forEach(v=>box(R,0.045,h-0.06,0.07,m,x+v*w,yc,-T/2)); (hs||[]).forEach(v=>box(R,w-0.06,0.04,0.07,m,x,y0+v*h,-T/2)); glass(w-0.06,h-0.06,x,yc);};
+  const blind=(x,w,top,drop,col)=>{const t=tx.bl.clone(); t.needsUpdate=true; t.repeat.set(1,drop/0.05); const p=new THREE.Mesh(new THREE.PlaneGeometry(w,drop),new THREE.MeshStandardMaterial({map:t,color:col,transparent:true,side:THREE.DoubleSide,roughness:.7})); p.position.set(x,top-drop/2,0.045); R.add(p); box(R,w+0.03,0.06,0.07,al,x,top+0.02,0.045,true); box(R,w,0.025,0.04,al,x,top-drop,0.045,true); [-.36,.36].forEach(k=>box(R,0.004,drop,0.004,al,x+k*w,top-drop/2,0.05,true));};
+  const plant=(x,y,k)=>{cyl(R,0.055,0.1,pot,x,y+0.05,0.07); for(let i=0;i<6;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(0.045,8,6),grn); s.position.set(x+Math.cos(i*2.1+k)*0.045,y+0.14+(i%3)*0.035,0.07+Math.sin(i*2.1+k)*0.04); s.scale.set(.8,1.3,.8); s.castShadow=true; R.add(s);}};
+  const hole=(b0,b1,L,y0,y1,m)=>{S(b0,b1,0,y0,m); S(b0,b1,y1,Hw,m); let f=b0; L.forEach(([x,w])=>{S(f,x-w/2,y0,y1,m); f=x+w/2;}); S(f,b1,y0,y1,m);};
+  const sill=(x,w,y)=>box(R,w+0.1,0.035,0.2,wood,x,y-0.01,0.04);
+  const bay=(b0,b1,k)=>{const w=b1-b0, x=(b0+b1)/2;
+    if(w<1.25){S(b0,b1,0,Hw); return;}
+    if(k===0){const W=Math.min(w-0.5,2.4); hole(b0,b1,[[x,W]],0.85,2.3); frame(x,W,0.85,2.3,al,[0],[]); box(R,0.03,0.09,0.03,al,x+0.03,1.55,-0.02,true); blind(x,W+0.06,2.34,0.55,0xf5f2e8); sill(x,W,0.85); plant(x-W*0.32,0.87,1); if(W>1.7) plant(x-W*0.32+0.2,0.87,2);}
+    else if(k===1){const W=Math.min(w-0.4,2.7); hole(b0,b1,[[x,W]],0.06,2.6); frame(x,W,0.06,2.6,dkf,[-1/6,1/6],[0.8]); glass(W-0.1,0.3,x,1.08,fro,-T/2+0.02); const t=tx.vb.clone(); t.needsUpdate=true; const vw=W*0.3; t.repeat.set(vw/0.1,1); [-1,1].forEach(s=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(vw*(s<0?1:.5),2.5),new THREE.MeshStandardMaterial({map:t,transparent:true,side:THREE.DoubleSide,roughness:.8})); p.position.set(x+s*(W/2-vw*(s<0?.5:.25)),1.36,0.07); R.add(p);}); box(R,W+0.1,0.06,0.09,al,x,2.64,0.06,true);}
+    else if(k===2){const n=w>2.6?4:3, W=0.36, st=Math.min(0.72,(w-0.5)/n), L=[]; for(let i=0;i<n;i++) L.push([x+(i-(n-1)/2)*st,W]); hole(b0,b1,L,0.5,2.45,acc); L.forEach(([u])=>frame(u,W,0.5,2.45,dkf,[],[0.33]));}
+    else if(k===3){const W=Math.min(w-0.4,2.6); hole(b0,b1,[[x,W]],2.05,2.62); frame(x,W,2.05,2.62,al,[-0.25,0,0.25],[]);
+      if(idx%2){box(R,W*0.85,1.0,0.03,al,x,1.4,0.02); box(R,W*0.85-0.06,0.94,0.012,M(0xfbfcfd,{roughness:.25}),x,1.4,0.036,true); box(R,W*0.5,0.03,0.07,al,x,0.9,0.05); [[0xd62020,-.16],[0x2f6fd0,-.05],[0x15171a,.06]].forEach(([c2,u])=>{const p=cyl(R,0.009,0.11,M(c2),x+u,0.925,0.06); p.rotation.z=Math.PI/2;}); [0.25,0.12,0,-0.12].forEach((y,i)=>box(R,W*(0.5-i*0.07),0.012,0.002,M(i===2?0xd62020:0x39465a),x-W*0.1+i*0.02,1.5+y,0.0435,true));}
+      else {box(R,W*0.8,0.95,0.03,wood,x,1.4,0.02); box(R,W*0.8-0.07,0.88,0.012,M(0xb98d5c,{roughness:.95}),x,1.4,0.036,true); for(let i=0;i<7;i++){const pw=0.16+(i%3)*0.05, p=box(R,pw,0.23,0.003,M([0xffffff,0xfdf3b8,0xe4f0fb,0xffffff][i%4]),x+(-0.42+(i%4)*0.28)*W*0.6,1.6-(i>3?0.4:0)+(i%2)*0.04,0.044,true); p.rotation.z=(i%3-1)*0.03;}}}
+    else {const W=Math.min(w-0.5,2.2); hole(b0,b1,[[x,W]],0.8,2.4); frame(x,W,0.8,2.4,wood,[-0.25,0,0.25],[0.34,0.67]); box(R,W+0.08,0.09,0.09,pot,x,2.47,0.05,true); box(R,W*0.98,0.42,0.012,M(0xa9c3b0,{roughness:.95}),x,2.22,0.05,true); sill(x,W,0.8); plant(x+W*0.3,0.82,3);}
+    if(k!==1) box(R,w,0.08,0.015,bs,x,0.04,0.0075,true);
+  };
+  // 入口で区切った壁ごとに、窓を順番に割り付ける
+  const out=(p,s)=>{const m=0.08; const X=alongX?p+s*m:q.x0+q.nx*m, Z=alongX?q.z0+q.nz*m:p+s*m; return insideSite(X,Z)?0:T;}, G=gs.map(o=>({o,u:(o.a-c)*sg,w:gtOf(o.t).w/2,h:o.t?gtOf(o.t).h:2.4})).sort((a,b)=>a.u-b.u);
+  let f=-len/2, n0=idx; const span=(u0,u1)=>{const L=u1-u0; if(L<0.02) return; const n=Math.max(1,Math.round(L/3.1)); for(let i=0;i<n;i++) bay(u0+L*i/n,u0+L*(i+1)/n,L/n<1.25?0:(n0++)%5);};
+  G.forEach(({o,u,w,h})=>{span(f,u-w); S(u-w,u+w,h,Hw); f=u+w;
+    if(o.t) buildShutter(g,o); else { // ガラスの自動ドア（開いた形）
+      [-1,1].forEach(s=>{box(R,0.07,h,0.18,dkf,u+s*(w-0.035),h/2,-T/2); [[-T/2-0.03,w-0.47],[-T/2+0.03,w-0.52]].forEach(([z,k])=>{glass(0.8,h-0.2,u+s*k,(h-0.1)/2,gl,z); [-0.4,0.4].forEach(e=>box(R,0.035,h-0.1,0.03,dkf,u+s*k+e,(h-0.1)/2,z)); [0.05,h-0.12].forEach(y=>box(R,0.8,0.07,0.03,dkf,u+s*k,y,z));}); glass(0.8,0.1,u+s*(w-0.5),1.15,fro,-T/2+0.045);});
+      box(R,w*2,0.14,0.22,dkf,u,h-0.03,-T/2+0.02); box(R,0.2,0.05,0.05,M(0x15171a),u,h-0.03,0.055,true);}
+    const sh=!!o.t, sign=new THREE.Mesh(new THREE.PlaneGeometry(1.0,0.31),new THREE.MeshBasicMaterial({map:textTex(gates.length>1?'入口'+o.n:'入口','#1f9d55','#fff',256,80,48)})); sign.position.set(u,h+(sh?0.25:0.24),sh?0.52:0.02); R.add(sign);
+  });
+  span(f,len/2); const e0=out(sg>0?a0:a1,sg>0?-1:1), e1=out(sg>0?a1:a0,sg>0?1:-1); S(-len/2-e0,-len/2,0,Hw); S(len/2,len/2+e1,0,Hw);
+  box(R,len+e0+e1,0.06,T+0.06,al,(e1-e0)/2,Hw+0.03,-T/2); // 壁の上のふち
+  if(len>5&&!G.some(o=>Math.abs(o.u-len*0.22)<o.w+0.7)){const x=len*0.22; box(R,0.9,0.28,0.2,M(0xf7f8f8,{roughness:.4}),x,Hw-0.2,0.1); box(R,0.8,0.05,0.03,dkf,x,Hw-0.31,0.19,true);} // エアコン
+  if(idx===0&&!G.some(o=>Math.abs(o.u+len*0.2)<o.w+0.3)){const k=cyl(R,0.15,0.03,M(0x2d3340),-len*0.2,Hw-0.2,0.02); k.rotation.x=Math.PI/2; const d=cyl(R,0.13,0.032,M(0xffffff),-len*0.2,Hw-0.2,0.022); d.rotation.x=Math.PI/2; box(R,0.012,0.09,0.004,M(0x15171a),-len*0.2,Hw-0.165,0.041,true); box(R,0.07,0.012,0.004,M(0x15171a),-len*0.2+0.03,Hw-0.2,0.041,true);} // 時計
+}
 function buildSite(){
-  calcBBox();
+  calcBBox(); siteOff=isOffice(); if(HQ) renderer.toneMappingExposure=siteOff?1.3:1.05;
   if(siteGroup) scene.remove(siteGroup);
   siteGroup=new THREE.Group(); scene.add(siteGroup); walls=[]; buildDims();
   segs=boundarySegs();
@@ -799,19 +853,21 @@ function buildSite(){
   gates.forEach((o,k)=>{
     const ax=o.q.nz!==0; o.n=k+1; o.nx=o.q.nx; o.nz=o.q.nz; o.x=ax?o.a:o.q.x0; o.z=ax?o.q.z0:o.a;
     o.D=V(o.x+o.nx*2.5,o.z+o.nz*2.5); o.E=V(o.x-o.nx*0.8,o.z-o.nz*0.8);
-    const mat=new THREE.Mesh(new THREE.PlaneGeometry(...(w=>ax?[w,1.6]:[1.6,w])(gtOf(o.t).w-0.2)),M(0xb3cbbb,{roughness:.85}));
+    const mat=new THREE.Mesh(new THREE.PlaneGeometry(...(w=>ax?[w,1.6]:[1.6,w])(gtOf(o.t).w-0.2)),M(siteOff?0x4c525b:0xb3cbbb,{roughness:.9}));
     mat.rotation.x=-Math.PI/2; mat.position.set(o.x-o.nx*1.5,0.005,o.z-o.nz*1.5); siteGroup.add(mat);
   });
   const flMat=M(0x9db7a6,{roughness:HQ?.36:.85}); if(HQ){flMat.userData.hq=1; flMat.metalness=0;}
-  blocks.forEach(b=>{const fl=new THREE.Mesh(new THREE.PlaneGeometry(b.x1-b.x0,b.z1-b.z0),flMat);fl.rotation.x=-Math.PI/2;fl.position.set((b.x0+b.x1)/2,0,(b.z0+b.z1)/2);fl.receiveShadow=true;siteGroup.add(fl); if(HQ) fl.userData.fl=1;});
+  blocks.forEach(b=>{const fl=siteOff?officeFloor(b):new THREE.Mesh(new THREE.PlaneGeometry(b.x1-b.x0,b.z1-b.z0),flMat);fl.rotation.x=-Math.PI/2;fl.position.set((b.x0+b.x1)/2,0,(b.z0+b.z1)/2);fl.receiveShadow=true;siteGroup.add(fl); if(HQ) fl.userData.fl=1;});
   gridH=new THREE.Group(); gridH.visible=!!editMode; siteGroup.add(gridH);
   blocks.forEach(b=>gridH.add(gridLines(b)));
   const edgeMat=new THREE.MeshBasicMaterial({color:0xc8a24a});
   segs.forEach(q=>{const L=Math.hypot(q.x1-q.x0,q.z1-q.z0),e=new THREE.Mesh(new THREE.PlaneGeometry(q.nz?L:0.3,q.nz?0.3:L),edgeMat);e.rotation.x=-Math.PI/2;e.position.set((q.x0+q.x1)/2,0.02,(q.z0+q.z1)/2);gridH.add(e);});
   const wallMat=M(HQ?0xdccb9b:0xf4f5f7,{roughness:.9}), frm=M(0x5d646c,{roughness:.6}); if(HQ){wallMat.userData.hq=2; wallMat.metalness=0;}
   const winMat=M(0xcfe6ff,{emissive:0x9cc8f0,emissiveIntensity:.35});
-  segs.forEach(q=>{
+  const offH=Math.max(3,...gates.filter(o=>o.t).map(o=>gtOf(o.t).h+0.65)); // 事務所の壁の高さ
+  segs.forEach((q,qi)=>{
     const g=new THREE.Group(); siteGroup.add(g);
+    if(siteOff){officeWall(g,q,gates.filter(o=>o.q===q),offH,qi); walls.push({g,nx:q.nx,nz:q.nz,mx:(q.x0+q.x1)/2,mz:(q.z0+q.z1)/2}); return;}
     const alongX=q.nz!==0, a0=alongX?q.x0:q.z0, a1=alongX?q.x1:q.z1, len=a1-a0;
     const cx=q.x0+q.nx*0.15, cz=q.z0+q.nz*0.15;
     const piece=(p0,p1,h,y)=>{const L=p1-p0,c=(p0+p1)/2; if(L<=0.01)return; if(alongX) box(g,L,h,0.3,wallMat,c,y,cz); else box(g,0.3,h,L,wallMat,cx,y,c);};
@@ -837,7 +893,7 @@ function buildSite(){
   sun.shadow.camera.updateProjectionMatrix();
   scene.fog.near=big*10; scene.fog.far=big*24; // 上から見ても白くかすまないように
   if(HQ){hqGround(); hqLayers(siteGroup); siteGroup.traverse(o=>{if(o.userData.fl) o.layers.set(2);}); const Q=Math.max(FX,FZ)*0.62+3; Object.assign(sun.shadow.camera,{left:-Q,right:Q,top:Q,bottom:-Q}); sun.shadow.camera.updateProjectionMatrix();}
-  drawGateLabs();
+  drawGateLabs(); {const lk=$('#siteLook'); if(lk) lk.value=siteOff?'office':'factory';}
   const si=document.getElementById('siteInfo'); if(si) si.textContent='いまの工場：'+sizeText({w:BX1-BX0,d:BZ1-BZ0})+'　約'+siteArea().toLocaleString()+'㎡（'+blocks.length+'枚）';
   initGrid(); if(typeof renderDoorList==='function') renderDoorList();
 }
@@ -2578,7 +2634,8 @@ function addFactory(){
   setTimeout(()=>{const fn=$('#factName'); fn.focus(); fn.select();},80);
 }
 $('#btnFactAdd').onclick=addFactory;
-$('#factName').oninput=()=>{const v=$('#factName').value.trim(); const f=FACTS.find(x=>x.id===cur); if(f&&v){f.name=v.slice(0,20); saveFacts(); buildFactTabs(); refreshUI();}};
+$('#factName').oninput=()=>{const v=$('#factName').value.trim(); const f=FACTS.find(x=>x.id===cur); if(f&&v){f.name=v.slice(0,20); saveFacts(); buildFactTabs(); refreshUI(); if(!fact.look&&isOffice()!==siteOff){buildSite(); rebuildGrid(); finishLayout();}}};
+$('#siteLook').onchange=()=>{fact.look=$('#siteLook').value; buildSite(); rebuildGrid(); finishLayout();};
 $('#btnFactDel').onclick=()=>{if(FACTS.length<2) return; $('#factDelMsg').textContent='「'+factName(cur)+'」を削除しますか？（機械・道・敷地も消えます）'; $('#factDelAsk').hidden=false;};
 $('#factDelNo').onclick=()=>$('#factDelAsk').hidden=true;
 $('#factDelYes').onclick=()=>{
