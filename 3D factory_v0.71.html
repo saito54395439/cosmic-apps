@@ -113,6 +113,9 @@ body.nolab #campus .clab.mm{display:none!important}
 #undoBar[hidden]{display:none}
 #undoBar .btn{background:#fff;color:var(--navy)}
 #undoBar .btn:disabled{opacity:.4}
+#xferBox{position:absolute;left:50%;top:70px;transform:translateX(-50%);width:min(460px,92%);box-sizing:border-box;background:#fff;border:2px solid var(--gold);border-radius:12px;padding:14px 16px;z-index:8;box-shadow:0 8px 30px rgba(0,0,0,.25);font-size:13px}
+#xferBox[hidden],#xferBox [hidden]{display:none!important}
+#xferBox b{color:var(--navy);font-size:15px}#xferBox p{margin:6px 0;color:var(--sub);line-height:1.6}#xferBox textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:8px;font-family:inherit;font-size:11px}#xferBox div{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 #toast.err{background:#fff;color:var(--red);border:2px solid var(--red);font-weight:bold}
 #editbar{width:340px;flex:none;background:#fff;border-right:3px solid var(--gold);overflow-y:auto;padding:14px 14px 20px;display:flex;flex-direction:column;gap:10px;font-size:13px;box-shadow:2px 0 10px rgba(0,0,0,.06);z-index:4}
 #editbar[hidden]{display:none}
@@ -182,7 +185,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>3D factory</h1>
     <div class="sub">工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.70 ・ 開発時間 約56.5時間<b>工事中</b></div>
+  <div class="ver">v0.71 ・ 開発時間 約57時間<b>工事中</b></div>
   <div class="factsW"><button class="fArr" id="fL" title="左へ" hidden>◀</button><div class="facts" id="facts"></div><button class="fArr" id="fR" title="右へ" hidden>▶</button></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -295,6 +298,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     </div>
     <div id="sample">見本データで動いています（社員名は架空です）</div>
     <div id="undoBar" hidden><span id="ubMsg"></span><button class="btn" id="ubUndo">↶ 元に戻す</button><button class="btn" id="ubRedo">↷ やり直す</button><button class="btn" id="ubClose" aria-label="閉じる">×</button></div>
+    <div id="xferBox" hidden><b id="xTitle"></b><p id="xNote"></p><textarea id="xText" rows="6" aria-label="配置の文字"></textarea><div><button class="btn" id="xFile">ファイルを選ぶ</button><button class="btn primary" id="xRead">貼り付けた配置を読み込む</button><button class="btn primary" id="xCopy">コピーする</button><button class="btn" id="xClose">閉じる</button></div></div>
     <div id="toast" hidden></div>
     <div id="help">配置は「配置を変える」で自由に動かせます ／ 左ドラッグ：回す ／ 右ドラッグ：動かす ／ ホイール：近づく ／ 機械をクリック：詳しく見る</div>
   </div>
@@ -4349,7 +4353,7 @@ function toast(msg,err){const t=$('#toast'); t.textContent=msg; t.className=err?
 function allData(){
   saveLayout();
   const facts={}; FACTS.forEach(f=>{facts[f.id]=f.id===cur?fact:loadFact(f.id);});
-  return {app:'3D factory',version:'0.15',savedAt:new Date().toISOString(),cur,assign,facts,factList:FACTS};
+  return {app:'3D factory',version:'0.15',savedAt:new Date().toISOString(),cur,real:REAL,assign,agrp,campus:CAMP,umap:ls.get('vf_umap')||{},facts,factList:FACTS};
 }
 function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes());}
 $('#btnSave').onclick=async()=>{
@@ -4361,20 +4365,30 @@ $('#btnSave').onclick=async()=>{
       toast('保存しました：'+h.name); return;
     }catch(e){ if(e&&e.name==='AbortError') return; }
   }
-  toast('この画面ではファイルに保存できません。3D factory（Chrome または Edge）で保存してください。※配置はこのパソコンには自動で残っています',true);
+  xferOpen(true);
 };
-$('#btnLoad').onclick=()=>{$('#loadFile').value=''; $('#loadFile').click();};
-$('#loadFile').onchange=async e=>{
-  const file=e.target.files[0]; if(!file) return;
-  let d; try{d=JSON.parse(await file.text());}catch(err){toast('読み込めませんでした：3D factoryの保存ファイルではありません',true);return;}
-  if(!d||(d.app!=='ベンダー棟'&&d.app!=='3D factory')||!d.facts||typeof d.facts!=='object'){toast('読み込めませんでした：3D factoryの保存ファイルではありません',true);return;}
+/* ===== 配置の保存・読み込み（ファイル、またはコピーと貼り付け） ===== */
+function xferOpen(copy){const t=$('#xText'); $('#xferBox').hidden=false; $('#xCopy').hidden=!copy; $('#xRead').hidden=$('#xFile').hidden=copy; $('#xTitle').textContent=copy?'配置をコピーして保存':'配置の読み込み';
+  $('#xNote').textContent=copy?'この画面ではファイルに保存できないので、文字でコピーします。別の3D factoryで「読み込み」を押して、貼り付けてください。':'保存したファイルを選ぶか、コピーした配置を下に貼り付けます。今の配置は、読み込んだ配置に置きかわります。'; t.readOnly=copy; t.value=copy?JSON.stringify(allData()):''; t.focus(); if(copy) t.select();}
+$('#xClose').onclick=()=>{$('#xferBox').hidden=true; $('#xText').value='';};
+$('#xCopy').onclick=async()=>{const t=$('#xText'); let ok=false; t.focus(); t.select(); try{ok=document.execCommand('copy');}catch(e){} if(!ok){try{await navigator.clipboard.writeText(t.value); ok=true;}catch(e){}} toast(ok?'配置をコピーしました':'コピーできませんでした。枠の中を全部選んで、Ctrl+C を押してください',!ok);};
+$('#xFile').onclick=()=>{$('#loadFile').value=''; $('#loadFile').click();};
+function xferIn(text,name){
+  let d; try{d=JSON.parse(text);}catch(err){toast('読み込めませんでした：3D factoryの配置ではありません',true);return;}
+  if(!d||(d.app!=='ベンダー棟'&&d.app!=='3D factory')||!d.facts||typeof d.facts!=='object'){toast('読み込めませんでした：3D factoryの配置ではありません',true);return;}
+  const obj=o=>o&&typeof o==='object'&&!Array.isArray(o);
   if(Array.isArray(d.factList)&&d.factList.length&&d.factList.every(f=>f&&f.id&&f.name)){FACTS=d.factList.map(f=>({id:String(f.id),name:String(f.name).slice(0,20)})); saveFacts();}
   FACTS.forEach(f=>{if(d.facts[f.id]) ls.set('vf_fact_'+f.id,d.facts[f.id]);});
-  if(d.assign&&typeof d.assign==='object'){assign=d.assign; saveAssign();}
-  const to=FACTS.some(f=>f.id===d.cur)?d.cur:cur;
-  ls.set('vf_hist',{u:[],r:[]}); $('#undoBar').hidden=true; cur=null; switchFact(to, true); refreshHist();
-  toast('読み込みました：'+file.name);
-};
+  if(obj(d.assign)){if(d.real===undefined||d.real===REAL){assign=d.assign; saveAssign();} else ls.set(d.real?'vf_assign_k':'vf_assign3',d.assign);} // 見本の人と本当の社員の割り当てを混ぜない
+  if(obj(d.agrp)){agrp=d.agrp; ls.set('vf_agrp',agrp);} if(obj(d.umap)) ls.set('vf_umap',d.umap);
+  if(obj(d.campus)&&obj(d.campus.pos)){CAMP=d.campus; campKeep(); if(cOpen) closeCampus();}
+  const to=FACTS.some(f=>f.id===d.cur)?d.cur:FACTS[0].id;
+  ls.set('vf_hist',{u:[],r:[]}); $('#undoBar').hidden=true; cur=null; switchFact(to, true); refreshHist(); $('#xferBox').hidden=true; $('#xText').value='';
+  toast('読み込みました：'+name);
+}
+$('#xRead').onclick=()=>{const t=$('#xText').value.trim(); if(!t){toast('先に、コピーした配置を貼り付けてください',true); return;} xferIn(t,'貼り付けた配置');};
+$('#btnLoad').onclick=()=>xferOpen(false);
+$('#loadFile').onchange=async e=>{const file=e.target.files[0]; if(file) xferIn(await file.text(),file.name);};
 [buildRoads,buildZones,buildFactTabs,buildCards,resize,checkOverlap,refreshOutlines,refreshUI].forEach(fn=>{try{fn();}catch(e){console.error(e);}}); // 1つつまずいても画面は出す
 requestAnimationFrame(frame);
 if(REAL){setTimeout(syncKintai,600); if(KIN.src==='live') setInterval(syncKintai,15000);}
