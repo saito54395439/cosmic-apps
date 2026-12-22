@@ -152,7 +152,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>3D factory</h1>
     <div class="sub">工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.50 ・ 開発時間 約30.5時間<b>工事中</b></div>
+  <div class="ver">v0.51 ・ 開発時間 約31時間<b>工事中</b></div>
   <div class="facts" id="facts"></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -739,6 +739,14 @@ function buildRobotCell(g,no){
 }
 /* ===== いろいろな機械（写真を参考にした形。メーカー名・型式の文字は入れない） ===== */
 const SPARK=()=>new THREE.MeshBasicMaterial({color:0xffd27a});
+/* 溶接の火花：明るさ WELD_B 倍（芯の色とまわりの光に掛ける） */
+var WELD_B=1.4;
+function weldCol(h){const f=k=>Math.min(255,Math.round((h>>k&255)*WELD_B)); return f(16)<<16|f(8)<<8|f(0);}
+function weldSpark(r){ // スポット溶接の火花（芯＋まわりの光）
+  const s=new THREE.Mesh(new THREE.SphereGeometry(r,12,10),new THREE.MeshBasicMaterial({color:weldCol(0xffd27a)}));
+  [[1.7,.35],[2.6,.14]].forEach(([k,o])=>s.add(new THREE.Mesh(new THREE.SphereGeometry(r*k,14,12),new THREE.MeshBasicMaterial({color:0xffb648,transparent:true,opacity:o*WELD_B,depthWrite:false}))));
+  return s;
+}
 function scrMat(){return new THREE.MeshStandardMaterial({color:0x10151d,emissive:0x5aa0ff,emissiveIntensity:0});}
 function dotTex(){
   const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d');
@@ -944,7 +952,7 @@ function buildSpotT(g,no){
     box(e,0.1,0.1,0.7,red,0,0,0.35);
     const gun=new THREE.Group(); gun.position.set(0,-0.05,0.7); e.add(gun);
     cyl(gun,0.07,0.9,blk,0,-0.45,0); cyl(gun,0.03,0.2,cop,0,-1.0,0);
-    const sp=new THREE.Mesh(new THREE.SphereGeometry(0.07,10,8),SPARK()); sp.position.y=-1.12; sp.visible=false; gun.add(sp);
+    const sp=weldSpark(0.07); sp.position.y=-1.12; sp.visible=false; gun.add(sp);
     arms.push({a,e,gun}); sparks.push(sp);
   });
   box(g,0.5,0.35,0.05,blk,0.65,1.75,-0.12); const scr=scrMat(); const sp=new THREE.Mesh(new THREE.PlaneGeometry(0.42,0.27),scr); sp.position.set(0.65,1.75,-0.09); g.add(sp);
@@ -972,7 +980,7 @@ function buildSpot(g,no){
   const up=new THREE.Group(); up.position.set(0.05,1.35,0.2); g.add(up);
   box(up,0.14,0.14,0.5,cop,0,0,0.2); cyl(up,0.035,0.25,cop,0,-0.15,0.42);
   box(g,0.28,0.2,0.7,red,0.05,0.75,0.25); cyl(g,0.035,0.25,cop,0.05,0.95,0.55);
-  const sp=new THREE.Mesh(new THREE.SphereGeometry(0.07,10,8),SPARK()); sp.position.set(0.05,1.1,0.55); sp.visible=false; g.add(sp);
+  const sp=weldSpark(0.07); sp.position.set(0.05,1.1,0.55); sp.visible=false; g.add(sp);
   box(g,0.06,0.5,0.06,mat.grey,-0.5,1.45,0.05); box(g,0.55,0.42,0.06,blk,-0.5,1.85,0.05);
   const scr=scrMat(); const pl=new THREE.Mesh(new THREE.PlaneGeometry(0.47,0.33),scr); pl.position.set(-0.5,1.85,0.085); g.add(pl);
   box(g,0.3,0.12,0.36,M(0xe8b820),0.35,0.06,0.75);
@@ -1370,8 +1378,8 @@ function makeWTable(W,D){
     // 溶接している品物（四角い枠）
     const wk=new THREE.Group(); wk.position.set(-0.1,H,narrow?0:0.15); if(narrow) wk.scale.z=Math.max(0.3,(D-0.12)/0.44); g.add(wk);
     box(wk,0.6,0.04,0.04,st,0,0.02,-0.2); box(wk,0.6,0.04,0.04,st,0,0.02,0.2); box(wk,0.04,0.04,0.44,st,-0.28,0.02,0); box(wk,0.04,0.04,0.44,st,0.28,0.02,0);
-    const spark=new THREE.Mesh(new THREE.SphereGeometry(0.05,10,8),new THREE.MeshBasicMaterial({color:0xe8f2ff})); spark.position.set(0.28,0.06,0.2); spark.visible=false; wk.add(spark);
-    const glow=new THREE.Mesh(new THREE.SphereGeometry(0.14,12,10),new THREE.MeshBasicMaterial({color:0x8fc4ff,transparent:true,opacity:.35,depthWrite:false})); glow.position.copy(spark.position); glow.visible=false; wk.add(glow);
+    const spark=new THREE.Mesh(new THREE.SphereGeometry(0.05,10,8),new THREE.MeshBasicMaterial({color:weldCol(0xe8f2ff)})); spark.position.set(0.28,0.06,0.2); spark.visible=false; wk.add(spark);
+    const glow=new THREE.Mesh(new THREE.SphereGeometry(0.14,12,10),new THREE.MeshBasicMaterial({color:0x8fc4ff,transparent:true,opacity:.35*WELD_B,depthWrite:false})); glow.position.copy(spark.position); glow.visible=false; wk.add(glow);
     return {spark,glow,wk};
   };
 }
@@ -1430,8 +1438,8 @@ function buildFLW(g,no){
   const wr=new THREE.Group(); wr.position.z=0.9; el.add(wr);
   box(wr,0.18,0.3,0.18,M(0xeceef0),0,-0.15,0); box(wr,0.08,0.18,0.08,mat.steel,0,-0.39,0);
   const hose=new THREE.Mesh(new THREE.TorusGeometry(0.45,0.035,8,20,Math.PI),M(0xdcdfe2)); hose.position.set(0,0.2,-0.4); hose.rotation.y=Math.PI/2; el.add(hose);
-  const spark=new THREE.Mesh(new THREE.SphereGeometry(0.05,10,8),new THREE.MeshBasicMaterial({color:0xf2fff0})); spark.position.y=-0.5; spark.visible=false; wr.add(spark);
-  const glow=new THREE.Mesh(new THREE.SphereGeometry(0.16,12,10),new THREE.MeshBasicMaterial({color:0x9dff7a,transparent:true,opacity:.35,depthWrite:false})); glow.position.y=-0.5; glow.visible=false; wr.add(glow);
+  const spark=new THREE.Mesh(new THREE.SphereGeometry(0.05,10,8),new THREE.MeshBasicMaterial({color:weldCol(0xf2fff0)})); spark.position.y=-0.5; spark.visible=false; wr.add(spark);
+  const glow=new THREE.Mesh(new THREE.SphereGeometry(0.16,12,10),new THREE.MeshBasicMaterial({color:0x9dff7a,transparent:true,opacity:.35*WELD_B,depthWrite:false})); glow.position.y=-0.5; glow.visible=false; wr.add(glow);
   // 中の小さな操作スタンド
   box(g,0.05,1.1,0.05,mat.grey,-2.4,0.55,0.9); box(g,0.25,0.35,0.08,blk,-2.4,1.2,0.9);
   // 外の操作盤（大きなモニター）
@@ -1859,7 +1867,7 @@ function buildYSpot(g,no){
   const sh=new THREE.Group(); sh.position.y=P.sh-0.75; tur.add(sh); cyl(sh,0.24,0.66,blue,0,0,0).rotation.z=Math.PI/2; box(sh,0.3,P.L1,0.34,blue,0,P.L1/2,0); [0.2,0.5,0.8].forEach(y=>cyl(sh,0.07,0.32,wrap,0.2,y,0.08));
   const el=new THREE.Group(); el.position.y=P.L1; sh.add(el); cyl(el,0.23,0.56,blue,0,0,0).rotation.z=Math.PI/2; box(el,0.4,0.35,0.4,dk,0,-0.3,0); cyl(el,0.2,0.45,dk,0,0.35,0); cyl(el,0.11,P.L2-0.5,blue,0,0.5+(P.L2-0.5)/2,0);
   const wr=new THREE.Group(); wr.position.y=P.L2; el.add(wr); cyl(wr,0.15,0.3,blue,0,0,0).rotation.z=Math.PI/2; cyl(wr,0.09,0.14,dk,0,0.15,0); box(wr,0.5,0.1,0.2,al,0,0.26,0); box(wr,0.24,0.2,0.22,al,0.05,0.38,0); box(wr,0.12,0.22,0.14,dk,-0.2,0.36,0); [-0.05,0.05].forEach(x=>cyl(wr,0.018,0.2,M(0xb87345,{metalness:.6}),x,0.56,0)); cyl(wr,0.015,0.3,M(0x35b36a),0.17,0.42,0.06);
-  const spark=new THREE.Mesh(new THREE.SphereGeometry(0.09,10,8),SPARK()); spark.position.y=0.68; spark.visible=false; wr.add(spark);
+  const spark=weldSpark(0.09); spark.position.y=0.68; spark.visible=false; wr.add(spark);
   // 黄色い柱と黒い金網
   const X0=-2.35, X1=2.55, Z0=-2.6, ZM=0.6, H=2.1; [[X0,Z0],[X0,-1.0],[X0,ZM],[0,Z0],[X1,Z0],[X1,-1.0],[X1,ZM]].forEach(([x,z])=>box(g,0.1,H,0.1,ylw,x,H/2,z));
   [[X0,Z0,X0,-1.0],[X0,-1.0,X0,ZM],[X1,Z0,X1,-1.0],[X1,-1.0,X1,ZM],[X0,Z0,0,Z0],[0,Z0,X1,Z0]].forEach(p=>meshPanel(g,net,...p,H-0.3,H/2,dk));
