@@ -27,6 +27,8 @@ header .sp{display:none}
 .facts button small{display:block;font-size:10px;font-weight:normal;opacity:.85}
 .dimlab{position:absolute;transform:translate(-50%,-50%);background:#fff;color:#a35510;border:1px solid #d9822b;border-radius:6px;padding:2px 8px;font-size:13px;font-weight:bold;white-space:nowrap}
 body.nolab .mlabel{display:none!important}
+body.nostaff #chips{display:none}
+#staffOff{display:none}body.nostaff #staffOff{display:block}
 .dimlab.d0{transform:translate(-50%,8px)}
 .dimlab.d1{transform:translate(10px,-50%)}
 .dimlab.gate{background:#1f9d55;color:#fff;border-color:#1f9d55;font-size:12px;z-index:3}
@@ -185,7 +187,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>3D factory</h1>
     <div class="sub">工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.72 ・ 開発時間 約58時間<b>工事中</b></div>
+  <div class="ver">v0.73 ・ 開発時間 約58.5時間<b>工事中</b></div>
   <div class="factsW"><button class="fArr" id="fL" title="左へ" hidden>◀</button><div class="facts" id="facts"></div><button class="fArr" id="fR" title="右へ" hidden>▶</button></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -291,6 +293,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
       <button data-v="top">上から</button>
       <button id="btnHQ" title="見た目を切り替える（画面を開き直します）">✨ きれいにする</button>
       <button id="btnLab" title="機械の上の札（号機・機種・担当）を出す・消す"></button>
+      <button id="btnStaff" title="右の「出勤の試し」に出る、社員の一覧を出す・隠す"></button>
       <button id="btnEdit">配置を変える</button>
       <button id="btnSave" class="save">保存</button>
       <button id="btnLoad">読み込み</button>
@@ -361,6 +364,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
         <button class="btn primary" id="btnMorning">朝の出勤を再生</button>
         <button class="btn" id="btnAllOut">全員退勤</button>
       </div>
+      <div class="note" id="staffOff">社員の一覧は隠しています（<button class="btn" id="staffShow" style="padding:3px 10px;font-size:12px">一覧を出す</button>）</div>
       <div class="chips" id="chips"></div>
     </div>
   </aside>
@@ -4439,6 +4443,10 @@ $('#uNo').onclick=()=>{$('#uImp').hidden=true; uT=null;};
 $('#uRead').onclick=()=>{const t=$('#uPaste').value; if(!t.trim()){toast('先に、表をコピーして貼り付けてください',true); return;} uOpen(t,'貼り付けた表');};
 $('#uCsv').onclick=()=>{$('#uFile').value=''; $('#uFile').click();};
 $('#uFile').onchange=async()=>{const f=$('#uFile').files[0]; if(!f) return; const b=await f.arrayBuffer(); let t; try{t=new TextDecoder('utf-8',{fatal:true}).decode(b);}catch(e){t=new TextDecoder('shift_jis').decode(b);} uOpen(t,f.name);};
+{ // 社員の一覧の ON・OFF（覚えておく）
+  let on=ls.get('vf_staff')!==0; const set=v=>{on=v; ls.set('vf_staff',on?1:0); draw();}, draw=()=>{document.body.classList.toggle('nostaff',!on); $('#btnStaff').textContent='👥 社員 '+(on?'ON':'OFF');};
+  $('#btnStaff').onclick=()=>set(!on); $('#staffShow').onclick=()=>set(true); draw();
+}
 $('#uShowBtn').onclick=()=>{uShow=!uShow; ls.set('vf_ushow',uShow?1:0); refreshUI(); renderUtil();};
 $('#uClear').onclick=()=>{$('#uClrAsk').hidden=false;}; $('#uClrNo').onclick=()=>{$('#uClrAsk').hidden=true;}; $('#uClrYes').onclick=()=>{$('#uClrAsk').hidden=true; machines.forEach(m=>{m.util=undefined;}); uDone(); toast('この工場の稼働率を消しました');};
 $('#uPer').value=ls.get('vf_uper')||'';
