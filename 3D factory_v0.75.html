@@ -188,7 +188,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>3D factory</h1>
     <div class="sub">工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.74 ・ 開発時間 約59時間<b>工事中</b></div>
+  <div class="ver">v0.75 ・ 開発時間 約60時間<b>工事中</b></div>
   <div class="factsW"><button class="fArr" id="fL" title="左へ" hidden>◀</button><div class="facts" id="facts"></div><button class="fArr" id="fR" title="右へ" hidden>▶</button></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -322,6 +322,12 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     </div>
     <div class="pane act" id="p1">
       <div class="detail" id="detail"><div class="note">機械か下のカードをクリックすると、ここに詳しく出ます。</div></div>
+      <div class="detail" id="camBox" hidden>
+        <a class="btn primary" id="camGo" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;text-decoration:none">📷 カメラの画面を開く</a>
+        <div style="font-weight:bold;font-size:13px;color:var(--navy);margin-top:10px">カメラのアドレス</div>
+        <div style="display:flex;gap:6px;margin-top:6px"><input id="camIn" maxlength="300" placeholder="例：192.168.1.10" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;padding:8px;border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:14px"><button class="btn primary" id="camOk">覚える</button></div>
+        <div class="note" style="margin-top:6px">会社の中では、IPアドレス（192.168.…）でも開けます。パスワードは、ここには入れないでください。</div>
+      </div>
       <div class="detail" id="renBox" hidden>
         <div style="font-weight:bold;font-size:13px;color:var(--navy)">機械の名前を変える</div>
         <div style="display:flex;gap:6px;margin-top:6px"><input id="renIn" maxlength="30" style="flex:1;min-width:0;padding:8px;border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:14px"><button class="btn primary" id="renOk">変える</button><button class="btn" id="renBack">元に戻す</button></div>
@@ -433,6 +439,7 @@ const KIN=readKintai(); if(KIN) WGROUPS=kGroups(KIN.db);
 let WORKERS=SAMPLE_WORKERS, REAL=false;
 if(KIN){const list=benderEmps(KIN.db); if(list.length){REAL=true; WORKERS=list.map((e,i)=>({id:'k_'+e.id,kid:e.id,grp:e.group||'グループなし',name:String(e.name).trim(),cap:CAPS[i%CAPS.length]}));}}
 /* 勤怠管理のグループに入っていない人（担当者として選べる）。勤怠管理に同じ名前の人がいれば、そちらを使う */
+const CAM_URL=''; // 監視カメラの初めのアドレス
 const EXTRA_NAMES=[], XGRP='そのほか', XMOVE={};
 const nameKey=n=>String(n).replace(/[\s　]/g,'').replace(/[斎斉齊]/g,'齋');
 EXTRA_NAMES.forEach((n,i)=>{const id=REAL?'x_'+(901+i):901+i, same=WORKERS.find(w=>nameKey(w.name)===nameKey(n)); if(same){XMOVE[id]=same.id; return;}
@@ -1681,6 +1688,24 @@ function makeRoom(W,D){return (g,no)=>{
 };}
 function roomKind(W,D){const x=W/2, z=D/2, d0=x-1.9, d1=x-0.48;
   return {model:'パーテーションの部屋 '+W+'m×'+D+'m',group:'事務所',count:'－',unit:'',name:'四方の囲い・入口1か所',btn:'',build:makeRoom(W,D),rects:[[-x,x,-z,-z+0.06],[-x,-x+0.06,-z,z],[x-0.06,x,-z,z],[-x,d0,z-0.06,z],[d1,x,z-0.06,z]],core:[-x,x,-z,z],half:[x+0.1,z+0.1],auto:true,fix:true,room:true,anim:()=>false,labelH:2.75,camR:Math.max(9,W*1.6)};}
+/* 監視カメラ（柱の上のカメラ）。押すと、カメラの画面を別のタブで開く */
+function buildCam(g){
+  const wh=M(0xeef0f2,{roughness:.45}), gr=M(0x8d959e,{roughness:.5}), bk=M(0x17191c,{roughness:.2});
+  box(g,0.36,0.04,0.36,gr,0,0.02,0); cyl(g,0.04,2.6,gr,0,1.3,0); box(g,0.14,0.2,0.12,wh,0,2.5,0.03); box(g,0.05,0.05,0.26,wh,0,2.56,0.18);
+  const h=new THREE.Group(); h.position.set(0,2.56,0.38); h.rotation.x=0.42; g.add(h);
+  box(h,0.17,0.15,0.46,wh,0,0,0.05); box(h,0.21,0.02,0.56,wh,0,0.09,0.09); box(h,0.15,0.13,0.02,bk,0,0,0.29);
+  const l=cyl(h,0.045,0.03,M(0x24405f,{roughness:.1}),0,0,0.305); l.rotation.x=Math.PI/2; box(h,0.018,0.018,0.01,new THREE.MeshBasicMaterial({color:0xff3b30}),0.055,0.045,0.302,true);
+  const hit=new THREE.Mesh(new THREE.BoxGeometry(0.8,2.9,1.1),new THREE.MeshBasicMaterial({visible:false})); hit.position.set(0,1.45,0.2); g.add(hit); // 細くて押しにくいので、押せる範囲を広げる
+  return {};
+}
+function camUrl(v){ // 192.168.1.10 のような書き方も受ける。http・https 以外は使わない
+  v=String(v||'').normalize('NFKC').trim(); if(!v||/[\s\u0080-\uffff]/.test(v)) return ''; if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(v)) v='http://'+v;
+  try{const u=new URL(v); return /^https?:$/.test(u.protocol)&&u.hostname&&!u.username&&!u.password?u.href.slice(0,300):'';}catch(e){return '';}
+}
+function camOpen(m){
+  const u=camUrl(m.url)||CAM_URL; if(!u){toast('カメラのアドレスが、まだ入っていません。右の欄に入れてください',true); return;}
+  let w=null; try{w=window.open(u,'_blank');}catch(e){} if(w){try{w.opener=null;}catch(e){}} else toast('カメラの画面を開けませんでした。右の「カメラの画面を開く」を押してください',true);
+}
 /* 玄関の受付カウンター（正面が来客側。担当者は内側に立つ） */
 function buildCounter(g,no){
   const wood=M(0xb98a5a,{roughness:.55}), woodD=M(0x8d633c,{roughness:.6}), wh=M(0xf4f4f1,{roughness:.35}), nav=M(0x1f3f7a,{roughness:.5}), blk=M(0x1d1f23,{roughness:.45}), gry=M(0xb9bec4,{roughness:.5}), gold=M(0xd0a845,{metalness:.6,roughness:.3}), grn=M(0x3f8a4c,{roughness:.8});
@@ -2815,6 +2840,7 @@ const KINDS={
   spot:{model:'ID40ST',group:'溶接',count:'溶接の回数',unit:'回',name:'スポット溶接機',btn:'スポット溶接機',build:buildSpot,rects:[[-0.6,0.83,-0.76,0.78]],core:[-0.6,0.83,-0.76,0.95],half:[0.88,1.0],op:[-0.27,1.1],face:[-0.27,0.44],anim:animSpot,arm:armBench,labelH:2.9,camR:7.5}
 };
 KINDS.wt1212=wtKind(1200,1200); KINDS.wt2412=wtKind(2438,1219); KINDS.wt3015=wtKind(3048,1524); KINDS.wt2004=Object.assign(wtKind(2000,400),{model:'3D定盤 400×2000'});
+KINDS.cam={model:'監視カメラ',group:'監視カメラ',count:'－',unit:'',name:'押すと映像の画面が開く',btn:'',build:buildCam,rects:[[-0.18,0.18,-0.18,0.18]],core:[-0.2,0.2,-0.2,0.2],half:[0.3,0.3],auto:true,fix:true,cam:true,anim:()=>false,labelH:3.0,camR:7};
 KINDS.room43=roomKind(4,3); KINDS.room64=roomKind(6,4); KINDS.room85=roomKind(8,5);
 const KOF=m=>KINDS[m.kind]||KINDS.bender;
 
@@ -2853,7 +2879,7 @@ function makeMachine(no,kind){
   const m=Object.assign({no,kind,g,olMat,meshes,x:0,z:0,q:0,size:'L',overlap:false,
     pos:new THREE.Vector3(),op:new THREE.Vector3(),face:new THREE.Vector3(),active:false,offset:no*0.73,lastCycle:-1,bends:0,label:null,card:null,bendKeep:0,prodN:0},P);
   const dv=document.createElement('div'); dv.className='mlabel';
-  dv.addEventListener('click',()=>select(no,!editMode));
+  dv.addEventListener('click',()=>{select(no,!editMode); if(KOF(m).cam&&!editMode) camOpen(m);});
   labelLayer.appendChild(dv); m.label=dv;
   return m;
 }
@@ -2874,7 +2900,7 @@ function setPose(m,x,z,q,size){
 function disposeMachine(m){scene.remove(m.g); if(m.areaG) scene.remove(m.areaG); m.label.remove(); m.meshes.forEach(o=>{const i=pickables.indexOf(o); if(i>=0) pickables.splice(i,1);});}
 function removeMachine(m){disposeMachine(m); machines=machines.filter(x=>x!==m); delete assign[keyOf(cur,m.no)]; saveAssign();}
 function addMachine(no,x,z,q,size,kind){const m=makeMachine(no,kind||'bender'); setPose(m,x,z,q,size); machines.push(m); machines.sort((a,b)=>a.no-b.no); return m;}
-function saveLayout(){fact.machines=machines.map(m=>Object.assign({no:m.no,kind:m.kind,x:m.x,z:m.z,q:m.q,size:m.size},m.area!==undefined?{area:m.area}:{},m.mname?{mname:m.mname}:{},m.util?{util:m.util}:{})); fact.site={blocks:blocks.map(b=>Object.assign({},b))}; fact.roads=roads.map(r=>Object.assign({},r)); fact.zones=zones.map(z=>Object.assign({},z)); if(doorPt) fact.door={x:doorPt.x,z:doorPt.z}; else delete fact.door; if(extraDoors.length) fact.doors=extraDoors.map(d=>Object.assign({x:d.x,z:d.z},d.t?{t:d.t}:{})); else delete fact.doors; if(doorT) fact.doorT=doorT; else delete fact.doorT; ls.set('vf_fact_'+cur,fact);}
+function saveLayout(){fact.machines=machines.map(m=>Object.assign({no:m.no,kind:m.kind,x:m.x,z:m.z,q:m.q,size:m.size},m.area!==undefined?{area:m.area}:{},m.mname?{mname:m.mname}:{},m.util?{util:m.util}:{},m.url?{url:m.url}:{})); fact.site={blocks:blocks.map(b=>Object.assign({},b))}; fact.roads=roads.map(r=>Object.assign({},r)); fact.zones=zones.map(z=>Object.assign({},z)); if(doorPt) fact.door={x:doorPt.x,z:doorPt.z}; else delete fact.door; if(extraDoors.length) fact.doors=extraDoors.map(d=>Object.assign({x:d.x,z:d.z},d.t?{t:d.t}:{})); else delete fact.doors; if(doorT) fact.doorT=doorT; else delete fact.doorT; ls.set('vf_fact_'+cur,fact);}
 function wallExt(m){ // 回した後、中心から左・右・奥・手前の端まで（左右で長さがちがう機械もあるので別々に測る）
   const K=KOF(m), c=K.core, S=sz(m), h=K.half||[3.6,1.6], b=[c[0]-0.05,c[1]+0.05,c[2]-0.05,c[3]+0.05];
   if(K.op&&!K.auto){ // 担当者が立つ分（今までのすきまより広くはしない）
@@ -3146,7 +3172,7 @@ function reroute(p){
 /* 工場を切り替える */
 function loadMachines(){
   machines.forEach(disposeMachine); machines=[];
-  fact.machines.forEach(o=>{const m=addMachine(o.no,o.x,o.z,o.q|0,o.size,o.kind); if(o.mname){m.mname=String(o.mname).slice(0,30); paintPlate(m);} m.util=uRead(o.util)||undefined; if(KOF(m).mobile){m.area=o.area===undefined?defaultArea(m):o.area; drawArea(m);}});
+  fact.machines.forEach(o=>{const m=addMachine(o.no,o.x,o.z,o.q|0,o.size,o.kind); if(o.mname){m.mname=String(o.mname).slice(0,30); paintPlate(m);} m.util=uRead(o.util)||undefined; m.url=KOF(m).cam?camUrl(o.url):''; if(KOF(m).mobile){m.area=o.area===undefined?defaultArea(m):o.area; drawArea(m);}});
   machines.forEach(clampMachine);
   rebuildGrid();
 }
@@ -3347,7 +3373,7 @@ function campFocus(fid){ // fid を null にすると、会社全体に戻る
 }
 function campStep(n){const L=FACTS.filter(f=>CAMP.pos[f.id]), i=L.findIndex(f=>f.id===cFocus); if(L.length) campFocus(L[(i+n+L.length)%L.length].id);}
 function focusInfo(fid){ // その工場の機械・担当・状態
-  const f=fid===cur?fact:loadFact(fid), any=people.some(p=>p.in&&assignKeysOf(p).some(k=>k.startsWith(fid+':'))); const ms=(f.machines||[]).filter(o=>KINDS[o.kind]).map(o=>{const K=KINDS[o.kind], as=people.find(p=>p.id===assign[fid+':'+o.no])||null, on=K.fix?false:K.auto?any:!!(as&&as.in); return {o,K,as,on,t:o.mname||o.no+'号機',s:o.mname?o.no+'号機 '+(K.model||K.name):(K.model||K.name)};});
+  const f=fid===cur?fact:loadFact(fid), any=people.some(p=>p.in&&assignKeysOf(p).some(k=>k.startsWith(fid+':'))); const ms=(f.machines||[]).filter(o=>KINDS[o.kind]).map(o=>{const K=KINDS[o.kind], as=people.find(p=>p.id===assign[fid+':'+o.no])||null, on=K.fix?false:K.auto?any:!!(as&&as.in); return {o,K,as,on,t:o.mname||(K.cam?'カメラ'+o.no:o.no+'号機'),s:K.cam?K.model:o.mname?o.no+'号機 '+(K.model||K.name):(K.model||K.name)};});
   return {f,ms,inN:people.filter(p=>p.in&&assignKeysOf(p).some(k=>k.startsWith(fid+':'))).length,u:uShow?uAvg(f.machines||[]):null};
 }
 function renderFocus(){
@@ -3356,7 +3382,7 @@ function renderFocus(){
   box.innerHTML='<div class="crow"><button class="btn primary" id="rBack">← 会社全体に戻る</button></div><h3 style="margin-top:8px">'+esc(factName(cFocus))+'</h3><div class="hint" style="margin:0">'+sizeText(factFoot(cFocus))+'</div>'
     +'<div class="rst"><div><small>出勤</small><b>'+I.inN+'</b>人</div><div><small>稼働中</small><b>'+run+'</b>/ '+all+'台</div>'+(I.u?'<div><small>平均稼働率</small><b>'+uFmt(I.u.v)+'</b></div>':'')+'</div>'
     +'<div class="crow"><button class="btn" id="rPrev">◀ 前の工場</button><button class="btn" id="rNext">次の工場 ▶</button></div><div class="crow"><button class="btn" id="rTop">上から</button><button class="btn" id="rAll">ななめ</button><button class="btn" id="rIn" style="border-color:var(--gold)">この工場の中に入る</button></div>'
-    +'<h4>機械（押すと、中に入ってその機械を見ます）</h4>'+(I.ms.length?I.ms.map(m=>'<div class="citem rm'+(m.on?' on':'')+'" data-no="'+m.o.no+'"><span class="dot"></span><span style="flex:1;min-width:0"><b>'+esc(m.t)+'</b> <small style="color:#b3141c">'+esc(m.s)+'</small><br><small style="color:var(--sub)">'+(m.K.fix?'部屋':m.K.auto?(m.on?'自動で運転中':'停止中'):(m.as?esc(m.as.name)+(m.on?'・稼働中':'（未出勤）'):'担当なし'))+'</small>'+(uShow&&m.o.util?'<em class="ut">稼働率 '+uFmt(+m.o.util.v)+'<i><b style="width:'+(+m.o.util.v)+'%"></b></i></em>':'')+'</span></div>').join(''):'<div class="hint">この工場には、まだ機械がありません。</div>');
+    +'<h4>機械（押すと、中に入ってその機械を見ます）</h4>'+(I.ms.length?I.ms.map(m=>'<div class="citem rm'+(m.on?' on':'')+'" data-no="'+m.o.no+'"><span class="dot"></span><span style="flex:1;min-width:0"><b>'+esc(m.t)+'</b> <small style="color:#b3141c">'+esc(m.s)+'</small><br><small style="color:var(--sub)">'+(m.K.fix?(m.K.cam?'カメラ':'部屋'):m.K.auto?(m.on?'自動で運転中':'停止中'):(m.as?esc(m.as.name)+(m.on?'・稼働中':'（未出勤）'):'担当なし'))+'</small>'+(uShow&&m.o.util?'<em class="ut">稼働率 '+uFmt(+m.o.util.v)+'<i><b style="width:'+(+m.o.util.v)+'%"></b></i></em>':'')+'</span></div>').join(''):'<div class="hint">この工場には、まだ機械がありません。</div>');
   box.scrollTop=keep; $('#rBack').onclick=()=>campFocus(null); $('#rPrev').onclick=()=>campStep(-1); $('#rNext').onclick=()=>campStep(1); $('#rTop').onclick=()=>campFly(focusGoal(cFocus,true)); $('#rAll').onclick=()=>campFly(focusGoal(cFocus)); $('#rIn').onclick=()=>enterFact(cFocus);
   $('#rPrev').hidden=$('#rNext').hidden=FACTS.filter(f=>CAMP.pos[f.id]).length<2; box.querySelectorAll('.rm').forEach(d=>d.onclick=()=>focusOpen(+d.dataset.no));
 }
@@ -3522,7 +3548,7 @@ function splitFactory(o){
   let nn=1; fo.slice().sort((a,b)=>a.no-b.no).forEach(m=>{if(noMap[m.no]) return; while(used.has(nn)) nn++; noMap[m.no]=nn; used.add(nn);});
   const id=(o.info&&o.info.id&&!FACTS.some(f=>f.id===o.info.id))?o.info.id:'f'+Date.now().toString(36);
   let name=(o.info&&o.info.name)||(factName(cur)+'（分離）'); while(FACTS.some(f=>f.name===name)) name+='＋';
-  const ser=m=>Object.assign({no:noMap[m.no],kind:m.kind,x:m.x-dx,z:m.z-dz,q:m.q,size:m.size},m.area!==undefined&&m.area?{area:back(m.area)}:{},m.mname?{mname:m.mname}:{},m.util?{util:m.util}:{});
+  const ser=m=>Object.assign({no:noMap[m.no],kind:m.kind,x:m.x-dx,z:m.z-dz,q:m.q,size:m.size},m.area!==undefined&&m.area?{area:back(m.area)}:{},m.mname?{mname:m.mname}:{},m.util?{util:m.util}:{},m.url?{url:m.url}:{});
   const isCorRoad=r=>o.road&&Math.abs(r.x0-o.road.x0)<0.01&&Math.abs(r.x1-o.road.x1)<0.01&&Math.abs(r.z0-o.road.z0)<0.01&&Math.abs(r.z1-o.road.z1)<0.01;
   const rc=r=>[(r.x0+r.x1)/2,(r.z0+r.z1)/2];
   const bRoads=roads.filter(r=>!isCorRoad(r)&&inPart(...rc(r))).map(r=>back({x0:Math.max(r.x0,pb.x0),x1:Math.min(r.x1,pb.x1),z0:Math.max(r.z0,pb.z0),z1:Math.min(r.z1,pb.z1)}));
@@ -3536,7 +3562,7 @@ function splitFactory(o){
   saveAssign();
   Object.keys(agrp).forEach(k=>{const [fid,rest]=k.split(':'); if(fid!==cur) return; const m=fo.find(x=>x.no===+rest); if(m){agrp[id+':'+noMap[m.no]]=agrp[k]; delete agrp[k];}}); ls.set('vf_agrp',agrp);
   const A=JSON.parse(JSON.stringify(fact));
-  A.site={blocks:aBlocks}; A.machines=stay.map(m=>Object.assign({no:m.no,kind:m.kind,x:m.x,z:m.z,q:m.q,size:m.size},m.area!==undefined?{area:m.area}:{},m.mname?{mname:m.mname}:{},m.util?{util:m.util}:{}));
+  A.site={blocks:aBlocks}; A.machines=stay.map(m=>Object.assign({no:m.no,kind:m.kind,x:m.x,z:m.z,q:m.q,size:m.size},m.area!==undefined?{area:m.area}:{},m.mname?{mname:m.mname}:{},m.util?{util:m.util}:{},m.url?{url:m.url}:{}));
   A.doors=extraDoors.filter(d=>!inPart(d.x,d.z)); A.roads=aRoads; A.zones=aZones.map(z=>Object.assign({},z));
   if(doorPt&&inPart(doorPt.x,doorPt.z)) delete A.door;
   if(Array.isArray(A.merges)&&o.ri!==undefined) A.merges.splice(o.ri,1);
@@ -3715,7 +3741,7 @@ function endPtr(e){
       if(r&&r.x1-r.x0>=2&&r.z1-r.z0>=2){zones.push(Object.assign(r,{name:($('#zoneName').value.trim()||'エリア').slice(0,20),id:newZoneId(),tables:2})); buildZones(); rebuildGrid(); setZoneMode(false); finishLayout(); buildCards(); refreshUI(); $('#ovWarn').textContent='';}
       else $('#ovWarn').textContent='⚠ エリアは2m×2m以上で囲んでください';}
     else if(drag&&drag.btn==='road'){roadPrev.visible=false; const r=drag.rect; if(r&&r.x1-r.x0>=1&&r.z1-r.z0>=1){roads.push(r); buildRoads(); rebuildGrid(); finishLayout();}}
-    else if(drag&&moved<6){const no=hitMachine(e); if(no!==null) select(no,!editMode);}
+    else if(drag&&moved<6){const no=hitMachine(e); if(no!==null){select(no,!editMode); const cm=selM(); if(cm&&KOF(cm).cam&&!editMode) camOpen(cm);}}
     drag=null; pinch=0; canvas.classList.remove('drag');
   }
 }
@@ -3814,8 +3840,9 @@ function workingAt(m){
 const kindName=m=>KOF(m).name;
 const mName=m=>m.mname||KOF(m).model||KOF(m).name;
 // 名前を付けた機械は、付けた名前を大きく出す（号機と機種名は小さく）
-function mTitle(m){return m.mname||(m.no+'号機');}
-function mSub(m){return m.mname?m.no+'号機 '+(KOF(m).model||KOF(m).name):(KOF(m).model||KOF(m).name);}
+function mTitle(m){return m.mname||(KOF(m).cam?'カメラ'+m.no:m.no+'号機');}
+const fixWord=K=>K.cam?'📷 押すと映像の画面へ':'部屋';
+function mSub(m){return KOF(m).cam?'監視カメラ':m.mname?m.no+'号機 '+(KOF(m).model||KOF(m).name):(KOF(m).model||KOF(m).name);}
 function setMName(m,v){v=String(v||'').trim().slice(0,30); m.mname=v===m.no+'号機'||v===(KOF(m).model||'')?'':v; paintPlate(m); saveLayout(); buildCards(); refreshUI(); refreshOutlines(); if(selM()===m) $('#mName').value=mName(m);}
 function paintPlate(m){ // 機械の本体の札
   if(!m.plate||!m.plate.material||(!m.mname&&!m.plateOn)) return; m.plateOn=true;
@@ -4098,6 +4125,10 @@ $('#btnRot').onclick=rotateSelected;
  $('#addKind').innerHTML=Object.keys(G).map(g=>'<optgroup label="'+g+'">'+G[g].map(k=>'<option value="'+k+'">'+(KINDS[k].model.replace(/\s/g,'')===KINDS[k].name.replace(/\s/g,'')?KINDS[k].model:KINDS[k].model+'（'+KINDS[k].name+'）')+'</option>').join('')+'</optgroup>').join('');}
 $('#btnAdd').onclick=()=>addNew($('#addKind').value);
 $('#mName').onchange=()=>{const m=selM(); if(m) setMName(m,$('#mName').value);};
+$('#camOk').onclick=()=>{const m=selM(); if(!m||!KOF(m).cam) return; const t=$('#camIn').value.trim(), u=camUrl(t);
+  if(t&&!u){toast('アドレスの書き方が正しくありません（例：192.168.1.10）。ユーザー名やパスワードは入れられません',true); return;}
+  m.url=u; saveLayout(); $('#camBox').dataset.k=''; refreshUI(); toast(u?'カメラのアドレスを覚えました':'アドレスを初めの状態に戻しました');};
+$('#camIn').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing) $('#camOk').click();};
 $('#renOk').onclick=()=>{const m=selM(); if(!m) return; setMName(m,$('#renIn').value); $('#renIn').value=m.mname||''; toast('名前を「'+mTitle(m)+'」にしました');};
 $('#renIn').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing) $('#renOk').click();};
 $('#renBack').onclick=()=>{const m=selM(); if(!m) return; setMName(m,''); $('#renIn').value=''; toast('元の名前に戻しました');};
@@ -4143,7 +4174,7 @@ function buildCards(){
       inp.onkeydown=ev=>{if(ev.key==='Enter'&&!ev.isComposing) fin(true); else if(ev.key==='Escape') fin(false);}; inp.onblur=()=>fin(true);
     };
     const a=document.createElement('div'); a.className='card'; a.style.cursor='default';
-    if(K.auto){a.innerHTML='<div class="no">'+esc(mTitle(m))+tag+'</div><div class="st" style="margin-top:8px">'+(K.fix?'部屋なので、担当はいりません':'人はいりません（だれかが出勤すると自動で動きます）')+'</div>'; as.appendChild(a); return;}
+    if(K.auto){a.innerHTML='<div class="no">'+esc(mTitle(m))+tag+'</div><div class="st" style="margin-top:8px">'+(K.cam?'カメラなので、担当はいりません':K.fix?'部屋なので、担当はいりません':'人はいりません（だれかが出勤すると自動で動きます）')+'</div>'; as.appendChild(a); return;}
     // ① 勤怠管理のグループを選ぶ → ② そのグループの人から担当を選ぶ
     const key=keyOf(cur,m.no), curP=assign[key], cell=CELL_KINDS.includes(m.kind), curW=WORKERS.find(w=>w.id===curP);
     const grps=WGROUPS.concat(WORKERS.map(w=>w.grp)).filter((g,i,a)=>a.indexOf(g)===i&&WORKERS.some(w=>w.grp===g));
@@ -4210,10 +4241,10 @@ function refreshUI(){
     const coming=p&&p.in&&p.state==='walk';
     m.label.className='mlabel'+(on?' on':'')+(selected===m.no?' sel':'');
     const K=KOF(m);
-    m.label.innerHTML='<b>'+esc(mTitle(m))+'</b><small>'+esc(mSub(m))+'</small>'+'<span>'+(K.fix?'部屋':K.auto?(on?'自動で運転中':'停止中'):(p?(on?p.name:(coming?p.name+'（向かっています）':p.name+'（未出勤）')):'担当なし'))+'</span>'+uTag(m);
+    m.label.innerHTML='<b>'+esc(mTitle(m))+'</b><small>'+esc(mSub(m))+'</small>'+'<span>'+(K.fix?fixWord(K):K.auto?(on?'自動で運転中':'停止中'):(p?(on?p.name:(coming?p.name+'（向かっています）':p.name+'（未出勤）')):'担当なし'))+'</span>'+uTag(m);
     if(m.card){
       m.card.className='card'+(on?' on':'')+(selected===m.no?' sel':'');
-      m.card.querySelector('.nm').textContent=K.fix?'部屋':K.auto?'自動運転':(p?p.name:'担当なし');
+      m.card.querySelector('.nm').textContent=K.fix?(K.cam?'カメラ':'部屋'):K.auto?'自動運転':(p?p.name:'担当なし');
       m.card.querySelector('.st').textContent=K.fix?'':on?'稼働中 ・ '+m.bends+K.unit:(coming?'向かっています':(K.auto?'停止中':'空き')); if(m.util&&uShow) m.card.querySelector('.st').insertAdjacentHTML('beforeend',uTag(m));
     }
   });
@@ -4223,13 +4254,14 @@ function refreshUI(){
   $('#sRun').innerHTML=run+'<small>/ '+machines.filter(m=>!KOF(m).fix).length+'台</small>';
   $('#sBend').innerHTML=bends+'<small>回</small>';
   const m=selM();
+  { const cb=$('#camBox'), on=!!m&&!!KOF(m).cam; cb.hidden=!on; if(on){const u=camUrl(m.url)||CAM_URL, k=cur+':'+m.no; if(u) $('#camGo').href=u; $('#camGo').hidden=!u; $('#camGo').style.display=u?'block':'none'; if(cb.dataset.k!==k){cb.dataset.k=k; $('#camIn').value=u;}} else cb.dataset.k=''; }
   { const rb=$('#renBox'), no=m?m.no:null; rb.hidden=!m; if(rb.dataset.k!==cur+':'+no){rb.dataset.k=cur+':'+no; $('#renIn').value=m?(m.mname||''):''; $('#renIn').placeholder=m?m.no+'号機（新しい名前を入れる）':'';} }
   if(m){
     const p=personAt(m), on=workingAt(m);
     $('#detail').innerHTML='<div class="t">'+esc(mTitle(m))+'（'+esc(factName(cur))+'）</div><table>'+
       '<tr><td>号機・機種</td><td>'+m.no+'号機　'+esc(KOF(m).model||KOF(m).name)+'</td></tr>'+
       '<tr><td>種類</td><td>'+kindName(m)+'</td></tr>'+
-      '<tr><td>担当</td><td>'+(KOF(m).fix?'部屋（担当はいりません）':KOF(m).auto?'自動（人はいりません）':(p?p.name:'担当なし'))+'</td></tr>'+
+      '<tr><td>担当</td><td>'+(KOF(m).fix?(KOF(m).cam?'カメラ':'部屋')+'（担当はいりません）':KOF(m).auto?'自動（人はいりません）':(p?p.name:'担当なし'))+'</td></tr>'+
       (KOF(m).sizeable?'<tr><td>曲げ長さ</td><td>'+sz(m).label+'</td></tr>':'')+
       (KOF(m).fix?'</table>':'<tr><td>状態</td><td style="color:'+(on?'var(--green)':'var(--sub)')+';font-weight:bold">'+(on?'稼働中':(p&&p.in?'向かっています':'空き'))+'</td></tr>'+
       '<tr><td>出勤時刻</td><td>'+(p&&p.in?fmtTime(p.time):'－')+'</td></tr>'+
