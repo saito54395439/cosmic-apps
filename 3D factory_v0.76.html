@@ -73,6 +73,15 @@ body.nolab #campus .clab.mm{display:none!important}
 #btnCampus{border:1px solid rgba(255,215,120,.7)!important;margin-right:4px}
 #kinBox{position:absolute;left:14px;top:64px;z-index:20;width:330px;max-width:calc(100% - 28px);background:#fff;border:2px solid var(--gold);border-radius:12px;padding:10px 12px;box-shadow:0 6px 22px rgba(0,0,0,.18);font-size:13px}
 #kinBox[hidden]{display:none}
+#camWin{position:absolute;right:14px;bottom:62px;z-index:22;width:460px;max-width:calc(100% - 28px);background:#14181f;color:#fff;border:2px solid var(--gold);border-radius:12px;overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.35)}
+#camWin.big{width:min(1100px,calc(100% - 28px))}
+#camWin[hidden]{display:none}
+#camWin .hd{display:flex;align-items:center;gap:8px;padding:7px 10px;font-size:14px;font-weight:bold;background:#14245a}
+#camWin .hd span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#camWin .hd button{padding:3px 10px;font-size:13px}
+#camWin img{display:block;width:100%;max-height:calc(100vh - 260px);object-fit:contain;background:#000}
+#camMsg{padding:12px 14px;font-size:13px;line-height:1.7;color:#ffd2c8}
+#camMsg[hidden]{display:none}
 #kinBox .btn:disabled{opacity:.35;cursor:default}
 #kinBox select{width:100%;padding:6px;border:1px solid var(--line);border-radius:6px;font-family:inherit;font-size:13px;margin-top:4px}
 #cv{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
@@ -188,7 +197,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <h1>3D factory</h1>
     <div class="sub">工場の稼働を立体で見える化</div>
   </div>
-  <div class="ver">v0.75 ・ 開発時間 約60時間<b>工事中</b></div>
+  <div class="ver">v0.76 ・ 開発時間 約62時間<b>工事中</b></div>
   <div class="factsW"><button class="fArr" id="fL" title="左へ" hidden>◀</button><div class="facts" id="facts"></div><button class="fArr" id="fR" title="右へ" hidden>▶</button></div>
   <div class="sp"></div>
   <div><div class="clock" id="clock">--:--:--</div><div class="date" id="date"></div></div>
@@ -289,6 +298,7 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
     <canvas id="cv"></canvas>
     <div id="labels"></div>
     <div id="kinBox" hidden></div>
+    <div id="camWin" hidden><div class="hd"><span id="camTtl"></span><button class="btn" id="camBig">大きく</button><button class="btn" id="camX">× 閉じる</button></div><img id="camImg" alt="カメラの映像" hidden><div id="camMsg"></div></div>
     <div id="viewbtns">
       <button data-v="all">全体</button>
       <button data-v="top">上から</button>
@@ -324,9 +334,12 @@ h3{font-size:13px;margin:4px 0 8px;color:var(--navy)}
       <div class="detail" id="detail"><div class="note">機械か下のカードをクリックすると、ここに詳しく出ます。</div></div>
       <div class="detail" id="camBox" hidden>
         <a class="btn primary" id="camGo" target="_blank" rel="noopener noreferrer" style="display:block;text-align:center;text-decoration:none">📷 カメラの画面を開く</a>
-        <div style="font-weight:bold;font-size:13px;color:var(--navy);margin-top:10px">カメラのアドレス</div>
+        <div style="font-weight:bold;font-size:13px;color:var(--navy);margin-top:10px">カメラの番号（この画面の中に映す）</div>
+        <div style="display:flex;gap:6px;margin-top:6px"><input id="chIn" type="number" min="1" max="64" placeholder="例：5" style="width:90px;padding:8px;border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:14px"><button class="btn primary" id="chOk">覚える</button><button class="btn" id="chSee">▶ 映す</button></div>
+        <div class="note" style="margin-top:6px">「カメラ中継」を動かしているパソコンで映ります。番号は、カメラ中継のページで調べられます。</div>
+        <div style="font-weight:bold;font-size:13px;color:var(--navy);margin-top:10px">カメラのアドレス（別のタブで開く）</div>
         <div style="display:flex;gap:6px;margin-top:6px"><input id="camIn" maxlength="300" placeholder="例：192.168.1.10" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;padding:8px;border:1px solid var(--line);border-radius:8px;font-family:inherit;font-size:14px"><button class="btn primary" id="camOk">覚える</button></div>
-        <div class="note" style="margin-top:6px">会社の中では、IPアドレス（192.168.…）でも開けます。パスワードは、ここには入れないでください。</div>
+        <div class="note" style="margin-top:6px">会社の中では、録画機のIPアドレスでも開けます。パスワードは、ここには入れないでください。</div>
       </div>
       <div class="detail" id="renBox" hidden>
         <div style="font-weight:bold;font-size:13px;color:var(--navy)">機械の名前を変える</div>
@@ -1702,7 +1715,20 @@ function camUrl(v){ // 192.168.1.10 のような書き方も受ける。http・h
   v=String(v||'').normalize('NFKC').trim(); if(!v||/[\s\u0080-\uffff]/.test(v)) return ''; if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(v)) v='http://'+v;
   try{const u=new URL(v); return /^https?:$/.test(u.protocol)&&u.hostname&&!u.username&&!u.password?u.href.slice(0,300):'';}catch(e){return '';}
 }
+function camCh(v){v=parseInt(String(v===undefined||v===null?'':v).normalize('NFKC'),10); return v>=1&&v<=64?v:0;}
+var camRun=0; const CAM_RELAY='http://localhost:8790/snap?ch='; // cosmic-sv などで動かす「カメラ中継」
+function camStop(){camRun++; $('#camWin').hidden=true; $('#camImg').hidden=true; $('#camImg').removeAttribute('src');}
+function camShow(m){ // 写真を次々に入れかえて、動いているように見せる
+  const id=++camRun, ch=m.ch, im=$('#camImg'), ms=$('#camMsg'); $('#camTtl').textContent='📷 '+mTitle(m)+'（番号 '+ch+'）'; $('#camWin').hidden=false; im.hidden=true; ms.hidden=false; ms.textContent='映像を待っています…';
+  const next=()=>{ if(id!==camRun) return; if(document.hidden){setTimeout(next,1000); return;}
+    const p=new Image(); let done=false; const fin=(ok,w)=>{if(done) return; done=true; clearTimeout(tm); if(id!==camRun) return;
+      if(ok){im.src=p.src; im.hidden=false; ms.hidden=true;} else {ms.hidden=false; ms.innerHTML='映像が受け取れません。<br>このパソコンで「<b>カメラ中継_開始.bat</b>」が動いているか、見てください（黒い窓が開いていれば動いています）。';}
+      setTimeout(next,w);};
+    const tm=setTimeout(()=>fin(false,3000),20000); p.onload=()=>fin(true,700); p.onerror=()=>fin(false,3000); p.src=CAM_RELAY+ch+'&t='+Date.now();};
+  next();
+}
 function camOpen(m){
+  if(m.ch){camShow(m); return;}
   const u=camUrl(m.url)||CAM_URL; if(!u){toast('カメラのアドレスが、まだ入っていません。右の欄に入れてください',true); return;}
   let w=null; try{w=window.open(u,'_blank');}catch(e){} if(w){try{w.opener=null;}catch(e){}} else toast('カメラの画面を開けませんでした。右の「カメラの画面を開く」を押してください',true);
 }
@@ -2900,7 +2926,7 @@ function setPose(m,x,z,q,size){
 function disposeMachine(m){scene.remove(m.g); if(m.areaG) scene.remove(m.areaG); m.label.remove(); m.meshes.forEach(o=>{const i=pickables.indexOf(o); if(i>=0) pickables.splice(i,1);});}
 function removeMachine(m){disposeMachine(m); machines=machines.filter(x=>x!==m); delete assign[keyOf(cur,m.no)]; saveAssign();}
 function addMachine(no,x,z,q,size,kind){const m=makeMachine(no,kind||'bender'); setPose(m,x,z,q,size); machines.push(m); machines.sort((a,b)=>a.no-b.no); return m;}
-function saveLayout(){fact.machines=machines.map(m=>Object.assign({no:m.no,kind:m.kind,x:m.x,z:m.z,q:m.q,size:m.size},m.area!==undefined?{area:m.area}:{},m.mname?{mname:m.mname}:{},m.util?{util:m.util}:{},m.url?{url:m.url}:{})); fact.site={blocks:blocks.map(b=>Object.assign({},b))}; fact.roads=roads.map(r=>Object.assign({},r)); fact.zones=zones.map(z=>Object.assign({},z)); if(doorPt) fact.door={x:doorPt.x,z:doorPt.z}; else delete fact.door; if(extraDoors.length) fact.doors=extraDoors.map(d=>Object.assign({x:d.x,z:d.z},d.t?{t:d.t}:{})); else delete fact.doors; if(doorT) fact.doorT=doorT; else delete fact.doorT; ls.set('vf_fact_'+cur,fact);}
+function saveLayout(){fact.machines=machines.map(m=>Object.assign({no:m.no,kind:m.kind,x:m.x,z:m.z,q:m.q,size:m.size},m.area!==undefined?{area:m.area}:{},m.mname?{mname:m.mname}:{},m.util?{util:m.util}:{},m.url?{url:m.url}:{},m.ch?{ch:m.ch}:{})); fact.site={blocks:blocks.map(b=>Object.assign({},b))}; fact.roads=roads.map(r=>Object.assign({},r)); fact.zones=zones.map(z=>Object.assign({},z)); if(doorPt) fact.door={x:doorPt.x,z:doorPt.z}; else delete fact.door; if(extraDoors.length) fact.doors=extraDoors.map(d=>Object.assign({x:d.x,z:d.z},d.t?{t:d.t}:{})); else delete fact.doors; if(doorT) fact.doorT=doorT; else delete fact.doorT; ls.set('vf_fact_'+cur,fact);}
 function wallExt(m){ // 回した後、中心から左・右・奥・手前の端まで（左右で長さがちがう機械もあるので別々に測る）
   const K=KOF(m), c=K.core, S=sz(m), h=K.half||[3.6,1.6], b=[c[0]-0.05,c[1]+0.05,c[2]-0.05,c[3]+0.05];
   if(K.op&&!K.auto){ // 担当者が立つ分（今までのすきまより広くはしない）
@@ -3172,7 +3198,7 @@ function reroute(p){
 /* 工場を切り替える */
 function loadMachines(){
   machines.forEach(disposeMachine); machines=[];
-  fact.machines.forEach(o=>{const m=addMachine(o.no,o.x,o.z,o.q|0,o.size,o.kind); if(o.mname){m.mname=String(o.mname).slice(0,30); paintPlate(m);} m.util=uRead(o.util)||undefined; m.url=KOF(m).cam?camUrl(o.url):''; if(KOF(m).mobile){m.area=o.area===undefined?defaultArea(m):o.area; drawArea(m);}});
+  fact.machines.forEach(o=>{const m=addMachine(o.no,o.x,o.z,o.q|0,o.size,o.kind); if(o.mname){m.mname=String(o.mname).slice(0,30); paintPlate(m);} m.util=uRead(o.util)||undefined; m.url=KOF(m).cam?camUrl(o.url):''; m.ch=KOF(m).cam?camCh(o.ch):0; if(KOF(m).mobile){m.area=o.area===undefined?defaultArea(m):o.area; drawArea(m);}});
   machines.forEach(clampMachine);
   rebuildGrid();
 }
@@ -3548,7 +3574,7 @@ function splitFactory(o){
   let nn=1; fo.slice().sort((a,b)=>a.no-b.no).forEach(m=>{if(noMap[m.no]) return; while(used.has(nn)) nn++; noMap[m.no]=nn; used.add(nn);});
   const id=(o.info&&o.info.id&&!FACTS.some(f=>f.id===o.info.id))?o.info.id:'f'+Date.now().toString(36);
   let name=(o.info&&o.info.name)||(factName(cur)+'（分離）'); while(FACTS.some(f=>f.name===name)) name+='＋';
-  const ser=m=>Object.assign({no:noMap[m.no],kind:m.kind,x:m.x-dx,z:m.z-dz,q:m.q,size:m.size},m.area!==undefined&&m.area?{area:back(m.area)}:{},m.mname?{mname:m.mname}:{},m.util?{util:m.util}:{},m.url?{url:m.url}:{});
+  const ser=m=>Object.assign({no:noMap[m.no],kind:m.kind,x:m.x-dx,z:m.z-dz,q:m.q,size:m.size},m.area!==undefined&&m.area?{area:back(m.area)}:{},m.mname?{mname:m.mname}:{},m.util?{util:m.util}:{},m.url?{url:m.url}:{},m.ch?{ch:m.ch}:{});
   const isCorRoad=r=>o.road&&Math.abs(r.x0-o.road.x0)<0.01&&Math.abs(r.x1-o.road.x1)<0.01&&Math.abs(r.z0-o.road.z0)<0.01&&Math.abs(r.z1-o.road.z1)<0.01;
   const rc=r=>[(r.x0+r.x1)/2,(r.z0+r.z1)/2];
   const bRoads=roads.filter(r=>!isCorRoad(r)&&inPart(...rc(r))).map(r=>back({x0:Math.max(r.x0,pb.x0),x1:Math.min(r.x1,pb.x1),z0:Math.max(r.z0,pb.z0),z1:Math.min(r.z1,pb.z1)}));
@@ -3562,7 +3588,7 @@ function splitFactory(o){
   saveAssign();
   Object.keys(agrp).forEach(k=>{const [fid,rest]=k.split(':'); if(fid!==cur) return; const m=fo.find(x=>x.no===+rest); if(m){agrp[id+':'+noMap[m.no]]=agrp[k]; delete agrp[k];}}); ls.set('vf_agrp',agrp);
   const A=JSON.parse(JSON.stringify(fact));
-  A.site={blocks:aBlocks}; A.machines=stay.map(m=>Object.assign({no:m.no,kind:m.kind,x:m.x,z:m.z,q:m.q,size:m.size},m.area!==undefined?{area:m.area}:{},m.mname?{mname:m.mname}:{},m.util?{util:m.util}:{},m.url?{url:m.url}:{}));
+  A.site={blocks:aBlocks}; A.machines=stay.map(m=>Object.assign({no:m.no,kind:m.kind,x:m.x,z:m.z,q:m.q,size:m.size},m.area!==undefined?{area:m.area}:{},m.mname?{mname:m.mname}:{},m.util?{util:m.util}:{},m.url?{url:m.url}:{},m.ch?{ch:m.ch}:{}));
   A.doors=extraDoors.filter(d=>!inPart(d.x,d.z)); A.roads=aRoads; A.zones=aZones.map(z=>Object.assign({},z));
   if(doorPt&&inPart(doorPt.x,doorPt.z)) delete A.door;
   if(Array.isArray(A.merges)&&o.ri!==undefined) A.merges.splice(o.ri,1);
@@ -3841,7 +3867,7 @@ const kindName=m=>KOF(m).name;
 const mName=m=>m.mname||KOF(m).model||KOF(m).name;
 // 名前を付けた機械は、付けた名前を大きく出す（号機と機種名は小さく）
 function mTitle(m){return m.mname||(KOF(m).cam?'カメラ'+m.no:m.no+'号機');}
-const fixWord=K=>K.cam?'📷 押すと映像の画面へ':'部屋';
+const fixWord=K=>K.cam?'📷 押すと映像':'部屋';
 function mSub(m){return KOF(m).cam?'監視カメラ':m.mname?m.no+'号機 '+(KOF(m).model||KOF(m).name):(KOF(m).model||KOF(m).name);}
 function setMName(m,v){v=String(v||'').trim().slice(0,30); m.mname=v===m.no+'号機'||v===(KOF(m).model||'')?'':v; paintPlate(m); saveLayout(); buildCards(); refreshUI(); refreshOutlines(); if(selM()===m) $('#mName').value=mName(m);}
 function paintPlate(m){ // 機械の本体の札
@@ -4125,6 +4151,11 @@ $('#btnRot').onclick=rotateSelected;
  $('#addKind').innerHTML=Object.keys(G).map(g=>'<optgroup label="'+g+'">'+G[g].map(k=>'<option value="'+k+'">'+(KINDS[k].model.replace(/\s/g,'')===KINDS[k].name.replace(/\s/g,'')?KINDS[k].model:KINDS[k].model+'（'+KINDS[k].name+'）')+'</option>').join('')+'</optgroup>').join('');}
 $('#btnAdd').onclick=()=>addNew($('#addKind').value);
 $('#mName').onchange=()=>{const m=selM(); if(m) setMName(m,$('#mName').value);};
+$('#chOk').onclick=()=>{const m=selM(); if(!m||!KOF(m).cam) return; const t=$('#chIn').value.trim(), c=camCh(t); if(t&&!c){toast('番号は 1〜64 で入れてください',true); return;}
+  m.ch=c; saveLayout(); $('#camBox').dataset.k=''; refreshUI(); if(c){toast('カメラの番号を覚えました'); camShow(m);} else {camStop(); toast('番号を消しました');}};
+$('#chIn').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing) $('#chOk').click();};
+$('#chSee').onclick=()=>{const m=selM(); if(m&&m.ch) camShow(m);};
+$('#camX').onclick=camStop; $('#camBig').onclick=()=>{$('#camBig').textContent=$('#camWin').classList.toggle('big')?'小さく':'大きく';};
 $('#camOk').onclick=()=>{const m=selM(); if(!m||!KOF(m).cam) return; const t=$('#camIn').value.trim(), u=camUrl(t);
   if(t&&!u){toast('アドレスの書き方が正しくありません（例：192.168.1.10）。ユーザー名やパスワードは入れられません',true); return;}
   m.url=u; saveLayout(); $('#camBox').dataset.k=''; refreshUI(); toast(u?'カメラのアドレスを覚えました':'アドレスを初めの状態に戻しました');};
@@ -4254,7 +4285,7 @@ function refreshUI(){
   $('#sRun').innerHTML=run+'<small>/ '+machines.filter(m=>!KOF(m).fix).length+'台</small>';
   $('#sBend').innerHTML=bends+'<small>回</small>';
   const m=selM();
-  { const cb=$('#camBox'), on=!!m&&!!KOF(m).cam; cb.hidden=!on; if(on){const u=camUrl(m.url)||CAM_URL, k=cur+':'+m.no; if(u) $('#camGo').href=u; $('#camGo').hidden=!u; $('#camGo').style.display=u?'block':'none'; if(cb.dataset.k!==k){cb.dataset.k=k; $('#camIn').value=u;}} else cb.dataset.k=''; }
+  { const cb=$('#camBox'), on=!!m&&!!KOF(m).cam; cb.hidden=!on; if(on){const u=camUrl(m.url)||CAM_URL, k=cur+':'+m.no; if(u) $('#camGo').href=u; $('#camGo').hidden=!u; $('#camGo').style.display=u?'block':'none'; if(cb.dataset.k!==k){cb.dataset.k=k; $('#camIn').value=u; $('#chIn').value=m.ch||'';} $('#chSee').disabled=!m.ch;} else cb.dataset.k=''; }
   { const rb=$('#renBox'), no=m?m.no:null; rb.hidden=!m; if(rb.dataset.k!==cur+':'+no){rb.dataset.k=cur+':'+no; $('#renIn').value=m?(m.mname||''):''; $('#renIn').placeholder=m?m.no+'号機（新しい名前を入れる）':'';} }
   if(m){
     const p=personAt(m), on=workingAt(m);
