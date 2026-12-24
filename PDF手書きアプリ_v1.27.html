@@ -145,6 +145,8 @@ input[type=range]{flex:1;accent-color:var(--accent)}
 .sh canvas{width:24px;height:24px}
 .shapebtn{background:#0f8a5f}.shapebtn:hover{background:#0b744f}.shapebtn.on{background:#141a2b}
 .markbtn{background:#d9a400;color:#1d2433}.markbtn:hover{background:#c89600}.markbtn.on{background:#141a2b;color:#fff}
+.mosaicbtn{background:#5b6475}.mosaicbtn:hover{background:#4a5262}.mosaicbtn.on{background:#141a2b}
+.box.mosaicbox{outline:1px dashed rgba(91,100,117,.6)}
 .ghost{position:absolute;pointer-events:none;opacity:.55;display:none}
 .layer.stamp{cursor:copy}
 .box.erasebox{outline:1px dashed rgba(210,59,59,.55)}
@@ -207,6 +209,7 @@ table th{color:#4a5470}
     <button class="tb" id="bStamp" disabled title="クリックした所に印鑑を押す (H)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M9 10h6"/></svg>印鑑を押す <kbd>H</kbd></button>
     <button class="tb" id="bMark" disabled title="ドラッグで範囲を決めて色を付ける(蛍光ペン) (M)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="9" width="18" height="8" rx="1" fill="rgba(255,214,0,.55)" stroke="none"/><path d="M15 3l5 5-8 8H7v-5z"/></svg>範囲を色付け <kbd>M</kbd></button>
     <button class="tb" id="bCrop" disabled title="ドラッグで囲った範囲を削除(白く消して、保存したPDFからも中身を消す) (K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2v14h14"/><path d="M2 6h14v14"/></svg>範囲を切り取り <kbd>K</kbd></button>
+    <button class="tb" id="bMosaic" disabled title="ドラッグで囲った範囲にモザイク(またはぼかし)をかける (B)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/><rect x="9" y="9" width="6" height="6" fill="currentColor" stroke="none"/></svg>モザイク <kbd>B</kbd></button>
     <div class="sep"></div>
     <button class="tb" id="bUndo" disabled title="元に戻す (Ctrl+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
     <button class="tb" id="bRedo" disabled title="やり直し (Ctrl+Y)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
@@ -269,6 +272,23 @@ table th{color:#4a5470}
           <input type="range" id="sOp" min="0.2" max="1" step="0.05"><span class="unit" id="sOpV" style="width:34px;text-align:right"></span>
         </div>
         <button class="stampbtn" id="bStamp2">印鑑を押す(クリックで連続して押せます)</button>
+      </div>
+
+      <div class="grp" id="mosaicLib">
+        <label>モザイク</label>
+        <div class="row">
+          <span class="unit" style="width:56px">種類</span>
+          <div class="seg" id="segMosaic">
+            <button data-v="mosaic" title="四角いブロックのモザイク">モザイク</button>
+            <button data-v="blur" title="ぼかし">ぼかし</button>
+          </div>
+        </div>
+        <div class="row">
+          <span class="unit" style="width:56px">粗さ</span>
+          <input type="range" id="zBlk" min="2" max="30" step="0.5"><input type="number" id="zBlkN" class="num" min="1" max="60" step="0.5"><span class="unit">pt</span>
+        </div>
+        <p class="pnote" style="margin:-2px 0 6px">数字が大きいほど粗く(強く)なります。</p>
+        <button class="stampbtn mosaicbtn" id="bMosaic2">モザイクをかける(ドラッグで囲む)</button>
       </div>
 
       <div class="grp" id="markLib">
@@ -400,6 +420,7 @@ table th{color:#4a5470}
         ・<b>作業データ保存</b>(Ctrl+S)→ 書き込みを残したまま保存。あとで「PDFを開く」から開くと続きから直せます<br>
         ・<b>FAX送信</b>→ 送り先を選ぶと番号をコピーして印刷画面が開きます。FAXのプリンターを選んで印刷し、宛先に貼り付けて送信<br>
         ・<b>範囲を切り取り</b>(K キー)→ ドラッグで囲った範囲を削除。保存したPDFからも中身が消えます(Ctrl+Zで戻せます)<br>
+        ・<b>モザイク</b>(B キー)→ ドラッグで囲った範囲にモザイク・ぼかし。粗さは右側で変えられます<br>
         ・<b>TIFをドロップ</b>→ 自動でPDFに変換して開きます(書き込まずに「PDFを保存」でPDFだけ保存もできます)<br>
         ・<b>左回転・右回転</b>→ 表示しているページを90°回転(「全ページ」にチェックで全部まとめて)。保存したPDFも回転します<br>
         ・<b>画像で保存(隠す)</b>→ ページを画像にして保存。塗りつぶした所の下の文字は完全に消えます(文字の検索・コピーはできなくなります)<br>
@@ -725,7 +746,7 @@ async function loadPdf(buf, name, state){
     boxes = []; selId = editId = null; history = []; hIdx = -1; dirty = false;
     await buildPages();
     $('drop').style.display = 'none';
-    ['bCreate','bSelect','bStamp','bZoomIn','bZoomOut','bFit','bSave','bPrint','bProj','bFlat','bRotL','bRotR','bFax','bMark','bCrop'].forEach(id => $(id).disabled = false);
+    ['bCreate','bSelect','bStamp','bZoomIn','bZoomOut','bFit','bSave','bPrint','bProj','bFlat','bRotL','bRotR','bFax','bMark','bCrop','bMosaic'].forEach(id => $(id).disabled = false);
     fitWidth();
     if (state){
       restore(state);
@@ -900,6 +921,7 @@ async function renderPage(pg){
     pg.canvas.width = c.width; pg.canvas.height = c.height;
     pg.canvas.getContext('2d').drawImage(c,0,0);
     pg.renderedZoom = z;
+    boxes.forEach(x => { if (x.page === pg.idx && isShape(x) && x.shape === 'mosaic') renderBox(x); });
   } catch(e){ /* cancelled */ }
   finally { if (pg.task === task) pg.task = null; }
 }
@@ -945,9 +967,11 @@ function setMode(m){
   $('bStamp2').classList.toggle('on', m==='stamp');
   $('bStamp2').textContent = m==='stamp' ? '押印中 … クリックで終了(Esc)' : '印鑑を押す(クリックで連続して押せます)';
   $('bCrop').classList.toggle('on', m==='crop');
+  $('bMosaic').classList.toggle('on', m==='mosaic'); $('bMosaic2').classList.toggle('on', m==='mosaic');
+  $('bMosaic2').textContent = m==='mosaic' ? 'モザイク中(Escで終了)' : 'モザイクをかける(ドラッグで囲む)';
   $('bMark').classList.toggle('on', m==='mark'); $('bMark2').classList.toggle('on', m==='mark');
   $('bMark2').textContent = m==='mark' ? '色付け中 … ドラッグで範囲を決める(Escで終了)' : '範囲を色付け(ドラッグで範囲を決める)';
-  pages.forEach(pg => { pg.layer.classList.toggle('create', m==='create' || m==='mark' || m==='crop'); pg.layer.classList.toggle('stamp', m==='stamp' || m==='clone' || m==='shape'); });
+  pages.forEach(pg => { pg.layer.classList.toggle('create', m==='create' || m==='mark' || m==='crop' || m==='mosaic'); pg.layer.classList.toggle('stamp', m==='stamp' || m==='clone' || m==='shape'); });
   $('bShape').classList.toggle('on', m==='shape');
   $('bShape').textContent = m==='shape' ? '図形を置いています … クリックで終了(Esc)' : '図形を置く(クリックで連続して置けます)';
   $('bClone').classList.toggle('on', m==='clone');
@@ -983,6 +1007,7 @@ function layoutBox(b){
   b.el.classList.toggle('sel', b.id === selId);
   b.el.classList.toggle('empty', !isObj(b) && !b.text && b.id !== selId);
   b.el.classList.toggle('erasebox', isShape(b) && b.shape === 'erase');
+  b.el.classList.toggle('mosaicbox', isShape(b) && b.shape === 'mosaic');
   b.ph.style.display = (!isObj(b) && !b.text && b.id !== editId && !b.style.bg) ? 'flex' : 'none';
   if (b.ta) styleTextarea(b);
 }
@@ -1033,6 +1058,7 @@ function layoutText(ctx, text, maxW, ls){
 
 /* ctx は pt 単位で描けるよう scale 済みで渡す */
 function drawBoxContent(ctx, b, withText=true, img=null){
+  if (isShape(b) && b.shape === 'mosaic') return;
   if (isShape(b) && b.shape === 'erase'){ ctx.save(); ctx.fillStyle = '#ffffff'; ctx.fillRect(-1, -1, b.w + 2, b.h + 2); ctx.restore(); return; }
   if (isShape(b) && b.shape === 'mark'){ ctx.save(); ctx.globalAlpha = b.op ?? 0.4; ctx.fillStyle = b.color; ctx.fillRect(-1, -1, b.w + 2, b.h + 2); ctx.restore(); return; }   // 端まですき間なく塗る
   if (isShape(b)){ drawShape(ctx, b.shape, b.w, b.h, b.color, b.lw); return; }
@@ -1093,6 +1119,7 @@ async function renderBox(b){
   ctx.save(); ctx.scale(s, s);
   drawBoxContent(ctx, b, b.id !== editId, img);
   ctx.restore();
+  if (isShape(b) && b.shape === 'mosaic') drawMosaicPreview(b, c, ctx);
 }
 if (document.fonts){
   document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', () => boxes.forEach(renderBox));
@@ -1177,7 +1204,7 @@ function onLayerDown(e, pg){
   if (e.target !== pg.layer) return;
   if (editId) endEdit();
   if (isPlaceMode()){ e.preventDefault(); placeTemplate(e, pg); return; }
-  if (mode === 'crop'){ e.preventDefault(); startCropDrag(e, pg); return; }
+  if (mode === 'crop' || mode === 'mosaic'){ e.preventDefault(); startCropDrag(e, pg, mode); return; }
   if (mode !== 'create' && mode !== 'mark'){ select(null); return; }
   e.preventDefault();
   const isMark = mode === 'mark';
@@ -1220,7 +1247,7 @@ function onBoxDown(e, b){
   if (editId === b.id) return;
   e.preventDefault();
   if (isPlaceMode()){ placeTemplate(e, pages[b.page]); return; }
-  if (mode === 'crop'){ startCropDrag(e, pages[b.page]); return; }
+  if (mode === 'crop' || (mode === 'mosaic' && !(isShape(b) && b.shape === 'mosaic'))){ startCropDrag(e, pages[b.page], mode); return; }
   if (editId) endEdit();
   if (selId !== b.id) select(b.id);
   const dir = e.target.dataset && e.target.dataset.dir;
@@ -1253,7 +1280,7 @@ function onBoxDown(e, b){
       if (dir.includes('n')){ const nh = Math.max(MIN, o.h - dy); b.y = o.y + (o.h - nh); b.h = nh; }
     }
     layoutBox(b);
-    if (dir) renderBox(b);
+    if (dir || (isShape(b) && b.shape === 'mosaic')) renderBox(b);
   };
   const up = () => {
     window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up);
@@ -1282,6 +1309,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'g' || e.key === 'G'){ setMode('shape'); return; }
   if (e.key === 'm' || e.key === 'M'){ setMode('mark'); return; }
   if (e.key === 'k' || e.key === 'K'){ setMode('crop'); return; }
+  if (e.key === 'b' || e.key === 'B'){ setMode('mosaic'); return; }
   if ((e.key === 'r' || e.key === 'R') && selId){ startClone(getBox(selId)); return; }
   if (e.key === 'Escape'){ select(null); setMode('select'); return; }
   if (!b) return;
@@ -1293,8 +1321,8 @@ document.addEventListener('keydown', e => {
 });
 
 let clip = null;
-function snapshotBox(b){ const o = {page:b.page, x:b.x, y:b.y, w:b.w, h:b.h, text:b.text, style:{...b.style}}; if (isStamp(b)){ o.kind = 'stamp'; o.stampKey = b.stampKey; o.opacity = b.opacity; } if (isShape(b)){ o.kind = 'shape'; o.shape = b.shape; o.color = b.color; o.lw = b.lw; if (b.op != null) o.op = b.op; } return o; }
-function extraOf(o){ const e = {text:o.text, style:{...o.style}}; if (o.kind === 'stamp'){ e.kind = 'stamp'; e.stampKey = o.stampKey; e.opacity = o.opacity; } if (o.kind === 'shape'){ e.kind = 'shape'; e.shape = o.shape; e.color = o.color; e.lw = o.lw; if (o.op != null) e.op = o.op; } return e; }
+function snapshotBox(b){ const o = {page:b.page, x:b.x, y:b.y, w:b.w, h:b.h, text:b.text, style:{...b.style}}; if (isStamp(b)){ o.kind = 'stamp'; o.stampKey = b.stampKey; o.opacity = b.opacity; } if (isShape(b)){ o.kind = 'shape'; o.shape = b.shape; o.color = b.color; o.lw = b.lw; if (b.op != null) o.op = b.op; if (b.blk != null){ o.blk = b.blk; o.mk = b.mk; } } return o; }
+function extraOf(o){ const e = {text:o.text, style:{...o.style}}; if (o.kind === 'stamp'){ e.kind = 'stamp'; e.stampKey = o.stampKey; e.opacity = o.opacity; } if (o.kind === 'shape'){ e.kind = 'shape'; e.shape = o.shape; e.color = o.color; e.lw = o.lw; if (o.op != null) e.op = o.op; if (o.blk != null){ e.blk = o.blk; e.mk = o.mk; } } return e; }
 function duplicate(b){
   // 印鑑は右どなりに並べて複製(続けて押すと横に並ぶ)、文字枠は少しずらして複製
   const dx = isObj(b) ? b.w + 2*MM : 12, dy = isObj(b) ? 0 : 12;
@@ -1632,20 +1660,22 @@ function setStyle(patch, opt={}){
 function updatePanel(){
   const b = selId && getBox(selId), st = curStyle();
   $('panel').classList.toggle('nosel', !b && mode !== 'clone');
-  const mk = isShape(b) && b.shape === 'mark', er = isShape(b) && b.shape === 'erase';
-  const stp = isStamp(b), shp = isShape(b) && !mk && !er, obj = stp || isShape(b);
+  const mk = isShape(b) && b.shape === 'mark', er = isShape(b) && b.shape === 'erase', ms = isShape(b) && b.shape === 'mosaic';
+  const stp = isStamp(b), shp = isShape(b) && !mk && !er && !ms, obj = stp || isShape(b);
   $('textProps').classList.toggle('hidden', obj);
-  $('stampLib').classList.toggle('hidden', shp || mk || er);
-  $('markLib').classList.toggle('hidden', stp || shp || er);
+  $('stampLib').classList.toggle('hidden', shp || mk || er || ms);
+  $('mosaicLib').classList.toggle('hidden', stp || shp || mk || er);
+  { const kk = ms ? (b.mk || 'mosaic') : mosKind, bk = ms ? (b.blk || 6) : mosBlk; document.querySelectorAll('#segMosaic button').forEach(x => x.classList.toggle('on', x.dataset.v === kk)); $('zBlk').value = bk; if (document.activeElement !== $('zBlkN')) $('zBlkN').value = bk; }
+  $('markLib').classList.toggle('hidden', stp || shp || er || ms);
   { const mc = mk ? b.color : markColor, mo = mk ? (b.op ?? 0.4) : markOp; $('mColor').value = mc; $('mOp').value = mo; $('mOpV').textContent = Math.round(mo*100) + '%'; document.querySelectorAll('#mColorSw .swc').forEach(x => x.classList.toggle('on', x.dataset.c.toLowerCase() === mc.toLowerCase())); }
   if (typeof updateDateRow === 'function') updateDateRow();
-  $('shapeLib').classList.toggle('hidden', stp || mk || er);
+  $('shapeLib').classList.toggle('hidden', stp || mk || er || ms);
   $('bEdit').classList.toggle('hidden', obj);
   $('bClone').classList.toggle('hidden', obj);
   $('bApplyAll').classList.toggle('hidden', obj);
   $('bDup').textContent = obj ? '⧉ 右に並べて複製' : '⧉ 複製';
-  $('pTitle').textContent = er ? '選んだ削除範囲' : stp ? '選んだ印鑑' : mk ? '選んだ色付け' : shp ? '選んだ図形' : b ? '選んだ枠の書式' : '文字の書式(次に作る枠)';
-  $('pNote').textContent = er ? 'この範囲は保存するときにPDFから消えます。四隅の■で大きさを変えられます。元に戻すときは Delete で消してください。' : stp ? '大きさ・濃さを変えられます。Ctrl+D を押すたびに右どなりへ複製されます。' : shp ? '色・線の太さ・大きさを変えられます。四隅の■で縦横の大きさも自由に変えられます。Ctrl+D で右どなりへ複製。' : b ? '変更はすぐに枠へ反映されます。' : '枠を選ぶとその枠の書式を変えられます。何も選んでいないときは、次に作る枠の書式になります。';
+  $('pTitle').textContent = ms ? '選んだモザイク' : er ? '選んだ削除範囲' : stp ? '選んだ印鑑' : mk ? '選んだ色付け' : shp ? '選んだ図形' : b ? '選んだ枠の書式' : '文字の書式(次に作る枠)';
+  $('pNote').textContent = ms ? '粗さ・種類を変えられます。四隅の■で範囲を変えられます。保存したPDFでは下の文字も見えなくなります。' : er ? 'この範囲は保存するときにPDFから消えます。四隅の■で大きさを変えられます。元に戻すときは Delete で消してください。' : stp ? '大きさ・濃さを変えられます。Ctrl+D を押すたびに右どなりへ複製されます。' : shp ? '色・線の太さ・大きさを変えられます。四隅の■で縦横の大きさも自由に変えられます。Ctrl+D で右どなりへ複製。' : b ? '変更はすぐに枠へ反映されます。' : '枠を選ぶとその枠の書式を変えられます。何も選んでいないときは、次に作る枠の書式になります。';
   const ssz = stp ? Math.round(b.w / MM * 10) / 10 : sizeMmFor(effStampKey(curStamp));
   if (document.activeElement !== $('sSize')) $('sSize').value = ssz;
   const sop = stp ? (b.opacity ?? 1) : stampOpacity;
@@ -1719,7 +1749,7 @@ $('bApplyAll').onclick = async () => {
 /* ======================= PDF 保存 ======================= */
 $('bSave').onclick = savePdf;
 async function buildPdf(){
-    const targets = boxes.filter(b => isObj(b) || b.text || b.style.bg || b.style.border);
+    const targets = boxes.filter(b => !(isShape(b) && b.shape === 'mosaic') && (isObj(b) || b.text || b.style.bg || b.style.border));
     const { PDFDocument, degrees } = PDFLib;
     const out = await PDFDocument.load(pdfBytes, {ignoreEncryption:true});
     const outPages = out.getPages();
@@ -1908,14 +1938,67 @@ $('fxClose').onclick = $('fxCancel').onclick = () => $('faxModal').classList.rem
 $('fxNum').addEventListener('keydown', e => { if (e.key === 'Enter') faxGo(); });
 $('fxNum').addEventListener('input', () => { $('fxErr').textContent = ''; });
 
+/* ======================= モザイク ======================= */
+let mosKind = 'mosaic', mosBlk = 6;
+try { const o = JSON.parse(localStorage.getItem('pdfTegakiMosaicPrefs') || '{}'); if (o.k) mosKind = o.k; if (o.b) mosBlk = o.b; } catch(e){}
+// ctx の (x,y,w,h) の範囲に、src キャンバスの同じ場所をモザイク(またはぼかし)にして描く
+function applyMosaic(ctx, src, x, y, w, h, blk, kind, sx, sy){
+  sx = sx ?? x; sy = sy ?? y;
+  w = Math.max(1, w); h = Math.max(1, h); blk = Math.max(1, blk);
+  if (kind === 'blur'){
+    const m = Math.ceil(blk * 1.5);
+    const t = document.createElement('canvas'); t.width = Math.ceil(w + m*2); t.height = Math.ceil(h + m*2);
+    const tc = t.getContext('2d'); tc.fillStyle = '#fff'; tc.fillRect(0, 0, t.width, t.height);
+    tc.drawImage(src, sx - m, sy - m, t.width, t.height, 0, 0, t.width, t.height);
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    ctx.filter = `blur(${Math.max(1, blk / 2)}px)`;
+    ctx.drawImage(t, x - m, y - m); ctx.drawImage(t, x - m, y - m);    // 2回重ねて、ぼかしを均一に
+    ctx.restore();
+    return;
+  }
+  const cw = Math.max(1, Math.round(w / blk)), ch = Math.max(1, Math.round(h / blk));
+  // いったん中くらいの大きさにしてから縮めると、色の平均がきれいに出る
+  const mid = document.createElement('canvas'); mid.width = Math.max(cw, Math.min(Math.ceil(w), cw * 8)); mid.height = Math.max(ch, Math.min(Math.ceil(h), ch * 8));
+  const mc = mid.getContext('2d'); mc.imageSmoothingQuality = 'high'; mc.fillStyle = '#fff'; mc.fillRect(0, 0, mid.width, mid.height);
+  mc.drawImage(src, sx, sy, w, h, 0, 0, mid.width, mid.height);
+  const t = document.createElement('canvas'); t.width = cw; t.height = ch;
+  const tc = t.getContext('2d'); tc.imageSmoothingQuality = 'high'; tc.drawImage(mid, 0, 0, cw, ch);
+  ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(t, 0, 0, cw, ch, x, y, w, h); ctx.restore();
+}
+function drawMosaicPreview(b, c, ctx){
+  const pg = pages[b.page];
+  if (!pg || !pg.canvas.width || pg.renderedZoom !== zoom){ ctx.fillStyle = '#c9ced8'; ctx.fillRect(0, 0, c.width, c.height); return; }
+  const k = pg.canvas.width / pg.w;                     // ページ画像の 1pt あたりのピクセル
+  const sc = c.width / b.w;
+  // ページの画像を同じ倍率に合わせて切り出し、モザイクにする
+  const t = document.createElement('canvas'); t.width = c.width; t.height = c.height;
+  const tc = t.getContext('2d'); tc.fillStyle = '#fff'; tc.fillRect(0, 0, t.width, t.height);
+  tc.drawImage(pg.canvas, b.x * k, b.y * k, b.w * k, b.h * k, 0, 0, t.width, t.height);
+  applyMosaic(ctx, t, 0, 0, c.width, c.height, (b.blk || 6) * sc, b.mk || 'mosaic');
+}
+function setMosaicProp(patch){
+  if (patch.mk) mosKind = patch.mk;
+  if (patch.blk) mosBlk = patch.blk;
+  try { localStorage.setItem('pdfTegakiMosaicPrefs', JSON.stringify({k: mosKind, b: mosBlk})); } catch(e){}
+  const b = selId && getBox(selId);
+  if (isShape(b) && b.shape === 'mosaic'){ Object.assign(b, patch); renderBox(b); dirty = true; pushHistoryDebounced(); }
+  updatePanel();
+}
+document.querySelectorAll('#segMosaic button').forEach(x => x.onclick = () => setMosaicProp({mk: x.dataset.v}));
+$('zBlk').oninput = e => { $('zBlkN').value = e.target.value; setMosaicProp({blk: +e.target.value}); };
+$('zBlkN').oninput = e => { const v = num(e.target.value, 1, 60, null); if (v) setMosaicProp({blk: v}); };
+const toggleMosaic = () => { if (!pdfDoc){ toast('先にPDFを開いてください'); return; } if (editId) endEdit(); setMode(mode === 'mosaic' ? 'select' : 'mosaic'); if (mode === 'mosaic') toast('モザイクをかけたい範囲をドラッグで囲ってください(続けて何か所でも。Escで終了)', 3500); };
+$('bMosaic').onclick = toggleMosaic; $('bMosaic2').onclick = toggleMosaic;
+
 /* ======================= 範囲を切り取り(削除) ======================= */
 // ドラッグで囲った範囲を削除する(白くなり、保存したPDFからも中身が消える)
-function startCropDrag(e, pg){
+function startCropDrag(e, pg, kind){
+  const isMos = kind === 'mosaic';
   if (editId) endEdit();
   select(null);
   const p0 = layerPoint(e, pg); let p1 = p0;
   const draft = document.createElement('div'); draft.className = 'draft';
-  Object.assign(draft.style, {background:'rgba(255,255,255,.85)', border:'2px dashed #d23b3b'});
+  Object.assign(draft.style, isMos ? {background:'rgba(91,100,117,.25)', border:'2px dashed #5b6475'} : {background:'rgba(255,255,255,.85)', border:'2px dashed #d23b3b'});
   pg.layer.append(draft);
   const upd = () => {
     const x = Math.min(p0.x,p1.x), y = Math.min(p0.y,p1.y);
@@ -1928,7 +2011,8 @@ function startCropDrag(e, pg){
     draft.remove();
     const x = Math.max(0, Math.min(p0.x, p1.x)), y = Math.max(0, Math.min(p0.y, p1.y));
     const w = Math.min(pg.w, Math.max(p0.x, p1.x)) - x, h = Math.min(pg.h, Math.max(p0.y, p1.y)) - y;
-    if (w < 3 || h < 3){ toast('削除したい範囲をドラッグで囲ってください'); return; }
+    if (w < 3 || h < 3){ toast(isMos ? 'モザイクをかけたい範囲をドラッグで囲ってください' : '削除したい範囲をドラッグで囲ってください'); return; }
+    if (isMos){ addBox(pg.idx, x, y, w, h, {kind:'shape', shape:'mosaic', color:'#000000', lw:0, blk:mosBlk, mk:mosKind}); dirty = true; pushHistory(); return; }
     addBox(pg.idx, x, y, w, h, {kind:'shape', shape:'erase', color:'#ffffff', lw:0});
     dirty = true; pushHistory();
     toast('囲った範囲を削除しました(Ctrl+Z で元に戻せます)', 2500);
@@ -1938,7 +2022,7 @@ function startCropDrag(e, pg){
 const hasErase = () => boxes.some(b => isShape(b) && b.shape === 'erase');
 // 削除した範囲があるページは、保存するときに1枚の画像にして、下の文字・線をPDFから完全に消す
 async function flattenErasedPages(bytes){
-  const erasePages = new Set(boxes.filter(b => isShape(b) && b.shape === 'erase').map(b => b.page));
+  const erasePages = new Set(boxes.filter(b => isShape(b) && (b.shape === 'erase' || b.shape === 'mosaic')).map(b => b.page));
   if (!erasePages.size) return bytes;
   const src = await PDFLib.PDFDocument.load(bytes);
   const doc = await pdfjsLib.getDocument({data: bytes.slice()}).promise;
@@ -1952,6 +2036,7 @@ async function flattenErasedPages(bytes){
       const c = document.createElement('canvas'); c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
       const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
       await pg.render({canvasContext: ctx, viewport: vp}).promise;
+      boxes.filter(b => b.page === i && isShape(b) && b.shape === 'mosaic').forEach(b => applyMosaic(ctx, c, b.x*sc, b.y*sc, b.w*sc, b.h*sc, (b.blk || 6)*sc, b.mk || 'mosaic'));
       const jpg = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
       const img = await out.embedJpg(new Uint8Array(await jpg.arrayBuffer()));
       const page = out.addPage([vp1.width, vp1.height]);
@@ -2047,5 +2132,5 @@ updatePanel();
 window.__app = { get boxes(){ return boxes; }, get pages(){ return pages; }, get zoom(){ return zoom; } };
 })();
 </script>
-<div id="cosmicVer" title="作成時間はチャットのやりとり回数からの目安です(受注出荷アプリの実際の記録をもとに、1往復 約6分で計算)" style="position:fixed;left:8px;bottom:6px;z-index:2147483000;font:11px/1.5 'Noto Sans JP','Meiryo',sans-serif;color:#334155;background:rgba(255,255,255,.92);border:1px solid #d5dbe2;border-radius:999px;padding:1px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);user-select:none">Ver.1.26 ・ 作成時間 約3時間45分(2026/12/11時点)</div><style>@media print{#cosmicVer{display:none!important}}</style></body>
+<div id="cosmicVer" title="作成時間はチャットのやりとり回数からの目安です(受注出荷アプリの実際の記録をもとに、1往復 約6分で計算)" style="position:fixed;left:8px;bottom:6px;z-index:2147483000;font:11px/1.5 'Noto Sans JP','Meiryo',sans-serif;color:#334155;background:rgba(255,255,255,.92);border:1px solid #d5dbe2;border-radius:999px;padding:1px 10px;box-shadow:0 1px 3px rgba(0,0,0,.08);user-select:none">Ver.1.27 ・ 作成時間 約4時間05分(2026/12/24時点)</div><style>@media print{#cosmicVer{display:none!important}}</style></body>
 </html>
