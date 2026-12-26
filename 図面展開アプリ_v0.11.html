@@ -63,7 +63,10 @@ dialog{border:0;border-radius:10px;padding:20px;max-width:560px;font:inherit}dia
  <section class="sec" id="result" hidden><h2><i>5</i>確認して保存</h2><img class="model" id="model" alt="SolidCraftで折った立体"><p class="sub">SolidCraftの展開図</p><div class="cad" id="flat"></div>
   <p class="sub">寸法のチェック</p><table><thead><tr><th>項目</th><th>入力した寸法</th><th>SolidCraft</th><th>結果</th></tr></thead><tbody id="rows"></tbody></table><ul class="ms" id="notes"></ul>
   <div class="dest" id="dest"></div><label class="chk"><input type="checkbox" id="seen">図面と見比べて、形・穴・山谷を確認しました</label>
-  <div class="row"><button class="btn or big" id="save" disabled>DXFと立体を保存</button><button class="btn" id="openSc" disabled>SolidCraftで開く</button></div><div id="saved" role="status"></div></section>
+  <div class="row"><button class="btn or big" id="save" disabled>DXFと立体を保存</button><button class="btn" id="openSc" disabled>SolidCraftで開く</button></div><div id="saved" role="status"></div>
+  <p class="sub">見積計算アプリへ送る</p><div class="g"><label class="w2">品名<input class="in" data-k="hinmei" autocomplete="off"></label><label>客先<input class="in" data-k="customer" autocomplete="off"></label><label>数量<input class="in" data-k="qty" type="number" min="1" step="1"></label></div>
+  <p class="hint">空のままでも送れます。図番・材質・板厚・展開寸法・曲げ・穴と、開いている図面PDFを送ります。</p>
+  <div class="row"><button class="btn pri big" id="est" disabled>見積計算アプリへ送る</button></div><div id="estmsg" role="status"></div></section>
 </main></div>
 <dialog id="dlg"></dialog>
 <script>/* 図面→展開 の計算(画面に依存しない部分) */
@@ -358,14 +361,14 @@ const Core = (() => {
 if (typeof module !== 'undefined') module.exports = Core;
 </script>
 <script>
-const APP={ver:'0.10',time:'約1時間'};
+const APP={ver:'0.11',time:'約1時間30分'};
 const LOGO=`<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0E1A3A"/><g transform="translate(9.6,9.6) scale(.7)"><circle cx="11" cy="11" r="3.6" fill="#FFFFFF"/><circle cx="32" cy="11" r="4.6" fill="#FFFFFF"/><circle cx="53" cy="11" r="5.6" fill="#FFFFFF"/><circle cx="53" cy="32" r="6.6" fill="#8FB0FF"/><circle cx="53" cy="53" r="7.6" fill="#8FB0FF"/><circle cx="32" cy="53" r="8.4" fill="#8FB0FF"/><circle cx="11" cy="53" r="3.0" fill="#FFFFFF"/><circle cx="11" cy="32" r="3.3" fill="#FFFFFF"/><circle cx="32" cy="32" r="8.4" fill="#FF8A3D"/></g></svg>`;
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),{fmt,num}=Core;
 $('logo').innerHTML=LOGO;$('ver').innerHTML=`v${APP.ver} ／ 作成時間 ${APP.time} <b>工事中</b>`;
 const KEY='zumen_tenkai_app_v1';
 const BD=[{t:1.0,bd:1.7},{t:1.2,bd:2.0},{t:1.6,bd:2.5},{t:2.0,bd:3.3},{t:2.3,bd:4.0},{t:2.3,bd:3.7,mat:'SGHC'}];
 const SH={flat:['平板',1,[],'M4 20H44'],L:['L',2,[''],'M8 6V32H40'],U:['コの字',3,['',''],'M8 6V32H40V6'],Z:['Z',3,['',''],'M4 32H24V8H44'],free:['自由',5,['','','',''],'M2 8H12V32H36V8H46'],box:['箱',0,[],'M6 14L24 6L42 14V28L24 36L6 28ZM6 14L24 22L42 14M24 22V36']};
-const blank=()=>({zuban:'',mat:'',t:'',bd:'',bdAuto:true,shape:'',kind:'chain',len:'',cw:'',ch:'',cornerC:'',segs:[],box:{w:'',d:'',f:'',b:'',l:'',r:'',dir:'',inner:'',gap:'',relief:''},holes:[],notches:[]});
+const blank=()=>({zuban:'',hinmei:'',customer:'',qty:'',mat:'',t:'',bd:'',bdAuto:true,shape:'',kind:'chain',len:'',cw:'',ch:'',cornerC:'',segs:[],box:{w:'',d:'',f:'',b:'',l:'',r:'',dir:'',inner:'',gap:'',relief:''},holes:[],notches:[]});
 let P=blank();try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&Array.isArray(j.segs)&&j.box)P=Object.assign(blank(),j)}catch(e){}
 let R=null,run=null,st=null,active=null,busy=false;
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
@@ -400,11 +403,12 @@ function update(keep){autoBd();persist();
  if(R.G&&R.outline)$('pre').innerHTML=flatSvg({W:R.W,H:R.H,out:R.outline,holes:R.holes.map(Core.holeEls),bends:R.bends,faces:R.G.faces});else $('pre').innerHTML='<p style="color:#c9d1de;text-align:center;padding:36px;margin:0">赤字の所を入れると、ここに展開図が出ます</p>'}
  if(!keep&&run){run=null;$('result').hidden=true;$('busy').textContent='寸法が変わりました。もう一度、展開してください'}
  $('run').disabled=busy||!R||!R.ok||!st||!st.solidcraft}
-function renderAll(){$('form').querySelectorAll('.sec:first-child [data-k]').forEach(e=>e.value=P[e.dataset.k]??'');renderShapes();renderDims();renderCuts();update()}
+function renderAll(){$('form').querySelectorAll('.sec:first-child [data-k],#result [data-k]').forEach(e=>e.value=P[e.dataset.k]??'');renderShapes();renderDims();renderCuts();update()}
 /* 入力 */
 $('form').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;const v=e.target.value;
  if(k==='bd'){P.bdAuto=v==='';P.bd=v}else if(/^notches\.\d+\.at$/.test(k)){const q=P.notches[k.split('.')[1]];[q.face,q.side]=v?v.split(':'):['','']}
  else{const s=k.split('.');let o=P;s.slice(0,-1).forEach(x=>o=o[x]);o[s.at(-1)]=v}
+ if(/^(hinmei|customer|qty)$/.test(k)){persist();return}
  if(/^box\.[fblr]$/.test(k))renderCuts();
  if(/^segs\.\d+\.dir$/.test(k)&&(P.shape==='U'||P.shape==='Z')&&v){const i=+k.split('.')[1],o=P.segs[1-i];if(o&&!o.dir){o.dir=P.shape==='U'?v:v==='up'?'down':'up';renderDims()}}
  if(e.target.dataset.re)renderCuts();update()});
@@ -424,25 +428,35 @@ $('dest').onclick=async e=>{const k=e.target.dataset.pick;if(!k)return;e.target.
 $('run').onclick=async()=>{busy=true;$('run').disabled=true;$('busy').className='hint';$('busy').textContent='SolidCraftで折っています…';const mine=R,snap=JSON.stringify(P);
  try{const j=await api('/api/run',{commands:JSON.stringify(mine.commands)});const a=Array.isArray(j.results)?j.results:j.results.results,res={measure:a.at(-3),flat:a.at(-2)};
   if(snap!==JSON.stringify(P)){$('busy').textContent='寸法が変わりました。もう一度、展開してください';return}
-  const rows=Core.verify(mine,P,res);run={id:j.runId,ok:rows.every(r=>r.ok)};$('model').hidden=!j.png;$('model').src='data:image/png;base64,'+j.png;$('flat').innerHTML=flatSvg(fromSolid(res.flat));
+  const rows=Core.verify(mine,P,res);run={id:j.runId,dxf:j.dxf,name:P.zuban.trim(),info:{zuban:P.zuban.trim(),t:num(P.t),material:P.mat.trim()},ok:rows.every(r=>r.ok)};$('model').hidden=!j.png;$('model').src='data:image/png;base64,'+j.png;$('flat').innerHTML=flatSvg(fromSolid(res.flat));
   $('rows').innerHTML=rows.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.want)}</td><td>${esc(r.got)}</td><td class="${r.ok?'ok':'ng'}">${r.ok?'合っています':'ちがいます'}</td></tr>`).join('');
   $('notes').innerHTML=(run.ok?'':'<li>寸法がちがう所があるので保存できません。図面と入力を見直してください</li>')+mine.N.map(n=>`<li class="n">${esc(n)}</li>`).join('')+mine.T.map(n=>`<li class="w">${esc(n)}</li>`).join('');
-  $('seen').checked=false;$('saved').innerHTML='';$('openSc').disabled=true;$('save').disabled=true;$('result').hidden=false;$('busy').textContent='展開できました';$('result').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})
+  $('seen').checked=false;$('saved').innerHTML='';$('estmsg').innerHTML='';$('openSc').disabled=true;$('save').disabled=$('est').disabled=true;$('result').hidden=false;$('busy').textContent='展開できました';$('result').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})
  }catch(e){$('busy').className='hint ng';$('busy').textContent=e.message==='Failed to fetch'?'橋渡しの黒い窓が閉じています。「図面展開アプリを起動」をもう一度開いてください':e.message}
  finally{busy=false;$('run').disabled=!R||!R.ok||!st||!st.solidcraft}};
-$('seen').onchange=()=>$('save').disabled=!(run&&run.ok&&$('seen').checked);
+$('seen').onchange=()=>{$('save').disabled=$('est').disabled=!(run&&run.ok&&$('seen').checked)};
 async function save(over){const j=await api('/api/save',{runId:run.id,name:P.zuban.trim(),overwrite:!!over});if(j.exists){if(await ask('同じ名前のファイルがあります。上書きしますか?\n'+j.exists.join('\n'),['上書きする','やめる'])===0)return save(true);return}
  $('saved').innerHTML=`<div class="done"><b>保存しました</b><br>${j.files.map(esc).join('<br>')}${j.note?`<br><span class="ng">${esc(j.note)}</span>`:''}</div>`;$('openSc').disabled=!st.canOpen}
 $('save').onclick=async()=>{$('save').disabled=true;try{await save()}catch(e){await ask(e.message,['閉じる'])}$('seen').onchange()};
 $('openSc').onclick=async()=>{try{await api('/api/open',{runId:run.id})}catch(e){ask(e.message,['閉じる'])}};
+/* 見積計算アプリへ */
+const b64=f=>new Promise((r,x)=>{const q=new FileReader();q.onload=()=>r(q.result.split(',')[1]);q.onerror=x;q.readAsDataURL(f)});
+$('est').onclick=async()=>{const m=$('estmsg'),say=(t,c)=>m.innerHTML=`<p class="hint ${c||''}">${esc(t)}</p>`,mine=run;$('est').disabled=true;say('COSMIC業務アプリを開いています…');
+ try{let pdf=null,note='';if(curPdf){if(curPdf.size>30e6)note='図面PDFは大きすぎるので、寸法だけ送りました。';else pdf={name:curPdf.name,b64:await b64(curPdf)}}else note=img?'図面は画像なので、寸法だけ送りました。':'図面を開いていないので、寸法だけ送りました。';
+  const info={...mine.info,hinmei:P.hinmei.trim(),customer:P.customer.trim()};if(num(P.qty)>0)info.qty=num(P.qty);
+  const j=await api('/api/estimate',{kind:'tenkai',info,dxfText:mine.dxf,dxfName:mine.name.replace(/[\\/:*?"<>|]/g,'_')+'_展開.dxf',pdf});
+  let ok=false;for(let i=0;i<60&&!ok;i++){await new Promise(r=>setTimeout(r,1000));ok=(await api('/api/estimate-state',{token:j.token})).taken}
+  if(ok)m.innerHTML=`<div class="done"><b>見積計算アプリに届きました</b><br>${esc(note)}新しく開いた画面で確かめてください</div>`;else say('まだ届いていません。開いたCOSMIC業務アプリの画面を確かめて、もう一度送ってください','ng')
+ }catch(e){say(e.message==='Failed to fetch'?'橋渡しの黒い窓が閉じています。「図面展開アプリを起動」をもう一度開いてください':e.message,'ng')}finally{$('seen').onchange()}};
 /* 図面 */
+let curPdf=null;
 let lib=null,doc=null,img=null,pno=1,zoom=0,rot=0,seq=0,nn=0;const stage=$('stage');
 const bytes=id=>Uint8Array.from(atob($(id).textContent.trim()),c=>c.charCodeAt(0));
 async function getLib(){if(lib)return lib;const u=i=>URL.createObjectURL(new Blob([bytes(i)],{type:'text/javascript'}));lib=await import(u('pdfjs'));lib.GlobalWorkerOptions.workerSrc=u('pdfwk');return lib}
 const CM=()=>JSON.parse($('cmaps').textContent);
 class CMaps{constructor(){}async fetch({name}){const c=CM()[name];if(!c)throw new Error('cmap');return{cMapData:Uint8Array.from(atob(c),x=>x.charCodeAt(0)),isCompressed:true}}}
 async function load(f){if(!f)return;$('into').textContent='図面を読んでいます…';try{const pdf=/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name);if(!pdf&&!/^image\/(png|jpeg)$/.test(f.type))throw new Error('type');
-  if(pdf){const l=await getLib(),d=await l.getDocument({data:new Uint8Array(await f.arrayBuffer()),CMapReaderFactory:CMaps,useWorkerFetch:false,isEvalSupported:false}).promise;doc=d;img=null}else{const i=new Image();i.src=URL.createObjectURL(f);await i.decode();img=i;doc=null}
+  if(pdf){const l=await getLib(),d=await l.getDocument({data:new Uint8Array(await f.arrayBuffer()),CMapReaderFactory:CMaps,useWorkerFetch:false,isEvalSupported:false}).promise;doc=d;img=null;curPdf=f}else{const i=new Image();i.src=URL.createObjectURL(f);await i.decode();img=i;doc=null;curPdf=null}
   pno=1;zoom=0;rot=0;$('fname').textContent=f.name;$('fname').title=f.name;await draw()}catch(e){$('into').textContent=e.message==='type'?'PDF、PNG、JPEGの図面を入れてください':e.name==='PasswordException'?'パスワードのかかったPDFは開けません。パスワードを外したPDFを入れてください':'この図面は開けませんでした。ファイルがこわれていないか確かめてください'}}
 async function draw(){if(!doc&&!img)return;const my=++seq,W=stage.clientWidth-28,H=stage.clientHeight-28,box=document.createElement('div');box.className='page';let s;
  if(doc){const pg=await doc.getPage(pno),r=(pg.rotate+rot)%360,v0=pg.getViewport({scale:1,rotation:r});s=zoom||Math.min(W/v0.width,H/v0.height);const v=pg.getViewport({scale:s,rotation:r}),dpr=Math.min(3,Math.max(window.devicePixelRatio||1,1.5),Math.sqrt(3e7/(v.width*v.height))),c=document.createElement('canvas');c.width=v.width*dpr;c.height=v.height*dpr;
