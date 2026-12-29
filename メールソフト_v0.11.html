@@ -5,8 +5,8 @@
 *{box-sizing:border-box}html,body{height:100%}[hidden]{display:none!important}
 body{margin:0;font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;font-size:14px;line-height:1.55;color:var(--ink);background:var(--bg);font-variant-numeric:tabular-nums}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid #8fb0ff;outline-offset:1px}
-#app{display:grid;grid-template-columns:236px minmax(290px,390px) minmax(0,1fr);height:100vh}
-nav{background:var(--ink);color:#c9d1de;display:flex;flex-direction:column;min-height:0;padding:14px 10px 10px}
+#app{display:grid;grid-template-columns:236px minmax(290px,390px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:100vh}
+nav{grid-row:1/3;background:var(--ink);color:#c9d1de;display:flex;flex-direction:column;min-height:0;padding:14px 10px 10px}
 .brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;font-size:16px;padding:0 6px 14px}.brand span{background:#fff;border-radius:8px;padding:4px;display:flex}.brand svg{width:26px;height:26px}
 .btn{border:1px solid var(--line2);background:#fff;color:var(--ink);border-radius:8px;padding:8px 14px;font-weight:700;white-space:nowrap}.btn:hover{background:var(--soft)}.btn:disabled{opacity:.5;cursor:default}
 .btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}.btn.pri:hover{background:var(--pri-d)}.btn.red{color:var(--red)}.btn.sm{padding:4px 10px;font-size:12.5px}
@@ -42,13 +42,21 @@ nav .foot{font-size:11.5px;color:#a7b2c5;padding:8px 6px 0}nav .foot .btn{width:
 .steps{background:var(--soft);border-radius:9px;padding:10px 14px;margin:0 0 12px;font-size:13px}.steps ol{margin:4px 0;padding-left:1.6em}
 .conf dt{color:var(--mute);font-size:12.5px}.conf dd{margin:0 0 8px;font-weight:700;overflow-wrap:anywhere}
 #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:9px;padding:11px 18px;z-index:9;max-width:90vw}
+#cal{grid-column:2/4;background:var(--surf);border-bottom:1px solid var(--line2);min-width:0}
+.ch{display:flex;align-items:center;gap:8px;padding:8px 14px;flex-wrap:wrap}.ch h2{font-size:15px;margin:0 6px 0 0}.ch i{flex:1}.ch .bad{font-size:12.5px;flex-basis:100%}
+#wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line)}
+.day{border-left:1px solid var(--line);min-width:0;height:128px;display:flex;flex-direction:column}.day:first-child{border-left:0}
+.day h3{margin:0;font-size:12.5px;padding:4px 8px 3px;color:var(--steel)}.day.sun h3{color:var(--red)}.day.sat h3{color:var(--pri)}.day.now{background:var(--pri-l)}.day.now h3{background:var(--pri);color:#fff}
+.day div{overflow:auto;padding:3px 4px;flex:1;min-height:0}
+.ev{display:block;width:100%;border:0;border-left:4px solid;background:var(--soft);border-radius:3px;margin-bottom:3px;padding:1px 5px;text-align:left;font-size:12px;line-height:1.45;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ev:hover{background:#dfe5ee}.now .ev{background:#fff}.ev b{margin-right:4px}.ev.past{color:var(--mute)}
 @media(max-width:900px){#app{grid-template-columns:190px minmax(230px,300px) minmax(0,1fr)}}
 </style></head><body>
 <div id="direct" class="msg" hidden>この画面は、直接開いても動きません。<br>「メールソフト」フォルダーの「メールソフトを開く」から開いてください。</div>
 <div id="app" hidden>
 <nav><div class="brand"><span><svg class="cmark" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="8" cy="8" r="3.58" fill="#0E1A3A"/><circle cx="8" cy="20" r="2.96" fill="#0E1A3A"/><circle cx="8" cy="32" r="2.57" fill="#0E1A3A"/><circle cx="8" cy="44" r="2.56" fill="#0E1A3A"/><circle cx="8" cy="56" r="2.90" fill="#0E1A3A"/><circle cx="20" cy="8" r="3.24" fill="#0E1A3A"/><circle cx="20" cy="20" r="2.43" fill="#0E1A3A"/><circle cx="20" cy="32" r="4.46" fill="#2F5BEA"/><circle cx="20" cy="44" r="4.46" fill="#2F5BEA"/><circle cx="20" cy="56" r="4.99" fill="#2F5BEA"/><circle cx="32" cy="8" r="3.25" fill="#0E1A3A"/><circle cx="32" cy="20" r="2.44" fill="#0E1A3A"/><circle cx="32" cy="32" r="5.2" fill="#FF8A3D"/><circle cx="32" cy="44" r="3.79" fill="#0E1A3A"/><circle cx="32" cy="56" r="4.59" fill="#2F5BEA"/><circle cx="44" cy="8" r="3.64" fill="#0E1A3A"/><circle cx="44" cy="20" r="3.11" fill="#0E1A3A"/><circle cx="44" cy="32" r="3.11" fill="#0E1A3A"/><circle cx="44" cy="44" r="3.78" fill="#0E1A3A"/><circle cx="44" cy="56" r="4.59" fill="#2F5BEA"/><circle cx="56" cy="8" r="4.25" fill="#2F5BEA"/><circle cx="56" cy="20" r="3.91" fill="#2F5BEA"/><circle cx="56" cy="32" r="3.92" fill="#2F5BEA"/><circle cx="56" cy="44" r="4.31" fill="#2F5BEA"/><circle cx="56" cy="56" r="4.93" fill="#2F5BEA"/></svg></span>メールソフト</div>
 <button class="btn pri" id="bNew">新しいメール</button><div id="tree"></div>
-<div class="foot"><button class="btn" id="bSet">アドレスの設定</button>v0.10 工事中<br>開発 約1時間(目安)</div></nav>
+<div class="foot"><button class="btn" id="bSet">アドレスの設定</button>v0.11 工事中<br>開発 約1.5時間(目安)</div></nav>
+<header id="cal"></header>
 <section id="list"><div class="lh"><div><h1 id="lt"></h1><button class="btn sm" id="bRef">受信する</button></div><form id="sf"><input class="in" id="q" type="search" placeholder="このフォルダーを検索(Enter)" aria-label="検索"></form></div><div id="errs"></div><div id="rows"></div></section>
 <section id="read"><div class="tools" id="tools" hidden></div><div class="mh" id="mh" hidden></div><div class="imgbar" id="imgbar" hidden><span>外の画像は止めています。開くと、読んだことが相手に伝わることがあります。</span><button class="btn sm" id="bImg">画像を表示</button></div><div id="body"></div></section>
 </div>
@@ -165,6 +173,52 @@ function confirmSend(){const c=read(),er=$('#cErr');er.textContent='';if(!(c.to+
 let draft=null;async function draftBtn(){try{draft=(await api('draftGet')).draft}catch(e){draft=null}const on=draft&&draft.on;$('#bNew').textContent=on?'書きかけを開く':'新しいメール'}
 $('#bNew').onclick=()=>{if(draft&&draft.on){const l=draft.lost||[];compose({...draft});if(l.length)$('#cErr').textContent='添付は保存されていません。足し直してください:'+l.join('、')}else compose({acc:cur.acc==='*'?accs[0]?.id:cur.acc,body:'\n'+sig(acc(cur.acc)||accs[0])})};
 
+// ---- 1週間の予定(Googleカレンダーを読むだけ) ----
+const D=864e5,WD='日月火水木金土',p2=n=>String(n).padStart(2,'0'),wd=n=>((n+4)%7+7)%7,dnOf=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/D,ymd=n=>{const d=new Date(n*D);return[d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()]};
+const fmts={};function off(tz,t){let f=fmts[tz];if(f===undefined){try{f=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric'})}catch(e){f=null}fmts[tz]=f}
+ if(!f)return -new Date(t).getTimezoneOffset()*6e4;const o={};for(const x of f.formatToParts(t))o[x.type]=+x.value;return Date.UTC(o.year,o.month-1,o.day,o.hour,o.minute,o.second)-Math.floor(t/1000)*1000}
+// その土地の日付と時刻を、世界共通の時刻に直す
+const abs=(dn,sec,tz)=>{const g=dn*D+sec*1000;if(tz==='UTC')return g;const t=g-off(tz,g);return g-off(tz,t)};
+function when1(v,p){const m=/^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)(Z)?)?/.exec(v);if(!m)return null;const dn=Date.UTC(+m[1],m[2]-1,+m[3])/D;if(!m[4])return{dn,all:true,key:dn};const sec=m[4]*3600+m[5]*60+ +m[6],tz=m[7]?'UTC':p.TZID||'';return{dn,sec,tz,key:abs(dn,sec,tz),all:false}}
+function parseIcs(s){const evs=[];let e=null,depth=0;for(const l of s.replace(/\r?\n[ \t]/g,'').split(/\r?\n/)){
+  if(l==='BEGIN:VEVENT'){e={ex:[],rd:[]};depth=0;continue}if(!e)continue;if(l==='END:VEVENT'){if(e.start)evs.push(e);e=null;continue}if(l.startsWith('BEGIN:')){depth++;continue}if(l.startsWith('END:')){depth--;continue}if(depth)continue;
+  const m=/^([A-Za-z-]+)((?:;[^=;:]+=(?:"[^"]*"|[^;:]*))*):(.*)$/.exec(l);if(!m)continue;const n=m[1].toUpperCase(),v=m[3],p={};for(const x of m[2].matchAll(/;([^=;:]+)=("[^"]*"|[^;:]*)/g))p[x[1].toUpperCase()]=x[2].replace(/"/g,'');
+  const txt=()=>v.replace(/\\([nN,;\\])/g,(_,c)=>c==='n'||c==='N'?'\n':c);
+  if(n==='DTSTART')e.start=when1(v,p);else if(n==='DTEND')e.end=when1(v,p);else if(n==='DURATION'){const d=/^P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?/.exec(v);if(d)e.dur=((+d[1]||0)*7+(+d[2]||0))*D+((+d[3]||0)*3600+(+d[4]||0)*60+(+d[5]||0))*1000}
+  else if(n==='SUMMARY')e.sum=txt();else if(n==='LOCATION')e.loc=txt();else if(n==='DESCRIPTION')e.desc=txt();else if(n==='UID')e.uid=v;else if(n==='STATUS')e.st=v;else if(n==='RECURRENCE-ID')e.rid=when1(v,p);
+  else if(n==='EXDATE')v.split(',').forEach(x=>{const w=when1(x,p);if(w)e.ex.push(w.key)});else if(n==='RDATE')v.split(',').forEach(x=>{const w=when1(x,p);if(w)e.rd.push(w)});else if(n==='RRULE'){e.rule={};for(const x of v.split(';')){const[a,b]=x.split('=');e.rule[a]=b}}}return evs}
+const DAYS=['SU','MO','TU','WE','TH','FR','SA'];
+function days(e,from,to){const s=e.start,R=e.rule;if(!R)return s.dn>=from&&s.dn<=to?[s.dn]:[];const iv=Math.max(1,+R.INTERVAL||1),by=(R.BYDAY||'').split(',').filter(Boolean).map(x=>{const m=/^([+-]?\d+)?(\w\w)$/.exec(x);return m&&{n:+m[1]||0,d:DAYS.indexOf(m[2])}}).filter(Boolean),md=(R.BYMONTHDAY||'').split(',').filter(Boolean).map(Number),mo=(R.BYMONTH||'').split(',').filter(Boolean).map(Number),sp=(R.BYSETPOS||'').split(',').filter(Boolean).map(Number),wk=Math.max(0,DAYS.indexOf(R.WKST||'MO')),[sy,sm,sd]=ymd(s.dn),ws=n=>n-(wd(n)-wk+7)%7,cache={};
+ const inMonth=(y,m)=>{const k=y*12+m;if(cache[k])return cache[k];const last=new Date(Date.UTC(y,m+1,0)).getUTCDate(),f=Date.UTC(y,m,1)/D;let o=[];for(let i=1;i<=last;i++){const w=wd(f+i-1);if(md.length&&!md.some(x=>x>0?x===i:last+1+x===i))continue;if(by.length&&!by.some(b=>b.d===w&&(!b.n||(b.n>0?Math.ceil(i/7)===b.n:Math.ceil((last-i+1)/7)===-b.n))))continue;if(!md.length&&!by.length&&i!==sd)continue;o.push(i)}
+  if(sp.length)o=sp.map(x=>o[x>0?x-1:o.length+x]).filter(Boolean);return cache[k]=new Set(o)};
+ const hit=n=>{if(n===s.dn)return true;const[y,m,d]=ymd(n),F=R.FREQ;if(F==='DAILY')return(n-s.dn)%iv===0&&(!mo.length||mo.includes(m+1))&&(!by.length||by.some(b=>b.d===wd(n)))&&(!md.length||md.includes(d));
+  if(F==='WEEKLY')return((ws(n)-ws(s.dn))/7)%iv===0&&(by.length?by.some(b=>b.d===wd(n)):wd(n)===wd(s.dn))&&(!mo.length||mo.includes(m+1));
+  if(F==='MONTHLY')return((y-sy)*12+m-sm)%iv===0&&(!mo.length||mo.includes(m+1))&&inMonth(y,m).has(d);if(F==='YEARLY')return(y-sy)%iv===0&&(mo.length?mo.includes(m+1):m===sm)&&inMonth(y,m).has(d);return false};
+ const un=R.UNTIL&&when1(R.UNTIL,{}),past=n=>un&&(un.all||s.all?n>un.dn:n>un.dn+1||(n>=un.dn-1&&abs(n,s.sec,s.tz)>un.key)),cnt=+R.COUNT||0,o=[];
+ for(let n=cnt?s.dn:Math.max(s.dn,from),c=0;n<=to;n++){if(past(n))break;if(!hit(n))continue;if(cnt&&++c>cnt)break;if(n>=from)o.push(n)}return o}
+function expand(evs,from,to){const out=[],moved=new Set(evs.filter(e=>e.rid).map(e=>e.uid+'|'+e.rid.key));
+ for(const e of evs){if(e.st==='CANCELLED')continue;const s=e.start,dur=e.end?(s.all?(e.end.dn-s.dn)*D:e.end.key-s.key):e.dur??(s.all?D:0),span=Math.ceil(dur/D)+1;
+  const add=(dn,w)=>{const x=w||s,key=x.all?dn:abs(dn,x.sec,x.tz);if(!e.rid&&(e.ex.includes(key)||moved.has(e.uid+'|'+key)))return;out.push(x.all?{e,all:true,a:dn,b:dn+Math.max(1,Math.round(dur/D))}:{e,all:false,a:key,b:key+Math.max(0,dur)})};
+  const base=days(e.rid?{...e,rule:null}:e,from-span,to+1);base.forEach(n=>add(n));for(const w of e.rd)if(!(w.dn===s.dn))add(w.dn,w)}return out}
+let cals=[],calData={},calErr={},wkOff=0,calOpen=true;try{calOpen=localStorage.getItem('calOpen')!=='0'}catch(e){}
+const hm=t=>{const d=new Date(t);return d.getHours()+':'+p2(d.getMinutes())};
+function drawCal(){const H=$('#cal'),b=(t,f,x)=>h('button',{className:'btn sm',onclick:f,...x},t);if(!cals.length){H.replaceChildren(h('div',{className:'ch'},h('span',{},'Googleカレンダーの1週間の予定を、ここに出せます。'),b('カレンダーを登録',calSet)));return}
+ const today=dnOf(new Date()),st=today-wd(today)+wkOff*7,mdw=n=>{const[,m,d]=ymd(n);return m+1+'/'+d},er=Object.values(calErr).filter(Boolean),scroll=[...H.querySelectorAll('.day div')].map(x=>x.scrollTop);
+ const head=h('div',{className:'ch'},h('h2',{},ymd(st)[0]+'年 '+mdw(st)+'〜'+mdw(st+6)),b('前の週',()=>{wkOff--;drawCal()}),b('今週',()=>{wkOff=0;drawCal()},{disabled:!wkOff}),b('次の週',()=>{wkOff++;drawCal()}),h('i'),cals.some(c=>!calData[c.id]&&!calErr[c.id])?h('span',{className:'note'},'読み込んでいます…'):'',b('予定を読み直す',loadCal),b('カレンダーの登録',calSet),b(calOpen?'たたむ':'ひらく',()=>{calOpen=!calOpen;try{localStorage.setItem('calOpen',calOpen?'1':'0')}catch(e){}drawCal()}),...er.map(t=>h('div',{className:'bad'},t)));
+ if(!calOpen){H.replaceChildren(head);return}
+ const ev=[];for(const c of cals)for(const x of expand(calData[c.id]||[],st,st+6))ev.push({...x,c});const now=Date.now();
+ const wk=h('div',{id:'wk'});for(let n=st;n<st+7;n++){const[y,m,d]=ymd(n),a=new Date(y,m,d).getTime(),z=new Date(y,m,d+1).getTime(),w=wd(n);
+  const l=ev.filter(x=>x.all?x.a<=n&&n<x.b:x.a<z&&(x.b>a||x.a>=a)).sort((p,q)=>q.all-p.all||p.a-q.a);
+  wk.append(h('div',{className:'day'+(n===today?' now':'')+(w===0?' sun':w===6?' sat':'')},h('h3',{},mdw(n)+'('+WD[w]+')'+(n===today?' 今日':'')),h('div',{},...l.map(x=>{const t=x.all?'':x.a<a?'〜'+(x.b<=z?hm(x.b):''):hm(x.a),nm=x.e.sum||'(予定名なし)';return h('button',{className:'ev'+((x.all?n<today:x.b<now)?' past':''),style:{borderColor:x.c.color},title:(t?t+' ':'')+nm,onclick:()=>showEv(x)},t?h('b',{},t):'',nm)}))))}
+ H.replaceChildren(head,wk);H.querySelectorAll('.day div').forEach((x,i)=>x.scrollTop=scroll[i]||0);if(!scroll.length||!scroll.some(Boolean)){const c=H.querySelector('.now div'),f=c&&c.querySelector('.ev:not(.past)');if(f)c.scrollTop=f.offsetTop-c.firstChild.offsetTop}}
+function showEv(x){if(comp)return toast('先に、書いているメールを閉じてください。');const f=t=>full(t),d=n=>{const[y,m,k]=ymd(n);return y+'/'+(m+1)+'/'+k+'('+WD[wd(n)]+')'},t=x.all?d(x.a)+(x.b-x.a>1?' 〜 '+d(x.b-1):'')+' 終日':f(x.a)+(x.b>x.a?' 〜 '+(new Date(x.a).toDateString()===new Date(x.b).toDateString()?hm(x.b):f(x.b)):''),desc=/<[a-z][^>]*>/i.test(x.e.desc||'')?new DOMParser().parseFromString(x.e.desc.replace(/<br\s*\/?>|<\/(p|li|div)>/gi,'\n'),'text/html').body.textContent:x.e.desc;
+ layer(h('div',{className:'ov'},h('div',{className:'box',role:'dialog',style:{width:'min(560px,100%)'}},h('h2',{},x.e.sum||'(予定名なし)'),h('dl',{className:'conf'},...[['日時',t],['場所',x.e.loc],['カレンダー',x.c.name],['メモ',desc]].filter(r=>r[1]).flatMap(r=>[h('dt',{},r[0]),h('dd',{style:{whiteSpace:'pre-wrap'}},r[1])])),h('div',{className:'end'},h('i'),h('button',{className:'btn pri',onclick:()=>layer()},'閉じる')))))}
+async function loadCal(){try{cals=(await api('cals')).cals}catch(e){return}calErr={};drawCal();await Promise.all(cals.map(async c=>{try{calData[c.id]=parseIcs((await api('calGet',{id:c.id})).ics)}catch(e){calErr[c.id]=c.name+':'+e.message+(calData[c.id]?'(前に読んだ予定を出しています)':'')}drawCal()}))}
+function calSet(){if(comp)return toast('先に、書いているメールを閉じてください。');const nm=h('input',{className:'in',placeholder:'例:会社の予定'}),ur=h('input',{className:'in',type:'password',autocomplete:'off',placeholder:'https://calendar.google.com/calendar/ical/…/basic.ics'}),co=h('input',{className:'in',type:'color',value:['#1e4fd8','#f08c2e','#13865a','#8a3fc0'][cals.length%4],style:{width:'70px',height:'38px',padding:'3px'}}),er=h('p');
+ layer(h('div',{className:'ov'},h('div',{className:'box',role:'dialog'},h('h2',{},'カレンダーの登録'),...cals.map(c=>h('div',{className:'card'},h('span',{className:'hole',style:{background:c.color}}),h('div',{},c.name),h('button',{className:'btn sm red',onclick:()=>ask('「'+c.name+'」を、この画面から外しますか?','Googleカレンダーの予定は消えません。','外す',async()=>{try{await api('calRemove',{id:c.id});delete calData[c.id];await loadCal();calSet()}catch(e){toast(e.message)}})},'外す'))),
+  h('div',{className:'steps'},'予定を読むための、あなた専用のURLを貼り付けます。',h('ol',{},h('li',{},'パソコンのブラウザでGoogleカレンダーを開き、右上の歯車から「設定」を開く'),h('li',{},'左側の「マイカレンダーの設定」で、出したいカレンダーの名前を押す'),h('li',{},'下のほうの「カレンダーの統合」で、「iCal形式」の「非公開URL」(シークレットアドレスと出ることもあります)をコピーする')),h('span',{className:'bad'},'このURLを知っている人は、だれでも予定を見られます。人に送らないでください。')),
+  fld('呼び名',nm),fld('非公開URL',ur),fld('色',co),er,h('div',{className:'end'},h('i'),h('button',{className:'btn',onclick:()=>layer()},'閉じる'),h('button',{className:'btn pri',onclick:async e=>{const t=e.target;t.disabled=true;er.className='';er.textContent='Googleから読めるか確かめています…';try{await api('calAdd',{name:nm.value,color:co.value,url:ur.value});layer();toast('カレンダーを登録しました。');loadCal()}catch(x){er.className='bad';er.textContent=x.message}t.disabled=false}},'登録する')))))}
+
 // ---- 設定 ----
 function settings(){layer(h('div',{className:'ov'},h('div',{className:'box',role:'dialog'},h('h2',{},'アドレスの設定'),...accs.map(a=>h('div',{className:'card'},h('span',{className:'hole',style:{background:a.color}}),h('div',{},h('b',{},a.label),h('br'),a.address+'('+a.type.toUpperCase()+')'),h('button',{className:'btn sm',onclick:()=>edit(a)},'直す'),
   h('button',{className:'btn sm red',onclick:()=>ask('「'+a.label+'」を、このソフトから外しますか?','サーバーのメールは消えません。「データ」の中の控えも残ります。','外す',async()=>{try{await api('remove',{acc:a.id});await boot();settings()}catch(e){toast(e.message)}})},'外す'))),
@@ -184,7 +238,7 @@ $('#bSet').onclick=()=>{if(comp)toast('先に、書いているメールを閉�
 $('#bRef').onclick=()=>load(false,!q);$('#sf').onsubmit=e=>{e.preventDefault();q=$('#q').value.trim();sel=null;msg=null;showMsg();load()};$('#q').addEventListener('search',()=>{if(!$('#q').value&&q){q='';load()}});
 async function boot(){accs=(await api('state')).accounts;for(const k in unread)if(!acc(k))delete unread[k];folders={};if(cur.acc==='*'?accs.length===1:!acc(cur.acc))cur=accs.length===1?{acc:accs[0].id,folder:'INBOX',role:'inbox',name:'受信箱'}:{acc:'*',folder:'INBOX',role:'inbox',name:'全部の受信箱'};sel=null;msg=null;showMsg();await draftBtn();
  for(const a of accs)api('folders',{acc:a.id}).then(r=>{folders[a.id]=r.folders;tree()}).catch(()=>{});load()}
-if(TOKEN.startsWith('__'))$('#direct').hidden=false;else{$('#app').hidden=false;history.replaceState(null,'','/');boot().catch(e=>toast(e.message));setInterval(()=>api('ping').catch(()=>{}),30000);
+if(TOKEN.startsWith('__'))$('#direct').hidden=false;else{$('#app').hidden=false;history.replaceState(null,'','/');boot().catch(e=>toast(e.message));loadCal();setInterval(loadCal,600000);setInterval(()=>{if(cals.length)drawCal()},60000);setInterval(()=>api('ping').catch(()=>{}),30000);
  setInterval(()=>{if(q||$('#bRef').disabled)return;if(cur.role==='inbox'&&cur.acc==='*')load(false,true);else{for(const a of accs)api('list',{acc:a.id,folder:'INBOX',before:0,q:''}).then(r=>{if(r.unread>=0)unread[a.id]=r.unread;tree()}).catch(()=>{});load(false,true)}},180000);
  window.addEventListener('beforeunload',e=>{if(comp&&dirty){draftNow();e.preventDefault()}})}
 </script></body></html>
