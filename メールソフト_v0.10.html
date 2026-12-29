@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>メールソフト</title>
+<style>
+:root{--ink:#18202e;--steel:#3d4b63;--mute:#5f6b80;--line:#d9dee6;--line2:#c3cad6;--bg:#e9ecf0;--surf:#fff;--soft:#f5f7fa;--pri:#1e4fd8;--pri-d:#173fae;--pri-l:#e7eeff;--or:#f08c2e;--red:#d0161b;--red-l:#fdecec;--ok:#13865a}
+*{box-sizing:border-box}html,body{height:100%}[hidden]{display:none!important}
+body{margin:0;font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;font-size:14px;line-height:1.55;color:var(--ink);background:var(--bg);font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid #8fb0ff;outline-offset:1px}
+#app{display:grid;grid-template-columns:236px minmax(290px,390px) minmax(0,1fr);height:100vh}
+nav{background:var(--ink);color:#c9d1de;display:flex;flex-direction:column;min-height:0;padding:14px 10px 10px}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:700;font-size:16px;padding:0 6px 14px}.brand span{background:#fff;border-radius:8px;padding:4px;display:flex}.brand svg{width:26px;height:26px}
+.btn{border:1px solid var(--line2);background:#fff;color:var(--ink);border-radius:8px;padding:8px 14px;font-weight:700;white-space:nowrap}.btn:hover{background:var(--soft)}.btn:disabled{opacity:.5;cursor:default}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}.btn.pri:hover{background:var(--pri-d)}.btn.red{color:var(--red)}.btn.sm{padding:4px 10px;font-size:12.5px}
+#tree{flex:1;overflow:auto;margin:12px 0;min-height:0}
+#tree button{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;border-radius:7px;padding:6px 8px;text-align:left}
+#tree button:hover{background:#263044;color:#fff}#tree button.on{background:var(--pri);color:#fff}#tree button:disabled{color:#8e9ab0;background:none;cursor:default}
+#tree b.n{margin-left:auto;font-size:12px;background:#fff;color:var(--ink);border-radius:9px;padding:0 7px}
+#tree .acc{display:flex;align-items:center;gap:8px;color:#fff;font-weight:700;padding:14px 8px 4px;font-size:13px;overflow-wrap:anywhere}
+.hole{width:10px;height:10px;border-radius:50%;flex:none}
+nav .foot{font-size:11.5px;color:#a7b2c5;padding:8px 6px 0}nav .foot .btn{width:100%;margin-bottom:8px;background:#263044;border-color:#3d4b63;color:#fff}
+#list{background:var(--surf);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;min-width:0}
+.lh{padding:14px 14px 10px;border-bottom:1px solid var(--line)}.lh div{display:flex;align-items:center;gap:8px;margin-bottom:8px}.lh h1{font-size:18px;margin:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.in{border:1px solid var(--line2);border-radius:8px;padding:8px 10px;background:#fff;width:100%;min-width:0;font-weight:400}.in:focus{border-color:var(--pri);outline:3px solid #cbd9ff}
+#rows{flex:1;overflow:auto;min-height:0}
+.row{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:0 6px;width:100%;border:0;border-bottom:1px solid var(--line);background:#fff;text-align:left;padding:10px 12px}
+.row:hover{background:var(--soft)}.row.on{background:var(--pri-l)}
+.row .hole{margin-top:6px;grid-row:1/3}.row .f,.row .s{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row .s{grid-column:2/4;color:var(--steel)}.row .d{font-size:12px;color:var(--mute)}
+.row.un .f,.row.un .s{font-weight:700;color:var(--ink)}.row .hole{border:1px solid transparent}
+.msg{padding:26px 18px;color:var(--mute);text-align:center}.err{color:var(--red);font-weight:700;background:var(--red-l);padding:10px 14px;border-bottom:1px solid #f3c6c7;overflow-wrap:anywhere}
+#read{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--surf)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--soft)}
+.mh{padding:16px 22px 12px;border-bottom:1px solid var(--line);max-height:45%;overflow:auto;flex:none}.mh h2{font-size:19px;margin:0 0 8px;overflow-wrap:anywhere}.mh dl{display:grid;grid-template-columns:4.5em 1fr;gap:2px 8px;margin:0;font-size:13px}.mh dt{color:var(--mute)}.mh dd{margin:0;overflow-wrap:anywhere}
+.atts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.note{color:var(--mute);font-size:12.5px;margin:6px 0 0}.bad{color:var(--red);font-weight:700}
+.imgbar{display:flex;gap:10px;align-items:center;padding:8px 22px;background:#fff1e2;font-size:13px}
+#body{flex:1;min-height:0;display:flex;overflow:auto}#body iframe{border:0;flex:1;width:100%;background:#fff}#body pre{margin:0;padding:20px 22px;font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;max-width:54em}
+#body .hello{margin:auto;text-align:center;color:var(--mute);padding:20px}
+.ov{position:fixed;inset:0;background:rgba(24,32,46,.55);display:flex;align-items:center;justify-content:center;padding:18px;z-index:5}
+.box{background:#fff;border-radius:12px;width:min(820px,100%);max-height:100%;overflow:auto;padding:20px 22px}.box h2{margin:0 0 14px;font-size:18px}
+.fld{display:grid;grid-template-columns:8.5em minmax(0,1fr);align-items:center;gap:8px;margin-bottom:9px}.fld>span{font-weight:700;color:var(--steel);font-size:13px}.fld .three{display:grid;grid-template-columns:minmax(0,1fr) 84px 170px;gap:8px}
+.end{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}.end i{flex:1}
+#cBody{height:36vh;min-height:150px;resize:vertical}.chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line2);border-radius:7px;padding:3px 4px 3px 10px;font-size:13px}.chip button{border:0;background:none;color:var(--red);font-weight:700}
+.card{border:1px solid var(--line);border-radius:9px;padding:10px 12px;display:flex;align-items:center;gap:10px;margin-bottom:8px}.card div{flex:1;min-width:0;overflow-wrap:anywhere}
+.steps{background:var(--soft);border-radius:9px;padding:10px 14px;margin:0 0 12px;font-size:13px}.steps ol{margin:4px 0;padding-left:1.6em}
+.conf dt{color:var(--mute);font-size:12.5px}.conf dd{margin:0 0 8px;font-weight:700;overflow-wrap:anywhere}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:9px;padding:11px 18px;z-index:9;max-width:90vw}
+@media(max-width:900px){#app{grid-template-columns:190px minmax(230px,300px) minmax(0,1fr)}}
+</style></head><body>
+<div id="direct" class="msg" hidden>この画面は、直接開いても動きません。<br>「メールソフト」フォルダーの「メールソフトを開く」から開いてください。</div>
+<div id="app" hidden>
+<nav><div class="brand"><span><svg class="cmark" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><circle cx="8" cy="8" r="3.58" fill="#0E1A3A"/><circle cx="8" cy="20" r="2.96" fill="#0E1A3A"/><circle cx="8" cy="32" r="2.57" fill="#0E1A3A"/><circle cx="8" cy="44" r="2.56" fill="#0E1A3A"/><circle cx="8" cy="56" r="2.90" fill="#0E1A3A"/><circle cx="20" cy="8" r="3.24" fill="#0E1A3A"/><circle cx="20" cy="20" r="2.43" fill="#0E1A3A"/><circle cx="20" cy="32" r="4.46" fill="#2F5BEA"/><circle cx="20" cy="44" r="4.46" fill="#2F5BEA"/><circle cx="20" cy="56" r="4.99" fill="#2F5BEA"/><circle cx="32" cy="8" r="3.25" fill="#0E1A3A"/><circle cx="32" cy="20" r="2.44" fill="#0E1A3A"/><circle cx="32" cy="32" r="5.2" fill="#FF8A3D"/><circle cx="32" cy="44" r="3.79" fill="#0E1A3A"/><circle cx="32" cy="56" r="4.59" fill="#2F5BEA"/><circle cx="44" cy="8" r="3.64" fill="#0E1A3A"/><circle cx="44" cy="20" r="3.11" fill="#0E1A3A"/><circle cx="44" cy="32" r="3.11" fill="#0E1A3A"/><circle cx="44" cy="44" r="3.78" fill="#0E1A3A"/><circle cx="44" cy="56" r="4.59" fill="#2F5BEA"/><circle cx="56" cy="8" r="4.25" fill="#2F5BEA"/><circle cx="56" cy="20" r="3.91" fill="#2F5BEA"/><circle cx="56" cy="32" r="3.92" fill="#2F5BEA"/><circle cx="56" cy="44" r="4.31" fill="#2F5BEA"/><circle cx="56" cy="56" r="4.93" fill="#2F5BEA"/></svg></span>メールソフト</div>
+<button class="btn pri" id="bNew">新しいメール</button><div id="tree"></div>
+<div class="foot"><button class="btn" id="bSet">アドレスの設定</button>v0.10 工事中<br>開発 約1時間(目安)</div></nav>
+<section id="list"><div class="lh"><div><h1 id="lt"></h1><button class="btn sm" id="bRef">受信する</button></div><form id="sf"><input class="in" id="q" type="search" placeholder="このフォルダーを検索(Enter)" aria-label="検索"></form></div><div id="errs"></div><div id="rows"></div></section>
+<section id="read"><div class="tools" id="tools" hidden></div><div class="mh" id="mh" hidden></div><div class="imgbar" id="imgbar" hidden><span>外の画像は止めています。開くと、読んだことが相手に伝わることがあります。</span><button class="btn sm" id="bImg">画像を表示</button></div><div id="body"></div></section>
+</div>
+<div id="layer"></div><div id="toast" role="status" hidden></div>
+<script>
+'use strict';
+const TOKEN='__TOKEN__';
+const $=s=>document.querySelector(s);
+// 画面に出す文字は、必ずただの文字として入れる(メールの中身を部品として扱わない)
+function h(tag,at,...kids){const e=document.createElement(tag);for(const k in at||{}){const v=at[k];if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(k==='style')Object.assign(e.style,v);else if(k in e&&k!=='list')e[k]=v;else e.setAttribute(k,v)}
+ for(const c of kids.flat())if(c!=null&&c!==false)e.append(c);return e}
+let accs=[],folders={},unread={},cur={acc:'*',folder:'INBOX',role:'inbox',name:'全部の受信箱'},items=[],next={},errs={},sel=null,msg=null,seq=0,mseq=0,q='',dirty=false,comp=null;
+async function api(n,b,raw){let r;try{r=await fetch('/api/'+n,{method:'POST',headers:{'X-Token':TOKEN,'Content-Type':'application/json'},body:JSON.stringify(b||{})})}catch(e){throw Error('メールソフトの本体が止まっています。この画面を閉じて「メールソフトを開く」から開き直してください。')}
+ if(!r.ok){let t='';try{t=(await r.json()).error}catch(e){}throw Error(t||'うまくいきませんでした。画面を閉じて開き直してください。')}return raw?r.arrayBuffer():r.json()}
+let tt;function toast(t){$('#toast').textContent=t;$('#toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('#toast').hidden=true,5000)}
+const acc=id=>accs.find(a=>a.id===id);
+const when=t=>{if(!t)return'';const d=new Date(t),n=new Date();if(d.toDateString()===n.toDateString())return d.toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});return(d.getFullYear()===n.getFullYear()?'':d.getFullYear()+'/')+(d.getMonth()+1)+'/'+d.getDate()};
+const full=t=>t?new Date(t).toLocaleString('ja-JP',{year:'numeric',month:'numeric',day:'numeric',weekday:'short',hour:'2-digit',minute:'2-digit'}):'';
+const size=n=>n<1024?n+'B':n<1048576?Math.round(n/1024)+'KB':(n/1048576).toFixed(1)+'MB';
+const adr=l=>l.map(a=>a[0]?a[0]+' <'+a[1]+'>':a[1]).join('、');
+const quoted=a=>a[0]?'"'+a[0].replace(/["\\]/g,'')+'" <'+a[1]+'>':a[1];
+
+function tree(){const t=$('#tree');t.replaceChildren();const total=accs.reduce((s,a)=>s+(unread[a.id]||0),0);
+ const b=(o,name,n,dis,pad)=>h('button',{className:o.acc===cur.acc&&o.folder===cur.folder?'on':'',disabled:!!dis,style:{paddingLeft:8+(pad||0)*14+'px'},onclick:()=>open(o)},name,n?h('b',{className:'n',title:'未読'},String(n)):null);
+ if(accs.length>1)t.append(b({acc:'*',folder:'INBOX',role:'inbox',name:'全部の受信箱'},'全部の受信箱',total));
+ for(const a of accs){t.append(h('div',{className:'acc'},h('span',{className:'hole',style:{background:a.color}}),a.label));
+  const f=(folders[a.id]||[{path:'INBOX',name:'受信箱',role:'inbox',depth:0}]).slice();const rank={inbox:0,drafts:1,sent:2,trash:8,junk:9};f.sort((x,y)=>(x.role==='inbox'?0:1)-(y.role==='inbox'?0:1)||(f.some(z=>z.depth)?0:(rank[x.role]??5)-(rank[y.role]??5)));
+  for(const x of f)t.append(b({acc:a.id,folder:x.path,role:x.role,name:x.name},x.name,x.role==='inbox'?unread[a.id]:0,x.nosel,x.depth))}
+ document.title=(total?'('+total+') ':'')+'メールソフト'}
+function open(o){cur=o;q='';$('#q').value='';sel=null;msg=null;showMsg();load()}
+const key=m=>m.acc+'|'+m.folder+'|'+m.uid;
+async function load(more,quiet){const s=++seq,ids=cur.acc==='*'?accs.map(a=>a.id):[cur.acc];$('#lt').textContent=cur.name;tree();
+ if(!more&&!quiet){items=[];next={};errs={};rows('読み込んでいます…')}
+ $('#bRef').disabled=true;const work=ids.filter(id=>!more||next[id]);let left=work.length;if(!left){$('#bRef').disabled=false;rows();return}
+ await Promise.all(work.map(async id=>{try{const r=await api('list',{acc:id,folder:cur.folder,before:more?next[id]:0,q});if(s!==seq)return;
+   const was=new Map(items.map(m=>[key(m),m])),got=r.items.map(m=>{const n={...m,acc:id,folder:cur.folder};return Object.assign(was.get(key(n))||{},n)}),ks=new Set(got.map(key));
+   if(quiet){const old=items.filter(m=>m.acc===id),min=Math.min(...got.map(m=>m.date)),older=got.length?old.filter(m=>!ks.has(key(m))&&m.date<min):[];if(!older.length)next[id]=r.next;items=items.filter(m=>m.acc!==id).concat(got,older)}
+   else{items=items.filter(m=>!ks.has(key(m))).concat(got);next[id]=r.next}
+   if(r.unread>=0&&cur.role==='inbox')unread[id]=r.unread;errs[id]=r.warn||(r.cut?'見つかった数が多いため、新しい200通だけ出しています。':'')}
+  catch(e){if(s!==seq)return;errs[id]=acc(id).label+':'+e.message}
+  left--;items.sort((a,b)=>b.date-a.date);rows(left?'読み込んでいます…':'')}));
+ if(s===seq){$('#bRef').disabled=false;tree()}}
+function rows(wait){const el=$('#rows'),top=el.scrollTop;$('#errs').replaceChildren(...Object.values(errs).filter(Boolean).map(t=>h('div',{className:'err'},t)));
+ const out=cur.role==='sent'||cur.role==='drafts';
+ el.replaceChildren(...items.map(m=>h('button',{className:'row'+(m.seen?'':' un')+(sel&&key(sel)===key(m)?' on':''),onclick:()=>pick(m)},
+  h('span',{className:'hole',title:m.seen?'':'未読',style:m.seen?{}:{background:acc(m.acc)?.color}}),h('span',{className:'f'},out?'宛先:'+(m.to||'なし'):m.from),h('span',{className:'d'},(m.flagged?'⚑ ':'')+(m.att?'添付 ':'')+when(m.date)),h('span',{className:'s'},m.subject||'(件名なし)'))));
+ if(wait)el.append(h('div',{className:'msg'},wait));else if(!items.length)el.append(h('div',{className:'msg'},!accs.length?'左下の「アドレスの設定」から、メールアドレスを登録してください。':q?'見つかりませんでした。':'メールはありません。'));
+ else if(Object.values(next).some(Boolean))el.append(h('div',{className:'msg'},h('button',{className:'btn',onclick:()=>load(true)},'もっと古いメール')));el.scrollTop=top}
+async function pick(m){sel=m;msg=null;const s=++mseq;rows();showMsg('開いています…');try{const r=await api('message',{acc:m.acc,folder:m.folder,uid:m.uid});if(s!==mseq)return;msg=r;showMsg();
+  if(!m.seen){await api('seen',{acc:m.acc,folder:m.folder,uid:m.uid,on:true});m.seen=true;if(cur.role==='inbox')unread[m.acc]=Math.max(0,(unread[m.acc]||0)-1);rows();tree()}}catch(e){if(s===mseq){if(!msg)showMsg(e.message,true);else toast(e.message)}}}
+async function act(n,m,b,done){try{await api(n,{acc:m.acc,folder:m.folder,uid:m.uid,...b});done()}catch(e){toast(e.message)}}
+function gone(m,t){if(!m.seen&&cur.role==='inbox')unread[m.acc]=Math.max(0,(unread[m.acc]||0)-1);const i=items.findIndex(x=>key(x)===key(m));items=items.filter(x=>key(x)!==key(m));if(sel&&key(sel)===key(m)){sel=null;msg=null;const n=items[Math.min(i,items.length-1)];if(n&&n.seen)pick(n);else showMsg()}rows();tree();toast(t)}
+function showMsg(t,bad){const T=$('#tools'),H=$('#mh'),B=$('#body');T.hidden=H.hidden=!msg;$('#imgbar').hidden=true;
+ if(!msg){B.replaceChildren(h('div',{className:'hello'+(bad?' bad':'')},t||(accs.length?'メールを選ぶと、ここに出ます。':'まだアドレスがありません。')));return}
+ const m=sel,b=(n,f,c)=>h('button',{className:'btn sm '+(c||''),onclick:f},n);
+ T.replaceChildren(...[b('返信',()=>reply('r'),'pri'),b('全員に返信',()=>reply('a')),b('転送',()=>reply('f')),
+  b(m.flagged?'目印を外す':'目印を付ける',()=>act('flag',m,{on:!m.flagged},()=>{m.flagged=!m.flagged;rows();if(sel===m)showMsg()})),
+  b('未読に戻す',()=>act('seen',m,{on:false},()=>{if(m.seen&&cur.role==='inbox')unread[m.acc]=(unread[m.acc]||0)+1;m.seen=false;rows();tree()})),
+  cur.role==='trash'||cur.role==='junk'?b(cur.role==='trash'?'ごみ箱から戻す':'受信箱へ移す',()=>act('restore',m,{},()=>gone(m,'戻しました。'))):null,
+  cur.role!=='trash'?b('ごみ箱へ',()=>act('trash',m,{},()=>gone(m,'ごみ箱へ移しました。')),'red'):null].filter(Boolean));
+ const at=msg.atts.filter(a=>!a.inline);
+ const dl=[['差出人',adr(msg.from)],['宛先',adr(msg.to)],['CC',adr(msg.cc)],['日時',full(msg.date)]].filter(x=>x[1]).flatMap(x=>[h('dt',{},x[0]),h('dd',{},x[1])]);
+ H.replaceChildren(h('h2',{},msg.subject||'(件名なし)'),h('dl',{},...dl),
+  at.length?h('div',{className:'atts'},...at.map(a=>b(a.name+'('+size(a.size)+')',()=>saveAtts([a]))),at.length>1?b('全部をフォルダーに保存',()=>saveAtts(at),'pri'):null):'',
+  at.length?h('p',{className:'note'},'押すと、保存するフォルダーを選べます。',at.some(a=>DANGER.test(a.name))?h('span',{className:'bad'},' パソコンで動くプログラムが入っています。心当たりがなければ保存しないでください。'):''):'');
+ body(false)}
+const DANGER=/\.(exe|com|scr|bat|cmd|ps1|vbs|vbe|js|jse|wsf|hta|msi|lnk|iso|img|jar|cpl|reg|docm|xlsm|pptm)\s*$/i;
+function body(img){const B=$('#body');if(msg.html==null){B.replaceChildren(h('pre',{},msg.text||'(本文なし)'));return}
+ $('#imgbar').hidden=img||!/(src|background)\s*=\s*["']?\s*(https?:)?\/\/|url\(\s*["']?\s*(https?:)?\/\//i.test(msg.html);
+ // 閉じた枠の中に出す。中のプログラムは動かず、画像も許したときだけ読む
+ const f=h('iframe',{title:'メール本文'});f.setAttribute('sandbox','allow-popups allow-popups-to-escape-sandbox');f.referrerPolicy='no-referrer';
+ f.srcdoc='<!DOCTYPE html><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:'+(img?' https: http:':'')+'"><meta name="referrer" content="no-referrer"><base target="_blank"><style>body{font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;font-size:14px;line-height:1.55;margin:18px 22px;overflow-wrap:anywhere}img{max-width:100%}</style>'+msg.html;B.replaceChildren(f)}
+$('#bImg').onclick=()=>body(true);
+const safe=n=>(n.replace(/[\\/:*?"<>|\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'_').replace(/[. ]+$/,'').slice(0,150).replace(/^(con|prn|aux|nul|com\d|lpt\d)(?=\.|$)/i,'_$1')||'添付');
+async function saveAtts(l){const m=sel;if(!window.showDirectoryPicker){toast('このブラウザではフォルダーを選べません。Microsoft Edgeで開いてください。');return}
+ let d;try{d=await showDirectoryPicker({mode:'readwrite',id:'mailatt'})}catch(e){if(e.name!=='AbortError')toast('このフォルダーには保存できません。別のフォルダーを選んでください。');return}
+ const done=[];try{for(const a of l){const buf=await api('att',{acc:m.acc,folder:m.folder,uid:m.uid,i:a.i},true);let n=safe(a.name),p=n.lastIndexOf('.'),st=p>0?n.slice(0,p):n,ex=p>0?n.slice(p):'';
+   for(let k=1;;k++){try{await d.getFileHandle(n);n=st+'('+k+')'+ex}catch(e){if(e.name==='NotFoundError')break;if(e.name==='TypeMismatchError'){n=st+'('+k+')'+ex;continue}throw e}}
+   const w=await(await d.getFileHandle(n,{create:true})).createWritable();await w.write(buf);await w.close();done.push(n)}
+  toast('「'+d.name+'」に保存しました:'+done.join('、'))}catch(e){toast((done.length?done.length+'個は保存しました。残りは':'')+'保存できませんでした。'+e.message)}}
+
+// ---- メールを書く ----
+const sig=a=>a&&a.signature?'\n\n'+a.signature:'';
+function reply(k){const a=acc(sel.acc),M=msg,me=x=>x[1].toLowerCase()===a.address.toLowerCase();let to='',cc='';const src=M.replyTo.length?M.replyTo:M.from,mine=M.from.some(me);
+ if(k!=='f'){let t=mine?M.to:src;if(k==='a'&&!mine){const seen=new Set(t.map(x=>x[1].toLowerCase()));cc=[...M.to,...M.cc].filter(x=>!me(x)&&!seen.has(x[1].toLowerCase())&&seen.add(x[1].toLowerCase())).map(quoted).join(', ')}else if(k==='a')cc=M.cc.map(quoted).join(', ');to=t.map(quoted).join(', ')}
+ const pre=k==='f'?'Fw: ':'Re: ',sub=(k==='f'?/^(fw|fwd):/i:/^re:/i).test(M.subject)?M.subject:pre+M.subject;
+ const b=k==='f'?'\n\n----- 転送するメール -----\n差出人:'+adr(M.from)+'\n宛先:'+adr(M.to)+'\n日時:'+full(M.date)+'\n件名:'+M.subject+'\n\n'+M.text:'\n\n'+full(M.date)+' '+adr(M.from)+':\n'+M.text.replace(/\r/g,'').split('\n').map(x=>'> '+x).join('\n');
+ compose({acc:a.id,to,cc,bcc:'',subject:sub,body:'\n'+sig(a)+b,inReplyTo:k==='f'?'':M.messageId,references:k==='f'?'':M.references||'',files:k==='f'?M.atts.map(x=>({name:x.name,size:x.size,acc:sel.acc,folder:sel.folder,uid:sel.uid,i:x.i})):[]})}
+let dt;function draftLater(){dirty=true;clearTimeout(dt);dt=setTimeout(draftNow,1500)}
+async function draftNow(){clearTimeout(dt);if(!comp)return;const c=read();try{await api('draftSave',{on:true,...c,files:c.files.filter(f=>!f.b64),lost:c.files.filter(f=>f.b64).map(f=>f.name)})}catch(e){}}
+const read=()=>({...comp,acc:$('#cAcc').value,to:$('#cTo').value,cc:$('#cCc').value,bcc:$('#cBcc').value,subject:$('#cSub').value,body:$('#cBody').value});
+function layer(...k){$('#layer').replaceChildren(...k)}
+const fld=(t,e)=>h('label',{className:'fld'},h('span',{},t),e);
+function compose(c){if(!accs.length){toast('先に、アドレスの設定をしてください。');settings();return}
+ if(comp){toast('書いているメールがあります。先に送るか、閉じてください。');return}if(draft&&draft.on&&!c.on){toast('書きかけのメールがあります。先に、左上の「書きかけを開く」から送るか捨ててください。');return}comp={files:[],...c};dirty=false;
+ const inp=(id,v,x)=>h('input',{className:'in',id,value:v||'',oninput:draftLater,...x});
+ const fs=h('div',{className:'atts'}),pickf=h('input',{type:'file',multiple:true,hidden:true,onchange:e=>{addFiles([...e.target.files]);e.target.value=''}});
+ const drawF=()=>fs.replaceChildren(h('button',{className:'btn sm',type:'button',onclick:()=>pickf.click()},'添付を足す'),pickf,...comp.files.map(f=>h('span',{className:'chip'},f.name+'('+size(f.size)+')',h('button',{type:'button',title:'外す',onclick:()=>{comp.files=comp.files.filter(x=>x!==f);drawF();draftLater()}},'外す'))));
+ const addFiles=async l=>{const me=comp;for(const f of l){if(me.files.reduce((s,x)=>s+x.size,0)+f.size>25e6){toast('添付の合計が25MBを超えるため、「'+f.name+'」は足していません。');continue}
+   try{const b64=await new Promise((ok,ng)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]||'');r.onerror=()=>ng(r.error);r.readAsDataURL(f)});if(comp!==me)return;me.files.push({name:f.name,type:f.type,size:f.size,b64})}catch(e){toast('「'+f.name+'」を読めませんでした。')}}drawF();draftLater()};
+ const selA=h('select',{className:'in',id:'cAcc',onchange:e=>{const o=acc(comp.acc),n=acc(e.target.value),B=$('#cBody');if(sig(o)&&B.value.includes(sig(o)))B.value=B.value.replace(sig(o),()=>sig(n));else if(!sig(o)&&!B.value.trim())B.value='\n'+sig(n);comp.acc=n.id;draftLater()}},...accs.map(a=>h('option',{value:a.id},a.label+' <'+a.address+'>')));
+ const box=h('div',{className:'box',role:'dialog',ariaLabel:'メールを書く',ondragover:e=>e.preventDefault(),ondrop:e=>{e.preventDefault();addFiles([...e.dataTransfer.files])}},h('h2',{},'メールを書く'),
+  fld('差出人',selA),fld('宛先',inp('cTo',comp.to,{placeholder:'2人以上は「,」で区切る'})),fld('CC',inp('cCc',comp.cc)),fld('BCC',inp('cBcc',comp.bcc)),fld('件名',inp('cSub',comp.subject)),
+  h('textarea',{className:'in',id:'cBody',value:comp.body||'',oninput:draftLater,ariaLabel:'本文'}),fs,h('p',{className:'bad',id:'cErr'}),
+  h('div',{className:'end'},h('button',{className:'btn pri',onclick:confirmSend},'内容を確認して送る'),h('i'),h('button',{className:'btn',onclick:async()=>{if(dirty)await draftNow();const d=dirty;comp=null;layer();draftBtn();if(d)toast('書きかけを保存しました。左上の「書きかけを開く」から続けられます。')}},'閉じる'),h('button',{className:'btn red',onclick:()=>ask('書いたメールを捨てますか?','元には戻せません。','捨てる',()=>dropDraft())},'捨てる')));
+ layer(h('div',{className:'ov',id:'cov'},box));selA.value=acc(comp.acc)?comp.acc:accs[0].id;comp.acc=selA.value;drawF();const f=comp.to?$('#cBody'):$('#cTo');f.focus();if(f.id==='cBody'){f.setSelectionRange(0,0);f.scrollTop=0}}
+async function dropDraft(){clearTimeout(dt);comp=null;dirty=false;layer();try{await api('draftSave',{})}catch(e){}draftBtn()}
+function ask(t,d,yes,f){const o=h('div',{className:'ov'},h('div',{className:'box',role:'alertdialog',style:{width:'min(560px,100%)'}},h('h2',{},t),typeof d==='string'?h('p',{},d):d,h('div',{className:'end'},h('i'),h('button',{className:'btn',onclick:()=>o.remove()},'戻る'),h('button',{className:'btn pri',onclick:e=>{f(o,e.target);if(o.isConnected&&!o.dataset.keep)o.remove()}},yes))));$('#layer').append(o);o.querySelector('.btn').focus();return o}
+function confirmSend(){const c=read(),er=$('#cErr');er.textContent='';if(!(c.to+c.cc+c.bcc).trim()){er.textContent='宛先を入れてください。';$('#cTo').focus();return}
+ const a=acc(c.acc),bl=c.body.split('\n').filter(x=>!x.startsWith('>')).join('\n').replace(sig(a),''),w=[];if(!c.subject.trim())w.push('件名が空です。');if(/添付/.test(bl)&&!c.files.length)w.push('本文に「添付」とありますが、添付がありません。');
+ const row=(k,v)=>v?[h('dt',{},k),h('dd',{},v)]:[];
+ const id=crypto.randomUUID();ask('この内容で送りますか?',h('div',{},h('dl',{className:'conf'},...row('差出人',a.address),...row('宛先',c.to),...row('CC',c.cc),...row('BCC',c.bcc),...row('件名',c.subject||'(なし)'),...row('添付',c.files.map(f=>f.name).join('、')||'なし')),...w.map(x=>h('p',{className:'bad'},x))),'送る',(o,b)=>{o.dataset.keep=1;for(const x of o.querySelectorAll('button'))x.disabled=true;b.textContent='送っています…';
+  api('send',{...c,files:c.files.map(({size,...f})=>f),sendId:id}).then(async r=>{o.remove();await dropDraft();toast(r.warn||'送りました。');if(cur.role==='sent')load(false,true)}).catch(e=>{o.remove();er.textContent=e.message})})}
+let draft=null;async function draftBtn(){try{draft=(await api('draftGet')).draft}catch(e){draft=null}const on=draft&&draft.on;$('#bNew').textContent=on?'書きかけを開く':'新しいメール'}
+$('#bNew').onclick=()=>{if(draft&&draft.on){const l=draft.lost||[];compose({...draft});if(l.length)$('#cErr').textContent='添付は保存されていません。足し直してください:'+l.join('、')}else compose({acc:cur.acc==='*'?accs[0]?.id:cur.acc,body:'\n'+sig(acc(cur.acc)||accs[0])})};
+
+// ---- 設定 ----
+function settings(){layer(h('div',{className:'ov'},h('div',{className:'box',role:'dialog'},h('h2',{},'アドレスの設定'),...accs.map(a=>h('div',{className:'card'},h('span',{className:'hole',style:{background:a.color}}),h('div',{},h('b',{},a.label),h('br'),a.address+'('+a.type.toUpperCase()+')'),h('button',{className:'btn sm',onclick:()=>edit(a)},'直す'),
+  h('button',{className:'btn sm red',onclick:()=>ask('「'+a.label+'」を、このソフトから外しますか?','サーバーのメールは消えません。「データ」の中の控えも残ります。','外す',async()=>{try{await api('remove',{acc:a.id});await boot();settings()}catch(e){toast(e.message)}})},'外す'))),
+  h('div',{className:'end'},h('button',{className:'btn pri',onclick:()=>edit({kind:'co',type:'imap',inPort:993,inSec:'ssl',outPort:465,outSec:'ssl',color:'#f08c2e'})},'会社のアドレスを足す'),h('button',{className:'btn',onclick:()=>edit({kind:'gm',label:'Gmail',type:'imap',inHost:'imap.gmail.com',inPort:993,inSec:'ssl',outHost:'smtp.gmail.com',outPort:465,outSec:'ssl',color:'#1e4fd8'})},'Gmailを足す'),h('i'),h('button',{className:'btn',onclick:()=>layer()},'閉じる')))))}
+function edit(a){const F={},i=(k,x)=>F[k]=h('input',{className:'in',value:a[k]??'',autocomplete:'off',...x}),s=(k,o)=>{F[k]=h('select',{className:'in'},...o.map(x=>h('option',{value:x[0]},x[1])));F[k].value=a[k]||o[0][0];return F[k]};
+ const gm=a.kind==='gm'||/gmail\.com$/.test(a.inHost||''),SEC=[['ssl','SSL/TLS'],['starttls','STARTTLS'],['none','暗号化なし']],er=h('p',{id:'eErr'}),ty=s('type',[['imap','IMAP'],['pop','POP']]);
+ const srv=h('div',{hidden:gm},fld('受信の種類',ty),fld('受信サーバー',h('div',{className:'three'},i('inHost',{placeholder:'mail.example.co.jp'}),i('inPort',{type:'number',ariaLabel:'受信ポート'}),s('inSec',SEC))),fld('送信サーバー',h('div',{className:'three'},i('outHost',{placeholder:'mail.example.co.jp'}),i('outPort',{type:'number',ariaLabel:'送信ポート'}),s('outSec',SEC))),fld('ユーザー名',i('user',{placeholder:'空ならメールアドレスを使います'})),h('p',{className:'bad',id:'eNo',hidden:true},'「暗号化なし」では、パスワードとメールの中身が読める形で流れます。サーバーが対応していないときだけ選んでください。'));
+ const no=()=>srv.querySelector('#eNo').hidden=F.inSec.value!=='none'&&F.outSec.value!=='none',port=()=>{F.inPort.value=ty.value==='pop'?(F.inSec.value==='ssl'?995:110):(F.inSec.value==='ssl'?993:143);no()};ty.onchange=F.inSec.onchange=port;F.outSec.onchange=()=>{F.outPort.value=F.outSec.value==='ssl'?465:587;no()};
+ const get=()=>{const o={id:a.id||'',color:F.color.value};for(const k of['label','name','address','type','inHost','inPort','inSec','outHost','outPort','outSec','user','signature','pass'])o[k]=F[k].value;if(gm)o.user=o.address;return o};
+ const run=async(b,n)=>{for(const x of box.querySelectorAll('.end button'))x.disabled=true;er.className='';er.textContent=n==='test'?'つながるか試しています…':'保存しています…';try{const r=await api(n,get());if(n==='save'){await boot();layer();toast('保存しました。')}else{er.textContent=r.message}}catch(e){er.className='bad';er.textContent=e.message}for(const x of box.querySelectorAll('.end button'))x.disabled=false};
+ const box=h('div',{className:'box',role:'dialog'},h('h2',{},gm?'Gmailの設定':'会社のアドレスの設定'),
+  gm?h('div',{className:'steps'},'いつものGoogleのパスワードでは入れません。先に「アプリ パスワード」を作ります。',h('ol',{},h('li',{},'Googleアカウントで、2段階認証をオンにする'),h('li',{},'Googleアカウントの検索欄で「アプリ パスワード」を探して開く'),h('li',{},'名前に「メールソフト」と入れて作り、出てきた16文字を下のパスワードに入れる'))):h('div',{className:'steps'},'サーバー名は、契約時の書類か、今のOutlookの「アカウント設定」に載っています。Microsoft Exchange / 365 には、まだつながりません。'),
+  fld('呼び名',i('label',{placeholder:'例:会社'})),fld('差出人の名前',i('name',{placeholder:'相手に見える名前'})),fld('メールアドレス',i('address',{type:'email'})),fld('パスワード',i('pass',{type:'password',autocomplete:'new-password',placeholder:a.id?'変えないときは空のまま':''})),srv,
+  fld('署名',F.signature=h('textarea',{className:'in',rows:4,value:a.signature||''})),fld('色の印',i('color',{type:'color',style:{width:'70px',height:'38px',padding:'3px'}})),er,
+  h('div',{className:'end'},h('button',{className:'btn',onclick:e=>run(e.target,'test')},'つながるか試す'),h('i'),h('button',{className:'btn',onclick:()=>settings()},'戻る'),h('button',{className:'btn pri',onclick:e=>run(e.target,'save')},'保存する')));no();layer(h('div',{className:'ov'},box))}
+$('#bSet').onclick=()=>{if(comp)toast('先に、書いているメールを閉じてください。');else settings()};
+$('#bRef').onclick=()=>load(false,!q);$('#sf').onsubmit=e=>{e.preventDefault();q=$('#q').value.trim();sel=null;msg=null;showMsg();load()};$('#q').addEventListener('search',()=>{if(!$('#q').value&&q){q='';load()}});
+async function boot(){accs=(await api('state')).accounts;for(const k in unread)if(!acc(k))delete unread[k];folders={};if(cur.acc==='*'?accs.length===1:!acc(cur.acc))cur=accs.length===1?{acc:accs[0].id,folder:'INBOX',role:'inbox',name:'受信箱'}:{acc:'*',folder:'INBOX',role:'inbox',name:'全部の受信箱'};sel=null;msg=null;showMsg();await draftBtn();
+ for(const a of accs)api('folders',{acc:a.id}).then(r=>{folders[a.id]=r.folders;tree()}).catch(()=>{});load()}
+if(TOKEN.startsWith('__'))$('#direct').hidden=false;else{$('#app').hidden=false;history.replaceState(null,'','/');boot().catch(e=>toast(e.message));setInterval(()=>api('ping').catch(()=>{}),30000);
+ setInterval(()=>{if(q||$('#bRef').disabled)return;if(cur.role==='inbox'&&cur.acc==='*')load(false,true);else{for(const a of accs)api('list',{acc:a.id,folder:'INBOX',before:0,q:''}).then(r=>{if(r.unread>=0)unread[a.id]=r.unread;tree()}).catch(()=>{});load(false,true)}},180000);
+ window.addEventListener('beforeunload',e=>{if(comp&&dirty){draftNow();e.preventDefault()}})}
+</script></body></html>
