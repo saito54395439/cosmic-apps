@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ベンディングソフト</title>
+<style>
+:root{--ink:#14213d;--steel:#42526b;--mute:#66748b;--line:#e3e9f3;--line2:#cfd8e6;--bg:#f3f7fd;--surf:#fff;--soft:#f5f8fd;--pri:#2b6bff;--pri-d:#1f56d8;--pri-l:#eaf1ff;--or:#ff8a1f;--or-l:#fff3e4;--red:#d3202f;--red-l:#ffecef;--ok:#0c8558;--ok-l:#e2f8ef}
+*{box-sizing:border-box}
+body{margin:0;font-family:"BIZ UDPGothic","BIZ UDPゴシック",sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.55;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #8fb0ff;outline-offset:1px}
+[hidden]{display:none!important}
+.top{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.topin,.tabs,main{max-width:1500px;margin:0 auto;padding:0 22px}
+.topin{padding-top:11px;padding-bottom:7px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.brand{display:flex;gap:12px;align-items:center;margin-right:auto}
+.logo svg{width:44px;height:44px;display:block}
+h1{font-size:21px;margin:0;line-height:1.25}h2{font-size:16px;margin:0 0 12px}
+.ver{font-size:12px;color:var(--mute)}.wip{background:var(--or-l);color:#a04b00;white-space:nowrap;padding:1px 8px;border-radius:5px;font-weight:bold}
+.tabs{display:flex;gap:2px;overflow-x:auto}
+.tab{border:0;background:none;padding:9px 16px;border-bottom:3px solid transparent;cursor:pointer;font-weight:bold;color:var(--mute);white-space:nowrap}
+.tab[aria-selected=true]{color:var(--pri);border-color:var(--pri)}
+.btn{border:1px solid var(--line2);background:#fff;border-radius:9px;padding:8px 15px;cursor:pointer;font-weight:bold;white-space:nowrap}
+.btn:hover{background:var(--soft)}.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}.btn.pri:hover{background:var(--pri-d)}
+.btn.sm{padding:4px 10px;font-size:13px}.btn:disabled{opacity:.4;cursor:default}
+main{padding-top:16px;padding-bottom:60px}
+.grid{display:grid;grid-template-columns:350px minmax(0,1fr) 370px;gap:14px;align-items:start}
+@media(max-width:1240px){.grid{grid-template-columns:330px minmax(0,1fr)}.colR{grid-column:1/-1}}
+@media(max-width:800px){.grid{grid-template-columns:minmax(0,1fr)}.topin,.tabs,main{padding-left:12px;padding-right:12px}.colR{grid-column:auto}.colM{order:-1}}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+.panel+.panel{margin-top:14px}
+label.f{display:block;font-size:13px;color:var(--steel)}
+.in{width:100%;border:1px solid var(--line2);border-radius:7px;padding:7px 9px;background:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.leg{display:grid;grid-template-columns:44px 1fr 34px;gap:7px;align-items:center}
+.bendrow{display:grid;grid-template-columns:44px 1fr 84px 34px;gap:7px;align-items:center;margin:5px 0;padding:5px 0;background:var(--or-l);border-radius:7px}
+.bendrow b{color:#a04b00;text-align:right}.leg>span{text-align:right;color:var(--steel);font-weight:bold}
+.x{border:0;background:none;cursor:pointer;color:var(--mute);font-size:18px;line-height:1;padding:6px}
+.note{font-size:13px;color:var(--steel);margin-top:8px}
+.warn{color:var(--red);font-weight:bold}
+.box{border-radius:9px;padding:9px 12px;font-size:14px;margin-bottom:12px}
+.box.ng{background:var(--red-l);color:var(--red);font-weight:bold}.box.ok{background:var(--ok-l);color:var(--ok);font-weight:bold}.box.tip{background:var(--or-l);color:#8a4100}
+.stage{background:linear-gradient(#f9fbff,#edf2fa);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.stage svg{display:block;width:100%;height:auto;max-height:600px}
+.ctl{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}.ctl input[type=range]{flex:1;min-width:120px;accent-color:var(--pri)}
+.stephead{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin-bottom:8px}.stephead strong{font-size:20px}
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-top:1px solid var(--line);margin-top:12px}
+@media(max-width:620px){.facts{grid-template-columns:1fr 1fr}}
+.facts div{padding:9px 6px 0}.facts span{display:block;font-size:12.5px;color:var(--steel)}.facts b{font-size:19px}
+.st{border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:8px;padding:9px 10px;margin-bottom:8px;cursor:pointer}
+.st.ng{border-left-color:var(--red)}.st.on{background:var(--pri-l);border-color:var(--pri)}
+.st .h{display:flex;align-items:center;gap:6px}.st .h b{margin-right:auto}.st .d{font-size:13px;color:var(--steel)}
+.st .mv{font-weight:bold;color:#a04b00}
+table{width:100%;border-collapse:collapse}th{font-size:12.5px;color:var(--steel);text-align:left;font-weight:bold}th,td{padding:5px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
+td .in{min-width:64px;padding:5px 6px}td.n .in{min-width:190px}.scroll{overflow-x:auto}
+.set{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:11px}
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,30px);background:var(--ink);color:#fff;padding:10px 20px;border-radius:9px;opacity:0;transition:.2s;pointer-events:none;z-index:50}#toast.on{opacity:1;transform:translate(-50%,0)}#toast.ng{background:var(--red)}
+#sheet{display:none}
+@media print{@page{size:A4 portrait;margin:10mm}body{background:#fff;font-size:11pt}.top,main,#toast{display:none!important}#sheet{display:block;padding:1mm}
+#sheet h1{font-size:18pt;border-bottom:2pt solid #000;padding-bottom:2mm;margin-bottom:3mm}#sheet td,#sheet th{border:.5pt solid #555;padding:1.5mm 2mm;font-size:10.5pt;color:#000}
+#sheet .ps{display:grid;grid-template-columns:62mm 1fr;gap:4mm;border:.7pt solid #333;margin-top:3mm;padding:2mm;break-inside:avoid}#sheet svg{width:100%;height:auto}#sheet .big{font-size:15pt;font-weight:bold}#sheet .warn{color:#c00}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header class="top"><div class="topin"><div class="brand"><div class="logo" id="logo" aria-hidden="true"></div><div><h1>ベンディングソフト</h1><div class="ver" id="ver"></div></div></div>
+<button class="btn" id="bOpen">部品を開く</button><button class="btn" id="bSave">部品を保存</button><button class="btn pri" id="bPrint">曲げ指示書を印刷</button><input type="file" id="fOpen" accept=".json" hidden></div>
+<nav class="tabs" role="tablist"><button class="tab" role="tab" data-t="bend" aria-selected="true">曲げを確認</button><button class="tab" role="tab" data-t="tool" aria-selected="false">金型</button><button class="tab" role="tab" data-t="mach" aria-selected="false">機械・材質・伸び値</button></nav></header>
+<main>
+<section id="t-bend"><div class="grid">
+ <div class="colL"><div class="panel"><h2>部品</h2><div class="two">
+  <label class="f">図番<input class="in" data-p="zuban"></label><label class="f">品名<input class="in" data-p="hinmei"></label>
+  <label class="f">材質<select class="in" data-p="mat"></select></label><label class="f">板厚(mm)<select class="in" data-p="t"></select></label>
+  <label class="f">曲げ長さ(mm)<input class="in" inputmode="decimal" data-p="L"></label><label class="f">数量<input class="in" inputmode="numeric" data-p="qty"></label></div></div>
+  <div class="panel"><h2>断面の形(外々寸法)</h2><div class="presets" id="presets"></div><div id="legs"></div><button class="btn sm" id="bAdd" style="margin-top:8px">辺を足す</button>
+  <div class="note">谷=表の面のほうへ起こす曲げ、山=裏の面のほうへ倒す曲げ。角度は曲げ上がりの角度(直角=90)です。</div></div>
+  <div class="panel"><h2>展開</h2><div id="flat"></div></div></div>
+ <div class="colM"><div class="panel"><div id="sampleNote"></div><div id="msg"></div><div class="stephead" id="stephead"></div><div class="stage" id="stage"></div>
+  <div class="ctl"><button class="btn sm" id="bPrev">前の工程</button><button class="btn sm pri" id="bPlay">動かす</button><button class="btn sm" id="bNext">次の工程</button><input type="range" id="prog" min="0" max="100" value="100" aria-label="曲げの進み具合"><button class="btn sm" id="bZoom">全体を見る</button></div>
+  <div class="facts" id="facts"></div></div></div>
+ <div class="colR"><div class="panel"><h2>金型</h2><label class="f">パンチ<select class="in" id="selP"></select></label><label class="f" style="margin:6px 0"><input type="checkbox" id="rev"> パンチを前後逆に付ける</label><label class="f">ダイ<select class="in" id="selD"></select></label>
+  <button class="btn pri" id="bAuto" style="width:100%;margin-top:11px">金型と曲げ順を自動で決める</button><button class="btn" id="bOrder" style="width:100%;margin-top:7px">今の金型で曲げ順だけ決める</button></div>
+  <div class="panel"><h2>曲げ順</h2><div id="steps"></div></div></div>
+</div></section>
+<section id="t-tool" hidden><div class="panel"><h2>パンチ</h2><div class="box tip">最初の金型は形を試すための見本です。お持ちの金型の寸法と耐圧に直してください。直した行は「見本」の印が消えます。</div><div class="scroll"><table id="tbP"></table></div><button class="btn sm" id="addP" style="margin-top:10px">パンチを足す</button><div class="note">逃げ=グースネックの首が刃先の中心から後ろへ下がっている量。刃先を下にして横から見た形で当たりを調べます。</div></div>
+<div class="panel"><h2>ダイ(1V)</h2><div class="scroll"><table id="tbD"></table></div><button class="btn sm" id="addD" style="margin-top:10px">ダイを足す</button></div>
+<div class="panel"><button class="btn" id="tSave">金型の一覧をファイルに保存</button> <button class="btn" id="tOpen">金型の一覧を開く</button><input type="file" id="fTool" accept=".json" hidden></div></section>
+<section id="t-mach" hidden><div class="panel"><h2>機械(HG-1303)</h2><div class="set" id="mset"></div><div class="note">加圧能力・曲げ長さ・フレーム間・ストローク・オープンハイト・懐の深さ・テーブルの幅は、アマダの公表値を入れてあります。<span class="warn">「仮」と付いた寸法は実機で測って直してください。当たりの判定が変わります。</span></div></div>
+<div class="panel"><h2>伸び値(90°の曲げ1か所)</h2><table id="tbB" style="max-width:430px"></table><button class="btn sm" id="addB" style="margin-top:10px">板厚を足す</button></div>
+<div class="panel"><h2>材質の引張強さ</h2><table id="tbM" style="max-width:430px"></table><div class="note">トン数の計算に使う目安の値です。材料証明書の値があれば直してください。</div></div></section>
+</main><div id="sheet"></div><div id="toast" role="status"></div>
+<script>
+'use strict';
+const APP={name:'ベンディングソフト',ver:'0.10',time:'14分'};
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v??'').replace(/[０-９．－]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)));return isFinite(n)?n:NaN};
+const f1=(v,d=1)=>isFinite(v)?String(Math.round(v*10**d)/10**d):'-';const rad=a=>a*Math.PI/180;
+$('logo').innerHTML=`<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0E1A3A"/><g transform="translate(9.6,9.6) scale(.7)"><circle cx="11" cy="11" r="3.6" fill="#FFF"/><circle cx="32" cy="11" r="4.6" fill="#FFF"/><circle cx="53" cy="11" r="5.6" fill="#FFF"/><circle cx="53" cy="32" r="6.6" fill="#8FB0FF"/><circle cx="53" cy="53" r="7.6" fill="#8FB0FF"/><circle cx="32" cy="53" r="8.4" fill="#8FB0FF"/><circle cx="11" cy="53" r="3" fill="#FFF"/><circle cx="11" cy="32" r="3.3" fill="#FFF"/><circle cx="32" cy="32" r="8.4" fill="#FF8A3D"/></g></svg>`;
+$('ver').innerHTML=`v${APP.ver} ／ 作成時間 約${APP.time} <span class="wip">工事中</span>`;
+const PRE={'L形':[[50,30],['v']],'コの字':[[40,100,40],['v','v']],'Z形':[[30,50,30],['v','m']],'C形(リップ付き)':[[15,50,100,50,15],['v','v','v','v']],'ハット形':[[25,40,80,40,25],['m','v','v','m']]};
+const mk=k=>({legs:[...PRE[k][0]],bends:PRE[k][1].map(d=>({d,a:90}))});
+const DEF=()=>({part:{zuban:'',hinmei:'',mat:'SPCC・SECC',t:1.6,L:500,qty:1,...mk('C形(リップ付き)')},
+ P:[{id:'p1',n:'直剣 88°',k:'s',h:120,a:88,w:26,g:0,y:0,c:100,s:1},{id:'p2',n:'グースネック 逃げ20 88°',k:'g',h:120,a:88,w:26,g:20,y:65,c:50,s:1},{id:'p3',n:'深グースネック 逃げ35 88°',k:'g',h:150,a:88,w:26,g:35,y:90,c:35,s:1},{id:'p4',n:'鋭角 30°',k:'s',h:120,a:30,w:26,g:0,y:0,c:60,s:1}],
+ D:[6,8,10,12,16,20,25].map(v=>({id:'d'+v,n:`V${v} 88°`,v,a:88,h:26,w:v+10,c:v<10?60:100,s:1})),
+ M:{kn:1300,len:3110,frame:2700,stroke:250,oh:520,throat:450,tw:60,bg:700,hh:120,hw:60,bw:120,dh:55,dw:60},
+ B:[{t:1,b:1.7},{t:1.2,b:2},{t:1.6,b:2.5},{t:2,b:3.3},{t:2.3,b:4}],
+ mat:[{n:'SPCC・SECC',s:450},{n:'SUS304',s:600},{n:'A5052',s:260}],
+ pid:'p2',did:'d10',rev:false,seq:[]});
+const KEY='cosmic_bending_v1';let S=DEF();
+try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.part&&Array.isArray(j.part.legs)&&Array.isArray(j.P)&&Array.isArray(j.D))S=Object.assign(DEF(),j)}catch(e){}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let cur=0,raf=0,wide=false,R=null;
+
+/* ---- 計算 ---- */
+const pun=()=>S.P.find(p=>p.id===S.pid)||S.P[0],die=()=>S.D.find(d=>d.id===S.did)||S.D[0];
+function model(P=S.part,D=die()){
+ const t=num(P.t),row=S.B.find(r=>num(r.t)===t),b90=row?num(row.b):NaN,ir=.16*num(D.v),E=[];
+ if(!(b90>0))E.push(`板厚 t${P.t} の伸び値がありません。「機械・材質・伸び値」に入れてください`);
+ const legs=P.legs.map(num),b=P.bends.map(x=>({d:x.d,a:num(x.a)}));
+ legs.forEach((l,i)=>{if(!(l>0))E.push(`辺${i+1}の寸法を入れてください`)});
+ b.forEach((x,i)=>{if(!(x.a>=90&&x.a<180))E.push(`曲げ${i+1}の角度は90〜179で入れてください(90より鋭い曲げは未対応)`);
+  x.th=180-x.a;const ba90=2*(ir+t)-b90;x.bd=x.th===90?b90:Math.max(0,2*(ir+t)*Math.tan(rad(x.th/2))-ba90*x.th/90);x.mid=t/2*Math.tan(rad(x.th/2))});
+ const fl=legs.map((l,i)=>l-(i?b[i-1].bd/2:0)-(i<b.length?b[i].bd/2:0));
+ fl.forEach((l,i)=>{if(l<=0&&legs[i]>0)E.push(`辺${i+1}が短すぎます`)});
+ if(!(num(P.L)>0))E.push('曲げ長さを入れてください');
+ const pos=[];let x=0;fl.forEach((l,i)=>{x+=l;if(i<b.length)pos.push(x)});
+ return{t,legs,b,fl,E,flat:x,pos,L:num(P.L),n:b.length}}
+function punchPoly(p,rev){const h=num(p.h),w=num(p.w)/2,tn=Math.tan(rad(num(p.a)/2));let q;
+ if(p.k==='g'){const g=num(p.g),y=num(p.y),e=5,k=g+18;q=[[0,0],[k,k/tn],[k,Math.max(y,k/tn)],[w,Math.min(h-8,Math.max(y,k/tn)+Math.abs(k-w)+4)],[w,h],[-w,h],[-w,Math.min(h-6,y+(g+w)*.7)],[g,y],[g,e/tn+g+e+12],[-e,e/tn+12],[-e,e/tn]]}
+ else q=[[0,0],[w,w/tn],[w,h],[-w,h],[-w,w/tn]];
+ return rev?q.map(a=>[-a[0],a[1]]):q}
+const rect=(w,y0,y1)=>[[-w/2,y0],[w/2,y0],[w/2,y1],[-w/2,y1]];
+function diePoly(d){const v=num(d.v)/2,B=Math.max(num(d.w)/2,v+1),dp=v/Math.tan(rad(num(d.a)/2));return[[-B,0],[-v,0],[0,-dp],[v,0],[B,0],[B,-num(d.h)],[-B,-num(d.h)]]}
+function parts(p,d,rev){const M=S.M,h=num(p.h),dh=num(d.h);return{gap:Math.max(0,Math.min(M.stroke,M.oh-M.hh-h-dh-M.dh)),up:[['パンチ',punchPoly(p,rev)],['パンチホルダー',rect(M.hw,h,h+M.hh)],['上テーブル',rect(M.bw,h+M.hh,h+M.hh+700)]],lo:[['ダイ',diePoly(d)],['ダイベース',rect(M.dw,-dh-M.dh,-dh)],['下テーブル',rect(M.tw,-dh-M.dh-900,-dh-M.dh)]]}}
+// 工程kの板の形。bent=すでに曲げた所、side=+1なら最後の辺が奥、phi=今の曲げ角
+function pose(m,k,side,bent,phi,V){
+ const bk=m.b[k],len=i=>{const e=j=>{const x=m.b[j],r=j===k?phi/x.th:(bent&(1<<j)?1:0);return x.bd/2*(1-r)+x.mid*r};return m.legs[i]-(i?e(i-1):0)-(i<m.n?e(i):0)};
+ const c=Math.cos(rad(phi/2)),yl=-V/2*Math.tan(rad(phi/2)),y0=yl+m.t/2/c,tip=yl+m.t/c;
+ const run=(st)=>{const q=[[0,y0]];let h=phi/2,i=st>0?k+1:k,x=0,y=y0;for(;;){const l=len(i);x+=l*Math.cos(rad(h));y+=l*Math.sin(rad(h));q.push([x,y]);const j=st>0?i:i-1;if(j<0||j>=m.n)break;if(bent&(1<<j))h+=(m.b[j].d===bk.d?1:-1)*m.b[j].th;i+=st}return q};
+ const back=run(side),front=run(-side).map(a=>[-a[0],a[1]]);return{back,front,tip,pts:[...front.slice().reverse(),...back.slice(1)]}}
+function sd(a,b,c,d){ // 線分どうしの距離
+ const cr=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
+ if(cr(a,b,c)*cr(a,b,d)<0&&cr(c,d,a)*cr(c,d,b)<0)return 0;
+ const pd=(p,u,v)=>{const dx=v[0]-u[0],dy=v[1]-u[1],l=dx*dx+dy*dy,s=l?Math.max(0,Math.min(1,((p[0]-u[0])*dx+(p[1]-u[1])*dy)/l)):0;return Math.hypot(p[0]-u[0]-s*dx,p[1]-u[1]-s*dy)};
+ return Math.min(pd(a,c,d),pd(b,c,d),pd(c,a,b),pd(d,a,b))}
+function inside(p,q){let r=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const a=q[i],b=q[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])r=!r}return r}
+const bbs=new WeakMap(),bb=q=>{let b=bbs.get(q);if(!b){b=[Infinity,Infinity,-Infinity,-Infinity];for(const a of q){b[0]=Math.min(b[0],a[0]);b[1]=Math.min(b[1],a[1]);b[2]=Math.max(b[2],a[0]);b[3]=Math.max(b[3],a[1])}bbs.set(q,b)}return b};
+function hit(pts,q,dy,lim){const B=bb(q);for(let i=0;i+1<pts.length;i++){const a=[pts[i][0],pts[i][1]-dy],b=[pts[i+1][0],pts[i+1][1]-dy];
+ if(Math.max(a[0],b[0])<B[0]-lim||Math.min(a[0],b[0])>B[2]+lim||Math.max(a[1],b[1])<B[1]-lim||Math.min(a[1],b[1])>B[3]+lim)continue;
+ if(inside(a,q)||inside(b,q))return true;for(let j=0;j<q.length;j++)if(sd(a,b,q[j],q[(j+1)%q.length])<lim)return true}return false}
+function gauge(m,k,side,bent){let i=side>0?k+1:k,s=0;const hb=m.b[k].bd/2;for(;;){s+=m.legs[i];const j=side>0?i:i-1;if(j<0||j>=m.n)return{L:s-hb,o:s,edge:true};if(bent&(1<<j))return{L:s-hb,o:s,edge:false};s-=m.b[j].bd;i+=side}}
+function check(m,k,side,bent,p,d,T){
+ const V=num(d.v),bk=m.b[k],H=new Map(),lim=m.t/2-Math.min(.3,m.t*.2);
+ const N=10;for(let s=0;s<=N;s++){const phi=bk.th*s/N,q=pose(m,k,side,bent,phi,V);
+  for(const[n,g]of T.up)if(!H.has(n)&&hit(q.pts,g,q.tip,lim))H.set(n,phi);
+  for(const[n,g]of T.lo)if(!H.has(n)&&hit(q.pts,g,0,lim))H.set(n,phi)}
+ const ng=[...H].map(([n,a])=>`${n}に当たる(曲げ始めから${f1(a,0)}°)`),w=[];
+ const q=pose(m,k,side,bent,bk.th,V).pts;
+ for(let i=0;i+1<q.length;i++)for(let j=i+2;j+1<q.length;j++)if(sd(q[i],q[i+1],q[j],q[j+1])<m.t*.9){ng.push('製品の辺どうしが当たる');i=99;break}
+ const g=gauge(m,k,side,bent),fr=gauge(m,k,-side,bent),mn=.7*V;
+ if(Math.min(g.o,fr.o)<mn)ng.push(`辺が短くダイに乗らない(V${f1(V)}は${f1(mn)}mm以上必要)`);
+ if(num(p.a)>bk.a)ng.push(`パンチの刃先${p.a}°では${bk.a}°に曲がらない`);if(num(d.a)>bk.a)ng.push(`ダイの角度${d.a}°では${bk.a}°に曲がらない`);
+ if(g.L>S.M.bg)ng.push(`突き当て${f1(g.L)}mmがバックゲージの範囲(${S.M.bg}mm)をこえる`);
+ if(m.L>S.M.frame&&Math.max(...pose(m,k,side,bent,0,V).back.map(a=>a[0]))>S.M.throat)ng.push('フレームの懐に当たる');
+ if(!ng.length){const q0=pose(m,k,side,bent,0,V);for(let z=1;z<=8&&!w.length;z++)if(T.up.some(([,a])=>hit(q0.pts,a,q0.tip+T.gap*z/8,lim)))w.push('真上から下ろすと当たる。横から差し込む')}
+ if(!g.edge)w.push('曲げた面で突き当て');
+ return{k,side,bent,g,ng,w}}
+function force(m,p,d){const s=num((S.mat.find(x=>x.n===S.part.mat)||S.mat[0]).s),pm=1.42*s*m.t*m.t/num(d.v)/9.80665,tot=pm*m.L/1000,ng=[],max=S.M.kn/9.80665;
+ if(tot>max)ng.push(`必要${f1(tot)}tが機械の能力(約${f1(max,0)}t)をこえる`);if(pm>num(p.c))ng.push(`パンチの耐圧(${p.c}t/m)をこえる`);if(pm>num(d.c))ng.push(`ダイの耐圧(${d.c}t/m)をこえる`);
+ if(m.L>S.M.len)ng.push(`曲げ長さが${S.M.len}mmをこえる`);
+ const st=S.M.hh+num(p.h)+num(d.h)+S.M.dh,gap=Math.min(S.M.stroke,S.M.oh-st);
+ if(gap<20)ng.push('金型が高すぎて開くすき間が足りない');if(st<S.M.oh-S.M.stroke)ng.push('金型が低すぎてストロークが届かない');
+ return{pm,tot,ng,gap}}
+function solve(m,p,d,rev){ // 曲げた所の組み合わせごとに一番よい順を残す
+ const T=parts(p,d,rev),full=(1<<m.n)-1,best=new Map([['0|',{c:0,path:[]}]]);let layer=['0|'];
+ for(let z=0;z<m.n;z++){const nx=new Map();for(const key of layer){const[bs,o]=key.split('|'),bent=+bs,B=best.get(key);
+   for(let k=0;k<m.n;k++){if(bent&(1<<k))continue;for(const side of[1,-1]){const id=bent+','+k+','+side;let c=memo.get(id);if(!c){c=check(m,k,side,bent,p,d,T);memo.set(id,c)}
+     const no=m.b[k].d+side;let cost=B.c+c.ng.length*1000+c.w.length*.4+c.g.L/2000;if(o){if(o[0]!==no[0])cost+=3;if(o.slice(1)!==String(side))cost+=1}
+     const nk=(bent|1<<k)+'|'+no,e=nx.get(nk);if(!e||cost<e.c)nx.set(nk,{c:cost,path:[...B.path,{k,side}]})}}}
+  layer=[...nx.keys()];nx.forEach((v,k)=>best.set(k,v))}
+ return layer.map(k=>best.get(k)).sort((a,b)=>a.c-b.c)[0]||{c:0,path:[]}}
+let memo=new Map();
+const recV=t=>t<=2.6?6*t:t<=8?8*t:t<=10?10*t:12*t;
+function autoOrder(q){const m=model();if(m.E.length){toast('先に赤い注意を直してください',1);return}memo=new Map();S.seq=solve(m,pun(),die(),S.rev).path;cur=0;if(!q)done()}
+function done(){draw();const bad=R.steps.filter(s=>s.ng.length).length+R.F.ng.length;toast(bad?'当たらない順番は見つかりませんでした。一番ましな順番を出しています':'当たらない曲げ順が見つかりました',bad)}
+function auto(){const m0=model();if(m0.E.length){toast('先に赤い注意を直してください',1);return}
+ const V=recV(m0.t),D=S.D.filter(d=>num(d.v)>=4*m0.t).sort((a,b)=>Math.abs(num(a.v)-V)-Math.abs(num(b.v)-V)).slice(0,4);if(!D.length){toast('この板厚に合うダイがありません。「金型」に足してください',1);return}
+ let B=null;out:for(const[di,d]of D.entries()){const m=model(S.part,d);if(m.E.length)continue;for(const[pi,p]of S.P.entries())for(const rev of p.k==='g'?[false,true]:[false]){memo=new Map();const r=solve(m,p,d,rev),c=r.c+force(m,p,d).ng.length*1000+di*5+pi*.5+(rev?.3:0);if(!B||c<B.c)B={c,p,d,rev,path:r.path}}if(B&&B.c<1000)break out}
+ if(!B)return;S.pid=B.p.id;S.did=B.d.id;S.rev=B.rev;S.seq=B.path;cur=0;done()}
+function fixSeq(m){const ok=S.seq.length===m.n&&new Set(S.seq.map(s=>s.k)).size===m.n&&S.seq.every(s=>s.k<m.n);if(!ok)S.seq=m.b.map((_,k)=>({k,side:1}))}
+
+/* ---- 絵 ---- */
+const PT=q=>q.map(a=>f1(a[0],2)+','+f1(-a[1],2)).join(' ');
+function scene(m,st,pr,opt={}){const p=pun(),d=die(),V=num(d.v),T=parts(p,d,S.rev),bk=m.b[st.k],phi=bk.th*Math.max(0,(pr-20)/80),q=pose(m,st.k,st.side,st.bent,phi,V),up=pr<20?(1-pr/20)*Math.max(0,Math.min(S.M.stroke,R?R.F.gap:200)):0,dy=q.tip+up;
+ const lim=m.t/2-Math.min(.3,m.t*.2),red=n=>phi>0||pr>=20;let hits=new Set();for(const[n,g]of T.up)if(red()&&hit(q.pts,g,dy,lim))hits.add(n);for(const[n,g]of T.lo)if(hit(q.pts,g,0,lim))hits.add(n);
+ let x0=-150,x1=150,y0=-75,y1=175;if(opt.wide){const a=pose(m,st.k,st.side,st.bent,0,V).pts,b=pose(m,st.k,st.side,st.bent,bk.th,V).pts,A=[...a,...b];x0=Math.min(-170,...A.map(z=>z[0]-20));x1=Math.max(170,...A.map(z=>z[0]+30));y0=Math.min(-130,...A.map(z=>z[1]-20));y1=Math.max(320,...A.map(z=>z[1]+20))}
+ const w=x1-x0,h=y1-y0,u=w/300,col={'パンチ':'#3d5a8f','パンチホルダー':'#8d9db8','上テーブル':'#c3cddd','ダイ':'#3d5a8f','ダイベース':'#8d9db8','下テーブル':'#c3cddd'};
+ const poly=([n,g],o)=>`<polygon points="${PT(g.map(a=>[a[0],a[1]+o]))}" fill="${hits.has(n)?'#d3202f':col[n]}" stroke="#14213d" stroke-width="${.5*u}"/>`;
+ const gx=st.g.L;let s=`<svg viewBox="${x0} ${-y1} ${w} ${h}" role="img" aria-label="曲げの断面図" font-family="BIZ UDPGothic,BIZ UDPゴシック,sans-serif">`;
+ s+=[...T.lo].reverse().map(g=>poly(g,0)).join('')+[...T.up].reverse().map(g=>poly(g,dy)).join('');
+ if(phi===0)s+=`<path d="M${gx+.2},${-m.t-14} h16 v${22} h-16z" fill="#0c8558" stroke="#14213d" stroke-width="${.4*u}"/>`;
+ s+=`<polyline points="${PT(q.pts)}" fill="none" stroke="#ff8a1f" stroke-width="${m.t}" stroke-linejoin="round"/>`;
+ if(!opt.mini)s+=`<g font-size="${8.5*u}" fill="#42526b"><text x="${x0+5*u}" y="${-y1+12*u}">手前(作業者)</text><text x="${x1-5*u}" y="${-y1+12*u}" text-anchor="end">奥(バックゲージ)</text></g>`;
+ return s+'</svg>'}
+function flatSvg(m){const H=26,w=m.flat,u=w/300;return`<svg viewBox="${-4*u} ${-14*u} ${w+8*u} ${62*u}" style="width:100%" role="img" aria-label="展開図"><rect width="${w}" height="${H*u}" fill="#fff3e4" stroke="#14213d" stroke-width="${u}"/>${m.pos.map((x,i)=>`<line x1="${x}" x2="${x}" y1="0" y2="${H*u}" stroke="${m.b[i].d==='v'?'#d3202f':'#2b6bff'}" stroke-width="${1.2*u}" stroke-dasharray="${4*u} ${2*u}"/><text x="${x}" y="${(i%2?H+20:H+10)*u}" text-anchor="middle" font-size="${9*u}" fill="#14213d">${f1(x,2)}</text>`).join('')}<text x="${w/2}" y="${-4*u}" text-anchor="middle" font-size="${10*u}" fill="#14213d">${f1(w,2)}</text></svg>`}
+function moveText(m,i){const s=R.steps[i],a=m.b[s.k].d,pv=R.steps[i-1];if(!pv)return`${a==='v'?'表':'裏'}を上にして置く`;const fl=m.b[pv.k].d!==a,tu=pv.side!==s.side;return fl&&tu?'裏返して、奥にする側も替える':fl?'裏返す':tu?'前後の向きを替える':'そのまま送る'}
+const gname=(m,s)=>s.side>0?`辺${m.legs.length}の側`:'辺1の側';
+
+/* ---- 画面 ---- */
+function draw(){
+ const m=model();fixSeq(m);const p=pun(),d=die(),F=force(m,p,d);R={m,F,steps:[]};
+ if(!m.E.length){const T=parts(p,d,S.rev);let b=0;for(const s of S.seq){R.steps.push(check(m,s.k,s.side,b,p,d,T));b|=1<<s.k}}
+ cur=Math.max(0,Math.min(cur,m.n-1));const bad=R.steps.filter(s=>s.ng.length).length;
+ $('msg').innerHTML=m.E.length?`<div class="box ng">${m.E.map(esc).join('<br>')}</div>`:(F.ng.length?`<div class="box ng">${F.ng.map(esc).join('<br>')}</div>`:'')+(bad?`<div class="box ng">当たり・要確認の工程が${bad}つあります</div>`:F.ng.length?'':'<div class="box ok">計算上、当たる工程はありません</div>');
+ const smp=p.s||d.s;$('sampleNote').innerHTML=smp?'<div class="box tip">見本の金型で計算しています。実際の金型の寸法に直すまで、この結果で加工しないでください。</div>':'';
+ $('flat').innerHTML=m.E.length?'<div class="note">寸法がそろうと出ます。</div>':flatSvg(m)+`<div class="note">展開幅 <b>${f1(m.flat,2)}</b> × ${f1(m.L)} mm。赤=谷、青=山。数字は辺1の端からの曲げ線の位置。${m.b.some(x=>x.a!==90)?'<br><span class="warn">90°以外の伸び値は計算による目安です。試し曲げで確かめてください。</span>':''}</div>`;
+ $('selP').innerHTML=S.P.map(x=>`<option value="${x.id}" ${x.id===p.id?'selected':''}>${esc(x.n)}${x.s?'(見本)':''}</option>`).join('');$('selD').innerHTML=S.D.map(x=>`<option value="${x.id}" ${x.id===d.id?'selected':''}>${esc(x.n)}${x.s?'(見本)':''}</option>`).join('');$('rev').checked=S.rev;
+ $('steps').innerHTML=R.steps.map((s,i)=>`<div class="st ${s.ng.length?'ng':''} ${i===cur?'on':''}" data-i="${i}" tabindex="0"><div class="h"><b>${i+1}工程目 曲げ${s.k+1}(${m.b[s.k].d==='v'?'谷':'山'})</b><button class="btn sm" data-a="u" aria-label="前へ" ${i?'':'disabled'}>↑</button><button class="btn sm" data-a="d" aria-label="後へ" ${i<m.n-1?'':'disabled'}>↓</button><button class="btn sm" data-a="s">前後</button></div><div class="mv">${moveText(m,i)}</div><div class="d">突き当て ${f1(s.g.L,2)}mm(${gname(m,s)}${s.g.edge?'':'・曲げた面'})</div>${s.w.filter(x=>x[0]==='真').map(x=>`<div class="mv d">${x}</div>`).join('')}${s.ng.map(x=>`<div class="warn d" style="color:var(--red)">${esc(x)}</div>`).join('')}</div>`).join('')||'<div class="note">形を入れると出ます。</div>';
+ view();persist()}
+function view(){const{m,F}=R,s=R.steps[cur];$('prog').disabled=$('bPlay').disabled=!s;$('bPrev').disabled=!s||!cur;$('bNext').disabled=!s||cur>=m.n-1;
+ if(!s){$('stage').innerHTML=$('stephead').innerHTML=$('facts').innerHTML='';return}
+ const pr=+$('prog').value;$('stage').innerHTML=scene(m,s,pr,{wide});const k=m.b[s.k];
+ $('stephead').innerHTML=`<strong>${cur+1} / ${m.n}工程目 曲げ${s.k+1}</strong><span>${moveText(m,cur)}</span>`;
+ $('facts').innerHTML=[['突き当て',f1(s.g.L,2)+' mm'],['曲げ角度',`${f1(180-k.th*Math.max(0,(pr-20)/80),0)}°`],['必要トン数',`${f1(F.tot)} t`],['1mあたり',`${f1(F.pm)} t/m`]].map(a=>`<div><span>${a[0]}</span><b>${a[1]}</b></div>`).join('')}
+function legsUI(){const P=S.part;$('legs').innerHTML=P.legs.map((l,i)=>`<div class="leg"><span>辺${i+1}</span><input class="in" inputmode="decimal" data-leg="${i}" value="${esc(l)}" aria-label="辺${i+1}の寸法">${P.legs.length>2?`<button class="x" data-del="${i}" aria-label="辺${i+1}を消す">×</button>`:'<i></i>'}</div>`+(i<P.bends.length?`<div class="bendrow"><b>曲げ${i+1}</b><select class="in" data-dir="${i}" aria-label="曲げ${i+1}の向き"><option value="v" ${P.bends[i].d==='v'?'selected':''}>谷</option><option value="m" ${P.bends[i].d==='m'?'selected':''}>山</option></select><input class="in" inputmode="decimal" data-ang="${i}" value="${esc(P.bends[i].a)}" aria-label="曲げ${i+1}の角度"><span>度</span></div>`:'')).join('');$('bAdd').disabled=P.legs.length>=9}
+function partUI(){const P=S.part;document.querySelector('[data-p=mat]').innerHTML=S.mat.map(x=>`<option>${esc(x.n)}</option>`).join('');document.querySelector('[data-p=t]').innerHTML=S.B.filter(r=>num(r.t)>0).sort((a,b)=>a.t-b.t).map(r=>`<option value="${num(r.t)}">t${num(r.t)}</option>`).join('');
+ if(!S.mat.some(x=>x.n===P.mat))P.mat=S.mat[0].n;if(!S.B.some(r=>num(r.t)===num(P.t)))P.t=num(S.B[0].t);document.querySelectorAll('[data-p]').forEach(e=>e.value=P[e.dataset.p]);legsUI()}
+document.querySelectorAll('[data-p]').forEach(e=>e.oninput=()=>{S.part[e.dataset.p]=e.dataset.p==='t'?num(e.value):e.value;draw()});
+$('presets').innerHTML=Object.keys(PRE).map(k=>`<button class="btn sm">${k}</button>`).join('');$('presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;Object.assign(S.part,mk(b.textContent));S.seq=[];cur=0;legsUI();draw()};
+$('legs').oninput=$('legs').onchange=e=>{const s=e.target.dataset,P=S.part;if(s.leg)P.legs[s.leg]=e.target.value;if(s.dir)P.bends[s.dir].d=e.target.value;if(s.ang)P.bends[s.ang].a=e.target.value;draw()};
+$('legs').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;const i=+b.dataset.del;S.part.legs.splice(i,1);S.part.bends.splice(Math.min(i,S.part.bends.length-1),1);S.seq=[];legsUI();draw()};
+$('bAdd').onclick=()=>{S.part.legs.push(30);S.part.bends.push({d:'v',a:90});S.seq=[];legsUI();draw()};
+$('selP').onchange=e=>{S.pid=e.target.value;draw()};$('selD').onchange=e=>{S.did=e.target.value;draw()};$('rev').onchange=e=>{S.rev=e.target.checked;draw()};
+const busy=fn=>()=>{toast('計算しています');setTimeout(fn,40)};$('bAuto').onclick=busy(auto);$('bOrder').onclick=busy(()=>autoOrder());
+const sel=i=>{stop();cur=i;$('prog').value=100;draw()};
+$('steps').onclick=e=>{const st=e.target.closest('.st');if(!st)return;const i=+st.dataset.i,a=e.target.dataset.a,q=S.seq;if(a==='s')q[i].side*=-1;if(a==='u'&&i){[q[i-1],q[i]]=[q[i],q[i-1]];return sel(i-1)}if(a==='d'&&i<q.length-1){[q[i+1],q[i]]=[q[i],q[i+1]];return sel(i+1)}sel(i)};
+$('steps').onkeydown=e=>{if(e.key==='Enter'&&e.target.classList.contains('st'))sel(+e.target.dataset.i)};
+$('bPrev').onclick=()=>sel(cur-1);$('bNext').onclick=()=>sel(cur+1);$('prog').oninput=()=>{stop();view()};
+$('bZoom').onclick=()=>{wide=!wide;$('bZoom').textContent=wide?'金型を大きく見る':'全体を見る';view()};
+function stop(){cancelAnimationFrame(raf);raf=0;$('bPlay').textContent='動かす'}
+$('bPlay').onclick=()=>{if(raf)return stop();const t0=performance.now();$('bPlay').textContent='止める';const go=t=>{const v=Math.min(100,(t-t0)/26);$('prog').value=v;view();if(v<100)raf=requestAnimationFrame(go);else stop()};raf=requestAnimationFrame(go)};
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===t));['bend','tool','mach'].forEach(n=>$('t-'+n).hidden=n!==t.dataset.t);if(t.dataset.t==='bend'){partUI();draw()}else{stop();toolUI()}});
+const mini=q=>{const xs=q.map(a=>a[0]),ys=q.map(a=>a[1]),x=Math.min(...xs)-3,y=Math.min(...ys)-3,w=Math.max(...xs)-x+3,h=Math.max(...ys)-y+3;return`<svg viewBox="${x} ${-y-h} ${w} ${h}" width="64" height="70"><polygon points="${PT(q)}" fill="#3d5a8f"/></svg>`};
+const cell=(l,i,k,v,c='')=>`<td class="${c}"><input class="in" data-l="${l}" data-i="${i}" data-k="${k}" value="${esc(v)}" ${c?'':'inputmode="decimal"'} aria-label="${k}"></td>`,del=(l,i)=>`<td><button class="x" data-rm="${l}" data-i="${i}" aria-label="この行を消す">×</button></td>`,tag=x=>`<td>${x.s?'<span class="wip" style="font-size:12px">見本</span>':''}</td>`;
+const ML={kn:'加圧能力(kN)',len:'曲げ長さ',frame:'フレーム間',stroke:'ストローク',oh:'オープンハイト(ホルダーなし)',throat:'懐の深さ',tw:'テーブルの幅',bg:'バックゲージの奥行き(仮)',hh:'パンチホルダーの高さ',hw:'パンチホルダーの幅(仮)',bw:'上テーブルの幅(仮)',dh:'ダイベースの高さ(仮)',dw:'ダイベースの幅(仮)'};
+function toolUI(){$('tbP').innerHTML='<tr><th>形</th><th>名前・型番</th><th>種類</th><th>高さ</th><th>刃先角度</th><th>幅</th><th>逃げ</th><th>逃げの上端</th><th>耐圧 t/m</th><th></th><th></th></tr>'+S.P.map((p,i)=>`<tr><td>${mini(punchPoly(p,false))}</td>${cell('P',i,'n',p.n,'n')}<td><select class="in" data-l="P" data-i="${i}" data-k="k" aria-label="種類"><option value="s">直剣</option><option value="g" ${p.k==='g'?'selected':''}>グースネック</option></select></td>${['h','a','w','g','y','c'].map(k=>cell('P',i,k,p[k])).join('')}${tag(p)}${del('P',i)}</tr>`).join('');
+ $('tbD').innerHTML='<tr><th>形</th><th>名前・型番</th><th>V幅</th><th>角度</th><th>高さ</th><th>幅</th><th>耐圧 t/m</th><th></th><th></th></tr>'+S.D.map((d,i)=>`<tr><td>${mini(diePoly(d))}</td>${cell('D',i,'n',d.n,'n')}${['v','a','h','w','c'].map(k=>cell('D',i,k,d[k])).join('')}${tag(d)}${del('D',i)}</tr>`).join('');
+ $('mset').innerHTML=Object.keys(ML).map(k=>`<label class="f">${ML[k]}<input class="in" inputmode="decimal" data-m="${k}" value="${S.M[k]}"></label>`).join('');
+ $('tbB').innerHTML='<tr><th>板厚(mm)</th><th>伸び値(mm)</th><th></th></tr>'+S.B.map((b,i)=>`<tr>${cell('B',i,'t',b.t)}${cell('B',i,'b',b.b)}${del('B',i)}</tr>`).join('');
+ $('tbM').innerHTML='<tr><th>材質</th><th>引張強さ(N/mm²)</th><th></th></tr>'+S.mat.map((b,i)=>`<tr>${cell('mat',i,'n',b.n,'n')}${cell('mat',i,'s',b.s)}${del('mat',i)}</tr>`).join('')}
+const NUMK={P:'hawgyc',D:'vahwc',B:'tb',mat:'s'};
+['t-tool','t-mach'].forEach(id=>{$(id).onchange=e=>{const s=e.target.dataset;if(s.m){const v=num(e.target.value);if(v>0)S.M[s.m]=v;else toast('0より大きい数字を入れてください',1)}else if(s.l){const o=S[s.l][s.i],isN=NUMK[s.l].includes(s.k)&&!(s.l==='P'&&s.k==='k');let v=e.target.value;if(isN){v=num(v);if(!(v>0||(v===0&&'gy'.includes(s.k)))){toast('0より大きい数字を入れてください',1);return toolUI()}
+   if(s.k==='a'&&v>=179){toast('角度は179より小さくしてください',1);return toolUI()}}
+   o[s.k]=v;if('PD'.includes(s.l)&&s.k!=='n')delete o.s}else return;persist();toolUI()};
+ $(id).addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;const l=b.dataset.rm;if(S[l].length<2)return toast('最後の1つは消せません',1);const x=S[l][b.dataset.i];if(confirm(`「${x.n||'t'+x.t}」を一覧から消しますか?`)){S[l].splice(b.dataset.i,1);persist();toolUI()}})});
+const uid=()=>'x'+Date.now().toString(36);
+$('addP').onclick=()=>{S.P.push({id:uid(),n:'新しいパンチ',k:'s',h:120,a:88,w:26,g:0,y:0,c:50,s:1});persist();toolUI()};$('addD').onclick=()=>{S.D.push({id:uid(),n:'新しいダイ',v:14,a:88,h:26,w:24,c:50,s:1});persist();toolUI()};$('addB').onclick=()=>{S.B.push({t:'',b:''});toolUI()};
+async function saveFile(o,name){const b=new Blob([JSON.stringify(o,null,1)],{type:'application/json'});if(window.showSaveFilePicker){try{const h=await showSaveFilePicker({suggestedName:name,types:[{description:'データ',accept:{'application/json':['.json']}}]}),w=await h.createWritable();await w.write(b);await w.close();toast('保存しました:'+h.name);return}catch(e){if(e.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();toast('「ダウンロード」フォルダーに保存しました(保存先を選ぶにはEdgeかChromeで開いてください)')}
+const base=()=>([S.part.zuban,S.part.hinmei].filter(Boolean).join('_')||'部品').replace(/[\\/:*?"<>|]/g,'_');
+$('bSave').onclick=()=>saveFile({app:APP.name,kind:'part',part:S.part,seq:S.seq,pid:S.pid,did:S.did,rev:S.rev},base()+'_曲げ.json');$('tSave').onclick=()=>saveFile({app:APP.name,kind:'tools',P:S.P,D:S.D},'金型一覧.json');
+$('bOpen').onclick=()=>$('fOpen').click();$('tOpen').onclick=()=>$('fTool').click();
+const rd=(e,k,fn)=>{const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(x=>{const j=JSON.parse(x);if(j.app!==APP.name||j.kind!==k)throw 0;fn(j)}).catch(()=>toast('このソフトで保存したファイルではありません',1))};
+$('fOpen').onchange=e=>rd(e,'part',j=>{if(!S.B.some(r=>num(r.t)===num(j.part.t)))throw 0;S.part=j.part;S.seq=j.seq||[];const miss=!S.P.some(x=>x.id===j.pid)||!S.D.some(x=>x.id===j.did);if(!miss){S.pid=j.pid;S.did=j.did;S.rev=!!j.rev}cur=0;partUI();draw();toast(miss?'開きました。保存時の金型が一覧にないので、選び直してください':'部品を開きました',miss)});
+$('fTool').onchange=e=>rd(e,'tools',j=>{if(!j.P.length||!j.D.length)throw 0;if(confirm('今の金型一覧を、開いたファイルの一覧に置きかえますか?')){S.P=j.P;S.D=j.D;persist();toolUI()}});
+function sheet(){const{m,F}=R,P=S.part,p=pun(),d=die(),bad=R.steps.some(s=>s.ng.length)||F.ng.length;
+ $('sheet').innerHTML=`<h1>曲げ指示書</h1>${p.s||d.s?'<p class="warn"><b>見本の金型で計算しています。このまま加工しないでください。</b></p>':''}${bad?'<p class="warn"><b>要確認の工程があります。</b></p>':''}<table><tr><th>図番</th><td>${esc(P.zuban)}</td><th>品名</th><td>${esc(P.hinmei)}</td></tr><tr><th>材質・板厚</th><td>${esc(P.mat)} t${m.t}</td><th>数量</th><td>${esc(P.qty)}</td></tr><tr><th>展開寸法</th><td>${f1(m.flat,2)} × ${f1(m.L)}</td><th>トン数の目安</th><td>${f1(F.tot)} t(${f1(F.pm)} t/m)</td></tr><tr><th>パンチ</th><td>${esc(p.n)}${S.rev?'(前後逆)':''}</td><th>ダイ</th><td>${esc(d.n)}</td></tr></table>${R.steps.map((s,i)=>`<div class="ps"><div>${scene(m,s,100,{mini:1,wide:1})}</div><div><div class="big">${i+1}. 曲げ${s.k+1}(${m.b[s.k].d==='v'?'谷':'山'}) ${m.b[s.k].a}°</div><div>${moveText(m,i)}</div><div class="big">突き当て ${f1(s.g.L,2)} mm</div><div>奥にする側:${gname(m,s)}${s.g.edge?'':'(曲げた面で突き当て)'}</div>${s.w.filter(x=>x[0]==='真').map(x=>`<div><b>${x}</b></div>`).join('')}${s.ng.map(x=>`<div class="warn"><b>${esc(x)}</b></div>`).join('')}</div></div>`).join('')}<p>絵は左が手前(作業者)、右が奥(バックゲージ)。当たりとトン数は計算上の目安です。最初の1個は現場で確認してください。</p>`}
+$('bPrint').onclick=()=>{draw();if(R.m.E.length)return toast('先に赤い注意を直してください',1);sheet();window.print()};
+let tt;function toast(m,ng){const t=$('toast');t.textContent=m;t.classList.toggle('ng',!!ng);t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3600)}
+const first=!S.seq.length;partUI();draw();if(first)auto();$('toast').classList.remove('on');
+</script></body></html>
